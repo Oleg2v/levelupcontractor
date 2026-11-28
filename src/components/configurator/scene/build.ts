@@ -184,7 +184,7 @@ export async function build(
     }
     if (c.type === 'detached') {
       const d = detachedDims(c.sqft);
-      return { az: rad(-36), el: rad(28), zoom: 1, tx: -0.3, ty: 1.1, tz: d.bz + 1.9, r: 6.4 + d.w * 0.36 };
+      return { az: rad(-36), el: rad(28), zoom: 1, tx: -0.8, ty: 1.1, tz: d.bz + 1.9, r: 6.4 + d.w * 0.36 };
     }
     const j = jaduDims(c.sqft);
     return { az: rad(-132), el: rad(40), zoom: 1, tx: (HOUSE.x0 + j.xj) / 2 + 0.6, ty: 1.0, tz: (HOUSE.z0 + j.zj) / 2 + 0.8, r: 7.6 + j.d * 0.32 };
@@ -203,9 +203,12 @@ export async function build(
     return (r / Math.sin(half)) * 0.8;
   };
   let camTween: gsap.core.Tween | null = null;
-  const moveCamera = (to: Partial<View>, duration: number) => {
+  // True while the camera is travelling to a new type's framing (a user drag ends it).
+  let reframing = false;
+  const moveCamera = (to: Partial<View>, duration: number, reframe = false) => {
     camTween?.kill();
-    camTween = gsap.to(goal, { ...to, duration: D(duration), ease: EASE, overwrite: 'auto' });
+    reframing = reframe;
+    camTween = gsap.to(goal, { ...to, duration: D(duration), ease: EASE, overwrite: 'auto', onComplete: () => (reframing = false) });
   };
 
   // — Interaction: horizontal drag rotates; vertical swipes on touch keep scrolling the page —
@@ -361,7 +364,10 @@ export async function build(
     const prevHome = home;
     home = framing(c);
     stopAuto();
-    if (typeChanged) moveCamera({ az: home.az, el: home.el, zoom: 1, tx: home.tx, ty: home.ty, tz: home.tz, r: home.r }, DUR.hero);
+    // A change made while the camera is still travelling to a new type must not strand it
+    // half-way: keep heading for the full framing.
+    const travelling = reframing && !!camTween?.isActive();
+    if (typeChanged || travelling) moveCamera({ az: home.az, el: home.el, zoom: 1, tx: home.tx, ty: home.ty, tz: home.tz, r: home.r }, typeChanged ? DUR.hero : DUR.reveal, true);
     else moveCamera({ az: clamp(goal.az + (home.az - prevHome.az), home.az - 1.6, home.az + 1.6), tx: home.tx, ty: home.ty, tz: home.tz, r: home.r }, DUR.reveal);
     type = c.type;
   }

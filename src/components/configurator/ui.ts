@@ -447,13 +447,25 @@ export function initConfigurator(root: HTMLElement) {
   };
 
   let inView = false;
+  let wellInView = false;
+  let hintTimer = 0;
+  // The rotate hint bows out by itself after a few seconds on screen.
+  const armHint = () => {
+    window.clearTimeout(hintTimer);
+    if (wellInView && view.classList.contains('is-live') && !view.classList.contains('is-touched')) hintTimer = window.setTimeout(hint, 7000);
+  };
   new IntersectionObserver(
     ([e]) => {
       inView = e.isIntersecting;
       if (inView) view.classList.add('is-inview');
       scene?.setActive(inView);
+      const well = e.intersectionRatio >= 0.6;
+      if (well !== wellInView) {
+        wellInView = well;
+        armHint();
+      }
     },
-    { threshold: 0.01 },
+    { threshold: [0.01, 0.6] },
   ).observe(view);
 
   whenNear(
@@ -481,6 +493,7 @@ export function initConfigurator(root: HTMLElement) {
         new ResizeObserver(() => api.resize()).observe(view);
         await nextFrame();
         view.classList.add('is-live');
+        armHint();
       } catch (err) {
         console.info('[configurator] 3D scene unavailable, showing the poster.', err);
         staticFallback();

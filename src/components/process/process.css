@@ -169,7 +169,7 @@
 
 /* — Progress: 01–05 — */
 .pr-meta {
-  display: flex;
+  /* shown only with the scroll story */
   align-items: center;
   justify-content: space-between;
   gap: 1rem;

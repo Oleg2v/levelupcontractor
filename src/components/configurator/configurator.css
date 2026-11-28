@@ -172,7 +172,7 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   position: absolute;
   left: 0; right: 0; top: 0;
   height: clamp(6rem, 24%, 11rem);
-  background: linear-gradient(180deg, rgb(20 19 17 / 0.4), rgb(20 19 17 / 0.16) 45%, transparent);
+  background: linear-gradient(180deg, rgb(20 19 17 / 0.34), rgb(20 19 17 / 0.13) 45%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-reveal) var(--ease);
@@ -766,6 +766,7 @@ html.scroll-locked { overflow: clip; }
   position: absolute;
   inset: 0;
   background: rgb(18 17 15 / 0.62);
+  touch-action: none;
   opacity: 0;
   transition: opacity var(--dur-ui) var(--ease);
 }
@@ -775,7 +776,7 @@ html.scroll-locked { overflow: clip; }
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: calc(100dvh - 1.25rem - env(safe-area-inset-top));
+  max-height: calc(100dvh - 1.25rem - env(safe-area-inset-top) - var(--cfg-kb, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -784,10 +785,11 @@ html.scroll-locked { overflow: clip; }
   background: var(--c-paper);
   box-shadow: 0 -20px 60px rgb(0 0 0 / 0.35);
   transform: translate3d(0, 104%, 0);
-  transition: transform var(--dur-ui) var(--ease);
+  transition: transform var(--dur-ui) var(--ease), max-height var(--dur-ui) var(--ease);
   outline: none;
 }
-.cfg-lead.is-open .cfg-lead__panel { transform: none; }
+/* --cfg-kb: height covered by the on-screen keyboard (set in form.ts). */
+.cfg-lead.is-open .cfg-lead__panel { transform: translate3d(0, calc(var(--cfg-kb, 0px) * -1), 0); }
 .cfg-lead__grab {
   position: absolute;
   top: 0.6rem;
@@ -919,6 +921,7 @@ html.scroll-locked { overflow: clip; }
     box-shadow: -30px 0 80px rgb(0 0 0 / 0.35);
     transform: translate3d(104%, 0, 0);
   }
+  .cfg-lead.is-open .cfg-lead__panel { transform: none; }
   .cfg-lead__grab { display: none; }
   .cfg-lead__close { top: 1.5rem; right: 1.5rem; }
   .cfg-lead__design { margin-top: 2rem; padding: 0.9rem; gap: 1.1rem; }

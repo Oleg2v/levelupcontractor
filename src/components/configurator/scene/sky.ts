@@ -34,7 +34,7 @@ const DUSK = {
   hemiGround: C('#322d42'),
   hemiI: 1.15,
   floor: C('#6a6b84'),
-  shadow: 0.5,
+  shadow: 0.36,
   exposure: 1.1,
 };
 
@@ -180,7 +180,7 @@ export function makeSky(renderer: THREE.WebGLRenderer, scene: THREE.Scene, shado
     setFog(dist: number) {
       fog.near = dist * 1.02;
       // At dusk the haze closes in, so the far floor carries the last light of the horizon.
-      fog.far = dist * lerp(3.6, 2.5, mix);
+      fog.far = dist * lerp(3.6, 2.2, mix);
     },
     dispose() {
       domeGeo.dispose();

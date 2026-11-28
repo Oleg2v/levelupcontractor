@@ -1,0 +1,69 @@
+---
+/**
+ * Five small stars from the sprite (#i-star). `value` may be fractional (4.9):
+ * an outlined base row with a filled row clipped to exactly value/5 of the stars
+ * (gaps accounted for). Sized with --s (star) and --g (gap); color = currentColor.
+ */
+interface Props {
+  value?: number;
+  label?: string;
+  class?: string;
+}
+const { value = 5, label, class: cls } = Astro.props;
+const v = Math.max(0, Math.min(5, value));
+const full = Math.floor(v);
+const frac = +(v - full).toFixed(3);
+const stars = [0, 1, 2, 3, 4];
+---
+<span
+  class:list={['stars', cls, { 'stars--partial': v < 5 }]}
+  role="img"
+  aria-label={label ?? `Rated ${v} out of 5`}
+  style={`--full:${full};--frac:${frac}`}
+>
+  {v < 5 && (
+    <span class="stars__row stars__row--base" aria-hidden="true">
+      {stars.map(() => <svg class="stars__star" focusable="false"><use href="#i-star" /></svg>)}
+    </span>
+  )}
+  <span class="stars__row stars__row--fill" aria-hidden="true">
+    {stars.map(() => <svg class="stars__star" focusable="false"><use href="#i-star" /></svg>)}
+  </span>
+</span>
+
+<style>
+  .stars {
+    --s: 0.8125rem;
+    --g: 0.1875rem;
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    width: calc(5 * var(--s) + 4 * var(--g));
+    height: var(--s);
+    vertical-align: middle;
+  }
+  .stars__row {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    gap: var(--g);
+    height: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .stars__star {
+    flex: none;
+    width: var(--s);
+    height: var(--s);
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .stars__row--base .stars__star { fill: none; opacity: 0.45; }
+  .stars--partial .stars__row--fill {
+    width: calc(var(--full) * (var(--s) + var(--g)) + var(--frac) * var(--s));
+  }
+</style>

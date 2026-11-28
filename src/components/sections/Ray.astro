@@ -1,9 +1,213 @@
 ---
-/** Ray — stub. Replaced by the section build. */
+/**
+ * 05 MEET RAY — the founder, in his own words.
+ * Portrait: the client's photo of Ray (warm editorial grade, 4:5 crop and a careful
+ * Lanczos upscale are baked into the asset so phones at 3x stay sharp).
+ * Quote: content.ts `ray.about` verbatim (About page, "From Ray Kalini, Founder").
+ * Signature: name, title and `ray.since` verbatim. Facts: site.ts only.
+ * Secondary photo: the real crew in front of the Level Up van (About page), cropped
+ * so the neighbor's house number is out of frame.
+ *
+ * Mobile: portrait → label → quote → signature → facts → crew.
+ * Desktop: portrait (5 cols) with the crew tucked beneath it, quote in cols 7–12.
+ * Motion is declarative (motion.ts): image clip reveal + slow parallax, quote by lines.
+ */
+import Img from '../Img.astro';
+import { ray } from '../../data/content';
+import { company } from '../../data/site';
+import portrait from '../../assets/photos/people/ray-kalini.jpg';
+import crew from '../../assets/photos/people/crew-van.jpg';
+
+const facts = [
+  { k: 'Ownership', v: 'Family-owned' },
+  { k: 'Office', v: `${company.address.city}, ${company.address.region}` },
+  { k: 'License', v: company.license },
+  { k: 'Insurance', v: company.bonded && company.insured ? 'Bonded & insured' : '' },
+  { k: 'In construction', v: `Since ${company.since}` },
+].filter((f) => f.v);
 ---
-<section id="ray" class="section stub" data-nav-tone="dark" aria-labelledby="ray-title">
-  <div class="container">
-    <h2 id="ray-title" class="h2">Ray</h2>
+<section id="ray" class="section ray" data-nav-tone="dark" aria-labelledby="ray-title">
+  <div class="container grid-12 ray__grid">
+    <figure class="ray__portrait">
+      <div class="frame ray__frame" data-reveal="image">
+        <div class="ray__parallax" data-parallax="6">
+          <Img
+            src={portrait}
+            alt={`Portrait of ${ray.name}, ${ray.title} of Level Up Contractor, in a charcoal blazer over a black T-shirt`}
+            sizes="(min-width: 900px) 38vw, calc(100vw - 2.5rem)"
+            widths={[480, 720, 960, 1200]}
+            position="50% 28%"
+          />
+        </div>
+      </div>
+    </figure>
+
+    <div class="ray__body">
+      <h2 id="ray-title" class="label label--index ray__label" data-index="05">Meet Ray</h2>
+
+      <blockquote class="ray__quote">
+        <span class="ray__mark" aria-hidden="true" data-reveal="fade">&ldquo;</span>
+        <p class="ray__text" data-reveal="lines">{ray.about}</p>
+      </blockquote>
+
+      <div class="ray__foot">
+        <div class="ray__sign" data-reveal="fade">
+          <p class="ray__name">{ray.name}</p>
+          <p class="label ray__role">{ray.title}</p>
+          <p class="ray__since">{ray.since}</p>
+        </div>
+
+        <dl class="ray__facts" data-stagger-children>
+          {facts.map((f) => (
+            <div class="ray__fact" data-reveal="fade">
+              <dt>{f.k}</dt>
+              <dd>{f.v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+
+    <figure class="ray__crew">
+      <div class="frame ray__crew-frame" data-reveal="image">
+        <Img
+          src={crew}
+          alt="The Level Up Contractor crew, six men, standing in front of the company's branded van"
+          sizes="(min-width: 900px) 30vw, calc(75vw - 1.25rem)"
+          widths={[480, 720, 956]}
+          position="52% 60%"
+        />
+      </div>
+      <figcaption class="label ray__crew-cap">The crew</figcaption>
+    </figure>
   </div>
 </section>
-<style>.stub { min-height: 100svh; border-top: 1px solid var(--c-line); }</style>
+
+<style>
+  .ray {
+    --ray-quote: clamp(1.625rem, 1.05rem + 1.9vw, 2.625rem);
+  }
+
+  /* — Mobile first: one column, portrait → words → facts → crew — */
+  .ray__grid { row-gap: 0; }
+  .ray__portrait, .ray__body, .ray__crew { grid-column: 1 / -1; min-width: 0; }
+
+  .ray__frame { aspect-ratio: 4 / 5; }
+  .ray__parallax { position: absolute; inset: 0; }
+  .ray__parallax :global(picture) { display: block; width: 100%; height: 100%; }
+
+  .ray__body { margin-top: var(--stack-l); }
+  .ray__label { color: var(--c-ink-2); }
+
+  .ray__quote { position: relative; margin-top: var(--stack-m); }
+  .ray__mark {
+    display: block;
+    height: 0.5em;
+    margin-bottom: 0.25rem;
+    font-family: var(--f-serif);
+    font-size: 5.5rem;
+    line-height: 0.92;
+    color: var(--c-terracotta);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .ray__text {
+    font-family: var(--f-serif);
+    font-size: var(--ray-quote);
+    line-height: 1.16;
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  .ray__foot {
+    display: grid;
+    gap: var(--stack-l);
+    margin-top: var(--stack-l);
+  }
+  .ray__sign { display: grid; justify-items: start; }
+  .ray__name {
+    font-family: var(--f-serif);
+    font-style: italic;
+    font-size: var(--fs-h4);
+    line-height: 1.1;
+  }
+  .ray__role { margin-top: 0.55rem; color: var(--c-ink-2); }
+  .ray__since {
+    margin-top: 1.1rem;
+    max-width: 25rem;
+    font-size: var(--fs-small);
+    line-height: 1.55;
+    color: var(--c-ink-2);
+  }
+
+  .ray__facts { border-top: 1px solid var(--c-line); }
+  .ray__fact {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.95rem 0.9rem;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .ray__fact dt {
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-ink-3);
+  }
+  .ray__fact dd {
+    font-size: 0.9375rem;
+    font-weight: 450;
+    line-height: 1.3;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ray__crew {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+    margin-top: var(--stack-xl);
+  }
+  .ray__crew-frame { grid-column: 2 / -1; grid-row: 1; aspect-ratio: 4 / 3; }
+  .ray__crew-cap { grid-column: 1; grid-row: 1; align-self: end; color: var(--c-ink-2); }
+
+  /* — Desktop: asymmetric editorial composition — */
+  @media (min-width: 900px) {
+    .ray__grid {
+      grid-template-rows: auto 1fr;
+      row-gap: var(--stack-l);
+      align-items: start;
+    }
+    .ray__portrait { grid-column: 1 / span 5; grid-row: 1; }
+    .ray__body { grid-column: 7 / -1; grid-row: 1 / span 2; margin-top: 0; }
+    .ray__crew {
+      grid-column: 2 / span 4;
+      grid-row: 2;
+      display: block;
+      margin-top: 0;
+    }
+    .ray__crew-cap { display: block; margin-top: 1rem; }
+
+    .ray__quote { margin-top: var(--stack-l); }
+    .ray__mark {
+      position: absolute;
+      top: -0.06em;
+      right: 100%;
+      height: auto;
+      margin: 0 0.12em 0 0;
+      font-size: calc(var(--ray-quote) * 2.4);
+      line-height: 1;
+    }
+
+    .ray__foot {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      margin-top: var(--stack-xl);
+    }
+  }
+</style>

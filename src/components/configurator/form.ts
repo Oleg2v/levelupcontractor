@@ -48,6 +48,21 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
   let closeTimer = 0;
   let attempted = false;
 
+  // On-screen keyboard (iOS keeps the layout viewport and only shrinks the visual one): lift
+  // the sheet by the covered height so the field being typed in is never underneath it.
+  const vv = window.visualViewport;
+  const fitKeyboard = () => {
+    if (!vv) return;
+    const covered = isOpen && Math.abs(vv.scale - 1) < 0.01 ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    root.style.setProperty('--cfg-kb', `${Math.round(covered)}px`);
+    const active = document.activeElement as HTMLElement | null;
+    if (covered > 0 && active && form.contains(active)) {
+      window.setTimeout(() => active.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }), 60);
+    }
+  };
+  vv?.addEventListener('resize', fitKeyboard);
+  vv?.addEventListener('scroll', fitKeyboard);
+
   const setText = (sel: string, text: string) => root.querySelectorAll(sel).forEach((el) => (el.textContent = text));
 
   function validate(field: HTMLInputElement, show = true): boolean {
@@ -112,6 +127,7 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
     inerted.forEach((el) => el.removeAttribute('inert'));
     inerted = [];
     lockScroll(false);
+    fitKeyboard();
     opts.onOpenChange?.(false);
     trigger?.focus({ preventScroll: true });
     closeTimer = window.setTimeout(() => {
