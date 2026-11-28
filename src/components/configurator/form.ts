@@ -1,0 +1,188 @@
+/**
+ * Lead form for the configurator: a modal sheet (bottom sheet on phones, side panel
+ * on desktop) with focus management, validation and a success state.
+ *
+ * DEMO: nothing is sent anywhere. In production the submit handler would POST the
+ * contact details plus the AduConfig / estimate to Level Up's CRM (or a serverless
+ * endpoint that forwards to it) and only show the success state on a 2xx response.
+ */
+import { lockScroll } from '../../scripts/smooth';
+import { reducedMotion } from '../../scripts/motion';
+
+export interface LeadSummary {
+  description: string;
+  price: string;
+  months: string;
+  image: string | null;
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+type Rule = (v: string) => string;
+const RULES: Record<string, Rule> = {
+  name: (v) => (v.trim().length >= 2 ? '' : 'Please enter your name.'),
+  phone: (v) => {
+    const d = v.replace(/\D/g, '');
+    return d.length === 10 || (d.length === 11 && d[0] === '1') ? '' : 'Enter a 10-digit phone number.';
+  },
+  email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Enter a valid email address.'),
+  zip: (v) => (/^\d{5}$/.test(v.trim()) ? '' : 'Enter a 5-digit ZIP code.'),
+};
+
+export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: boolean) => void } = {}) {
+  // Out of the dark section and above the page chrome.
+  document.body.appendChild(root);
+
+  const panel = root.querySelector<HTMLElement>('[data-cfg-lead-panel]')!;
+  const form = root.querySelector<HTMLFormElement>('[data-cfg-lead-form]')!;
+  const formView = root.querySelector<HTMLElement>('[data-cfg-lead-form-view]')!;
+  const doneView = root.querySelector<HTMLElement>('[data-cfg-lead-done]')!;
+  const shot = root.querySelector<HTMLElement>('[data-cfg-lead-shot]')!;
+  const img = root.querySelector<HTMLImageElement>('[data-cfg-lead-img]')!;
+  const fields = Array.from(form.querySelectorAll<HTMLInputElement>('input[name]'));
+  const ms = (token: string) => (reducedMotion() ? 0 : parseFloat(getComputedStyle(root).getPropertyValue(token)) * 1000 || 0);
+
+  let isOpen = false;
+  let trigger: HTMLElement | null = null;
+  let inerted: Element[] = [];
+  let closeTimer = 0;
+  let attempted = false;
+
+  const setText = (sel: string, text: string) => root.querySelectorAll(sel).forEach((el) => (el.textContent = text));
+
+  function validate(field: HTMLInputElement, show = true): boolean {
+    const msg = RULES[field.name]?.(field.value) ?? '';
+    if (show) {
+      const err = document.getElementById(`${field.id}-err`);
+      if (err) err.textContent = msg;
+      if (msg) field.setAttribute('aria-invalid', 'true');
+      else field.removeAttribute('aria-invalid');
+    }
+    return !msg;
+  }
+
+  function reset() {
+    form.reset();
+    attempted = false;
+    fields.forEach((f) => {
+      f.removeAttribute('aria-invalid');
+      const err = document.getElementById(`${f.id}-err`);
+      if (err) err.textContent = '';
+    });
+    formView.hidden = false;
+    formView.classList.remove('is-out');
+    doneView.hidden = true;
+    doneView.classList.remove('is-in');
+    panel.style.minHeight = '';
+    panel.setAttribute('aria-labelledby', 'cfg-lead-title');
+  }
+
+  function open(from: HTMLElement, summary: LeadSummary) {
+    if (isOpen) return;
+    window.clearTimeout(closeTimer);
+    isOpen = true;
+    trigger = from;
+    if (!doneView.hidden) reset();
+    setText('[data-cfg-lead-desc]', summary.description);
+    setText('[data-cfg-lead-price]', summary.price);
+    setText('[data-cfg-lead-months]', summary.months);
+    shot.hidden = !summary.image;
+    if (summary.image) img.src = summary.image;
+
+    root.hidden = false;
+    panel.scrollTop = 0;
+    // Everything else on the page is inert while the dialog is open.
+    inerted = Array.from(document.body.children).filter(
+      (el) => el !== root && !el.hasAttribute('inert') && !el.matches('script, style, .cursor, .grain'),
+    );
+    inerted.forEach((el) => el.setAttribute('inert', ''));
+    lockScroll(true);
+    opts.onOpenChange?.(true);
+    void root.offsetWidth; // commit the closed state so the transition runs
+    root.classList.add('is-open');
+    // Move focus into the dialog (the panel itself, so a phone keyboard does not jump up).
+    const first = window.matchMedia('(hover: hover) and (pointer: fine)').matches ? fields[0] : panel;
+    first.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    root.classList.remove('is-open');
+    inerted.forEach((el) => el.removeAttribute('inert'));
+    inerted = [];
+    lockScroll(false);
+    opts.onOpenChange?.(false);
+    trigger?.focus({ preventScroll: true });
+    closeTimer = window.setTimeout(() => {
+      root.hidden = true;
+      if (!doneView.hidden) reset();
+    }, ms('--dur-ui'));
+  }
+
+  root.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('[data-cfg-lead-close]')) close();
+  });
+
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === panel || !panel.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !panel.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  // ZIP: digits only
+  form.querySelector<HTMLInputElement>('input[name="zip"]')?.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const clean = t.value.replace(/\D/g, '').slice(0, 5);
+    if (clean !== t.value) t.value = clean;
+  });
+  fields.forEach((f) => {
+    f.addEventListener('blur', () => {
+      if (attempted || f.value) validate(f);
+    });
+    f.addEventListener('input', () => {
+      if (f.getAttribute('aria-invalid') === 'true') validate(f);
+    });
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    attempted = true;
+    const invalid = fields.filter((f) => !validate(f));
+    if (invalid.length) {
+      invalid[0].focus();
+      return;
+    }
+    // DEMO — no network request. Production: POST { contact, config, estimate } to the CRM here.
+    const first = fields[0].value.trim().split(/\s+/)[0] || '';
+    setText('[data-cfg-lead-first]', first ? `, ${first}` : '');
+    panel.style.minHeight = `${panel.offsetHeight}px`; // no jump between the two views
+    formView.classList.add('is-out');
+    window.setTimeout(() => {
+      formView.hidden = true;
+      doneView.hidden = false;
+      panel.scrollTop = 0;
+      panel.setAttribute('aria-labelledby', 'cfg-lead-done-title');
+      void doneView.offsetWidth;
+      doneView.classList.add('is-in');
+      doneView.focus({ preventScroll: true });
+    }, ms('--dur-micro'));
+  });
+
+  return { open, close };
+}

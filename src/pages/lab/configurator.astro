@@ -1,0 +1,11 @@
+---
+/** Dev harness: renders one section in isolation (removed before the production build). */
+import Base from '../../layouts/Base.astro';
+import Section from '../../components/sections/Configurator.astro';
+---
+<Base title="Lab — Configurator" description="Section harness" preloader={false}>
+  <div class="lab-spacer" data-nav-tone="dark"><p class="label">Lab · Configurator · scroll down</p></div>
+  <Section />
+  <div class="lab-spacer" data-nav-tone="dark"><p class="label">End of Configurator</p></div>
+</Base>
+<style is:global>.lab-spacer { min-height: 70svh; display: grid; place-items: center; background: var(--c-bg); }</style>

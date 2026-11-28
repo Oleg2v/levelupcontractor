@@ -1,0 +1,431 @@
+---
+/**
+ * "Design your ADU" — live configurator: 3D view (lazy three.js scene), controls,
+ * calibrated estimate and the lead form.
+ *
+ * Mobile (primary): the 3D view is sticky at the top of the viewport and the controls
+ * scroll under it as a bottom sheet (plain page scroll — nothing is trapped).
+ * Desktop: the view is sticky on the left (60%), the controls sit in the right column.
+ *
+ * Everything is real inputs inside fieldsets, so it works with a keyboard and without
+ * WebGL (the poster stays, pricing still runs). Behaviour lives in
+ * ../configurator/ui.ts and ../configurator/form.ts; numbers come from pricing.ts.
+ */
+import '../configurator/configurator.css';
+import { TYPES, defaults, estimate, describe, formatK } from '../configurator/pricing';
+import type { AduType, Finish } from '../configurator/types';
+import { company } from '../../data/site';
+
+const START: AduType = 'detached';
+const initial = defaults(START);
+const est = estimate(initial);
+const months = `${est.monthsLow}–${est.monthsHigh} months`;
+
+const k = (n: number) => formatK(n);
+const types: { id: AduType; meta: string }[] = [
+  { id: 'garage', meta: `${TYPES.garage.sqft[0]}–${TYPES.garage.sqft[1]} sq ft` },
+  { id: 'detached', meta: `${TYPES.detached.sqft[0]}–${TYPES.detached.sqft[1].toLocaleString('en-US')} sq ft` },
+  // Published as "up to 500 sq ft" — the lower bound is a model detail, not a public number.
+  { id: 'jadu', meta: `Up to ${TYPES.jadu.sqft[1]} sq ft` },
+];
+const finishes: { id: Finish; label: string; wall: string; frame: string }[] = [
+  { id: 'essential', label: 'Essential', wall: 'Stucco', frame: 'Black frames' },
+  { id: 'signature', label: 'Signature', wall: 'Board & batten', frame: 'Black frames' },
+  { id: 'luxe', label: 'Luxe', wall: 'Cedar', frame: 'Bronze frames' },
+];
+const beds = [
+  { v: 0, label: 'Studio' },
+  { v: 1, label: '1' },
+  { v: 2, label: '2' },
+];
+const [sMin, sMax] = TYPES[START].sqft;
+---
+<section
+  id="design-your-adu"
+  class="cfg"
+  data-theme="dark"
+  data-nav-tone="light"
+  data-hide-sticky
+  data-cfg
+  data-cfg-type={START}
+  aria-labelledby="design-your-adu-title"
+>
+  <!-- Local line icons for the three ADU types (same 24px grid / 1.25 stroke as the site sprite). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="cfg-i-garage" viewBox="0 0 24 24"><path d="M3.5 10.5L12 4l8.5 6.5M5.5 9.5v10h13v-10M8.5 19.5v-6h7v6M8.5 15.5h7M8.5 17.5h7"/></symbol>
+    <symbol id="cfg-i-detached" viewBox="0 0 24 24"><path d="M5 11.5L12 5.5l7 6M6.75 10.25V18.5h10.5v-8.25M10.5 18.5V14h3v4.5M2.5 18.5h19"/></symbol>
+    <symbol id="cfg-i-jadu" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M5.5 9.5v10h13v-10"/><path d="M12 19.5v-6.25h6.5M14.75 19.5v-3"/></symbol>
+  </svg>
+
+  <div class="cfg-stage">
+    <header class="cfg-head">
+      <p class="label cfg-head__label" data-reveal="fade">ADU Studio</p>
+      <h2 id="design-your-adu-title" class="h2 cfg-head__title" data-reveal="lines">Design your ADU</h2>
+      <p class="lead cfg-head__lead" data-reveal="fade" data-delay="0.1">
+        Pick a type, set the size, choose a finish. The estimate keeps up with you.
+      </p>
+      <p class="cfg-head__fact" data-reveal="fade" data-delay="0.18">
+        <svg class="icon" aria-hidden="true"><use href="#i-cube" /></svg>
+        <span>At Level Up, you see your project in 3D before you sign.</span>
+      </p>
+    </header>
+
+    <!-- 3D view -->
+    <div class="cfg-view" data-cfg-view data-mode="day">
+      <div class="cfg-view__frame">
+        <div class="cfg-sky cfg-sky--day" aria-hidden="true"></div>
+        <div class="cfg-sky cfg-sky--dusk" aria-hidden="true"></div>
+
+        <canvas
+          class="cfg-canvas"
+          data-cfg-canvas
+          data-cursor="Drag"
+          role="img"
+          aria-label="3D preview of your ADU. Drag to rotate."
+        ></canvas>
+
+        <div class="cfg-poster" data-cfg-poster aria-hidden="true">
+          <svg class="cfg-poster__art" viewBox="0 0 400 260" fill="none" preserveAspectRatio="xMidYMid meet">
+            <path pathLength="1" d="M24 204H376" />
+            <path pathLength="1" d="M112 204V128L200 72L288 128V204" />
+            <path pathLength="1" d="M96 139L200 60L304 139" />
+            <path pathLength="1" d="M184 204V156H216V204" />
+            <path pathLength="1" d="M132 148H164V178H132ZM148 148V178" />
+            <path pathLength="1" d="M236 148H268V178H236ZM252 148V178" />
+            <path pathLength="1" d="M200 96a8 8 0 1 0 .01 0" />
+            <path pathLength="1" d="M330 204V168M330 176c-14 0-22-10-22-24s10-30 22-30 22 16 22 30-8 24-22 24z" />
+            <path class="cfg-poster__accent" pathLength="1" d="M60 204v-6M60 190v-6M60 176v-6M54 204h12" />
+          </svg>
+          <p class="cfg-poster__status" data-cfg-status><span class="cfg-poster__dot"></span><span data-cfg-status-text>Preparing the 3D studio</span></p>
+        </div>
+
+        <div class="cfg-hud">
+          <p class="cfg-spec" aria-hidden="true" data-cfg-spec>{describe(initial)}</p>
+
+          <p class="cfg-hint" data-cfg-hint aria-hidden="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
+            <span class="cfg-hint__fine">Drag to rotate</span>
+            <span class="cfg-hint__touch">Swipe to rotate</span>
+          </p>
+
+          <div class="cfg-chip" aria-hidden="true">
+            <span class="cfg-chip__label"><span class="cfg-chip__dot"></span>Estimate</span>
+            <span class="cfg-chip__price">
+              <span data-cfg-odo="low">{k(est.low)}</span><span class="cfg-dash">–</span><span data-cfg-odo="high">{k(est.high)}</span>
+            </span>
+            <span class="cfg-chip__time" data-cfg-months>{months}</span>
+          </div>
+
+          <fieldset class="cfg-mode">
+            <legend class="sr-only">Lighting</legend>
+            <div class="cfg-seg cfg-seg--glass" data-cfg-group>
+              <span class="cfg-ind" aria-hidden="true"></span>
+              <label class="cfg-seg__opt">
+                <input type="radio" name="cfg-mode" value="day" checked />
+                <span class="cfg-seg__face"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span>Day</span></span>
+              </label>
+              <label class="cfg-seg__opt">
+                <input type="radio" name="cfg-mode" value="dusk" />
+                <span class="cfg-seg__face"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span>Dusk</span></span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <form class="cfg-panel" data-cfg-form novalidate aria-label="ADU options">
+      <div class="cfg-cap" aria-hidden="true"><span class="cfg-cap__grab"></span></div>
+
+      <div class="cfg-panel__inner">
+        <!-- Type -->
+        <fieldset class="cfg-field" data-cfg-in>
+          <legend class="sr-only">Type</legend>
+          <div class="cfg-legend" aria-hidden="true"><span>Type</span></div>
+          <div class="cfg-cards cfg-cards--types" data-cfg-group>
+            <span class="cfg-ind cfg-ind--frame" aria-hidden="true"></span>
+            {types.map((t) => (
+              <label class="cfg-card cfg-card--type">
+                <input type="radio" name="type" value={t.id} checked={t.id === initial.type} />
+                <span class="cfg-card__face">
+                  <svg class="icon cfg-card__icon" aria-hidden="true"><use href={`#cfg-i-${t.id}`} /></svg>
+                  <span class="cfg-card__text">
+                    <span class="cfg-card__title">{TYPES[t.id].label}</span>
+                    <span class="cfg-card__meta">{t.meta} <span aria-hidden="true">·</span> {k(TYPES[t.id].price[0])}–{k(TYPES[t.id].price[1])}</span>
+                  </span>
+                  <span class="cfg-card__dot" aria-hidden="true"></span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <!-- Area -->
+        <fieldset class="cfg-field" data-cfg-in>
+          <legend class="sr-only">Area</legend>
+          <div class="cfg-legend" aria-hidden="true">
+            <span>Area</span>
+            <span class="cfg-readout"><span data-cfg-sqft>{initial.sqft}</span> <small>sq ft</small></span>
+          </div>
+          <div class="cfg-range" data-cfg-range>
+            <input
+              type="range"
+              name="sqft"
+              id="cfg-sqft"
+              min={sMin}
+              max={sMax}
+              step="10"
+              value={initial.sqft}
+              aria-label="Area in square feet"
+              aria-valuetext={`${initial.sqft} square feet`}
+              aria-describedby="cfg-note-area"
+            />
+            <span class="cfg-range__rail" aria-hidden="true">
+              <span class="cfg-range__track"></span>
+              <span class="cfg-range__floor"></span>
+              <span class="cfg-range__fill"></span>
+              <span class="cfg-range__thumb"></span>
+            </span>
+          </div>
+          <div class="cfg-range__scale">
+            <span data-cfg-min>{sMin}</span>
+            <p class="cfg-note" id="cfg-note-area" data-cfg-note="area"></p>
+            <span data-cfg-max>{sMax.toLocaleString('en-US')}</span>
+          </div>
+        </fieldset>
+
+        <!-- Bedrooms -->
+        <fieldset class="cfg-field cfg-row" data-cfg-in>
+          <legend class="sr-only">Bedrooms</legend>
+          <div class="cfg-row__in">
+          <div class="cfg-row__head">
+            <div class="cfg-legend" aria-hidden="true"><span>Bedrooms</span></div>
+            <p class="cfg-note" id="cfg-note-beds" data-cfg-note="beds"></p>
+          </div>
+          <div class="cfg-seg" data-cfg-group>
+            <span class="cfg-ind" aria-hidden="true"></span>
+            {beds.map((b) => (
+              <label class="cfg-seg__opt">
+                <input type="radio" name="beds" value={b.v} checked={b.v === initial.beds} aria-label={b.v === 0 ? 'Studio' : `${b.v} bedroom${b.v > 1 ? 's' : ''}`} aria-describedby="cfg-note-beds" />
+                <span class="cfg-seg__face">{b.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        </fieldset>
+
+        <!-- Bathrooms -->
+        <fieldset class="cfg-field cfg-row" data-cfg-in>
+          <legend class="sr-only">Bathrooms</legend>
+          <div class="cfg-row__in">
+          <div class="cfg-row__head">
+            <div class="cfg-legend" aria-hidden="true"><span>Bathrooms</span></div>
+            <p class="cfg-note" id="cfg-note-baths" data-cfg-note="baths"></p>
+          </div>
+          <div class="cfg-seg" data-cfg-group>
+            <span class="cfg-ind" aria-hidden="true"></span>
+            {[1, 2].map((b) => (
+              <label class="cfg-seg__opt">
+                <input type="radio" name="baths" value={b} checked={b === initial.baths} aria-label={`${b} bathroom${b > 1 ? 's' : ''}`} aria-describedby="cfg-note-baths" />
+                <span class="cfg-seg__face">{b}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        </fieldset>
+
+        <!-- Finish -->
+        <fieldset class="cfg-field" data-cfg-in>
+          <legend class="sr-only">Finish</legend>
+          <div class="cfg-legend" aria-hidden="true"><span>Finish</span></div>
+          <div class="cfg-cards cfg-cards--finish" data-cfg-group>
+            <span class="cfg-ind cfg-ind--frame" aria-hidden="true"></span>
+            {finishes.map((f) => (
+              <label class="cfg-card cfg-card--finish">
+                <input type="radio" name="finish" value={f.id} checked={f.id === initial.finish} aria-label={`${f.label}: ${f.wall}, ${f.frame.toLowerCase()}`} />
+                <span class="cfg-card__face">
+                  <span class={`cfg-swatch cfg-swatch--${f.id}`} aria-hidden="true"><span class="cfg-swatch__wall"></span><span class="cfg-swatch__frame"></span></span>
+                  <span class="cfg-card__title">{f.label}</span>
+                  <span class="cfg-card__meta">{f.wall}<br />{f.frame}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <!-- Roof -->
+        <fieldset class="cfg-field cfg-row" data-cfg-in data-cfg-fieldset="roof">
+          <legend class="sr-only">Roof</legend>
+          <div class="cfg-row__in">
+          <div class="cfg-row__head">
+            <div class="cfg-legend" aria-hidden="true"><span>Roof</span></div>
+            <p class="cfg-note" id="cfg-note-roof" data-cfg-note="roof"></p>
+          </div>
+          <div class="cfg-seg" data-cfg-group>
+            <span class="cfg-ind" aria-hidden="true"></span>
+            <label class="cfg-seg__opt">
+              <input type="radio" name="roof" value="flat" checked={initial.roof === 'flat'} aria-label="Flat roof" aria-describedby="cfg-note-roof" />
+              <span class="cfg-seg__face">Flat</span>
+            </label>
+            <label class="cfg-seg__opt">
+              <input type="radio" name="roof" value="gable" checked={initial.roof === 'gable'} aria-label="Gable roof" aria-describedby="cfg-note-roof" />
+              <span class="cfg-seg__face">Gable</span>
+            </label>
+          </div>
+        </div>
+        </fieldset>
+
+        <!-- Kitchen -->
+        <fieldset class="cfg-field cfg-row" data-cfg-in>
+          <legend class="sr-only">Kitchen</legend>
+          <div class="cfg-row__in">
+          <div class="cfg-row__head">
+            <div class="cfg-legend" aria-hidden="true"><span>Kitchen</span></div>
+            <p class="cfg-note" id="cfg-note-kitchen" data-cfg-note="kitchen"></p>
+          </div>
+          <div class="cfg-seg" data-cfg-group>
+            <span class="cfg-ind" aria-hidden="true"></span>
+            <label class="cfg-seg__opt">
+              <input type="radio" name="kitchen" value="full" checked={initial.kitchen === 'full'} aria-label="Full kitchen" aria-describedby="cfg-note-kitchen" />
+              <span class="cfg-seg__face">Full</span>
+            </label>
+            <label class="cfg-seg__opt">
+              <input type="radio" name="kitchen" value="kitchenette" checked={initial.kitchen === 'kitchenette'} aria-describedby="cfg-note-kitchen" />
+              <span class="cfg-seg__face">Kitchenette</span>
+            </label>
+          </div>
+        </div>
+        </fieldset>
+
+        <!-- Options -->
+        <fieldset class="cfg-field" data-cfg-in>
+          <legend class="sr-only">Options</legend>
+          <div class="cfg-legend" aria-hidden="true"><span>Options</span></div>
+          <div class="cfg-chips">
+            <label class="cfg-toggle">
+              <input type="checkbox" name="laundry" checked={initial.laundry} />
+              <span class="cfg-toggle__face"><span class="cfg-toggle__mark" aria-hidden="true"></span>Washer / dryer</span>
+            </label>
+            <label class="cfg-toggle">
+              <input type="checkbox" name="porch" checked={initial.porch} aria-describedby="cfg-note-options" />
+              <span class="cfg-toggle__face"><span class="cfg-toggle__mark" aria-hidden="true"></span>Covered porch</span>
+            </label>
+            <label class="cfg-toggle">
+              <input type="checkbox" name="skylights" checked={initial.skylights} aria-describedby="cfg-note-options" />
+              <span class="cfg-toggle__face"><span class="cfg-toggle__mark" aria-hidden="true"></span>Skylights</span>
+            </label>
+          </div>
+          <p class="cfg-note cfg-note--block" id="cfg-note-options" data-cfg-note="options"></p>
+        </fieldset>
+
+        <!-- Estimate + CTA -->
+        <div class="cfg-total" data-cfg-in>
+          <div class="cfg-total__row">
+            <p class="cfg-legend"><span>Your estimate</span></p>
+            <p class="cfg-total__time"><span data-cfg-months>{months}</span></p>
+          </div>
+          <p class="cfg-total__price">
+            <span class="sr-only" data-cfg-price-text>{k(est.low)} to {k(est.high)}</span>
+            <span aria-hidden="true">
+              <span data-cfg-odo="low">{k(est.low)}</span><span class="cfg-dash">–</span><span data-cfg-odo="high">{k(est.high)}</span>
+            </span>
+          </p>
+          <p class="cfg-total__summary" data-cfg-summary>{describe(initial)}</p>
+          <p class="cfg-total__caption">Estimate for planning only. Final price after a free consultation.</p>
+          <button class="btn btn--light cfg-total__cta" type="button" data-cfg-send data-magnetic="0.2" aria-haspopup="dialog" aria-controls="cfg-lead">
+            <span class="btn__label">Send this design to Ray</span>
+            <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <p class="sr-only" role="status" aria-live="polite" data-cfg-live></p>
+
+  <!-- Lead form (moved to <body> on init so it sits above the page chrome) -->
+  <div class="cfg-lead" id="cfg-lead" data-cfg-lead hidden>
+    <div class="cfg-lead__scrim" data-cfg-lead-close></div>
+    <div
+      class="cfg-lead__panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cfg-lead-title"
+      tabindex="-1"
+      data-cfg-lead-panel
+      data-lenis-prevent
+    >
+      <span class="cfg-lead__grab" aria-hidden="true"></span>
+      <button class="cfg-lead__close" type="button" data-cfg-lead-close aria-label="Close">
+        <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+      </button>
+
+      <div class="cfg-lead__view" data-cfg-lead-form-view>
+        <p class="label cfg-lead__label">Your design</p>
+        <h3 class="h3 cfg-lead__title" id="cfg-lead-title">Send this design to Ray</h3>
+
+        <div class="cfg-lead__design">
+          <div class="cfg-lead__shot" data-cfg-lead-shot hidden><img alt="" data-cfg-lead-img decoding="async" /></div>
+          <div class="cfg-lead__design-text">
+            <p class="cfg-lead__desc" data-cfg-lead-desc>{describe(initial)}</p>
+            <p class="cfg-lead__price"><span data-cfg-lead-price>{k(est.low)} – {k(est.high)}</span><small data-cfg-lead-months>{months}</small></p>
+          </div>
+        </div>
+
+        <form class="cfg-lead__form" data-cfg-lead-form novalidate>
+          <div class="cfg-input" data-field="name">
+            <label for="cfg-lead-name">Name</label>
+            <input id="cfg-lead-name" name="name" type="text" autocomplete="name" autocapitalize="words" required aria-describedby="cfg-lead-name-err" />
+            <p class="cfg-input__err" id="cfg-lead-name-err" aria-live="polite"></p>
+          </div>
+          <div class="cfg-input" data-field="phone">
+            <label for="cfg-lead-phone">Phone</label>
+            <input id="cfg-lead-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="cfg-lead-phone-err" />
+            <p class="cfg-input__err" id="cfg-lead-phone-err" aria-live="polite"></p>
+          </div>
+          <div class="cfg-input" data-field="email">
+            <label for="cfg-lead-email">Email</label>
+            <input id="cfg-lead-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-describedby="cfg-lead-email-err" />
+            <p class="cfg-input__err" id="cfg-lead-email-err" aria-live="polite"></p>
+          </div>
+          <div class="cfg-input" data-field="zip">
+            <label for="cfg-lead-zip">ZIP code</label>
+            <input id="cfg-lead-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" required aria-describedby="cfg-lead-zip-err" />
+            <p class="cfg-input__err" id="cfg-lead-zip-err" aria-live="polite"></p>
+          </div>
+          <button class="btn btn--accent cfg-lead__submit" type="submit">
+            <span class="btn__label">Send to Ray</span>
+            <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+          </button>
+          <p class="cfg-lead__fine">Estimate for planning only. Final price after a free consultation.</p>
+        </form>
+      </div>
+
+      <div class="cfg-lead__view cfg-lead__done" data-cfg-lead-done hidden tabindex="-1" aria-labelledby="cfg-lead-done-title">
+        <svg class="cfg-lead__check" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+          <circle pathLength="1" cx="36" cy="36" r="34" />
+          <path pathLength="1" d="M23 37.5l9 9L50 27.5" />
+        </svg>
+        <h3 class="h3 cfg-lead__title" id="cfg-lead-done-title">Thank you<span data-cfg-lead-first></span>.</h3>
+        <p class="lead cfg-lead__done-lead">Your design is with Ray.</p>
+        <div class="cfg-lead__design cfg-lead__design--done">
+          <div class="cfg-lead__design-text">
+            <p class="cfg-lead__desc" data-cfg-lead-desc>{describe(initial)}</p>
+            <p class="cfg-lead__price"><span data-cfg-lead-price>{k(est.low)} – {k(est.high)}</span><small data-cfg-lead-months>{months}</small></p>
+          </div>
+        </div>
+        <button class="btn cfg-lead__back" type="button" data-cfg-lead-close>
+          <span class="btn__label">Back to the studio</span>
+        </button>
+        <p class="cfg-lead__fine">Prefer to talk? <a class="link" href={company.phoneHref}>{company.phone}</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initConfigurator } from '../configurator/ui';
+  import { ready } from '../../scripts/motion';
+  ready.then(() => document.querySelectorAll<HTMLElement>('[data-cfg]').forEach(initConfigurator));
+</script>
