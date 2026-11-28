@@ -47,7 +47,10 @@ const facts = [
 
       <blockquote class="ray__quote">
         <span class="ray__mark" aria-hidden="true" data-reveal="fade">&ldquo;</span>
-        <p class="ray__text" data-reveal="lines">{ray.about}</p>
+        {/* SplitText names the split element with aria-label, which a <p> may not carry:
+            screen readers get this plain copy, the animated one is presentational. */}
+        <p class="sr-only">{ray.about}</p>
+        <p class="ray__text" data-reveal="lines" aria-hidden="true">{ray.about}</p>
       </blockquote>
 
       <div class="ray__foot">
@@ -70,13 +73,15 @@ const facts = [
 
     <figure class="ray__crew">
       <div class="frame ray__crew-frame" data-reveal="image">
-        <Img
-          src={crew}
-          alt="The Level Up Contractor crew, six men, standing in front of the company's branded van"
-          sizes="(min-width: 900px) 30vw, calc(75vw - 1.25rem)"
-          widths={[480, 720, 956]}
-          position="52% 60%"
-        />
+        <div class="ray__parallax" data-parallax="5">
+          <Img
+            src={crew}
+            alt="The Level Up Contractor crew, six men, standing in front of the company's branded van"
+            sizes="(min-width: 900px) 30vw, calc(75vw - 1.25rem)"
+            widths={[480, 720, 956]}
+            position="52% 60%"
+          />
+        </div>
       </div>
       <figcaption class="label ray__crew-cap">The crew</figcaption>
     </figure>
@@ -86,6 +91,7 @@ const facts = [
 <style>
   .ray {
     --ray-quote: clamp(1.625rem, 1.05rem + 1.9vw, 2.625rem);
+    background: var(--c-bg);
   }
 
   /* — Mobile first: one column, portrait → words → facts → crew — */
@@ -98,6 +104,8 @@ const facts = [
 
   .ray__body { margin-top: var(--stack-l); }
   .ray__label { color: var(--c-ink-2); }
+  /* the index is decoration: keep it out of the heading's accessible name where supported */
+  .ray__label::before { content: attr(data-index) / ''; }
 
   .ray__quote { position: relative; margin-top: var(--stack-m); }
   .ray__mark {
@@ -117,7 +125,6 @@ const facts = [
     line-height: 1.16;
     letter-spacing: -0.012em;
     text-wrap: pretty;
-    hanging-punctuation: first;
   }
 
   .ray__foot {
@@ -125,7 +132,7 @@ const facts = [
     gap: var(--stack-l);
     margin-top: var(--stack-l);
   }
-  .ray__sign { display: grid; justify-items: start; }
+  .ray__sign { display: grid; justify-items: start; align-content: start; }
   .ray__name {
     font-family: var(--f-serif);
     font-style: italic;
@@ -136,7 +143,7 @@ const facts = [
   .ray__since {
     margin-top: 1.1rem;
     max-width: 25rem;
-    font-size: var(--fs-small);
+    font-size: var(--fs-body);
     line-height: 1.55;
     color: var(--c-ink-2);
   }
@@ -159,7 +166,7 @@ const facts = [
     color: var(--c-ink-3);
   }
   .ray__fact dd {
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 450;
     line-height: 1.3;
     text-align: right;
@@ -175,6 +182,16 @@ const facts = [
   }
   .ray__crew-frame { grid-column: 2 / -1; grid-row: 1; aspect-ratio: 4 / 3; }
   .ray__crew-cap { grid-column: 1; grid-row: 1; align-self: end; color: var(--c-ink-2); }
+
+  /* Large phones in landscape / tablets: keep the portrait a portrait, not a wall */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .ray__portrait { grid-column: 1 / span 3; }
+    .ray__text { max-width: 36rem; }
+    .ray__foot { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+    .ray__crew { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ray__crew-frame { grid-column: 3 / -1; }
+    .ray__crew-cap { grid-column: 2; justify-self: end; }
+  }
 
   /* — Desktop: asymmetric editorial composition — */
   @media (min-width: 900px) {
@@ -204,10 +221,26 @@ const facts = [
       line-height: 1;
     }
 
-    .ray__foot {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--gutter);
-      margin-top: var(--stack-xl);
-    }
+    .ray__foot { margin-top: var(--stack-xl); }
+  }
+  @media (min-width: 1200px) {
+    .ray__foot { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
   }
 </style>
+
+<script>
+  // Start the two photos well ahead of the reveal (Safari's lazy-load threshold is short),
+  // so the clip wipe never opens on an empty frame. Still nothing loads at page start.
+  const ray = document.getElementById('ray');
+  if (ray && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        ray.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+      },
+      { rootMargin: '200% 0px' },
+    );
+    io.observe(ray);
+  }
+</script>

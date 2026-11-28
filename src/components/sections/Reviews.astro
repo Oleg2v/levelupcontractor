@@ -1,9 +1,358 @@
 ---
-/** Reviews — stub. Replaced by the section build. */
+/**
+ * 06 REVIEWS — the four testimonials published on levelupcontractor.com (home + About),
+ * verbatim from content.ts: same words, names and project types, their grammar kept.
+ * Their site shows five stars on every card, so each card does too. The 4.9 is the
+ * Yelp rating (site.ts) and links to their Yelp page; the cards are not labelled as Yelp.
+ *
+ * One slow marquee of editorial "columns" separated by hairlines. Card widths follow the
+ * text length so long and short reviews keep a similar measure and height.
+ * Behavior: ../people/marquee.ts (after `ready`). No JS / reduced motion: a static,
+ * horizontally scrollable list of the same four reviews (no clones, no movement).
+ */
+import Stars from '../people/Stars.astro';
+import { testimonials, links } from '../../data/content';
+import { company } from '../../data/site';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const total = pad(testimonials.length);
+const rating = Number(company.yelpRating);
 ---
-<section id="reviews" class="section stub" data-nav-tone="dark" aria-labelledby="reviews-title">
+<section id="reviews" class="section rv" data-theme="paper" data-nav-tone="dark" aria-labelledby="reviews-title" data-rv>
   <div class="container">
-    <h2 id="reviews-title" class="h2">Reviews</h2>
+    <header class="section-head rv-head">
+      <div class="rv-head__main">
+        <p class="label label--index" data-index="06">Reviews</p>
+        <h2 id="reviews-title" class="h2 rv-head__title" data-reveal="lines">Homeowners, <em class="italic">in their words</em></h2>
+      </div>
+      <a class="rv-yelp" href={links.yelp} target="_blank" rel="noopener" data-reveal="fade" data-delay="0.15" data-rv-yelp>
+        <span class="rv-yelp__num tnum" aria-hidden="true" data-rv-rating>{company.yelpRating}</span><span class="sr-only">{company.yelpRating} out of 5 stars</span>
+        <span class="rv-yelp__meta">
+          <Stars value={rating} decorative class="rv-yelp__stars" />
+          <span class="rv-yelp__on">
+            <span class="rv-yelp__txt">on Yelp<span class="sr-only"> — read our reviews (opens in a new tab)</span></span>
+            <svg class="icon rv-yelp__icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+          </span>
+        </span>
+      </a>
+    </header>
+  </div>
+
+  <div
+    class="rv-viewport"
+    data-rv-viewport
+    tabindex="0"
+    role="region"
+    aria-label="Client reviews"
+    aria-describedby="rv-hint"
+    data-cursor="Drag"
+    data-lenis-prevent-horizontal
+  >
+    <div class="rv-intro" data-rv-intro>
+      <div class="rv-track" data-rv-track>
+        <ul class="rv-set" role="list" data-rv-set>
+          {testimonials.map((t, i) => (
+            <li class="rv-card" style={`--len:${t.text.length}`}>
+              <figure class="rv-card__fig">
+                <figcaption class="rv-card__by">
+                  <span class="rv-card__idx tnum" aria-hidden="true">{pad(i + 1)}</span>
+                  <span class="rv-card__name">{t.name}</span>
+                  <span class="rv-card__project">{t.project}</span>
+                  <Stars value={5} label="5 out of 5 stars" class="rv-card__stars" />
+                </figcaption>
+                <blockquote class="rv-card__quote">
+                  <p>&ldquo;{t.text}&rdquo;</p>
+                </blockquote>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p id="rv-hint" class="sr-only">Scroll sideways, swipe or use the arrow keys to move through the reviews.</p>
+
+  <div class="container rv-rail">
+    <div class="rv-rail__meta" aria-hidden="true">
+      <p class="rv-rail__now tnum"><span class="rv-rail__num" data-rv-num>01</span><span class="rv-rail__of">/ {total}</span></p>
+      <ol class="rv-rail__bars" role="list">
+        {testimonials.map(() => <li><i data-rv-bar></i></li>)}
+      </ol>
+    </div>
+    <button class="rv-rail__pause" type="button" data-rv-pause>
+      <span class="rv-rail__glyph" aria-hidden="true"><i></i><svg class="icon"><use href="#i-play" /></svg></span>
+      <span class="rv-rail__label"><span data-rv-pause-label>Pause</span><span class="sr-only"> reviews</span></span>
+    </button>
   </div>
 </section>
-<style>.stub { min-height: 100svh; border-top: 1px solid var(--c-line); }</style>
+
+<style>
+  .rv {
+    /* where the first column starts: the container's content edge */
+    --rv-start: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
+    --rv-pad: 1.25rem;
+    overflow: clip;
+  }
+
+  /* — Head — */
+  .rv-head {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--stack-l);
+    margin-bottom: var(--stack-l);
+  }
+  .rv-head__main { display: grid; gap: var(--stack-m); }
+  .rv-head__title { max-width: 11ch; }
+
+  .rv-yelp {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    justify-self: start;
+    min-height: 2.75rem;
+    color: var(--c-ink);
+  }
+  .rv-yelp__num {
+    font-family: var(--f-serif);
+    font-size: 3.5rem;
+    line-height: 0.8;
+    letter-spacing: -0.02em;
+  }
+  .rv-yelp__meta { display: grid; gap: 0.6rem; justify-items: start; }
+  .rv-yelp :global(.rv-yelp__stars) { --s: 0.875rem; --g: 0.2rem; color: var(--c-terracotta); }
+  .rv-yelp__on {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-ink-2);
+  }
+  .rv-yelp__txt {
+    padding-bottom: 0.2em;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease);
+  }
+  .rv-yelp__icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    transition: transform var(--dur-ui) var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rv-yelp:hover .rv-yelp__txt { background-size: 0% 1px; background-position: 100% 100%; }
+    .rv-yelp:hover .rv-yelp__icon { transform: translate(2px, -2px); }
+  }
+
+  /* — Marquee viewport: a static scroll strip until JS takes over (.is-live) — */
+  .rv-viewport {
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--rv-start);
+    scrollbar-width: none;
+    border-block: 1px solid var(--c-line);
+    outline-offset: -3px;
+  }
+  .rv-viewport::-webkit-scrollbar { display: none; }
+  .rv-track {
+    display: flex;
+    width: max-content;
+    padding-inline: var(--rv-start);
+  }
+  .rv-set { display: flex; flex: none; }
+
+  .rv-card {
+    flex: none;
+    width: min(84vw, 25rem);
+    padding: 1.75rem var(--rv-pad) 2.25rem;
+    border-left: 1px solid var(--c-line);
+    scroll-snap-align: start;
+  }
+  .rv-card__fig { display: grid; align-content: start; height: 100%; }
+  /* DOM order reads name → project → rating; the grid puts index + stars on top */
+  .rv-card__by {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: 'idx stars' 'name name' 'project project';
+    justify-content: space-between;
+    align-items: center;
+  }
+  .rv-card__idx {
+    grid-area: idx;
+    margin-bottom: 1.5rem;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    letter-spacing: var(--tracking-micro);
+    color: var(--c-terracotta);
+  }
+  .rv-card :global(.rv-card__stars) {
+    --s: 0.75rem;
+    --g: 0.16rem;
+    grid-area: stars;
+    justify-self: end;
+    margin-bottom: 1.5rem;
+    color: var(--c-terracotta);
+  }
+  .rv-card__name {
+    grid-area: name;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+  }
+  .rv-card__project {
+    grid-area: project;
+    margin-top: 0.3rem;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-ink-3);
+  }
+  .rv-card__quote { margin-top: 1.5rem; }
+  .rv-card__quote p {
+    font-family: var(--f-serif);
+    font-size: clamp(1.25rem, 1.12rem + 0.55vw, 1.5rem);
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    text-indent: -0.4em;
+    text-wrap: pretty;
+  }
+
+  /* — Rail: position + pause. Space is reserved from the first paint (no layout shift when
+       the marquee starts); it only becomes visible and focusable once the marquee runs. — */
+  .rv-rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1rem;
+    visibility: hidden;
+  }
+  .rv.is-live .rv-rail { visibility: visible; }
+  /* never shown without JS or with reduced motion: drop the reserved space there */
+  html:not(.js) .rv-rail { display: none; }
+  @media (prefers-reduced-motion: reduce) { .rv-rail { display: none; } }
+  .rv-rail__meta { display: flex; align-items: center; gap: 1.25rem; }
+  .rv-rail__now {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    letter-spacing: var(--tracking-micro);
+  }
+  .rv-rail__num { color: var(--c-terracotta); }
+  .rv-rail__of { color: var(--c-ink-3); }
+  .rv-rail__bars { display: flex; gap: 0.3rem; list-style: none; }
+  .rv-rail__bars li { position: relative; width: 1.375rem; height: 2px; overflow: hidden; background: var(--c-line-strong); }
+  .rv-rail__bars i {
+    position: absolute;
+    inset: 0;
+    background: var(--c-ink);
+    transform-origin: 0 50%;
+    transform: scaleX(var(--f, 0));
+  }
+  .rv-rail__pause {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0 0 0 0.75rem;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-ink-2);
+  }
+  .rv-rail__glyph {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--c-line-strong);
+    transition: box-shadow var(--dur-ui) var(--ease);
+  }
+  /* pause = two hairline bars; play = the sprite's triangle */
+  .rv-rail__glyph i {
+    width: 6px;
+    height: 9px;
+    border-inline: 1.25px solid currentColor;
+  }
+  .rv-rail__glyph svg { display: none; width: 0.8rem; height: 0.8rem; margin-left: 1px; }
+  .rv-rail__pause.is-paused .rv-rail__glyph i { display: none; }
+  .rv-rail__pause.is-paused .rv-rail__glyph svg { display: block; }
+  @media (hover: hover) and (pointer: fine) {
+    .rv-rail__pause:hover .rv-rail__glyph { box-shadow: inset 0 0 0 1px var(--c-ink); }
+  }
+
+  /* — Live marquee — */
+  .rv.is-live .rv-viewport {
+    overflow: hidden;
+    scroll-snap-type: none;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .rv.is-live .rv-track { will-change: transform; }
+  @media (hover: hover) and (pointer: fine) {
+    .rv.is-live .rv-viewport { cursor: grab; }
+    .rv.is-live.is-dragging .rv-viewport { cursor: grabbing; }
+  }
+  html.has-cursor .rv.is-live .rv-viewport { cursor: none; }
+
+  /* Desktop pointer: the hovered review comes forward, the others step back */
+  @media (hover: hover) and (pointer: fine) {
+    .rv.is-live .rv-card { transition: opacity var(--dur-ui) var(--ease); }
+    .rv.is-live:not(.is-dragging) .rv-track:hover .rv-card { opacity: 0.42; }
+    .rv.is-live:not(.is-dragging) .rv-track:hover .rv-card:hover { opacity: 1; }
+  }
+
+  /* — Desktop — */
+  @media (min-width: 900px) {
+    .rv { --rv-pad: 2.25rem; }
+    .rv-head {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: end;
+      margin-bottom: var(--stack-xl);
+    }
+    .rv-head__main { grid-column: 1 / span 8; }
+    .rv-head__title { max-width: none; }
+    .rv-yelp { grid-column: 10 / -1; justify-self: end; padding-bottom: 0.65rem; }
+    .rv-yelp__num { font-size: 4.5rem; }
+
+    .rv-card {
+      width: clamp(22rem, calc(13rem + var(--len) * 0.036rem), 38rem);
+      padding: 2.25rem var(--rv-pad) 2.75rem;
+    }
+    .rv-rail__bars li { width: 2rem; }
+    .rv-rail { margin-top: 1.25rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rv-viewport { scrollbar-width: thin; scrollbar-color: var(--c-line-strong) transparent; }
+    .rv-viewport::-webkit-scrollbar { display: initial; height: 4px; }
+  }
+</style>
+
+<script>
+  import { ready } from '../../scripts/motion';
+  import { initReviews } from '../people/marquee';
+  import { countRating } from '../people/rating';
+
+  ready.then(() => {
+    const section = document.querySelector<HTMLElement>('[data-rv]');
+    if (!section) return;
+    initReviews(section);
+    countRating(section);
+  });
+</script>

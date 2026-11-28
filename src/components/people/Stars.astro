@@ -7,9 +7,11 @@
 interface Props {
   value?: number;
   label?: string;
+  /** Hide from assistive tech when the rating is already spelled out next to it. */
+  decorative?: boolean;
   class?: string;
 }
-const { value = 5, label, class: cls } = Astro.props;
+const { value = 5, label, decorative = false, class: cls } = Astro.props;
 const v = Math.max(0, Math.min(5, value));
 const full = Math.floor(v);
 const frac = +(v - full).toFixed(3);
@@ -17,8 +19,9 @@ const stars = [0, 1, 2, 3, 4];
 ---
 <span
   class:list={['stars', cls, { 'stars--partial': v < 5 }]}
-  role="img"
-  aria-label={label ?? `Rated ${v} out of 5`}
+  role={decorative ? undefined : 'img'}
+  aria-label={decorative ? undefined : label ?? `Rated ${v} out of 5`}
+  aria-hidden={decorative ? 'true' : undefined}
   style={`--full:${full};--frac:${frac}`}
 >
   {v < 5 && (

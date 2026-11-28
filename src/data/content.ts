@@ -86,6 +86,16 @@ export const faqs: { q: string; a: string }[] = [
     q: 'How long will my remodel take?',
     a: 'A bathroom remodel typically wraps up in a few weeks. Kitchens, ADUs, and larger projects take longer depending on design complexity, material lead times, and permitting. We give you a realistic timeline upfront and keep you updated throughout.',
   },
+  /* From their ADU page (adu-contractor-los-angeles), verbatim. */
+  {
+    q: 'Do I need a permit for an ADU in Los Angeles?',
+    a: 'All ADUs require a permit. Level Up Contractor takes care of all the paperwork and deals directly with LADBS for quick approval. With expertise, it can take 4 to 8 weeks to get the permit approved.',
+  },
+  /* From their garage conversion page (garage-conversion-los-angeles), verbatim. */
+  {
+    q: 'What if my garage does not meet code?',
+    a: 'Our area of expertise is retrofits, upgrading your foundations and utilities, and seamlessly bringing your garage up to code.',
+  },
   {
     q: 'Do you work outside of central Los Angeles?',
     a: 'Yes. We serve homeowners across the greater LA area, including Silver Lake, Santa Monica, Burbank, Culver City, Sherman Oaks, West Hollywood, Pasadena, and surrounding communities.',

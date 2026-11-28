@@ -1,9 +1,63 @@
 ---
-/** Services — stub. Replaced by the section build. */
+/**
+ * 01 SERVICES — six services, one team.
+ *
+ * Phones (primary): head, then a native swipe row (scroll-snap, momentum, the next card
+ * peeking), a progress line + counter synced to the row, then a line about whole-home remodels.
+ * Desktop (>= 900px wide, >= 600px tall, JS, motion allowed): the stage pins and the whole
+ * track — head, six cards, closing panel — slides left as you scroll; photos drift against
+ * the movement. Otherwise (reduced motion, no JS, short windows): a calm three-column grid.
+ *
+ * Copy: titles and one-liners from content.ts; prices only where published (ADU cost table).
+ * Behavior: ../services/services.ts (starts after `ready`).
+ */
+import '../services/services.css';
+import Card from '../services/Card.astro';
+import { cards, total } from '../services/data';
 ---
-<section id="services" class="section stub" data-nav-tone="dark" aria-labelledby="services-title">
-  <div class="container">
-    <h2 id="services-title" class="h2">Services</h2>
+<section id="services" class="section sv" data-nav-tone="dark" aria-labelledby="services-title" data-sv>
+  <div class="sv-stage" data-sv-stage>
+    <div class="sv-track" data-sv-track>
+      <header class="section-head sv-head">
+        <p class="label label--index" data-index="01">Services</p>
+        <h2 id="services-title" class="h2 sv-head__title" data-reveal="lines">
+          Everything your home needs, <em class="italic">under one roof</em>
+        </h2>
+        <p class="lead muted measure sv-head__lead" data-reveal="lines" data-delay="0.1">
+          Design, permits and construction, handled by one team. Kitchens, baths, ADUs, garage conversions,
+          room additions, backyards and whole-home remodels.
+        </p>
+      </header>
+
+      <ul class="sv-rail" role="list" aria-label="Our services" data-sv-rail data-lenis-prevent-horizontal>
+        {cards.map((card) => <Card card={card} />)}
+      </ul>
+
+      <div class="sv-end" data-sv-end>
+        <p class="label sv-end__label">Beyond one room</p>
+        <h3 id="sv-end-title" class="sv-end__title">Whole-home remodels</h3>
+        <p class="sv-end__text">One team takes it from design and permits to the final walkthrough.</p>
+        <div class="sv-end__cta">
+          <a class="sv-end__link" href="#contact">
+            <span class="sv-end__link-label">Tell us about your project</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+          </a>
+          <a class="btn sv-end__btn" href="#contact" data-magnetic>
+            <span class="btn__label">Tell us about your project</span>
+            <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="sv-bar" aria-hidden="true" data-sv-bar>
+      <p class="sv-bar__count"><span class="sv-bar__now"><span data-sv-num>01</span></span><span>/ {total}</span></p>
+      <span class="sv-bar__line"><i data-sv-fill></i></span>
+    </div>
   </div>
 </section>
-<style>.stub { min-height: 100svh; border-top: 1px solid var(--c-line); }</style>
+
+<script>
+  import { initServices } from '../services/services';
+  initServices();
+</script>

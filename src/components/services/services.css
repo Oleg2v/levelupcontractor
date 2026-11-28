@@ -1,0 +1,398 @@
+/* ==========================================================================
+   01 Services — six service cards.
+   Mobile first (390px is the primary surface): a native swipe row with scroll-snap,
+   the next card peeking, a progress line + counter, then the whole-home line.
+   Desktop (>= 900px, JS on, motion allowed, room to breathe): the stage pins and the
+   whole track slides left (services.ts). Otherwise: a calm three-column grid.
+   Prefix: .sv-   Motion: var(--ease) + var(--dur-*) only.
+   ========================================================================== */
+
+.sv {
+  /* content edge: the container's gutter, centred on very wide screens */
+  --sv-pad: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--max-w)) / 2 + var(--gutter)));
+  --sv-gap: 0.75rem;
+  --sv-card-w: min(82vw, 23rem);
+  overflow-x: clip;
+}
+/* phones: head, counter + line, row, whole-home line (the track box steps aside) */
+.sv-stage { display: flex; flex-direction: column; }
+.sv-track { display: contents; }
+
+/* — Head — */
+.sv-head { order: 1; padding-inline: var(--sv-pad); margin-bottom: var(--stack-xl); }
+.sv-head__title em { font-style: italic; }
+
+/* ==========================================================================
+   Rail — a native horizontal scroller on phones
+   ========================================================================== */
+.sv-rail {
+  order: 3;
+  display: flex;
+  gap: var(--sv-gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--sv-pad);
+  padding-inline-start: var(--sv-pad);
+  /* room for the focus ring, which is drawn just outside the card */
+  padding-block: 0.5rem;
+  margin-block: -0.5rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.sv-rail::-webkit-scrollbar { display: none; }
+/* end spacing that every engine honours (padding-inline-end on a flex scroller is not reliable) */
+.sv-rail::after { content: ''; flex: 0 0 max(1px, calc(var(--sv-pad) - var(--sv-gap))); }
+
+/* ==========================================================================
+   Card
+   ========================================================================== */
+.sv-card {
+  position: relative;
+  flex: 0 0 var(--sv-card-w);
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.sv-card__media { aspect-ratio: 4 / 5; }
+/* wider than the frame: room for the image to drift against the movement */
+.sv-card__plx { position: absolute; inset: 0 -8%; will-change: transform; }
+.sv-card__pic { position: absolute; inset: 0; transform-origin: 50% 60%; transition: transform var(--dur-hero) var(--ease); }
+.sv-card__pic img { width: 100%; height: 100%; object-fit: cover; }
+
+.sv-card__body { display: flex; flex-direction: column; flex: 1 1 auto; padding-top: 1.1rem; }
+
+.sv-card__idx {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: var(--tracking-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-terracotta);
+}
+.sv-card__rule { flex: 1; height: 1px; background: var(--c-line); transform-origin: 0 50%; }
+
+.sv-card__title {
+  margin-top: 0.9rem;
+  font-family: var(--f-serif);
+  font-size: clamp(1.875rem, 1.45rem + 1.15vw, 2.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+/* stretched link: the whole card is one target; focus ring drawn around the card */
+.sv-card__link { position: static; }
+.sv-card__link::after { content: ''; position: absolute; inset: 0; z-index: 2; }
+.sv-card__link:focus-visible { outline: none; }
+.sv-card__link:focus-visible::after { outline: 2px solid var(--c-terracotta); outline-offset: 6px; }
+/* line mask for the title reveal */
+.sv-card__mask { display: block; overflow: clip; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.sv-card__mask > span { display: block; }
+
+.sv-card__text { margin-top: 0.7rem; color: var(--c-ink-2); font-size: var(--fs-body); line-height: 1.5; }
+
+/* published figures — a small spec table */
+.sv-spec { margin-top: 1.2rem; }
+.sv-spec__label {
+  padding-bottom: 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+.sv-spec__rows { border-top: 1px solid var(--c-line); }
+.sv-spec__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--c-line);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.sv-spec__row dt { color: var(--c-ink-2); }
+.sv-spec__row dd { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c-ink); }
+
+.sv-card__cta {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 1.2rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.sv-card__cta-label {
+  padding-bottom: 0.2em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--dur-ui) var(--ease);
+}
+.sv-card__cta .icon { width: 1.05rem; height: 1.05rem; transition: transform var(--dur-ui) var(--ease); }
+
+@media (hover: hover) and (pointer: fine) {
+  .sv-card:hover .sv-card__pic { transform: scale(1.04); }
+  .sv-card:hover .sv-card__cta-label { background-size: 0% 1px; background-position: 100% 100%; }
+  .sv-card:hover .sv-card__cta [data-dir='right'] { transform: translateX(0.3rem); }
+  .sv-card:hover .sv-card__cta [data-dir='out'] { transform: translate(0.2rem, -0.2rem); }
+}
+
+/* ==========================================================================
+   Progress line + counter
+   ========================================================================== */
+.sv-bar {
+  order: 2;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  padding-inline: var(--sv-pad);
+  color: var(--c-ink-2);
+}
+.sv-bar__count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  flex: none;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: var(--tracking-micro);
+  font-variant-numeric: tabular-nums;
+}
+.sv-bar__now { display: inline-block; overflow: clip; padding-block: 0.15em; margin-block: -0.15em; color: var(--c-ink); }
+.sv-bar__now > span { display: inline-block; }
+.sv-bar__line { position: relative; flex: 1; height: 1px; background: var(--c-line); overflow: hidden; }
+.sv-bar__line > i {
+  position: absolute;
+  inset: 0;
+  background: var(--c-ink);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--sv-p, 0.1667));
+}
+
+/* ==========================================================================
+   Whole-home line (after the row on phones; closing panel of the track on desktop)
+   ========================================================================== */
+.sv-end {
+  order: 4;
+  display: grid;
+  gap: 0.6rem;
+  margin: var(--stack-l) var(--sv-pad) 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--c-line);
+}
+.sv-end__label { color: var(--c-ink-2); }
+.sv-end__label::before { content: '+'; color: var(--c-terracotta); font-size: 1.15em; line-height: 0; }
+.sv-end__title { font-family: var(--f-serif); font-size: clamp(1.875rem, 1.45rem + 1.15vw, 2.75rem); line-height: 1.02; letter-spacing: -0.012em; }
+.sv-end__text { color: var(--c-ink-2); max-width: 30rem; }
+.sv-end__cta { margin-top: 0.4rem; justify-self: start; }
+.sv-end__link { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; font-weight: 500; }
+.sv-end__link-label {
+  padding-bottom: 0.2em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--dur-ui) var(--ease);
+}
+.sv-end__link .icon { width: 1.05rem; height: 1.05rem; transition: transform var(--dur-ui) var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .sv-end__link:hover .sv-end__link-label { background-size: 0% 1px; background-position: 100% 100%; }
+  .sv-end__link:hover .icon { transform: translateX(0.3rem); }
+}
+.sv-end__btn { display: none; }
+
+/* ==========================================================================
+   Reveal initial states (only with JS and motion; content is visible without either)
+   ========================================================================== */
+html.js .sv [data-sv-media] { clip-path: inset(100% 0 0 0); }
+html.js .sv [data-sv-title] { transform: translateY(112%); }
+html.js .sv [data-sv-rule] { transform: scaleX(0); }
+html.js .sv [data-sv-fade] { opacity: 0; transform: translateY(16px); }
+html.js .sv [data-sv-idx] { opacity: 0; }
+html.js.reveal-off .sv [data-sv-media],
+html.js.reveal-off .sv [data-sv-title],
+html.js.reveal-off .sv [data-sv-rule],
+html.js.reveal-off .sv [data-sv-idx],
+html.js.reveal-off .sv [data-sv-fade] { clip-path: none !important; transform: none !important; opacity: 1 !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.js .sv [data-sv-media],
+  html.js .sv [data-sv-title],
+  html.js .sv [data-sv-rule],
+  html.js .sv [data-sv-idx],
+  html.js .sv [data-sv-fade] { clip-path: none !important; transform: none !important; opacity: 1 !important; }
+  .sv-card__pic { transition: none; }
+}
+
+/* Phones held sideways: shorter photos so a whole card fits the screen */
+@media (max-width: 899px) and (max-height: 500px) and (orientation: landscape) {
+  .sv { --sv-card-w: min(44vw, 21rem); }
+  .sv-card__media { aspect-ratio: 3 / 2; }
+}
+
+/* Phones: the images drift against the swipe, on the compositor (scroll-driven animation) */
+@keyframes sv-drift {
+  from { transform: translateX(-6.9%); }
+  to { transform: translateX(6.9%); }
+}
+@supports (animation-timeline: view()) {
+  @media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+    .sv-card__plx {
+      animation: sv-drift linear both;
+      animation-timeline: view(inline);
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/* ==========================================================================
+   Desktop, static: head beside its lead, a three-column grid
+   (reduced motion, no JS, or a window shorter than 740px)
+   ========================================================================== */
+@media (min-width: 900px) {
+  .sv-head {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+    row-gap: var(--stack-m);
+  }
+  .sv-head > .label { grid-column: 1 / -1; }
+  .sv-head__title { grid-column: 1 / span 7; }
+  .sv-head__lead { grid-column: 9 / -1; padding-bottom: 0.65rem; }
+
+  .sv-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--stack-l) var(--gutter);
+    overflow: visible;
+    padding-inline: var(--sv-pad);
+    scroll-snap-type: none;
+  }
+  .sv-rail::after { display: none; }
+  .sv-card { width: auto; }
+  .sv-card__cta { margin-top: auto; }
+  .sv-bar { display: none; }
+
+  .sv-end {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+    margin-top: var(--stack-xl);
+    padding-top: var(--stack-m);
+  }
+  .sv-end__label { grid-column: 1 / span 3; align-self: start; padding-top: 0.6rem; }
+  .sv-end__title { grid-column: 4 / span 5; font-size: var(--fs-h3); }
+  .sv-end__text { grid-column: 4 / span 5; }
+  .sv-end__cta { grid-column: 10 / -1; grid-row: 1 / span 2; justify-self: end; align-self: end; margin: 0; }
+  .sv-end__link { display: none; }
+  .sv-end__btn { display: inline-flex; }
+}
+
+/* ==========================================================================
+   Desktop, horizontal: the stage pins (services.ts) and the track slides left.
+   Keep this query in sync with H_QUERY in services.ts.
+   ========================================================================== */
+@media (min-width: 900px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+  html.js .sv {
+    --sv-top: calc(var(--nav-h) + 1rem);
+    --sv-bottom: 4.25rem;
+    --sv-gap: clamp(1.5rem, 2.8vw, 3.5rem);
+    /* ~28vw cards, narrower on short windows so the photo never gets wider than tall */
+    --sv-card-w: min(clamp(22rem, 28vw, 34rem), calc(100svh - var(--sv-top) - var(--sv-bottom) - 18rem));
+    /* panel height: the full stage, or a 4:5 photo plus its text when the window is tall */
+    --sv-h: min(100%, calc(var(--sv-card-w) * 1.25 + 18rem));
+    padding-block: 0;
+  }
+  html.js .sv-stage {
+    display: block;
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    overflow: clip;
+  }
+  html.js .sv-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    height: 100%;
+    padding: var(--sv-top) var(--sv-pad) var(--sv-bottom);
+    will-change: transform;
+  }
+
+  html.js .sv-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 0 0 clamp(25rem, 37vw, 42rem);
+    height: var(--sv-h);
+    margin: 0 clamp(3rem, 7vw, 8rem) 0 0;
+    padding: 0;
+  }
+  html.js .sv-head__title { font-size: min(var(--fs-h2), 12svh); }
+  html.js .sv-head__lead { margin-top: auto; padding: 0; max-width: 27rem; }
+
+  /* one grid for all six cards: every photo shares one height, every text block another */
+  html.js .sv-rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--sv-card-w);
+    grid-template-columns: none;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0 var(--sv-gap);
+    height: var(--sv-h);
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+  html.js .sv-card {
+    grid-row: span 2;
+    display: grid;
+    grid-template-rows: subgrid;
+    width: var(--sv-card-w);
+  }
+  html.js .sv-card__media { aspect-ratio: auto; height: 100%; min-height: 0; }
+
+  html.js .sv-end {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.9rem;
+    flex: 0 0 clamp(18rem, 23vw, 26rem);
+    height: var(--sv-h);
+    margin: 0 0 0 clamp(3rem, 6vw, 7rem);
+    padding: 0 0 0 clamp(1.5rem, 2.4vw, 2.5rem);
+    border-top: 0;
+    border-left: 1px solid var(--c-line);
+  }
+  html.js .sv-end__label { padding: 0; margin-bottom: auto; }
+  html.js .sv-end__cta { margin-top: 0.8rem; align-self: flex-start; }
+
+  html.js .sv-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2rem;
+    display: flex;
+    margin: 0;
+  }
+}
+
+/* Laptop-height windows (740–860px): a tighter text block leaves the photos their height */
+@media (min-width: 900px) and (min-height: 740px) and (max-height: 860px) and (prefers-reduced-motion: no-preference) {
+  html.js .sv { --sv-top: calc(var(--nav-h) + 0.75rem); --sv-bottom: 3.75rem; }
+  html.js .sv-card__body { padding-top: 0.9rem; }
+  html.js .sv-card__title { margin-top: 0.7rem; font-size: clamp(1.875rem, 1.2rem + 1.1vw, 2.375rem); }
+  html.js .sv-card__text { margin-top: 0.5rem; }
+  html.js .sv-spec { margin-top: 0.9rem; }
+  html.js .sv-spec__label { padding-bottom: 0.4rem; }
+  html.js .sv-spec__row { padding: 0.42rem 0; }
+  html.js .sv-card__cta { padding-top: 1rem; }
+  html.js .sv-bar { bottom: 1.6rem; }
+}

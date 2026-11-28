@@ -1,9 +1,302 @@
 ---
-/** Faq — stub. Replaced by the section build. */
+/**
+ * 08 FAQ — straight answers, verbatim from their site (content.ts `faqs`; the FAQPage
+ * JSON-LD in index.astro is built from the same array).
+ *
+ * Accordion (WAI-ARIA APG pattern): <h3><button aria-expanded aria-controls> + role=region
+ * panels. One answer open at a time; the first starts open. Height animates with CSS grid
+ * rows 0fr → 1fr on the site curve; the plus turns into a minus. Arrow keys / Home / End
+ * move between questions. Without JS every answer is simply open.
+ *
+ * Phones: head, then the list. Desktop: head + a "still have a question" note stay
+ * sticky on the left (cols 1–5) while the questions run on the right (cols 7–12).
+ * Behavior: ../closing/faq.ts.
+ */
+import { faqs } from '../../data/content';
+import { company } from '../../data/site';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const last = faqs.length - 1;
+const lead = 'Straight answers to the questions we hear most often.';
 ---
-<section id="faq" class="section stub" data-nav-tone="dark" aria-labelledby="faq-title">
-  <div class="container">
-    <h2 id="faq-title" class="h2">Faq</h2>
+<section id="faq" class="section faq" data-nav-tone="dark" aria-labelledby="faq-title" data-faq>
+  <div class="container grid-12 faq__grid">
+    <header class="section-head faq__head">
+      <p class="label label--index" data-index="08">FAQ</p>
+      <h2 id="faq-title" class="h2 faq__title" data-reveal="lines">Questions, <em class="italic">answered</em></h2>
+      {/* SplitText names the element it splits with aria-label, which a <p> may not carry:
+          screen readers get the plain copy, the animated one is presentational. */}
+      <p class="sr-only">{lead}</p>
+      <p class="lead muted measure faq__lead" data-reveal="lines" data-delay="0.1" aria-hidden="true">{lead}</p>
+
+      <div class="faq__more" data-reveal="fade" data-delay="0.2">
+        <p class="label faq__more-label">Still have a question?</p>
+        <ul class="faq__more-links" role="list">
+          <li>
+            <a class="faq__more-link" href={company.phoneHref}>
+              <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+              <span class="faq__more-text">{company.phone}</span>
+            </a>
+          </li>
+          <li>
+            <a class="faq__more-link" href={`mailto:${company.email}`}>
+              <svg class="icon" aria-hidden="true"><use href="#i-mail" /></svg>
+              <span class="faq__more-text">{company.email}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </header>
+
+    <div class="faq__list" data-stagger-children data-faq-list>
+      {faqs.map((f, i) => {
+        const id = `faq-${i + 1}`;
+        const open = i === 0;
+        return (
+          <div class="faq__item" data-reveal="fade" data-faq-item data-open={open ? '' : undefined}>
+            <span class="faq__rule" aria-hidden="true" data-faq-rule />
+            <h3 class="faq__q">
+              <button
+                class="faq__btn"
+                type="button"
+                id={`${id}-q`}
+                aria-expanded={open ? 'true' : 'false'}
+                aria-controls={`${id}-a`}
+                data-faq-btn
+              >
+                <span class="faq__idx" aria-hidden="true">{pad(i + 1)}</span>
+                <span class="faq__qtext">{f.q}</span>
+                <span class="faq__icon" aria-hidden="true"><i></i><i></i></span>
+              </button>
+            </h3>
+            <div class="faq__panel" id={`${id}-a`} role="region" aria-labelledby={`${id}-q`} data-faq-panel>
+              <div class="faq__clip">
+                <p class="faq__a">{f.a}</p>
+              </div>
+            </div>
+            {i === last && <span class="faq__rule faq__rule--end" aria-hidden="true" data-faq-rule />}
+          </div>
+        );
+      })}
+    </div>
   </div>
 </section>
-<style>.stub { min-height: 100svh; border-top: 1px solid var(--c-line); }</style>
+
+<style>
+  .faq {
+    --faq-idx: 2.25rem;
+    --faq-col-gap: 0.75rem;
+    --faq-icon: 2.5rem;
+    background: var(--c-bg);
+    /* The script keeps the tapped question still while others close; the browser's
+       own scroll anchoring would correct twice (and Safari has none), so opt out. */
+    overflow-anchor: none;
+  }
+
+  .faq__grid { align-items: start; }
+  .faq__head, .faq__list { grid-column: 1 / -1; min-width: 0; }
+  .faq__head { margin-bottom: var(--stack-xl); }
+  .faq__title { max-width: 9ch; }
+
+  /* "Still have a question?" lives in the sticky column on desktop; on phones the
+     contact section follows right away, so it would only repeat itself. */
+  .faq__more { display: none; }
+
+  /* — List — */
+  .faq__list { position: relative; }
+  .faq__item { position: relative; }
+  .faq__rule {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: var(--c-line-strong);
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+  .faq__rule--end { top: auto; bottom: 0; }
+  html.js .faq__rule { transform: scaleX(0); }
+
+  .faq__q { font: inherit; }
+  .faq__btn {
+    display: grid;
+    grid-template-columns: var(--faq-idx) minmax(0, 1fr) var(--faq-icon);
+    column-gap: var(--faq-col-gap);
+    align-items: start;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 1.35rem 0 1.45rem;
+    text-align: left;
+    color: var(--c-ink);
+    border-radius: var(--radius);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .faq__btn:focus-visible { outline-offset: 2px; }
+
+  .faq__idx {
+    padding-top: 0.6rem;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: var(--tracking-micro);
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-3);
+    transition: color var(--dur-ui) var(--ease);
+  }
+  .faq__qtext {
+    padding-top: 0.1rem;
+    font-family: var(--f-serif);
+    font-size: var(--fs-h4);
+    line-height: 1.14;
+    letter-spacing: -0.006em;
+    text-wrap: pretty;
+  }
+
+  /* Thin plus → minus: the vertical stroke turns flat while the ring fills */
+  .faq__icon {
+    position: relative;
+    width: var(--faq-icon);
+    height: var(--faq-icon);
+    margin-top: -0.3rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--c-line-strong);
+    color: var(--c-ink);
+    transition:
+      background-color var(--dur-ui) var(--ease),
+      box-shadow var(--dur-ui) var(--ease),
+      color var(--dur-ui) var(--ease),
+      transform var(--dur-ui) var(--ease);
+  }
+  .faq__icon i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.875rem;
+    height: 1.25px;
+    margin: -0.625px 0 0 -0.4375rem;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform var(--dur-ui) var(--ease);
+  }
+  .faq__icon i:last-child { transform: rotate(90deg); }
+
+  .faq__item[data-open] .faq__idx { color: var(--c-terracotta); }
+  .faq__item[data-open] .faq__icon {
+    background: var(--c-ink);
+    box-shadow: inset 0 0 0 1px var(--c-ink);
+    color: var(--c-paper);
+    transform: rotate(180deg);
+  }
+  .faq__item[data-open] .faq__icon i:last-child { transform: rotate(0deg); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .faq__btn:hover .faq__idx { color: var(--c-terracotta); }
+    .faq__btn:hover .faq__icon { box-shadow: inset 0 0 0 1px var(--c-ink); }
+  }
+
+  /* — Answer: grid rows 0fr → 1fr, so the height follows the copy at any width — */
+  .faq__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--dur-ui) var(--ease),
+      visibility 0s linear var(--dur-ui);
+  }
+  .faq__item[data-open] .faq__panel {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows var(--dur-ui) var(--ease),
+      visibility 0s;
+  }
+  .faq__clip { min-height: 0; overflow: hidden; }
+  .faq__a {
+    max-width: 38rem;
+    padding: 0 0 1.75rem calc(var(--faq-idx) + var(--faq-col-gap));
+    font-size: var(--fs-body);
+    line-height: 1.6;
+    color: var(--c-ink-2);
+    opacity: 0;
+    transform: translateY(-0.5rem);
+    transition:
+      opacity var(--dur-micro) var(--ease),
+      transform var(--dur-ui) var(--ease);
+  }
+  .faq__item[data-open] .faq__a {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.06s;
+  }
+
+  /* No JS: nothing to toggle, so every answer is open */
+  html:not(.js) .faq__panel { grid-template-rows: 1fr; visibility: visible; }
+  html:not(.js) .faq__a { opacity: 1; transform: none; }
+
+  /* Small phones: give the question the width */
+  @media (max-width: 359px) {
+    .faq { --faq-idx: 1.75rem; --faq-col-gap: 0.5rem; }
+  }
+
+  /* — Desktop: sticky head on the left, questions on the right — */
+  @media (min-width: 900px) {
+    .faq { --faq-idx: 3rem; --faq-col-gap: 1rem; --faq-icon: 2.75rem; }
+    .faq__head {
+      grid-column: 1 / span 5;
+      position: sticky;
+      top: calc(var(--nav-h) + 2.5rem);
+      margin-bottom: 0;
+    }
+    .faq__list { grid-column: 7 / -1; }
+    .faq__btn { padding: 1.75rem 0 1.85rem; }
+    .faq__idx { padding-top: 0.75rem; }
+    .faq__a {
+      padding-right: calc(var(--faq-icon) + var(--faq-col-gap));
+      padding-bottom: 2.25rem;
+      font-size: 1.0625rem;
+    }
+
+    .faq__more {
+      display: grid;
+      gap: 0.9rem;
+      margin-top: var(--stack-l);
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--c-line);
+      max-width: 22rem;
+    }
+    .faq__more-label { color: var(--c-ink-3); }
+    .faq__more-links { display: grid; gap: 0.15rem; }
+    .faq__more-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-height: 2.5rem;
+      font-size: 1rem;
+      color: var(--c-ink);
+    }
+    .faq__more-link .icon { width: 1.125rem; height: 1.125rem; flex: none; color: var(--c-terracotta); }
+    .faq__more-text {
+      padding-bottom: 0.15em;
+      background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+      transition: background-size var(--dur-ui) var(--ease);
+    }
+  }
+  @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    .faq__more-link:hover .faq__more-text { background-size: 100% 1px; }
+  }
+  @media (min-width: 1200px) {
+    .faq__list { grid-column: 6 / -1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js .faq__rule { transform: none; }
+  }
+  html.js.reveal-off .faq__rule { transform: none !important; }
+</style>
+
+<script>
+  import { initFaq } from '../closing/faq';
+  document.querySelectorAll<HTMLElement>('[data-faq]').forEach(initFaq);
+</script>

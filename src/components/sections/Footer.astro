@@ -1,10 +1,301 @@
 ---
-/** Footer — stub. Replaced by the section build. */
+/**
+ * FOOTER — graphite, continuing the contact section's dark field.
+ *
+ * Logo + their own footer line ("From kitchen and bathroom remodels to custom ADUs and
+ * backyard transformations." — verbatim), four quiet columns (Services, Company anchors,
+ * Contact, Follow), an oversized serif "Level Up" signature that rises letter by letter
+ * (typographic, not their logo), then the legal line, the concept credit and back-to-top.
+ *
+ * Services point to the matching block on this page (ADU + garage → the 3D studio).
+ * Social links open in a new tab. Bottom padding respects the iPhone home indicator.
+ * Behavior: ../closing/footer.ts.
+ */
+import Logo from '../Logo.astro';
 import { company } from '../../data/site';
+import { links } from '../../data/content';
+
+const services = [
+  { label: 'Kitchens', href: '#services' },
+  { label: 'Bathrooms', href: '#services' },
+  { label: 'ADUs', href: '#design-your-adu' },
+  { label: 'Garage conversions', href: '#design-your-adu' },
+  { label: 'Room additions', href: '#services' },
+  { label: 'Backyards', href: '#services' },
+  { label: 'Whole-home remodels', href: '#services' },
+];
+const pages = [
+  { label: 'Services', href: '#services' },
+  { label: 'Design your ADU', href: '#design-your-adu' },
+  { label: 'Our work', href: '#work' },
+  { label: 'Process', href: '#process' },
+  { label: 'Meet Ray', href: '#ray' },
+  { label: 'Reviews', href: '#reviews' },
+  { label: 'FAQ', href: '#faq' },
+];
+const social = [
+  { label: 'Instagram', href: links.instagram },
+  { label: 'Facebook', href: links.facebook },
+  { label: 'YouTube', href: links.youtube },
+  { label: 'TikTok', href: links.tiktok },
+  { label: 'Yelp', href: links.yelp },
+  { label: 'Houzz', href: links.houzz },
+];
+const year = 2026;
 ---
-<footer class="footer" data-theme="dark" data-nav-tone="light" data-hide-sticky>
-  <div class="container small">
-    <p>{company.legalName} · {company.license} · Concept by kikkey.com</p>
+<footer class="ft" data-theme="dark" data-nav-tone="light" data-hide-sticky data-ft>
+  <div class="container ft__inner">
+    <div class="ft__top">
+      <a class="ft__logo" href="#top"><Logo title="Level Up Contractor Inc. — back to top" /></a>
+      <p class="ft__tag">From kitchen and bathroom remodels to custom ADUs and backyard transformations.</p>
+    </div>
+
+    <div class="ft__cols" data-stagger-children>
+      <nav class="ft__nav" aria-label="Footer" data-reveal="fade">
+        <div class="ft__col">
+          <p class="ft__h" id="ft-services">Services</p>
+          <ul class="ft__list" role="list" aria-labelledby="ft-services">
+            {services.map((l) => <li><a class="ft__a" href={l.href}><span>{l.label}</span></a></li>)}
+          </ul>
+        </div>
+        <div class="ft__col">
+          <p class="ft__h" id="ft-company">Company</p>
+          <ul class="ft__list" role="list" aria-labelledby="ft-company">
+            {pages.map((l) => <li><a class="ft__a" href={l.href}><span>{l.label}</span></a></li>)}
+          </ul>
+        </div>
+      </nav>
+
+      <div class="ft__col ft__col--contact" data-reveal="fade">
+        <p class="ft__h" id="ft-contact">Contact</p>
+        <ul class="ft__list" role="list" aria-labelledby="ft-contact">
+          <li><a class="ft__a tnum" href={company.phoneHref}><span>{company.phone}</span></a></li>
+          <li><a class="ft__a" href={`mailto:${company.email}`}><span>{company.email}</span></a></li>
+          <li>
+            <a class="ft__a ft__a--addr" href={links.maps} target="_blank" rel="noopener">
+              <span>{company.address.street}<br />{company.address.city}, {company.address.region} {company.address.postalCode}</span>
+              <span class="sr-only">(opens Google Maps in a new tab)</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="ft__col ft__col--follow" data-reveal="fade">
+        <p class="ft__h" id="ft-follow">Follow</p>
+        <ul class="ft__list ft__list--social" role="list" aria-labelledby="ft-follow">
+          {social.map((l) => (
+            <li>
+              <a class="ft__a ft__a--ext" href={l.href} target="_blank" rel="noopener">
+                <span>{l.label}</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <p class="ft__sig" aria-hidden="true" data-ft-sig>Level <em>Up</em></p>
+
+    <div class="ft__legal">
+      <p class="ft__copy">
+        <span>© {year} {company.legalName}</span><span class="ft__dot" aria-hidden="true">·</span><span>{company.license} (B, General Building)</span><span class="ft__dot" aria-hidden="true">·</span><span>Bonded &amp; insured</span>
+      </p>
+      <div class="ft__meta">
+        <a class="ft__credit" href="https://kikkey.com" target="_blank" rel="noopener">
+          Concept by kikkey.com<span class="sr-only"> (opens in a new tab)</span>
+        </a>
+        <a class="ft__totop" href="#top">
+          <span>Back to top</span>
+          <span class="ft__totop-ring" aria-hidden="true"><svg class="icon"><use href="#i-arrow-down" /></svg></span>
+        </a>
+      </div>
+    </div>
   </div>
 </footer>
-<style>.footer { padding-block: 4rem; }</style>
+
+<style>
+  .ft {
+    position: relative;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    overflow: clip;
+    color: var(--c-on-dark);
+  }
+  /* a hairline across the content column (not the full bleed) opens the footer */
+  .ft__inner::before {
+    content: '';
+    display: block;
+    height: 1px;
+    margin-bottom: var(--stack-l);
+    background: var(--c-line-dark);
+  }
+
+  /* — Top: logo + their footer line — */
+  .ft__top { display: grid; gap: 1.25rem; justify-items: start; }
+  .ft__logo { display: block; width: 9.5rem; color: var(--c-on-dark); }
+  .ft__tag {
+    max-width: 21rem;
+    font-family: var(--f-serif);
+    font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.875rem);
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+    color: var(--c-on-dark);
+    text-wrap: balance;
+  }
+
+  /* — Columns — */
+  .ft__cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    row-gap: var(--stack-l);
+    margin-top: var(--stack-l);
+  }
+  .ft__nav {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  .ft__col { min-width: 0; }
+  .ft__col--contact, .ft__col--follow { grid-column: 1 / -1; }
+  .ft__h {
+    padding-bottom: 0.6rem;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-on-dark-2);
+  }
+  .ft__list { display: grid; }
+  .ft__list--social { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+  .ft__a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding-block: 0.35rem;
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--c-on-dark);
+    overflow-wrap: anywhere;
+  }
+  .ft__a > span:first-child {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease);
+    padding-bottom: 0.1em;
+  }
+  .ft__a--addr { color: var(--c-on-dark-2); }
+  .ft__a--ext .icon { width: 0.875rem; height: 0.875rem; flex: none; color: var(--c-on-dark-2); transition: color var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease); }
+  @media (hover: hover) and (pointer: fine) {
+    .ft__a:hover > span:first-child { background-size: 100% 1px; }
+    .ft__a--addr:hover { color: var(--c-on-dark); }
+    .ft__a--ext:hover .icon { color: var(--c-brand); transform: translate(2px, -2px); }
+  }
+
+  /* — Signature: oversized serif that fills the content column at any width.
+       .ft__inner is the size container; "Level Up" is ~2.64em wide at -0.03em tracking. — */
+  .ft__inner { container-type: inline-size; }
+  .ft__sig {
+    margin-top: var(--stack-xl);
+    margin-left: -0.04em;
+    /* its own clip is the mask the letters rise out of (room for the p's descender) */
+    padding-block: 0.06em 0.2em;
+    overflow: clip;
+    font-family: var(--f-serif);
+    font-size: calc(100cqi / 2.7);
+    line-height: 0.86;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: var(--c-on-dark);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .ft__sig em { font-style: italic; letter-spacing: -0.02em; }
+  .ft__sig :global(.ft__char) { will-change: transform; }
+
+  /* — Legal — */
+  .ft__legal {
+    display: grid;
+    gap: 1rem;
+    margin-top: var(--stack-l);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--c-line-dark);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--c-on-dark-2);
+  }
+  .ft__copy span { white-space: nowrap; }
+  .ft__copy { display: flex; flex-wrap: wrap; }
+  .ft__dot { padding-inline: 0.55em; }
+  .ft__meta { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .ft__credit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: rgb(170 165 156 / 0.78);
+    transition: color var(--dur-ui) var(--ease);
+  }
+  .ft__totop {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    color: var(--c-on-dark);
+  }
+  .ft__totop-ring {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--c-line-dark-strong);
+    transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease);
+  }
+  .ft__totop-ring .icon { width: 1.125rem; height: 1.125rem; transform: rotate(180deg); }
+  @media (hover: hover) and (pointer: fine) {
+    .ft__credit:hover { color: var(--c-on-dark); }
+    .ft__totop:hover .ft__totop-ring { background: var(--c-on-dark); color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-on-dark); }
+  }
+
+  /* — Desktop — */
+  @media (min-width: 900px) {
+    .ft__inner::before { margin-bottom: var(--stack-xl); }
+    .ft__top {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: start;
+    }
+    .ft__logo { grid-column: 1 / span 3; width: 10.5rem; }
+    .ft__tag { grid-column: 7 / span 5; max-width: 30rem; }
+
+    .ft__cols {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      margin-top: var(--stack-xl);
+    }
+    .ft__nav {
+      grid-column: 1 / span 6;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .ft__nav .ft__col:first-child { grid-column: 1 / span 3; }
+    .ft__nav .ft__col:last-child { grid-column: 4 / span 3; }
+    .ft__col--contact { grid-column: 7 / span 3; }
+    .ft__col--follow { grid-column: 10 / span 3; }
+    .ft__list--social { grid-template-columns: 1fr; }
+    .ft__a { min-height: 2.25rem; padding-block: 0.2rem; font-size: 0.9375rem; }
+
+    .ft__legal {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 2rem;
+    }
+    .ft__meta { gap: 2.5rem; }
+  }
+</style>
+
+<script>
+  import { initFooter } from '../closing/footer';
+  document.querySelectorAll<HTMLElement>('[data-ft]').forEach(initFooter);
+</script>

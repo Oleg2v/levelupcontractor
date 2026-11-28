@@ -1,0 +1,60 @@
+---
+/**
+ * One service card: photo (4:5 window, drifting a little against the movement), index,
+ * serif title (the stretched link), their one-liner, published figures where they exist,
+ * and a visual CTA line. The whole card is a single link target.
+ */
+import Img from '../Img.astro';
+import type { ServiceCard } from './data';
+
+interface Props {
+  card: ServiceCard;
+}
+const { card: c } = Astro.props;
+---
+<li class="sv-card" data-sv-card data-cursor={c.external ? 'View' : 'Design'}>
+  <div class="sv-card__media frame" data-sv-media>
+    <div class="sv-card__plx" data-sv-plx>
+      <Img
+        src={c.img}
+        alt={c.alt}
+        class="sv-card__pic"
+        sizes="(min-width: 900px) 35vw, 95vw"
+        widths={[480, 720, 960, 1280, 1600]}
+        position={c.position}
+      />
+    </div>
+  </div>
+
+  <div class="sv-card__body">
+    <p class="sv-card__idx" aria-hidden="true"><span data-sv-idx>{c.index}</span><span class="sv-card__rule" data-sv-rule></span></p>
+    <h3 class="sv-card__title">
+      <a
+        class="sv-card__link"
+        href={c.href}
+        target={c.external ? '_blank' : undefined}
+        rel={c.external ? 'noopener' : undefined}
+      ><span class="sv-card__mask"><span data-sv-title>{c.title}</span></span><span class="sr-only">, {c.srHint}</span></a>
+    </h3>
+    <p class="sv-card__text" data-sv-fade>{c.text}</p>
+
+    {c.spec && (
+      <div class="sv-spec" data-sv-fade>
+        {c.spec.label && <p class="sv-spec__label">{c.spec.label}</p>}
+        <dl class="sv-spec__rows">
+          {c.spec.rows.map((r) => (
+            <div class="sv-spec__row">
+              <dt>{r.k}</dt>
+              <dd>{r.v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )}
+
+    <p class="sv-card__cta" aria-hidden="true" data-sv-fade>
+      <span class="sv-card__cta-label">{c.cta}</span>
+      <svg class="icon" data-dir={c.external ? 'out' : 'right'}><use href={c.external ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
+    </p>
+  </div>
+</li>

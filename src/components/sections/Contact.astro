@@ -1,9 +1,577 @@
 ---
-/** Contact — stub. Replaced by the section build. */
+/**
+ * 09 CONTACT — the final call to action.
+ *
+ * One very large serif line, a short human line under it (their contact page promises
+ * "we'll get back to you as soon as possible"), the photo of an open front door into one
+ * of their finished homes (homepage "General Remodeling" card), a compact request form and
+ * the ways to reach the office.
+ *
+ * The form is a DEMO: nothing is ever sent. A valid request shows an elegant thank-you
+ * that says so. Labels, autocomplete, inputmode and errors tied with aria-describedby.
+ *
+ * Phones: head → photo → form → details, everything one thumb-column wide.
+ * Desktop: head (cols 1–8) beside the photo (cols 10–12); form (cols 1–7) beside the
+ * details (cols 9/10–12). Behavior: ../closing/contact.ts.
+ */
+import Img from '../Img.astro';
+import { company } from '../../data/site';
+import { links } from '../../data/content';
+import door from '../../assets/photos/contact/open-door-living.jpg';
+
+const types = ['Kitchen', 'Bath', 'ADU', 'Garage conversion', 'Addition', 'Backyard', 'Whole home'];
+const lead = 'Tell us about your home and what you have in mind. We’ll get back to you as soon as possible.';
 ---
-<section id="contact" class="section stub" data-nav-tone="light" data-hide-sticky aria-labelledby="contact-title">
-  <div class="container">
-    <h2 id="contact-title" class="h2">Contact</h2>
+<section
+  id="contact"
+  class="section ct"
+  data-theme="dark"
+  data-nav-tone="light"
+  data-hide-sticky
+  aria-labelledby="contact-title"
+  data-ct
+>
+  <div class="container grid-12 ct__grid">
+    <header class="ct__head">
+      <p class="label label--index ct__label" data-index="09">Contact</p>
+      <h2 id="contact-title" class="ct__title" data-reveal="lines">Book a free<br /> <em class="italic">consultation</em></h2>
+      {/* SplitText names the element it splits with aria-label, which a <p> may not carry:
+          screen readers get the plain copy, the animated one is presentational. */}
+      <p class="sr-only">{lead}</p>
+      <p class="lead ct__lead" data-reveal="lines" data-delay="0.12" aria-hidden="true">{lead}</p>
+    </header>
+
+    <figure class="ct__figure">
+      <div class="frame ct__frame" data-ct-door>
+        <div class="ct__parallax" data-parallax="5">
+          <Img
+            src={door}
+            alt="View through an open front door into a bright living room with light oak floors, an entry console with a round mirror and a black sliding door to the patio"
+            sizes="(min-width: 1200px) 26vw, (min-width: 900px) 30vw, 72vw"
+            widths={[480, 640, 853]}
+            position="40% 50%"
+          />
+        </div>
+      </div>
+      <figcaption class="label ct__cap">General remodeling</figcaption>
+    </figure>
+
+    <div class="ct__formwrap" data-ct-wrap>
+      <form class="ct-form" action="#contact" method="get" novalidate data-ct-form>
+        <div class="ct-form__fields">
+          <div class="ct-field ct-field--name">
+            <label class="ct-field__label" for="ct-name">Name</label>
+            <div class="ct-field__control">
+              <input
+                class="ct-field__input"
+                id="ct-name"
+                name="name"
+                type="text"
+                autocomplete="name"
+                autocapitalize="words"
+                spellcheck="false"
+                enterkeyhint="next"
+                required
+                aria-describedby="ct-name-err"
+              />
+              <span class="ct-field__line" aria-hidden="true"></span>
+            </div>
+            <p class="ct-field__err" id="ct-name-err" aria-live="polite"></p>
+          </div>
+
+          <div class="ct-field ct-field--phone">
+            <label class="ct-field__label" for="ct-phone">Phone</label>
+            <div class="ct-field__control">
+              <input
+                class="ct-field__input tnum"
+                id="ct-phone"
+                name="phone"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                enterkeyhint="next"
+                maxlength="20"
+                required
+                aria-describedby="ct-phone-err"
+              />
+              <span class="ct-field__line" aria-hidden="true"></span>
+            </div>
+            <p class="ct-field__err" id="ct-phone-err" aria-live="polite"></p>
+          </div>
+
+          <div class="ct-field ct-field--zip">
+            <label class="ct-field__label" for="ct-zip">ZIP code</label>
+            <div class="ct-field__control">
+              <input
+                class="ct-field__input tnum"
+                id="ct-zip"
+                name="zip"
+                type="text"
+                inputmode="numeric"
+                autocomplete="postal-code"
+                pattern="[0-9]{5}"
+                maxlength="5"
+                enterkeyhint="next"
+                required
+                aria-describedby="ct-zip-err"
+              />
+              <span class="ct-field__line" aria-hidden="true"></span>
+            </div>
+            <p class="ct-field__err" id="ct-zip-err" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <fieldset class="ct-types" data-ct-types>
+          <legend class="ct-field__label ct-types__legend">
+            Project type <span class="ct-types__hint">· choose one or more</span>
+          </legend>
+          <div class="ct-types__chips">
+            {types.map((t) => (
+              <label class="ct-chip">
+                <input type="checkbox" name="project" value={t} aria-describedby="ct-types-err" />
+                <span class="ct-chip__face">
+                  <span class="ct-chip__mark" aria-hidden="true"></span>
+                  {t}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p class="ct-field__err" id="ct-types-err" aria-live="polite"></p>
+        </fieldset>
+
+        <div class="ct-field ct-field--msg">
+          <label class="ct-field__label" for="ct-msg">Message <span class="ct-field__opt">(optional)</span></label>
+          <div class="ct-field__control">
+            <textarea
+              class="ct-field__input ct-field__area"
+              id="ct-msg"
+              name="message"
+              rows="1"
+              maxlength="1200"
+              aria-describedby="ct-msg-hint"
+            ></textarea>
+            <span class="ct-field__line" aria-hidden="true"></span>
+          </div>
+          <p class="ct-field__hint" id="ct-msg-hint">A few words about the space, your timing or your budget.</p>
+        </div>
+
+        <div class="ct-form__actions">
+          <button class="btn btn--light ct-form__submit" type="submit" data-magnetic data-ct-submit>
+            <span class="btn__label" data-ct-submit-label>Send request</span>
+            <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+            <span class="ct-form__progress" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="sr-only" role="status" data-ct-status></p>
+      </form>
+
+      <div class="ct-done" data-ct-done hidden tabindex="-1" aria-labelledby="ct-done-title">
+        <svg class="ct-done__check" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+          <circle pathLength="1" cx="36" cy="36" r="34" />
+          <path pathLength="1" d="M23 37.5l9 9L50 27.5" />
+        </svg>
+        <h3 class="ct-done__title" id="ct-done-title">Thank you<span data-ct-first></span>.</h3>
+        <p class="ct-done__text">We’ll get back to you as soon as possible.</p>
+        <p class="ct-done__summary" data-ct-summary></p>
+        <p class="ct-done__note">Concept preview: this form doesn’t send anything yet.</p>
+        <button class="btn btn--ghost btn--sm ct-done__again" type="button" data-ct-again>
+          <span class="btn__label">Start over</span>
+        </button>
+      </div>
+    </div>
+
+    <dl class="ct__details" data-stagger-children>
+      <div class="ct-d" data-reveal="fade">
+        <dt class="ct-d__k">Call</dt>
+        <dd class="ct-d__v">
+          <a class="ct-d__phone tnum" href={company.phoneHref}>{company.phone}</a>
+        </dd>
+      </div>
+      <div class="ct-d" data-reveal="fade">
+        <dt class="ct-d__k">Email</dt>
+        <dd class="ct-d__v">
+          <a class="ct-d__link" href={`mailto:${company.email}`}><span>{company.email}</span></a>
+        </dd>
+      </div>
+      <div class="ct-d" data-reveal="fade">
+        <dt class="ct-d__k">Office</dt>
+        <dd class="ct-d__v">
+          <address class="ct-d__addr">
+            {company.address.street}<br />
+            {company.address.city}, {company.address.region} {company.address.postalCode}
+          </address>
+          <a class="ct-d__link ct-d__map" href={links.maps} target="_blank" rel="noopener">
+            <span>Open in Google Maps</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        </dd>
+      </div>
+      <div class="ct-d" data-reveal="fade">
+        <dt class="ct-d__k">License</dt>
+        <dd class="ct-d__v ct-d__lic">{company.license} · Bonded &amp; insured</dd>
+      </div>
+    </dl>
   </div>
 </section>
-<style>.stub { min-height: 100svh; border-top: 1px solid var(--c-line); }</style>
+
+<style>
+  .ct {
+    padding-bottom: var(--stack-xl);
+    overflow: clip;
+  }
+  .ct__grid { align-items: start; }
+  .ct__head, .ct__figure, .ct__formwrap, .ct__details { grid-column: 1 / -1; min-width: 0; }
+
+  /* — Head — */
+  /* The head is a size container: "consultation" (the longest line, ~4.3em in italic)
+     always fills its column — edge to edge on a phone, capped at 11.75rem on desktop. */
+  .ct__head { display: grid; justify-items: start; container-type: inline-size; }
+  .ct__label { color: var(--c-on-dark-2); }
+  .ct__title {
+    margin-top: var(--stack-m);
+    margin-left: -0.045em;
+    font-family: var(--f-serif);
+    font-size: min(11.75rem, 100cqi / 4.42);
+    line-height: 0.88;
+    letter-spacing: -0.028em;
+    color: var(--c-on-dark);
+  }
+  .ct__title em { font-style: italic; letter-spacing: -0.02em; }
+  .ct__lead {
+    margin-top: var(--stack-m);
+    max-width: 25rem;
+    color: var(--c-on-dark-2);
+  }
+
+  /* — Photo: an open front door; it opens sideways like one (contact.ts) — */
+  .ct__figure {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+    margin-top: var(--stack-l);
+  }
+  .ct__frame { grid-column: 2 / -1; grid-row: 1; aspect-ratio: 4 / 5; }
+  .ct__parallax { position: absolute; inset: 0; }
+  .ct__parallax :global(picture) { display: block; width: 100%; height: 100%; }
+  .ct__cap { grid-column: 1; grid-row: 1; color: var(--c-on-dark-2); line-height: 1.5; }
+  html.js .ct__frame[data-ct-door] { clip-path: inset(0% 100% 0% 0%); }
+
+  /* — Form — */
+  .ct__formwrap { position: relative; margin-top: var(--stack-xl); }
+  .ct-form { display: grid; gap: 0.5rem; }
+  .ct-form__fields { display: grid; column-gap: var(--gutter); row-gap: 0.5rem; }
+
+  .ct-field { display: grid; min-width: 0; }
+  .ct-field__label {
+    display: block;
+    padding: 0;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-on-dark-2);
+  }
+  .ct-field__opt, .ct-types__hint { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .ct-field__control { position: relative; }
+  .ct-field__input {
+    display: block;
+    width: 100%;
+    height: 3.25rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--c-line-dark-strong);
+    border-radius: 0;
+    background: transparent;
+    color: var(--c-on-dark);
+    font-size: 1.125rem;
+    line-height: 1.35;
+    caret-color: var(--c-brand);
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color var(--dur-ui) var(--ease);
+  }
+  .ct-field__input:focus-visible { outline: none; }
+  .ct-field__input:-webkit-autofill,
+  .ct-field__input:-webkit-autofill:hover,
+  .ct-field__input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--c-on-dark);
+    caret-color: var(--c-brand);
+    box-shadow: 0 0 0 100px var(--c-graphite) inset;
+    transition: background-color 9999s linear 0s;
+  }
+  .ct-field__area {
+    height: auto;
+    min-height: 3.25rem;
+    max-height: 12rem;
+    padding: 0.85rem 0 0.8rem;
+    resize: none;
+    overflow-y: auto;
+    line-height: 1.45;
+  }
+  /* focus: a 2px line draws in from the left; error: it turns brand orange */
+  .ct-field__line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.5px;
+    height: 2px;
+    background: var(--c-on-dark);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease);
+    pointer-events: none;
+  }
+  .ct-field__input:focus + .ct-field__line { transform: scaleX(1); }
+  .ct-field__input[aria-invalid='true'] { border-bottom-color: var(--c-brand); }
+  .ct-field__input[aria-invalid='true'] + .ct-field__line { background: var(--c-brand); }
+  @media (hover: hover) and (pointer: fine) {
+    .ct-field__input:hover { border-bottom-color: var(--c-on-dark-2); }
+  }
+
+  .ct-field__err {
+    min-height: 1.75rem;
+    padding-top: 0.45rem;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--c-brand);
+  }
+  .ct-field__hint {
+    padding-top: 0.55rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--c-on-dark-2);
+  }
+
+  /* — Project type chips (same family as the ADU studio toggles) — */
+  .ct-types { min-width: 0; margin: 0.25rem 0 0; padding: 0; border: 0; }
+  .ct-types__legend { float: left; width: 100%; margin-bottom: 0.9rem; }
+  .ct-types__hint { color: var(--c-on-dark-2); opacity: 0.85; }
+  .ct-types__chips { clear: both; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .ct-chip { position: relative; display: block; }
+  .ct-chip input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ct-chip__face {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem 0 0.9rem;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px var(--c-line-dark-strong);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--c-on-dark);
+    transition:
+      background-color var(--dur-ui) var(--ease),
+      color var(--dur-ui) var(--ease),
+      box-shadow var(--dur-ui) var(--ease);
+    pointer-events: none;
+  }
+  .ct-chip__mark { position: relative; width: 0.875rem; height: 0.875rem; flex: none; }
+  .ct-chip__mark::before,
+  .ct-chip__mark::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: 1.25px;
+    border-radius: 1px;
+    background: currentColor;
+    transform-origin: 0 50%;
+    transition: transform var(--dur-ui) var(--ease), width var(--dur-ui) var(--ease);
+  }
+  /* plus … */
+  .ct-chip__mark::before { width: 0.75rem; transform: translate(-0.375rem, 0) rotate(0deg); }
+  .ct-chip__mark::after { width: 0.75rem; transform: translate(0, -0.375rem) rotate(90deg); }
+  /* … morphs into a check */
+  .ct-chip input:checked + .ct-chip__face .ct-chip__mark::before { width: 0.36rem; transform: translate(-0.4rem, 0.02rem) rotate(45deg); }
+  .ct-chip input:checked + .ct-chip__face .ct-chip__mark::after { width: 0.72rem; transform: translate(-0.15rem, 0.27rem) rotate(-52deg); }
+  .ct-chip input:checked + .ct-chip__face {
+    background: var(--c-on-dark);
+    color: var(--c-ink);
+    box-shadow: inset 0 0 0 1px var(--c-on-dark);
+  }
+  .ct-chip input:focus-visible + .ct-chip__face { outline: 2px solid var(--c-brand); outline-offset: 3px; }
+  .ct-types[data-invalid] .ct-chip input:not(:checked) + .ct-chip__face { box-shadow: inset 0 0 0 1px rgb(255 111 0 / 0.55); }
+  @media (hover: hover) and (pointer: fine) {
+    .ct-chip:hover input:not(:checked) + .ct-chip__face { box-shadow: inset 0 0 0 1px var(--c-on-dark-2); }
+  }
+
+  .ct-field--msg { margin-top: 0.25rem; }
+
+  .ct-form__actions { margin-top: 1.5rem; }
+  .ct-form__submit { width: 100%; min-height: 3.5rem; }
+  .ct-form__progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--c-terracotta);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+  .ct-form__submit.is-busy { pointer-events: none; }
+  .ct-form__submit.is-busy .ct-form__progress { transform: scaleX(1); transition: transform 0.9s var(--ease); }
+  .ct-form__submit.is-busy .btn__icon { opacity: 0.4; }
+
+  .ct-form.is-out { opacity: 0; transform: translateY(-0.75rem); transition: opacity var(--dur-micro) var(--ease), transform var(--dur-ui) var(--ease); }
+  .ct-form[hidden] { display: none; }
+
+  /* — Thank-you state (fills the form's footprint, so nothing below moves) — */
+  .ct-done {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    min-height: 100%;
+    padding-block: 1rem;
+    outline: none;
+  }
+  .ct-done[hidden] { display: none; }
+  .ct-done__check { width: 4.5rem; height: 4.5rem; overflow: visible; }
+  .ct-done__check circle,
+  .ct-done__check path {
+    stroke: var(--c-brand);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset var(--dur-reveal) var(--ease);
+  }
+  .ct-done__check circle { stroke: var(--c-line-dark-strong); transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .ct-done__check path { stroke-width: 2; transition-delay: 0.35s; }
+  .ct-done.is-in .ct-done__check circle,
+  .ct-done.is-in .ct-done__check path { stroke-dashoffset: 0; }
+  .ct-done__title {
+    margin-top: 1.75rem;
+    font-family: var(--f-serif);
+    font-size: var(--fs-h3);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+  }
+  .ct-done__text { margin-top: 0.75rem; font-size: var(--fs-lead); line-height: 1.45; color: var(--c-on-dark-2); }
+  .ct-done__summary {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--c-line-dark);
+    width: 100%;
+    font-size: var(--fs-small);
+    line-height: 1.5;
+    color: var(--c-on-dark);
+  }
+  .ct-done__summary:empty { display: none; }
+  .ct-done__note { margin-top: 0.5rem; font-size: 0.8125rem; line-height: 1.45; color: var(--c-on-dark-2); }
+  .ct-done__again { margin-top: 1.75rem; }
+  .ct-done > :not(svg) {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease);
+  }
+  .ct-done.is-in > :not(svg) { opacity: 1; transform: none; }
+  .ct-done.is-in > :nth-child(2) { transition-delay: 0.28s; }
+  .ct-done.is-in > :nth-child(3) { transition-delay: 0.36s; }
+  .ct-done.is-in > :nth-child(4) { transition-delay: 0.44s; }
+  .ct-done.is-in > :nth-child(5) { transition-delay: 0.52s; }
+  .ct-done.is-in > :nth-child(6) { transition-delay: 0.6s; }
+
+  /* — Ways to reach the office — */
+  .ct__details { margin-top: var(--stack-xl); }
+  .ct-d {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1.15rem 0 1.25rem;
+    border-top: 1px solid var(--c-line-dark);
+  }
+  .ct-d__k {
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-on-dark-2);
+  }
+  .ct-d__v { display: grid; justify-items: start; gap: 0.45rem; font-size: 1.0625rem; line-height: 1.45; color: var(--c-on-dark); }
+  .ct-d__phone {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-family: var(--f-serif);
+    font-size: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .ct-d__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    word-break: break-word;
+  }
+  .ct-d__link > span:first-child {
+    padding-bottom: 0.12em;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease);
+  }
+  .ct-d__link .icon { width: 1rem; height: 1rem; flex: none; color: var(--c-brand); }
+  .ct-d__map { min-height: 2.75rem; font-size: var(--fs-small); color: var(--c-on-dark-2); }
+  .ct-d__addr { font-style: normal; }
+  .ct-d__lic { font-size: var(--fs-small); color: var(--c-on-dark-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .ct-d__link:hover > span:first-child { background-size: 0% 1px; background-position: 100% 100%; }
+    .ct-d__map:hover { color: var(--c-on-dark); }
+  }
+
+  /* — Larger phones / small tablets — */
+  @media (min-width: 600px) {
+    .ct-form__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ct-field--name { grid-column: 1 / -1; }
+    .ct-form__submit { width: auto; padding-inline: 2rem; }
+  }
+
+  /* — Desktop composition — */
+  @media (min-width: 900px) {
+    .ct__head { grid-column: 1 / span 8; grid-row: 1; }
+    .ct__title { margin-top: var(--stack-l); }
+    .ct__lead { margin-top: var(--stack-l); }
+    .ct__figure {
+      grid-column: 10 / -1;
+      grid-row: 1;
+      display: block;
+      margin-top: 0;
+    }
+    .ct__cap { display: block; margin-top: 1rem; }
+    .ct__formwrap { grid-column: 1 / span 7; grid-row: 2; margin-top: var(--stack-xl); }
+    .ct__details { grid-column: 10 / -1; grid-row: 2; margin-top: var(--stack-xl); }
+
+    .ct-form__fields { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.62fr); }
+    /* wrap the seven chips 4 + 3 instead of 6 + an orphan */
+    .ct-types__chips { max-width: 33rem; }
+    .ct-field--name { grid-column: auto; }
+    .ct-d__phone { font-size: clamp(2rem, 0.9rem + 1.5vw, 2.75rem); }
+  }
+  @media (min-width: 1200px) {
+    .ct__figure, .ct__details { grid-column: 9 / -1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js .ct__frame[data-ct-door] { clip-path: none; }
+  }
+  html.js.reveal-off .ct__frame[data-ct-door] { clip-path: none !important; }
+</style>
+
+<script>
+  import { initContact } from '../closing/contact';
+  document.querySelectorAll<HTMLElement>('[data-ct]').forEach(initContact);
+</script>
