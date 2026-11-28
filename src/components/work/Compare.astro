@@ -1,0 +1,126 @@
+---
+/**
+ * Before / after stage: project tabs, one frame, one shared handle.
+ * - "slider" pairs: drag-to-compare (pointer, touch with pan-y kept for page scroll, keyboard).
+ * - "pip" pairs (shot from different spots): the after fills the frame, the before sits in a
+ *   corner inset; tapping the inset swaps them.
+ * Behavior: ./compare.ts. Images are lazy; inactive slides stay laid out (visibility:hidden)
+ * so their photos are already decoded when a tab is chosen.
+ */
+import Img from '../Img.astro';
+import { pairs } from './data';
+
+const sizes = '(min-width: 900px) 56vw, calc(100vw - 2.5rem)';
+const pad = (n: number) => String(n).padStart(2, '0');
+const first = pairs[0];
+---
+<div class="wk-compare" data-compare>
+  <div class="wk-tabs-wrap">
+    <div class="wk-tabs" role="tablist" aria-label="Before and after, by project" data-tabs>
+      {pairs.map((p, i) => (
+        <button
+          class="wk-tab"
+          type="button"
+          role="tab"
+          id={`wk-tab-${p.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          aria-controls="wk-stage"
+          tabindex={i === 0 ? 0 : -1}
+          data-tab={i}
+        >
+          <span class="wk-tab__idx" aria-hidden="true">{pad(i + 1)}</span>
+          <span class="wk-tab__name">{p.tab}</span>
+          <svg class="icon wk-tab__arrow" aria-hidden="true"><use href="#i-arrow" /></svg>
+        </button>
+      ))}
+      <span class="wk-tabs__line" aria-hidden="true" data-tabs-line></span>
+    </div>
+  </div>
+
+  <div
+    class="wk-stage"
+    id="wk-stage"
+    role="tabpanel"
+    aria-labelledby={`wk-tab-${first.id}`}
+    data-stage
+    data-mode={first.mode}
+    data-cursor={first.mode === 'slider' ? 'Drag' : undefined}
+    data-pre
+    style="--p:50"
+  >
+    {pairs.map((p, i) => (
+      <div
+        class:list={['wk-slide', `wk-slide--${p.mode}`, { 'is-active': i === 0 }]}
+        data-slide={i}
+        data-mode={p.mode}
+        data-title={p.title}
+        aria-hidden={i === 0 ? undefined : 'true'}
+      >
+        <div class="wk-slide__inner" data-slide-inner>
+          {p.mode === 'slider' ? (
+            <Fragment>
+              <div class="wk-layer wk-layer--after" style={`--fp-m:${p.after.fp};--fp-d:${p.after.fpD ?? p.after.fp}`}>
+                <Img src={p.after.src} alt={p.after.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <span class="wk-tag wk-tag--after" aria-hidden="true">After</span>
+              </div>
+              <div class="wk-layer wk-layer--before" style={`--fp-m:${p.before.fp};--fp-d:${p.before.fpD ?? p.before.fp}`}>
+                <Img src={p.before.src} alt={p.before.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <span class="wk-tag wk-tag--before" aria-hidden="true">Before</span>
+              </div>
+            </Fragment>
+          ) : (
+            <Fragment>
+              <div class="wk-layer wk-pip is-main" data-pip="after" style={`--fp-m:${p.after.fp};--fp-d:${p.after.fpD ?? p.after.fp}`}>
+                <Img src={p.after.src} alt={p.after.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <span class="wk-tag" aria-hidden="true">After</span>
+              </div>
+              <div class="wk-layer wk-pip is-inset" data-pip="before" style={`--fp-m:${p.before.fp};--fp-d:${p.before.fpD ?? p.before.fp}`}>
+                <Img src={p.before.src} alt={p.before.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <span class="wk-tag" aria-hidden="true">Before</span>
+              </div>
+            </Fragment>
+          )}
+        </div>
+      </div>
+    ))}
+
+    <div class="wk-divider" data-divider>
+      <div
+        class="wk-handle"
+        role="slider"
+        tabindex="0"
+        aria-label={`Compare before and after: ${first.title}`}
+        aria-orientation="horizontal"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="50"
+        aria-valuetext="50% before photo"
+        data-handle
+      >
+        <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
+      </div>
+    </div>
+
+    <button class="wk-swap" type="button" data-swap data-cursor="Swap" aria-label="Show the before photo large" hidden>
+      <span class="wk-swap__icon" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+    </button>
+  </div>
+
+  <div class="wk-meta">
+    <p class="wk-count tnum" aria-hidden="true"><span data-count>01</span><span class="wk-count__of"> / {pad(pairs.length)}</span></p>
+    <div class="wk-caps">
+      {pairs.map((p, i) => (
+        <div class:list={['wk-cap', { 'is-active': i === 0 }]} data-cap={i} aria-hidden={i === 0 ? undefined : 'true'}>
+          <p class="wk-cap__title">{p.title}</p>
+          <p class="wk-cap__text">{p.text}</p>
+        </div>
+      ))}
+    </div>
+    <p class="wk-hint" data-hint data-mode={first.mode}>
+      <svg class="icon wk-hint__icon wk-hint__icon--drag" aria-hidden="true"><use href="#i-drag" /></svg>
+      <svg class="icon wk-hint__icon wk-hint__icon--swap" aria-hidden="true"><use href="#i-expand" /></svg>
+      <span class="wk-hint__slider">Drag the line to compare</span>
+      <span class="wk-hint__pip"><span class="wk-hint__touch">Tap</span><span class="wk-hint__fine">Click</span> the small photo to swap</span>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,486 @@
+/* ==========================================================================
+   07 — Service area
+   Stage (sticky, 100lvh) inside a tall track: the page scrolls, the stage stays,
+   the camera flies. Layers, bottom → top: placeholder · map · shade · veil · overlay.
+   Mobile-first; desktop enhancements in min-width queries.
+   ========================================================================== */
+
+.area {
+  --run: 220svh;
+  --shade: 29 28 26; /* graphite as rgb channels */
+  --hidden: calc(100lvh - 100svh); /* iOS: the strip that can sit under the toolbar */
+  --edge-l: max(var(--gutter), env(safe-area-inset-left));
+  --edge-r: max(var(--gutter), env(safe-area-inset-right));
+  position: relative;
+  background: var(--c-graphite);
+}
+
+/* — Track & stage — */
+.area__track { position: relative; }
+html.js .area__track { height: calc(100lvh + var(--run)); }
+html.js .area.is-still .area__track { height: auto; }
+
+.area__stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--c-graphite);
+}
+.area__probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 100svh;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* — Placeholder: survey grid + contours, same box as the map (no layout shift) — */
+.area__ph {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(80% 60% at 56% 54%, rgb(242 237 228 / 0.05), transparent 72%),
+    linear-gradient(180deg, var(--c-graphite) 0%, var(--c-graphite-2) 52%, var(--c-graphite) 100%);
+}
+.area__ph::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(242 237 228 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(242 237 228 / 0.04) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: 50% 50%;
+  -webkit-mask-image: radial-gradient(75% 65% at 50% 52%, #000 25%, transparent 100%);
+  mask-image: radial-gradient(75% 65% at 50% 52%, #000 25%, transparent 100%);
+}
+.area__contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgb(242 237 228 / 0.075);
+  stroke-width: 1;
+}
+.area__contours path { vector-effect: non-scaling-stroke; }
+.area__contours .is-index { stroke: rgb(242 237 228 / 0.13); }
+
+/* — Map (MapLibre container) — */
+.area .area__canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--dur-reveal) var(--ease);
+  pointer-events: none;
+  background: transparent;
+  font: inherit;
+}
+.area.is-ready .area__canvas { opacity: 1; }
+.area .maplibregl-canvas { outline: none; }
+
+/* — Shade: depth + HUD legibility (constant). The top haze doubles as the horizon
+     at high pitch. The veil sits behind the heading and leaves with it. — */
+.area__shade,
+.area__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.area__shade {
+  background:
+    linear-gradient(180deg, rgb(var(--shade) / 0.86) 0%, rgb(var(--shade) / 0.42) 13%, rgb(var(--shade) / 0) 30%),
+    linear-gradient(0deg, rgb(var(--shade) / 0.97) 0%, rgb(var(--shade) / 0.9) var(--hidden),
+      rgb(var(--shade) / 0.55) calc(var(--hidden) + 7rem), rgb(var(--shade) / 0) calc(var(--hidden) + 15rem)),
+    radial-gradient(140% 100% at 50% 50%, rgb(var(--shade) / 0) 52%, rgb(var(--shade) / 0.6) 100%);
+}
+.area__veil {
+  background: linear-gradient(180deg, rgb(var(--shade) / 0.8) 0%, rgb(var(--shade) / 0.6) 22%, rgb(var(--shade) / 0.2) 36%, rgb(var(--shade) / 0) 46%);
+}
+
+/* — Overlay: heading (top) and HUD (bottom), aligned to the site container — */
+.area__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.area__head {
+  position: absolute;
+  top: calc(var(--nav-h) + env(safe-area-inset-top) + 1.25rem);
+  left: var(--edge-l);
+  right: var(--edge-r);
+  display: grid;
+  gap: 0.9rem;
+  max-width: 34rem;
+  pointer-events: auto; /* selectable text; nothing here listens to touch, so scroll passes */
+}
+.area__label { color: var(--c-on-dark-2); }
+.area__title { color: var(--c-on-dark); }
+.area__title em { font-style: italic; }
+.area__lead { color: var(--c-on-dark-2); max-width: 25rem; }
+
+.area__hud {
+  position: absolute;
+  left: var(--edge-l);
+  right: var(--edge-r);
+  bottom: calc(var(--hidden) + env(safe-area-inset-bottom) + 3.1rem);
+  display: grid;
+  gap: 0.55rem;
+  color: var(--c-on-dark);
+}
+.area__hud-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--fs-micro);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  color: var(--c-on-dark-2);
+}
+.area__hud-meta {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.area__hud-name {
+  display: grid;
+  height: 1.12em;
+  overflow: hidden;
+  font-family: var(--f-serif);
+  font-size: clamp(2.25rem, 1.75rem + 2vw, 3.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.area__hud-name > span { grid-area: 1 / 1; white-space: nowrap; }
+.area__hud-name > span:nth-child(2) { opacity: 0; }
+.area__hud-track {
+  position: relative;
+  height: 1px;
+  margin-top: 0.45rem;
+  background: var(--c-line-dark);
+}
+.area__hud-fill {
+  position: absolute;
+  inset: 0;
+  background: rgb(242 237 228 / 0.85);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.area__hud-ticks { position: absolute; inset: 0; }
+.area__hud-ticks span {
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 7px;
+  background: var(--c-line-dark-strong);
+}
+.area__hud-knob { position: absolute; inset: 0; }
+.area__hud-knob i {
+  position: absolute;
+  left: -3.5px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-brand);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c-brand) 70%, transparent);
+}
+
+/* — Attribution (MapLibre control, moved into the overlay so it sits above the shade) — */
+.area__attrib {
+  position: absolute;
+  right: var(--edge-r);
+  bottom: calc(var(--hidden) + env(safe-area-inset-bottom) + 0.55rem);
+  max-width: calc(100% - 2 * var(--gutter));
+  pointer-events: auto;
+}
+.area__attrib .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.area__attrib .maplibregl-ctrl-attrib.maplibregl-compact,
+.area__attrib .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: 0 0 0 2.1rem;
+  border-radius: 0;
+  background: none;
+  color: rgb(170 165 156 / 0.85);
+  font: 400 0.625rem/1.3 var(--f-sans);
+  letter-spacing: 0.01em;
+  text-align: right;
+}
+.area__attrib .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) { padding-left: 1.75rem; }
+.area__attrib .maplibregl-ctrl-attrib a { color: inherit; text-decoration: none; }
+.area__attrib .maplibregl-ctrl-attrib a:hover { color: var(--c-on-dark); text-decoration: none; }
+.area__attrib .maplibregl-ctrl-attrib-button {
+  left: 0;
+  right: auto;
+  top: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: -0.75rem;
+  border-radius: 50%;
+  background: center / 0.75rem no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23aaa59c' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M6 5.2v3.6'/%3E%3Ccircle cx='6' cy='3.3' r='.15' fill='%23aaa59c'/%3E%3C/svg%3E");
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--c-line-dark-strong);
+}
+.area__attrib .maplibregl-ctrl-attrib-button::before {
+  /* 44px touch target around a 24px glyph */
+  content: '';
+  position: absolute;
+  inset: -0.625rem;
+}
+.area__attrib .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button { background-color: transparent; }
+.area__attrib .maplibregl-ctrl-attrib-button:focus-visible { box-shadow: inset 0 0 0 1px var(--c-brand); outline: none; }
+
+/* — Pins (HTML markers; MapLibre owns the root transform, we animate the inside) — */
+.area-pin { width: 0; height: 0; pointer-events: none; z-index: 1; }
+.area-pin--home { z-index: 2; }
+.area-pin.is-active { z-index: 3; }
+.area-pin__in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transform: scale(0.2);
+  transition: transform var(--dur-ui) var(--ease), opacity var(--dur-ui) var(--ease);
+}
+.area-pin.is-in .area-pin__in { opacity: 1; transform: none; }
+.area-pin__dot,
+.area-pin__halo,
+.area-pin__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+}
+.area-pin__dot {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: var(--c-brand);
+  box-shadow: 0 0 0 1.5px rgb(var(--shade) / 0.75);
+  transition: transform var(--dur-ui) var(--ease);
+}
+.area-pin.is-active .area-pin__dot { transform: scale(1.45); }
+.area-pin__halo {
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c-brand) 52%, transparent) 0%,
+    color-mix(in srgb, var(--c-brand) 16%, transparent) 36%, transparent 70%);
+  opacity: 0.7;
+  animation: area-breathe calc(var(--dur-hero) * 2) var(--ease) infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.41s);
+  animation-play-state: paused;
+}
+.area-pin__ring {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-brand) 85%, transparent);
+  opacity: 0;
+}
+.area-pin.is-in .area-pin__ring {
+  /* one ping as the pin arrives */
+  animation: area-ping var(--dur-hero) var(--ease) 1 both;
+  animation-play-state: paused;
+}
+.area-pin--home.is-in .area-pin__ring,
+.area-pin.is-in.is-active .area-pin__ring {
+  /* the office and the area we're over keep breathing */
+  animation: area-ping calc(var(--dur-hero) * 2) var(--ease) infinite;
+  animation-play-state: paused;
+}
+.area.is-live .area-pin__halo,
+.area.is-live .area-pin.is-in .area-pin__ring { animation-play-state: running; }
+
+.area-pin--home .area-pin__dot {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  box-shadow: 0 0 0 2.5px rgb(var(--shade) / 0.85), 0 0 0 3.5px color-mix(in srgb, var(--c-brand) 55%, transparent);
+}
+.area-pin--home .area-pin__halo { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
+.area-pin--home .area-pin__ring { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+
+.area-pin__label {
+  position: absolute;
+  top: 0;
+  left: 13px;
+  white-space: nowrap;
+  font: 500 0.625rem/1 var(--f-sans);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--c-on-dark);
+  text-shadow: 0 0 12px rgb(var(--shade) / 0.95), 0 0 3px rgb(var(--shade) / 0.95);
+  opacity: 0;
+  transform: translate(-6px, calc(-50% + var(--dy, 0px)));
+  transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease);
+}
+.area-pin.is-left .area-pin__label { left: auto; right: 13px; transform: translate(6px, calc(-50% + var(--dy, 0px))); }
+.area-pin.is-labeled .area-pin__label { opacity: 0.72; transform: translate(0, calc(-50% + var(--dy, 0px))); }
+.area-pin.is-labeled.is-active .area-pin__label { opacity: 1; }
+.area-pin--home .area-pin__label { left: 17px; font-size: 0.6875rem; }
+.area-pin--home.is-left .area-pin__label { left: auto; right: 17px; }
+.area-pin--home.is-labeled .area-pin__label { opacity: 1; }
+.area-pin__kicker { color: var(--c-brand); }
+.area-pin__sep { margin: 0 0.5em; opacity: 0.5; }
+
+@keyframes area-breathe {
+  from { transform: scale(0.78); opacity: 0.5; }
+  to { transform: scale(1.16); opacity: 0.95; }
+}
+@keyframes area-ping {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  62% { transform: scale(2.7); opacity: 0; }
+  100% { transform: scale(2.7); opacity: 0; }
+}
+
+/* — Areas list (after the fly-over) — */
+.area__after {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--stack-m);
+  padding-top: clamp(3.5rem, 2rem + 6vw, 7.5rem);
+  padding-bottom: var(--section-y);
+  background: var(--c-graphite);
+}
+.area__list-title { color: var(--c-on-dark-2); }
+.area__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  list-style: none;
+}
+.area__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.7rem;
+  row-gap: 0.35rem;
+  padding: 0.95rem 0 1.05rem;
+  border-top: 1px solid var(--c-line-dark);
+}
+.area__idx {
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-micro);
+  color: var(--c-on-dark-2);
+}
+.area__name {
+  font-family: var(--f-serif);
+  font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.875rem);
+  line-height: 1.1;
+  color: var(--c-on-dark);
+}
+.area__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  color: var(--c-brand);
+}
+.area__tag::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.area__item--more {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--c-line-dark);
+  font-family: var(--f-serif);
+  font-style: italic;
+  font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.875rem);
+  line-height: 1.1;
+  color: var(--c-on-dark-2);
+}
+.area__address {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  font-size: var(--fs-small);
+  color: var(--c-on-dark-2);
+  transition: color var(--dur-ui) var(--ease);
+}
+.area__address .icon { flex: none; width: 1.1rem; height: 1.1rem; color: var(--c-brand); }
+@media (hover: hover) and (pointer: fine) {
+  .area__address:hover { color: var(--c-on-dark); }
+}
+
+/* — Desktop — */
+@media (min-width: 900px) {
+  .area { --run: 230svh; }
+  .area__shade {
+    background:
+      linear-gradient(180deg, rgb(var(--shade) / 0.8) 0%, rgb(var(--shade) / 0.28) 14%, rgb(var(--shade) / 0) 30%),
+      linear-gradient(0deg, rgb(var(--shade) / 0.9) 0%, rgb(var(--shade) / 0.35) 14%, rgb(var(--shade) / 0) 30%),
+      linear-gradient(90deg, rgb(var(--shade) / 0.55) 0%, rgb(var(--shade) / 0) 34%),
+      radial-gradient(140% 110% at 55% 50%, rgb(var(--shade) / 0) 55%, rgb(var(--shade) / 0.55) 100%);
+  }
+  .area__veil {
+    background: linear-gradient(90deg, rgb(var(--shade) / 0.85) 0%, rgb(var(--shade) / 0.6) 24%, rgb(var(--shade) / 0.15) 42%, rgb(var(--shade) / 0) 54%);
+  }
+  .area__head {
+    top: calc(var(--nav-h) + clamp(2rem, 6vh, 4.5rem));
+    right: auto;
+    width: min(40rem, 44vw);
+    max-width: none;
+    gap: 1.4rem;
+  }
+  .area__lead { max-width: 27rem; }
+  .area__hud {
+    right: auto;
+    bottom: clamp(2rem, 5vh, 3rem);
+    width: min(28rem, 34vw);
+  }
+  .area__attrib { bottom: clamp(2rem, 5vh, 3rem); }
+  .area__attrib .maplibregl-ctrl.maplibregl-ctrl-attrib,
+  .area__attrib .maplibregl-ctrl-attrib.maplibregl-compact-show { font-size: 0.6875rem; }
+
+  .area__after {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    row-gap: var(--stack-l);
+    align-items: start;
+  }
+  .area__list-title { grid-column: 1 / span 3; padding-top: 1.35rem; }
+  .area__list { grid-column: 4 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .area__address { grid-column: 4 / -1; }
+}
+
+/* — Short screens (landscape phones): tighter heading and HUD — */
+@media (max-height: 560px) and (max-width: 1100px) {
+  .area__head { top: calc(var(--nav-h) + env(safe-area-inset-top) + 0.25rem); gap: 0.5rem; max-width: 30rem; }
+  .area__title { font-size: clamp(2rem, 9vh, 3rem); }
+  .area__lead { font-size: 0.9375rem; line-height: 1.45; }
+  .area__hud { gap: 0.35rem; bottom: calc(var(--hidden) + env(safe-area-inset-bottom) + 2.6rem); }
+  .area__hud-name { font-size: 1.75rem; }
+}
+
+/* — Reduced motion / no runway: a calm, framed overview — */
+.area.is-still .area__hud { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.js .area__track { height: auto; }
+  .area__hud { display: none; }
+  .area-pin__halo,
+  .area-pin__ring { animation: none !important; }
+  .area-pin--home .area-pin__ring { opacity: 0; }
+}

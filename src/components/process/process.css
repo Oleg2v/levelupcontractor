@@ -1,0 +1,317 @@
+/* ==========================================================================
+   04 Process — "3D-first"
+   Base rules = the static presentation (reduced motion / no JS): the finished
+   photo with the drawing as a thin overlay, steps as a list. The scroll story
+   (sticky picture, dimmed steps, hidden layers) only applies under
+   html.js + prefers-reduced-motion: no-preference, so it is there from the
+   first paint and nothing shifts when the script starts.
+   ========================================================================== */
+
+.pr {
+  /* picture height on phones; the steps scroll in the space left below it */
+  --pv-h: clamp(17.5rem, 50svh, 34rem);
+  --meta-h: 3.25rem;
+  --stage-pad: 0.5rem;
+  --stage-h: calc(var(--pv-h) + var(--meta-h) + var(--stage-pad));
+}
+
+.pr-head { margin-bottom: var(--stack-xl); }
+.pr-head__main { display: grid; gap: var(--stack-m); }
+.pr-head__title { max-width: 12ch; }
+
+/* — Body: picture + steps — */
+.pr-body { position: relative; align-items: start; }
+.pr-stage {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 2;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-top: var(--stage-pad);
+  background: var(--c-sand);
+}
+.pr-steps { grid-column: 1 / -1; position: relative; z-index: 1; }
+
+/* — The picture — */
+.pv { position: relative; margin: 0; }
+.pv-frame {
+  position: relative;
+  height: var(--pv-h);
+  overflow: hidden;
+  container-type: size;
+  background: var(--c-paper);
+  isolation: isolate;
+}
+/* One plate with the photo's exact aspect ratio, covering the frame around a focal point.
+   Every layer (drawing, model, photo) sits on it, so they stay registered at any crop. */
+.pv-plate {
+  --ar: 1.50094;
+  --fx: 0.575;
+  --fy: 0.5;
+  --pw: max(100cqw, calc(100cqh * var(--ar)));
+  --ph: max(calc(100cqw / var(--ar)), 100cqh);
+  position: absolute;
+  width: var(--pw);
+  height: var(--ph);
+  transform-origin: 49.84% 51.34%; /* the vanishing point */
+  left: clamp(calc(100cqw - var(--pw)), calc(50cqw - var(--fx) * var(--pw)), 0px);
+  top: clamp(calc(100cqh - var(--ph)), calc(50cqh - var(--fy) * var(--ph)), 0px);
+}
+.pv-paper, .pv-layer, .pv-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pv-paper {
+  background-color: var(--c-paper);
+  /* faint drafting dots */
+  background-image: radial-gradient(circle at 50% 50%, rgb(29 28 26 / 0.13) 0 0.6px, transparent 0.9px);
+  background-size: 1.5rem 1.5rem;
+  background-position: center;
+}
+.pv-layer picture, .pv-layer img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pv-model { opacity: 0; }
+
+/* Drawing. --u = user units per CSS px (set by process.ts), so strokes stay ~1px at any size. */
+.pv-svg { --u: 2.5; overflow: visible; pointer-events: none; }
+.pv-svg path, .pv-svg circle {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: calc(var(--u) * 0.75px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0;
+}
+.pv-svg .w1 { stroke-width: calc(var(--u) * 0.6px); }
+.pv-svg .w3 { stroke-width: calc(var(--u) * 0.9px); }
+.pv-ink { opacity: 0.42; }
+.pv-g--det { display: none; }
+.pv-g--guide { display: none; }
+.pv-g--guide path, .pv-vp { stroke: var(--c-terracotta); stroke-width: calc(var(--u) * 0.7px); }
+
+/* wipe edge */
+.pv-scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--c-terracotta);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Their plan set, laid on the model like a print */
+.pv-inset {
+  position: absolute;
+  z-index: 3;
+  top: 0.75rem;
+  left: 0.75rem;
+  width: min(46%, 15rem);
+  padding: 0.3rem;
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  display: none;
+}
+.pv-inset picture, .pv-inset img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 840; object-fit: cover; }
+
+/* Registration marks in the corners */
+.pv-mark { position: absolute; z-index: 3; width: 0.875rem; height: 0.875rem; pointer-events: none; color: rgb(29 28 26 / 0.55); }
+.pv-mark::before, .pv-mark::after { content: ''; position: absolute; background: currentColor; }
+.pv-mark::before { width: 100%; height: 1px; }
+.pv-mark::after { width: 1px; height: 100%; }
+.pv-mark--tl { top: 0.625rem; left: 0.625rem; }
+.pv-mark--tr { top: 0.625rem; right: 0.625rem; }
+.pv-mark--tr::after { right: 0; }
+.pv-mark--bl { bottom: 0.625rem; left: 0.625rem; }
+.pv-mark--bl::before { bottom: 0; }
+.pv-mark--br { bottom: 0.625rem; right: 0.625rem; }
+.pv-mark--br::before { bottom: 0; }
+.pv-mark--br::after { right: 0; }
+
+/* Stage caption: one chip per stage, cross-faded (each sized to its own text) */
+.pv-chip {
+  position: absolute;
+  z-index: 3;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pv-chip__t {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0.45rem 0.7rem 0.4rem;
+  border-radius: var(--radius);
+  background: rgb(245 241 234 / 0.92);
+  color: var(--c-ink);
+  opacity: 0;
+  transform: translateY(0.35rem);
+  transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
+}
+/* static presentation shows the finished room; the scroll story sets data-stage */
+.pv:not([data-stage]) [data-chip='built'],
+.pv[data-stage='sketch'] [data-chip='sketch'],
+.pv[data-stage='model'] [data-chip='model'],
+.pv[data-stage='built'] [data-chip='built'] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-ui) var(--ease) 0.1s, transform var(--dur-ui) var(--ease) 0.1s;
+}
+
+/* — Progress: 01–05 — */
+.pr-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: var(--meta-h);
+  padding-inline: var(--gutter);
+  display: none;
+}
+.pr-meta__now {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  letter-spacing: var(--tracking-micro);
+  font-variant-numeric: tabular-nums;
+}
+.pr-meta__num { display: inline-block; color: var(--c-terracotta); }
+.pr-meta__of { color: var(--c-ink-3); }
+.pr-meta__num.is-swap { animation: pr-swap var(--dur-ui) var(--ease); }
+@keyframes pr-swap { from { opacity: 0; transform: translateY(0.4rem); } }
+.pr-meta__bars { display: flex; gap: 0.3rem; flex: none; }
+.pr-meta__bars li { position: relative; width: 1.375rem; height: 2px; overflow: hidden; background: var(--c-line-strong); }
+.pr-meta__bars i { position: absolute; inset: 0; background: var(--c-ink); transform-origin: 0 50%; transform: scaleX(0); }
+
+/* — Steps — */
+.pr-step { padding-block: 2.25rem; border-top: 1px solid var(--c-line); }
+.pr-step:first-child { border-top: 0; }
+.pr-step__inner { display: grid; justify-items: start; }
+.pr-step__num {
+  font-family: var(--f-serif);
+  font-size: 3rem;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-terracotta);
+}
+.pr-step__title { margin-top: 0.85rem; }
+.pr-step__text { margin-top: 0.75rem; max-width: 30rem; color: var(--c-ink-2); }
+.pr-quote { margin-top: 1.5rem; padding-left: 1rem; border-left: 1px solid var(--c-terracotta); max-width: 30rem; }
+.pr-quote blockquote p {
+  font-family: var(--f-serif);
+  font-style: italic;
+  font-size: 1.3125rem;
+  line-height: 1.22;
+  letter-spacing: -0.005em;
+}
+.pr-quote figcaption { margin-top: 0.75rem; color: var(--c-ink-2); }
+.pr-cta { margin-top: 1.75rem; }
+
+/* ==========================================================================
+   Scroll story (JS on, motion allowed)
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .pr-stage { position: sticky; top: 0; }
+  /* soft edge where the steps slide under the picture */
+  html.js .pr-stage::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 2rem;
+    background: linear-gradient(var(--c-sand), rgb(220 207 186 / 0));
+    pointer-events: none;
+  }
+  html.js .pr-meta { display: flex; }
+  html.js .pr-step {
+    min-height: calc(100svh - var(--stage-h));
+    border-top: 0;
+    padding-block: 2rem 2.5rem;
+    opacity: 0.32;
+    transition: opacity var(--dur-ui) var(--ease);
+  }
+  html.js .pr-step.is-active { opacity: 1; }
+  html.js .pr-step:last-child { min-height: calc(100svh - var(--stage-h) + 6rem); }
+
+  html.js .pv-svg path, html.js .pv-svg circle { stroke-width: calc(var(--u) * 0.9px); stroke-dashoffset: 1.05; }
+  html.js .pv-svg .w1 { stroke-width: calc(var(--u) * 0.7px); }
+  html.js .pv-svg .w3 { stroke-width: calc(var(--u) * 1.1px); }
+  html.js .pv-g--det { display: inline; }
+  html.js .pv-svg .w1 { stroke-opacity: 0.8; }
+  html.js .pv-g--guide { display: inline; }
+  html.js .pv-g--guide path, html.js .pv-svg .pv-vp { stroke-width: calc(var(--u) * 0.7px); stroke-opacity: 0.6; }
+  html.js .pv-ink { opacity: 1; }
+  html.js .pv-photo { clip-path: inset(0 100% 0 0); }
+  html.js .pv-inset { display: block; clip-path: inset(100% 0 0 0); }
+  html.js .pv-plate { will-change: transform; }
+}
+
+/* ==========================================================================
+   Desktop: steps left, picture sticky right
+   ========================================================================== */
+@media (min-width: 900px) {
+  .pr-head {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+  .pr-head__main { grid-column: 1 / span 7; }
+  .pr-head__lead { grid-column: 9 / -1; padding-bottom: 0.65rem; }
+  .pr-stage {
+    grid-column: 6 / -1;
+    grid-row: 1;
+    margin-inline: 0;
+    padding-top: 0;
+    background: none;
+    container-type: inline-size;
+  }
+  .pr-steps { grid-column: 1 / 6; grid-row: 1; padding-right: clamp(0rem, 2vw, 2rem); }
+  .pv-frame { height: min(calc(100vh - 9rem), calc(100cqw / 1.36)); }
+  .pv-plate { --fx: 0.5; }
+  .pv-inset { top: 1rem; left: 1rem; width: 34%; }
+  .pv-chip { left: 1rem; bottom: 1rem; }
+  .pv-mark--tl { top: 0.875rem; left: 0.875rem; }
+  .pv-mark--tr { top: 0.875rem; right: 0.875rem; }
+  .pv-mark--bl { bottom: 0.875rem; left: 0.875rem; }
+  .pv-mark--br { bottom: 0.875rem; right: 0.875rem; }
+  .pr-meta { padding-inline: 0; height: 4rem; }
+  .pr-meta__bars li { width: 2rem; }
+  .pr-step__num { font-size: clamp(4.5rem, 2rem + 4.5vw, 7.5rem); }
+  .pr-step__title { margin-top: 1.25rem; }
+  .pr-step__text { font-size: var(--fs-lead); line-height: 1.45; max-width: 26rem; }
+  .pr-quote { margin-top: 2rem; padding-left: 1.25rem; }
+  .pr-quote blockquote p { font-size: clamp(1.5rem, 1rem + 0.8vw, 1.875rem); }
+  .pr-stage, .pr-steps { min-width: 0; }
+}
+@media (min-width: 1200px) {
+  .pr-stage { grid-column: 5 / -1; }
+  .pr-steps { grid-column: 1 / 5; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html.js .pr-stage {
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    html.js .pr-stage::after { content: none; }
+    html.js .pr-step {
+      min-height: 78vh;
+      display: flex;
+      align-items: center;
+      padding-block: 4rem;
+    }
+    html.js .pr-step:last-child { min-height: 90vh; }
+    /* keep the finished room on screen until the last step has been read */
+    html.js .pr-steps { padding-bottom: 25vh; }
+  }
+}

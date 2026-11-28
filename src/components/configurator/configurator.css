@@ -10,6 +10,7 @@
 
 .cfg {
   --cfg-view-h: max(54svh, 20rem);
+  --cfg-rest: calc(100svh - var(--cfg-view-h));
   --cfg-cap: 1.25rem;
   --cfg-surface: var(--c-graphite-2);
   --cfg-glass: rgb(24 23 21 / 0.58);
@@ -45,6 +46,10 @@
   top: 0;
   z-index: 2;
   height: var(--cfg-view-h);
+  /* The sticky box is constrained by its margin box: with this margin the view lets go
+     when the end of the sheet reaches the bottom of the screen, so view + sheet leave
+     together. The sheet's negative margin collapses with it (no layout gap). */
+  margin-bottom: var(--cfg-rest);
 }
 .cfg-view__frame {
   position: absolute;
@@ -161,8 +166,21 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   opacity: 0;
   transition: opacity var(--dur-reveal) var(--ease);
 }
-.cfg-view.is-live .cfg-hud::before { opacity: 1; }
-.cfg-hud > * { position: relative; pointer-events: auto; }
+.cfg-hud::after {
+  /* soft ceiling: keeps the site nav and the spec line legible over a bright day scene */
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: clamp(6rem, 24%, 11rem);
+  background: linear-gradient(180deg, rgb(20 19 17 / 0.4), rgb(20 19 17 / 0.16) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-reveal) var(--ease);
+}
+.cfg-view.is-live .cfg-hud::before,
+.cfg-view.is-live .cfg-hud::after { opacity: 1; }
+.cfg-view.is-live[data-mode='dusk'] .cfg-hud::after { opacity: 0.3; transition-duration: var(--dur-hero); }
+.cfg-hud > * { position: relative; z-index: 1; pointer-events: auto; }
 
 .cfg-spec {
   grid-area: spec;
@@ -230,7 +248,7 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   color: var(--c-on-dark-2);
   white-space: nowrap;
 }
-.cfg-chip__time { justify-self: end; color: var(--c-on-dark); }
+.cfg-chip__time { grid-row: 1; grid-column: 2; justify-self: end; color: var(--c-on-dark); }
 .cfg-chip__dot {
   width: 5px;
   height: 5px;
@@ -370,7 +388,7 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
 /* — Panel (bottom sheet on mobile) — */
 .cfg-panel {
   display: block;
-  margin-top: calc(var(--cfg-cap) * -1);
+  margin-top: calc((var(--cfg-rest) + var(--cfg-cap)) * -1);
   background: var(--cfg-surface);
 }
 .cfg-cap {
@@ -380,6 +398,7 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   display: grid;
   place-items: center;
   height: calc(var(--cfg-cap) + 0.375rem);
+  margin-bottom: calc(var(--cfg-rest) - 0.375rem); /* same trick: releases with the view */
   border-radius: var(--cfg-cap) var(--cfg-cap) 0 0;
   background: var(--cfg-surface);
   box-shadow: inset 0 1px 0 rgb(242 237 228 / 0.16), 0 -10px 30px rgb(0 0 0 / 0.28);
@@ -394,6 +413,7 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
 }
 .cfg-cap__grab { width: 2.25rem; height: 4px; border-radius: 2px; background: rgb(242 237 228 / 0.28); }
 .cfg-panel__inner {
+  margin-top: calc((var(--cfg-rest) - 0.375rem) * -1);
   padding: 0.25rem var(--gutter) calc(3.5rem + env(safe-area-inset-bottom));
 }
 
@@ -696,7 +716,7 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
-  .cfg-view { grid-column: 1; grid-row: 1 / span 2; height: 100vh; height: 100svh; min-height: 34rem; }
+  .cfg-view { grid-column: 1; grid-row: 1 / span 2; height: 100vh; height: 100svh; min-height: 34rem; margin-bottom: 0; }
   .cfg-head {
     grid-column: 2;
     grid-row: 1;
@@ -706,12 +726,12 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
   .cfg-head__title { font-size: clamp(3.5rem, 1.2rem + 4.2vw, 5.75rem); }
   .cfg-panel { grid-column: 2; grid-row: 2; margin-top: 0; background: none; }
   .cfg-cap { display: none; }
-  .cfg-panel__inner { padding: 0 var(--gutter) 5rem; }
+  .cfg-panel__inner { margin-top: 0; padding: 0 var(--gutter) 5rem; }
   .cfg-field:first-child { border-top: 1px solid var(--c-line-dark); padding-top: 1.5rem; }
 
   .cfg-hud { padding: calc(var(--nav-h) + 1.25rem) var(--gutter) 2rem; gap: 0 1rem; }
   .cfg-spec { display: block; }
-  .cfg-hint { margin-bottom: 0; align-self: end; grid-area: 3 / 1 / 4 / 3; }
+  .cfg-hint { margin-bottom: 0.6rem; align-self: end; grid-area: 3 / 1 / 4 / 3; }
   .cfg-chip { padding: 1rem 1.35rem 0.9rem; gap: 0.35rem 2rem; border-radius: 1.125rem; }
   .cfg-chip__price { font-size: clamp(2.5rem, 1.5rem + 1.9vw, 3.5rem); }
   .cfg-chip__label, .cfg-chip__time { font-size: var(--fs-micro); }
@@ -745,6 +765,8 @@ html.scroll-locked { overflow: clip; }
 .cfg-lead.is-open .cfg-lead__scrim { opacity: 1; }
 .cfg-lead__panel {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-height: calc(100dvh - 1.25rem - env(safe-area-inset-top));
   overflow-y: auto;
@@ -850,7 +872,7 @@ html.scroll-locked { overflow: clip; }
 .cfg-lead__submit { width: 100%; min-height: 3.5rem; margin-top: 0.5rem; }
 .cfg-lead__fine { margin-top: 0.9rem; font-size: 0.8125rem; line-height: 1.45; color: var(--c-ink-3); text-align: center; }
 
-.cfg-lead__done { display: grid; justify-items: center; align-content: center; text-align: center; padding-block: 1.5rem 0.5rem; outline: none; }
+.cfg-lead__done { flex: 1; display: grid; justify-items: center; align-content: center; text-align: center; padding-block: 1.5rem 0.5rem; outline: none; }
 .cfg-lead__done .cfg-lead__title { padding: 0; margin-top: 1.5rem; }
 .cfg-lead__done-lead { margin-top: 0.5rem; color: var(--c-ink-2); }
 .cfg-lead__check { width: 4.5rem; height: 4.5rem; overflow: visible; }
@@ -896,5 +918,14 @@ html.scroll-locked { overflow: clip; }
   .cfg-lead__shot { width: 8rem; aspect-ratio: 4 / 3; }
   .cfg-lead__form { margin-top: 2rem; gap: 0.6rem; }
   .cfg-lead__submit, .cfg-lead__back { margin-top: 1rem; }
-  .cfg-lead__done { min-height: 100%; padding-block: 0; }
+  .cfg-lead__done { padding-block: 0 4.5rem; }
+}
+
+/* No WebGL: the poster stays, lighting toggle has nothing to light. */
+.cfg-view.is-static .cfg-mode { display: none; }
+
+/* Phones: anything focused or scrolled to lands below the sticky view, never under it. */
+@media (max-width: 899px) {
+  .cfg-panel input,
+  .cfg-panel button { scroll-margin-top: calc(var(--cfg-view-h) + 2.5rem); scroll-margin-bottom: 2rem; }
 }

@@ -29,6 +29,12 @@ export interface SceneOptions {
   maxDpr: number;
   /** Called when the user starts/stops interacting (orbit) — UI may hide hints. */
   onInteract?: (active: boolean) => void;
+  /**
+   * CSS pixels the UI wants kept clear at the top / bottom of the canvas (nav, price
+   * chip). Read on every resize(); the scene shifts the picture by half the difference.
+   * Optional.
+   */
+  viewInset?: () => { top: number; bottom: number };
 }
 
 export interface SceneApi {

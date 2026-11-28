@@ -1,0 +1,82 @@
+---
+/**
+ * The scroll-driven picture of the Process section: one kitchen, three states.
+ *   lines  — perspective drawing registered to the photo (kitchen-lines.json, 1600×1066 space)
+ *   model  — clay "3D model" render of the same view (generated from the drawing's faces)
+ *   photo  — the finished kitchen (client photo, same frame)
+ * Every layer lives on one "plate" with the photo's aspect ratio, so the lines always sit on
+ * the real edges, whatever the crop. The plate covers the frame (CSS container units).
+ */
+import Img from '../Img.astro';
+import kitchen from '../../assets/photos/process/kitchen.jpg';
+import model from '../../assets/photos/process/kitchen-model.jpg';
+import plans from '../../assets/photos/process/plans.jpg';
+import drawing from './kitchen-lines.json';
+
+type Line = { g: string; w: number; d: string };
+const groups = ['guide', 'room', 'cab', 'fix', 'det'] as const;
+const lines = drawing.lines as Line[];
+const byGroup = Object.fromEntries(groups.map((g) => [g, lines.filter((l) => l.g === g)]));
+const [vx, vy] = drawing.vp;
+const sizes = '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
+---
+<figure class="pv" data-pv>
+  <div class="pv-frame" data-pv-frame>
+    <div class="pv-plate" data-pv-plate>
+      <div class="pv-paper" aria-hidden="true"></div>
+      <div class="pv-layer pv-model" data-pv-model>
+        <Img src={model} alt="" sizes={sizes} quality={72} />
+      </div>
+      <div class="pv-layer pv-photo" data-pv-photo>
+        <Img
+          src={kitchen}
+          alt="Kitchen remodel by Level Up: wood lower cabinets, white uppers to the ceiling, black hood and glass pendant lights"
+          sizes={sizes}
+        />
+      </div>
+      <svg
+        class="pv-svg"
+        viewBox={`0 0 ${drawing.w} ${drawing.h}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+        data-pv-svg
+      >
+        <g class="pv-g pv-g--guide" data-pv-group="guide">
+          {byGroup.guide.map((l) => <path d={l.d} pathLength="1" />)}
+          <circle class="pv-vp" cx={vx} cy={vy} r="7" pathLength="1" />
+        </g>
+        <g class="pv-ink" data-pv-ink>
+          {groups.slice(1).map((g) => (
+            <g class={`pv-g pv-g--${g}`} data-pv-group={g}>
+              {byGroup[g].map((l) => <path class={`w${l.w}`} d={l.d} pathLength="1" />)}
+            </g>
+          ))}
+        </g>
+      </svg>
+      <span class="pv-scan" data-pv-scan aria-hidden="true"></span>
+    </div>
+
+    <div class="pv-inset" data-pv-inset>
+      <Img
+        src={plans}
+        alt="Level Up plan set on a table, a hand pointing at the kitchen on the electric plan"
+        sizes="(min-width: 900px) 22vw, 46vw"
+      />
+    </div>
+
+    <span class="pv-mark pv-mark--tl" aria-hidden="true"></span>
+    <span class="pv-mark pv-mark--tr" aria-hidden="true"></span>
+    <span class="pv-mark pv-mark--bl" aria-hidden="true"></span>
+    <span class="pv-mark pv-mark--br" aria-hidden="true"></span>
+
+    <p class="pv-chip" aria-hidden="true">
+      <span class="pv-chip__t" data-chip="sketch">Perspective sketch</span>
+      <span class="pv-chip__t" data-chip="model">3D model</span>
+      <span class="pv-chip__t" data-chip="built">Kitchen remodel by Level Up</span>
+    </p>
+  </div>
+  <figcaption class="sr-only">
+    The same kitchen three ways: a perspective line drawing, a 3D model and the finished room built by Level Up.
+  </figcaption>
+</figure>

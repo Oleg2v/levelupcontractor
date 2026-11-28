@@ -1,9 +1,30 @@
 ---
-/** Work — stub. Replaced by the section build. */
+/**
+ * 03 OUR WORK — real before/after pairs + a curated gallery of finished rooms.
+ * Paper background, dark nav tone. Markup for the two parts lives in ../work/,
+ * behavior in ../work/compare.ts and ../work/gallery.ts (both start after `ready`).
+ */
+import '../work/work.css';
+import Compare from '../work/Compare.astro';
+import Gallery from '../work/Gallery.astro';
 ---
-<section id="work" class="section stub" data-nav-tone="dark" aria-labelledby="work-title">
+<section id="work" class="section wk" data-theme="paper" data-nav-tone="dark" aria-labelledby="work-title">
   <div class="container">
-    <h2 id="work-title" class="h2">Work</h2>
+    <header class="section-head wk-head">
+      <div class="wk-head__main">
+        <p class="label label--index" data-index="03">Our work</p>
+        <h2 id="work-title" class="h2 wk-head__title" data-reveal="lines">Before. <em class="italic">After.</em></h2>
+      </div>
+      <p class="lead muted measure wk-head__lead" data-reveal="lines" data-delay="0.1">
+        Real rooms from real projects, as we found them and as we left them.
+      </p>
+    </header>
+
+    <Compare />
+    <Gallery />
   </div>
 </section>
-<style>.stub { min-height: 100svh; border-top: 1px solid var(--c-line); }</style>
+
+<script>
+  import '../work/work';
+</script>

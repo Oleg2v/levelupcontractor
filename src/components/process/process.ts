@@ -1,0 +1,212 @@
+/**
+ * Process — scroll story. Each step scrubs its own small timeline over one shared state;
+ * one ticker callback writes that state to the DOM (only what changed).
+ *
+ *   01 Consultation       horizon + vanishing point, then the room's structure draws itself
+ *   02 Design & Planning  cabinets, fixtures, details → the 3D model fades in under the lines
+ *   03 Permits            their plan set slides in over the model
+ *   04 Construction       the real photo wipes in from the left (lines stay on the model side)
+ *   05 Walkthrough        the finished room; the drawing-sheet marks go away
+ * Under it all, a slow dolly toward the vanishing point.
+ *
+ * Mobile: a step plays while its top travels from low on the screen up to the picture (a short
+ * hold follows before the next one starts).
+ * Desktop: a step plays while it crosses the middle of the screen.
+ * Reduced motion: nothing runs; the CSS static presentation stays.
+ */
+import { ready, gsap, ScrollTrigger, reducedMotion } from '../../scripts/motion';
+import { whenNear } from '../../scripts/lazy';
+
+type GroupName = 'guide' | 'room' | 'cab' | 'fix' | 'det';
+const GROUPS: GroupName[] = ['guide', 'room', 'cab', 'fix', 'det'];
+/** Share of a group's time each stroke takes to draw (the rest is stagger). */
+const STROKE = { guide: 0.5, room: 0.42, cab: 0.3, fix: 0.3, det: 0.25 } as const;
+const HIDDEN = 1.05; // dash offset that hides a stroke completely (no round-cap dot at its start)
+const ACTIVE_AT = 0.3; // a step counts as current once it is this far into its scroll
+
+export function initProcess() {
+  const root = document.querySelector<HTMLElement>('[data-pr]');
+  if (!root || root.dataset.prReady) return;
+  root.dataset.prReady = '1';
+  const svg = root.querySelector<SVGSVGElement>('[data-pv-svg]');
+  if (!svg) return;
+
+  // Stroke widths are authored in CSS px: --u converts them to the drawing's user units.
+  const setUnit = () => {
+    const w = svg.getBoundingClientRect().width;
+    if (w > 0) svg.style.setProperty('--u', (svg.viewBox.baseVal.width / w).toFixed(3));
+  };
+  setUnit();
+  new ResizeObserver(setUnit).observe(svg);
+
+  if (reducedMotion()) return;
+  // The photo and the plan set wait behind clip-paths, which keeps native lazy-loading from
+  // ever firing for them: start all of the section's images once it is about a screen away.
+  whenNear(root, () => {
+    root.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+  }, '150% 0px');
+  ready.then(() => build(root, svg));
+}
+
+function build(root: HTMLElement, svg: SVGSVGElement) {
+  const pv = root.querySelector<HTMLElement>('[data-pv]')!;
+  const plate = root.querySelector<HTMLElement>('[data-pv-plate]')!;
+  const model = root.querySelector<HTMLElement>('[data-pv-model]')!;
+  const photo = root.querySelector<HTMLElement>('[data-pv-photo]')!;
+  const marks = Array.from(root.querySelectorAll<HTMLElement>('.pv-mark'));
+  const scan = root.querySelector<HTMLElement>('[data-pv-scan]')!;
+  const inset = root.querySelector<HTMLElement>('[data-pv-inset]')!;
+  const ink = svg.querySelector<SVGGElement>('[data-pv-ink]')!;
+  const stage = root.querySelector<HTMLElement>('[data-pr-stage]')!;
+  const steps = Array.from(root.querySelectorAll<HTMLElement>('[data-pr-step]'));
+  const bars = Array.from(root.querySelectorAll<HTMLElement>('[data-pr-bar]'));
+  const num = root.querySelector<HTMLElement>('[data-pr-num]')!;
+
+  // — strokes: per group, ordered outward from the vanishing point (export order) —
+  type Stroke = { el: SVGGeometryElement; s: number; last: number };
+  const groups = {} as Record<GroupName, { el: SVGGElement; strokes: Stroke[] }>;
+  for (const g of GROUPS) {
+    const el = svg.querySelector<SVGGElement>(`[data-pv-group="${g}"]`)!;
+    const list = Array.from(el.querySelectorAll<SVGGeometryElement>('path, circle'));
+    const span = 1 - STROKE[g];
+    groups[g] = {
+      el,
+      strokes: list.map((s, i) => ({ el: s, s: list.length > 1 ? (i / (list.length - 1)) * span : 0, last: -1 })),
+    };
+  }
+
+  // — one shared state, written by the step timelines —
+  const S = {
+    guide: 0, room: 0, cab: 0, fix: 0, det: 0,
+    guideOut: 1, ink: 1, model: 0,
+    insetIn: 0, insetOut: 0,
+    wipe: 0, settle: 0,
+  };
+  const progress = steps.map(() => 0);
+  let plateW = plate.getBoundingClientRect().width;
+  new ResizeObserver(() => {
+    plateW = plate.getBoundingClientRect().width;
+    dirty = true;
+  }).observe(plate);
+
+  const cache: Record<string, string> = {};
+  const set = (el: HTMLElement | SVGElement, prop: string, value: string, key: string) => {
+    if (cache[key] === value) return;
+    cache[key] = value;
+    el.style.setProperty(prop, value);
+  };
+
+  let active = -1;
+  let stageName = '';
+  let dirty = true;
+
+  const apply = () => {
+    if (!dirty) return;
+    dirty = false;
+
+    for (const g of GROUPS) {
+      const p = S[g];
+      const D = STROKE[g];
+      for (const st of groups[g].strokes) {
+        const t = Math.min(1, Math.max(0, (p - st.s) / D));
+        const off = Math.round(HIDDEN * (1 - t) * 1000) / 1000;
+        if (off !== st.last) {
+          st.last = off;
+          st.el.style.strokeDashoffset = String(off);
+        }
+      }
+    }
+    set(groups.guide.el, 'opacity', S.guideOut.toFixed(3), 'go');
+    set(ink, 'opacity', S.ink.toFixed(3), 'ink');
+    set(model, 'opacity', S.model.toFixed(3), 'model');
+
+    const w = S.wipe;
+    set(photo, 'clip-path', `inset(0 ${((1 - w) * 100).toFixed(2)}% 0 0)`, 'photo');
+    set(svg, 'clip-path', w > 0 ? `inset(0 0 0 ${(w * 100).toFixed(2)}%)` : 'none', 'svgclip');
+    set(scan, 'transform', `translate3d(${(w * plateW).toFixed(1)}px,0,0)`, 'scan');
+    set(scan, 'opacity', Math.min(1, w * 14, (1 - w) * 14).toFixed(3), 'scanO');
+    // a slow dolly toward the vanishing point across the whole story
+    const total = progress.reduce((a, b) => a + b, 0) / progress.length;
+    set(plate, 'transform', `scale(${(1 + 0.04 * total).toFixed(4)})`, 'dolly');
+    marks.forEach((m, i) => set(m, 'opacity', (1 - S.settle).toFixed(3), `mark${i}`));
+
+    const inY = (1 - S.insetIn) * 100;
+    set(inset, 'clip-path', `inset(${inY.toFixed(2)}% 0 0 0)`, 'inset');
+    set(inset, 'transform', `translate3d(0,${(-S.insetOut * 0.75).toFixed(3)}rem,0)`, 'insetY');
+    set(inset, 'opacity', (1 - S.insetOut).toFixed(3), 'insetO');
+
+    const name = w >= 0.5 ? 'built' : S.model >= 0.5 ? 'model' : 'sketch';
+    if (name !== stageName) {
+      stageName = name;
+      pv.dataset.stage = name;
+    }
+
+    progress.forEach((p, i) => set(bars[i], 'transform', `scaleX(${p.toFixed(3)})`, `bar${i}`));
+    let now = 0;
+    progress.forEach((p, i) => {
+      if (p >= ACTIVE_AT) now = i;
+    });
+    if (now !== active) {
+      steps[active]?.classList.remove('is-active');
+      steps[now].classList.add('is-active');
+      const first = active === -1;
+      active = now;
+      num.textContent = String(now + 1).padStart(2, '0');
+      if (!first) {
+        num.classList.remove('is-swap');
+        void num.offsetWidth; // restart the swap animation
+        num.classList.add('is-swap');
+      }
+    }
+  };
+  gsap.ticker.add(apply);
+  const touch = () => {
+    dirty = true;
+  };
+
+  // — what each step does, in its own 0→1 time —
+  const scenes: ((tl: gsap.core.Timeline) => void)[] = [
+    (tl) => tl.to(S, { guide: 1, duration: 0.42 }, 0).to(S, { room: 1, duration: 0.62 }, 0.3),
+    (tl) =>
+      tl
+        .to(S, { cab: 1, duration: 0.34 }, 0)
+        .to(S, { fix: 1, duration: 0.34 }, 0.12)
+        .to(S, { det: 1, duration: 0.3 }, 0.26)
+        .to(S, { guideOut: 0, duration: 0.25 }, 0.5)
+        .to(S, { model: 1, duration: 0.3 }, 0.56)
+        .to(S, { ink: 0.55, duration: 0.3 }, 0.56)
+        .to({}, { duration: 0.14 }, 0.86),
+    (tl) => tl.to(S, { insetIn: 1, duration: 0.45 }, 0.15).to({}, { duration: 0.4 }, 0.6),
+    (tl) => tl.to(S, { insetOut: 1, duration: 0.2 }, 0).to(S, { wipe: 1, duration: 0.7 }, 0.14).to({}, { duration: 0.16 }, 0.84),
+    (tl) => tl.to(S, { settle: 1, duration: 0.6 }, 0.2).to({}, { duration: 0.2 }, 0.8),
+  ];
+
+  const mm = gsap.matchMedia();
+  const layouts = { phone: '(max-width: 899px)', desk: '(min-width: 900px)' };
+  mm.add(layouts, (ctx) => {
+    const desk = !!ctx.conditions?.desk;
+    steps.forEach((step, i) => {
+      const tl: gsap.core.Timeline = gsap.timeline({
+        defaults: { ease: 'none' },
+        onUpdate: () => {
+          progress[i] = tl.progress();
+          touch();
+        },
+        scrollTrigger: {
+          trigger: step,
+          start: desk ? 'top center' : 'top 85%',
+          // phone: done when the step's top reaches the bottom edge of the sticky picture
+          end: desk ? 'bottom center' : () => `top ${Math.round(stage.getBoundingClientRect().height)}px`,
+          scrub: 0.8,
+          invalidateOnRefresh: true,
+          onRefresh: touch,
+        },
+      });
+      scenes[i](tl);
+    });
+  });
+
+  pv.dataset.stage = 'sketch';
+  root.classList.add('is-live');
+  ScrollTrigger.refresh();
+}

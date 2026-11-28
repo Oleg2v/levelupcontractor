@@ -332,6 +332,8 @@ export function initConfigurator(root: HTMLElement) {
   });
 
   /* — Day / Dusk — */
+  // Browsers may restore radio state on reload / back-forward: the DOM follows our state.
+  $$<HTMLInputElement>(view, 'input[name="cfg-mode"]').forEach((i) => (i.checked = i.value === mode));
   $$<HTMLInputElement>(view, 'input[name="cfg-mode"]').forEach((i) =>
     i.addEventListener('change', () => {
       if (!i.checked) return;
@@ -374,6 +376,16 @@ export function initConfigurator(root: HTMLElement) {
     statusText.textContent = '3D preview is not available on this device. Your estimate still works.';
   };
 
+  // Composition: on phones the price chip and sheet cap sit over the bottom of the view, so
+  // the model rides a little higher; on desktop it sits lower, clear of the nav and spec line.
+  const hud = $(root, '.cfg-hud')!;
+  const chip = $(root, '.cfg-chip')!;
+  const viewInset = () => {
+    if (window.innerWidth >= 900) return { top: parseFloat(getComputedStyle(hud).paddingTop) || 0, bottom: 0 };
+    const covered = view.getBoundingClientRect().bottom - chip.getBoundingClientRect().top;
+    return { top: 0, bottom: Math.max(0, covered * 0.5) };
+  };
+
   let inView = false;
   new IntersectionObserver(
     ([e]) => {
@@ -396,8 +408,10 @@ export function initConfigurator(root: HTMLElement) {
           reducedMotion: rm,
           maxDpr: 2,
           onInteract: (active) => active && hint(),
+          viewInset,
         });
         scene = api;
+        if (import.meta.env.DEV) (window as unknown as { __cfgScene?: SceneApi }).__cfgScene = api; // QA hook (dev only)
         api.resize();
         api.setConfig(config);
         api.setMode(mode);

@@ -1,9 +1,80 @@
 ---
-/** Process — stub. Replaced by the section build. */
+/**
+ * 04 PROCESS — "3D-first".
+ * Their five published steps, told through one scroll-driven picture: a perspective line
+ * drawing of a finished Level Up kitchen draws itself, turns into a 3D model, then the real
+ * photo wipes in. Copy is theirs (content.ts): step titles/texts, the 3D sentence from their
+ * About page, and one verbatim sentence from Gena F.'s review.
+ *
+ * Mobile: the picture is sticky at the top, the steps scroll beneath it.
+ * Desktop: steps on the left, the picture sticky on the right.
+ * Reduced motion / no JS: the finished photo with the drawing as a thin overlay, steps as a list.
+ * Behavior: ../process/process.ts (starts after `ready`).
+ */
+import '../process/process.css';
+import Visual from '../process/Visual.astro';
+import { process as steps, testimonials, threeD } from '../../data/content';
+
+// One sentence from Gena F.'s review, verbatim. Fail the build if content.ts ever drifts.
+const QUOTE = 'We were amazed when at the next meeting he showed up with an amazing 3D design of our kitchen that we loved.';
+const gena = testimonials.find((t) => t.name === 'Gena F.');
+if (!gena || !gena.text.includes(QUOTE)) throw new Error('Process: Gena F. sentence is no longer verbatim in content.ts');
+const pad = (i: number) => String(i + 1).padStart(2, '0');
 ---
-<section id="process" class="section stub" data-nav-tone="dark" aria-labelledby="process-title">
+<section id="process" class="section pr" data-theme="sand" data-nav-tone="dark" aria-labelledby="process-title" data-hide-sticky data-pr>
   <div class="container">
-    <h2 id="process-title" class="h2">Process</h2>
+    <header class="section-head pr-head">
+      <div class="pr-head__main">
+        <p class="label label--index" data-index="04">Process</p>
+        <h2 id="process-title" class="h2 pr-head__title" data-reveal="lines">See it in 3D <em class="italic">before you sign</em></h2>
+      </div>
+      <p class="lead muted measure pr-head__lead" data-reveal="lines" data-delay="0.1">{threeD.about}</p>
+    </header>
+
+    <div class="pr-body grid-12" data-pr-body>
+      <div class="pr-stage" data-pr-stage>
+        <Visual />
+        <div class="pr-meta" aria-hidden="true">
+          <p class="pr-meta__now">
+            <span class="pr-meta__num" data-pr-num>01</span>
+            <span class="pr-meta__of">/ {pad(steps.length - 1)}</span>
+          </p>
+          <ol class="pr-meta__bars" role="list">
+            {steps.map(() => <li><i data-pr-bar></i></li>)}
+          </ol>
+        </div>
+      </div>
+
+      <ol class="pr-steps" role="list" data-pr-steps>
+        {steps.map((s, i) => (
+          <li class="pr-step" data-pr-step={i}>
+            <div class="pr-step__inner">
+              <p class="pr-step__num" aria-hidden="true">{pad(i)}</p>
+              <h3 class="h3 pr-step__title" id={`pr-step-${i}`}>
+                <span class="sr-only">Step {i + 1}: </span>{s.title}
+              </h3>
+              <p class="pr-step__text">{s.text}</p>
+              {i === 1 && (
+                <figure class="pr-quote">
+                  <blockquote><p>“{QUOTE}”</p></blockquote>
+                  <figcaption class="label">Gena F., kitchen remodel</figcaption>
+                </figure>
+              )}
+              {i === steps.length - 1 && (
+                <a class="btn pr-cta" href="#contact" data-magnetic>
+                  <span class="btn__label">Book a free consultation</span>
+                  <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   </div>
 </section>
-<style>.stub { min-height: 100svh; border-top: 1px solid var(--c-line); }</style>
+
+<script>
+  import { initProcess } from '../process/process';
+  initProcess();
+</script>
