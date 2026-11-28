@@ -1,0 +1,288 @@
+---
+/**
+ * HERO — the first three seconds of the screen recording.
+ *
+ * Headline variants (pick one; current = A):
+ *   A) "Design. Permits. Build." + "One family, one contract."
+ *   B) "See it in 3D. Then we build it." + "Design, permits and construction under one contract."
+ *   C) "One family. One contract. Every permit." + "Design-build remodeling from West Hills since 2011."
+ *
+ * The H1 is the local-search line; the big serif lines are the visual headline.
+ * Reveal is CSS-driven (keyed on html.is-loaded from the inline preloader script),
+ * so LCP never waits for JavaScript. GSAP only adds scroll parallax later.
+ */
+import { company } from '../../data/site';
+import { hero, heroSources } from '../../data/images';
+
+const { mAvif, mWebp, dAvif, dWebp, fallback } = await heroSources();
+
+// Trust line, exactly as briefed: CSLB #1053375 · Family-owned · 4.9 on Yelp · Building in LA since 2011
+const trust = [company.license, 'Family-owned', `${company.yelpRating} on Yelp`, `Building in LA since ${company.since}`];
+const lines = ['Design.', 'Permits.', 'Build.'];
+---
+
+<section id="top" class="hero" data-nav-tone="light" data-theme="dark" aria-labelledby="hero-title">
+  <div class="hero__media" aria-hidden="false">
+    <div class="hero__kb">
+      <picture>
+        <source media="(max-width: 899px)" type="image/avif" srcset={mAvif} sizes="100vw" />
+        <source media="(max-width: 899px)" type="image/webp" srcset={mWebp} sizes="100vw" />
+        <source media="(min-width: 900px)" type="image/avif" srcset={dAvif} sizes="100vw" />
+        <source media="(min-width: 900px)" type="image/webp" srcset={dWebp} sizes="100vw" />
+        <img
+          class="hero__img"
+          src={fallback}
+          alt={hero.alt}
+          width={hero.desktop.width}
+          height={hero.desktop.height}
+          fetchpriority="high"
+          loading="eager"
+          decoding="async"
+          data-hero-img
+          style={`--pos-m:${hero.mobilePosition};--pos-d:${hero.desktopPosition}`}
+        />
+      </picture>
+    </div>
+    <div class="hero__shade" aria-hidden="true"></div>
+  </div>
+
+  <div class="hero__content container">
+    <div class="hero__copy">
+      <h1 id="hero-title" class="hero__h1 label">
+        <span class="hero__fade" style="--i:4">Home Remodeling &amp; ADU Builder in the San&nbsp;Fernando&nbsp;Valley</span>
+      </h1>
+      <p class="hero__title display" aria-label="Design. Permits. Build.">
+        {lines.map((l, i) => (
+          <span class="hero__line" aria-hidden="true"><span style={`--i:${i}`}>{l}</span></span>
+        ))}
+      </p>
+      <p class="hero__sub">
+        <span class="hero__line"><span style="--i:3"><em>One family, one contract.</em></span></span>
+      </p>
+    </div>
+
+    <div class="hero__aside">
+      <div class="hero__trust-wrap"><ul class="hero__trust" role="list" aria-label="Credentials">
+        {trust.map((t, i) => (
+          <li class="hero__fade" style={`--i:${5 + i * 0.5}`}>{t}</li>
+        ))}
+      </ul></div>
+      <div class="hero__ctas hero__fade" style="--i:7">
+        <a class="btn btn--light" href="#contact" data-magnetic>
+          <span class="btn__label">Book a free consultation</span>
+          <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+        </a>
+        <a class="btn btn--ghost hero__ghost" href="#design-your-adu" data-magnetic>
+          <span class="btn__label">Design your ADU in 3D</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero__foot container hero__fade" style="--i:8" aria-hidden="true">
+    <span class="hero__caption">{hero.caption}</span>
+    <span class="hero__scroll"><span>Scroll</span><i></i></span>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    height: 100svh;
+    min-height: 600px;
+    max-height: 1200px;
+    overflow: clip;
+    color: var(--c-on-dark);
+    background: var(--c-graphite);
+    isolation: isolate;
+  }
+
+  /* — Media: scale-down reveal under the preloader wipe, then a slow Ken Burns — */
+  .hero__media { position: absolute; inset: 0; z-index: -1; }
+  .hero__kb {
+    position: absolute;
+    inset: 0;
+    transform: scale(1.16);
+    transform-origin: 50% 60%;
+    transition: transform 2.4s var(--ease) 0.05s;
+    will-change: transform;
+  }
+  html.is-loaded .hero__kb { transform: scale(1); }
+  .hero__kb picture { position: absolute; inset: 0; }
+  .hero__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--pos-m, 50% 50%);
+    animation: hero-kb 16s ease-in-out 2.6s infinite alternate;
+  }
+  @media (min-width: 900px) { .hero__img { object-position: var(--pos-d, 50% 50%); } }
+  @keyframes hero-kb { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+  .hero__shade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgb(20 19 17 / 0.55) 0%, rgb(20 19 17 / 0) 20%),
+      linear-gradient(0deg, rgb(20 19 17 / 0.9) 0%, rgb(20 19 17 / 0.7) 30%, rgb(20 19 17 / 0.42) 58%, rgb(20 19 17 / 0.18) 78%, rgb(20 19 17 / 0.1) 100%);
+  }
+  @media (min-width: 900px) {
+    .hero__shade {
+      background:
+        linear-gradient(180deg, rgb(20 19 17 / 0.5) 0%, rgb(20 19 17 / 0) 18%),
+        linear-gradient(90deg, rgb(20 19 17 / 0.62) 0%, rgb(20 19 17 / 0.3) 42%, rgb(20 19 17 / 0) 64%),
+        linear-gradient(0deg, rgb(20 19 17 / 0.82) 0%, rgb(20 19 17 / 0.4) 32%, rgb(20 19 17 / 0) 60%);
+    }
+  }
+
+  /* — Content — */
+  .hero__content {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1.6rem;
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+  .hero__copy { display: grid; gap: 0.9rem; }
+  .hero__h1 {
+    max-width: 21rem;
+    color: rgb(242 237 228 / 0.86);
+    font-size: 0.6875rem;
+    line-height: 1.45;
+  }
+  .hero__title {
+    display: grid;
+    font-size: clamp(5.25rem, 1.2rem + 19vw, 12.5rem);
+    line-height: 0.86;
+    letter-spacing: -0.025em;
+    margin-left: -0.04em;
+  }
+  .hero__line { display: block; overflow: clip; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+  .hero__line > span {
+    display: block;
+    transform: translateY(108%);
+    transition: transform var(--dur-reveal) var(--ease);
+  }
+  html.is-loaded .hero__line > span {
+    transform: none;
+    transition-delay: calc(0.22s + var(--i) * 0.09s);
+  }
+  .hero__sub {
+    font-family: var(--f-serif);
+    font-size: clamp(1.9rem, 1.4rem + 2.4vw, 3.4rem);
+    line-height: 1.05;
+    color: rgb(242 237 228 / 0.92);
+  }
+  .hero__sub em { font-style: italic; }
+
+  .hero__fade {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity var(--dur-reveal) var(--ease), transform var(--dur-reveal) var(--ease);
+  }
+  html.is-loaded .hero__fade {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(0.22s + var(--i) * 0.09s);
+  }
+
+  .hero__aside { display: grid; gap: 1.4rem; }
+  /* Separators sit before every item; the wrap clips the one that lands at a line start. */
+  .hero__trust-wrap { overflow: clip; padding-top: 1rem; border-top: 1px solid var(--c-line-dark-strong); }
+  .hero__trust {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+    margin-left: -1.45rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.005em;
+    color: rgb(242 237 228 / 0.9);
+  }
+  .hero__trust li { display: inline-flex; align-items: center; white-space: nowrap; }
+  .hero__trust li::before {
+    content: '';
+    flex: none;
+    width: 3px;
+    height: 3px;
+    margin: 0 0.7rem;
+    border-radius: 50%;
+    background: var(--c-brand);
+  }
+
+  .hero__ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .hero__ctas .btn { flex: 1 1 auto; }
+  .hero__ghost { --btn-fill: rgb(242 237 228 / 0.12); box-shadow: inset 0 0 0 1px rgb(242 237 228 / 0.5); }
+
+  .hero__foot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(1.1rem + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.6875rem;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: rgb(242 237 228 / 0.62);
+  }
+  .hero__foot.hero__fade { display: flex; }
+  .hero__scroll { display: inline-flex; align-items: center; gap: 0.75rem; }
+  .hero__scroll i { position: relative; width: 2.5rem; height: 1px; background: rgb(242 237 228 / 0.25); overflow: hidden; }
+  .hero__scroll i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--c-on-dark);
+    transform: translateX(-100%);
+    animation: hero-scroll 2.4s var(--ease) 3s infinite;
+  }
+  @keyframes hero-scroll { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+
+  /* Short phones (iPhone SE / landscape): tighten */
+  @media (max-height: 720px) and (max-width: 899px) {
+    .hero__title { font-size: clamp(4.25rem, 16vw, 6rem); }
+    .hero__ghost { display: none; }
+  }
+
+  /* — Desktop composition — */
+  @media (min-width: 900px) {
+    .hero__content {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      align-items: end;
+      column-gap: var(--gutter);
+      padding-bottom: 5.5rem;
+    }
+    .hero__h1 { max-width: 30rem; font-size: 0.75rem; }
+    .hero__title { font-size: clamp(7rem, 2rem + 10.6vw, 12.5rem); }
+    .hero__aside { padding-bottom: 0.6rem; max-width: 30rem; justify-self: end; width: 100%; }
+    .hero__ctas .btn { flex: 0 0 auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__kb { transform: none; transition: none; }
+    .hero__img { animation: none; }
+    .hero__line > span, .hero__fade { transform: none; opacity: 1; transition: none; }
+    .hero__scroll i::after { animation: none; }
+  }
+</style>
+
+<script>
+  import { ready, gsap, reducedMotion } from '../../scripts/motion';
+
+  ready.then(() => {
+    if (reducedMotion()) return;
+    const hero = document.querySelector<HTMLElement>('.hero');
+    const media = hero?.querySelector<HTMLElement>('.hero__media');
+    const content = hero?.querySelector<HTMLElement>('.hero__content');
+    if (!hero || !media || !content) return;
+    // Slow parallax: the photo drifts at ~30% of scroll speed, copy lifts and fades.
+    gsap.to(media, { yPercent: 18, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to(content, { yPercent: -10, opacity: 0.0, ease: 'none', scrollTrigger: { trigger: hero, start: '35% top', end: 'bottom top', scrub: true } });
+  });
+</script>

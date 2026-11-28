@@ -1,0 +1,46 @@
+---
+/**
+ * Level Up Contractor Inc. — concept homepage.
+ * One H1 (in the hero). Section order and light/dark rhythm:
+ * hero (photo) → services (limestone) → ADU studio (graphite) → work (paper) →
+ * process (sand) → Ray (limestone) → reviews (paper) → service area (graphite) →
+ * FAQ (limestone) → contact (graphite) → footer (graphite).
+ */
+import Base from '../layouts/Base.astro';
+import Hero from '../components/sections/Hero.astro';
+import Services from '../components/sections/Services.astro';
+import Configurator from '../components/sections/Configurator.astro';
+import Work from '../components/sections/Work.astro';
+import Process from '../components/sections/Process.astro';
+import Ray from '../components/sections/Ray.astro';
+import Reviews from '../components/sections/Reviews.astro';
+import Area from '../components/sections/Area.astro';
+import Faq from '../components/sections/Faq.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import { faqSchema } from '../data/content';
+import { heroSources } from '../data/images';
+
+const { mAvif, dAvif } = await heroSources();
+
+const title = 'Home Remodeling & ADU Builder in the San Fernando Valley | Level Up Contractor';
+const description =
+  'Family-owned design-build remodeling from West Hills: kitchens, bathrooms, ADUs, garage conversions, room additions and backyards. See your project in 3D before you sign. CSLB #1053375.';
+---
+<Base title={title} description={description} schema={[faqSchema]}>
+  <Fragment slot="head">
+    <link rel="preload" as="image" type="image/avif" imagesrcset={mAvif} imagesizes="100vw" media="(max-width: 899px)" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/avif" imagesrcset={dAvif} imagesizes="100vw" media="(min-width: 900px)" fetchpriority="high" />
+  </Fragment>
+  <Hero />
+  <Services />
+  <Configurator />
+  <Work />
+  <Process />
+  <Ray />
+  <Reviews />
+  <Area />
+  <Faq />
+  <Contact />
+  <Footer />
+</Base>

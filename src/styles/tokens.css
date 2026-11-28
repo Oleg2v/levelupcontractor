@@ -1,0 +1,135 @@
+/* ==========================================================================
+   Level Up — design tokens
+   Californian architecture-studio palette: limestone, sand, graphite, olive,
+   one terracotta accent. Brand orange (#FF6F00) appears only in small doses
+   (logo mark, glows on dark, focus on dark).
+   Contrast checked (WCAG): ink/limestone 13.7, ink-2 6.9, ink-3 4.7,
+   olive 6.5, terracotta 4.7 (paper on terracotta 5.1), paper-2 on graphite 7.4.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-var.woff2') format('woff2-variations'), url('/fonts/geist-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* Metric-matched fallbacks keep layout stable while webfonts load (CLS). */
+@font-face {
+  font-family: 'Serif Fallback';
+  src: local('Times New Roman'), local('Times'), local('Liberation Serif');
+  size-adjust: 79%;
+  ascent-override: 125.3%;
+  descent-override: 39.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Sans Fallback';
+  src: local('Arial'), local('Helvetica'), local('Liberation Sans');
+  size-adjust: 102.4%;
+  ascent-override: 98.1%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+
+:root {
+  /* — Color — */
+  --c-bg: #ece6dc;            /* limestone */
+  --c-paper: #f5f1ea;         /* lifted surface */
+  --c-sand: #dccfba;
+  --c-sand-2: #c9b89c;
+  --c-ink: #1d1c1a;           /* deep graphite */
+  --c-ink-2: #514c44;
+  --c-ink-3: #6b655b;
+  --c-olive: #4e533a;
+  --c-olive-soft: #9a9e7c;
+  --c-terracotta: #a64a28;
+  --c-terracotta-hi: #c45d35;
+  --c-brand: #ff6f00;         /* Level Up orange (their CSS global primary) — micro doses */
+  --c-graphite: #1d1c1a;
+  --c-graphite-2: #262522;
+  --c-graphite-3: #33312d;
+  --c-on-dark: #f2ede4;
+  --c-on-dark-2: #aaa59c;     /* 7.3:1 on graphite */
+  --c-line: rgb(29 28 26 / 0.14);
+  --c-line-strong: rgb(29 28 26 / 0.28);
+  --c-line-dark: rgb(242 237 228 / 0.14);
+  --c-line-dark-strong: rgb(242 237 228 / 0.3);
+
+  /* — Type — */
+  --f-serif: 'Instrument Serif', 'Serif Fallback', 'Times New Roman', serif;
+  --f-sans: 'Geist', 'Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --fs-display: clamp(4rem, 1.6rem + 12.2vw, 12.5rem);   /* 64px @390 → 200px @1440+ */
+  --fs-h2: clamp(2.75rem, 1.55rem + 5.6vw, 7rem);         /* 44px → 112px */
+  --fs-h3: clamp(1.875rem, 1.35rem + 2.2vw, 3.25rem);     /* 30px → 52px */
+  --fs-h4: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem);
+  --fs-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.4rem);
+  --fs-body: clamp(1rem, 0.97rem + 0.12vw, 1.0625rem);
+  --fs-small: 0.875rem;
+  --fs-micro: 0.75rem;
+
+  --lh-display: 0.9;
+  --lh-heading: 0.98;
+  --lh-body: 1.55;
+  --tracking-display: -0.02em;
+  --tracking-micro: 0.09em;
+
+  /* — Space & layout — */
+  --gutter: clamp(1.25rem, 0.9rem + 1.6vw, 3rem);          /* 20px → 48px */
+  --section-y: clamp(6rem, 3.5rem + 11vw, 13rem);
+  --stack-xs: 0.5rem;
+  --stack-s: 1rem;
+  --stack-m: 1.75rem;
+  --stack-l: 3rem;
+  --stack-xl: clamp(4rem, 2.5rem + 6vw, 8rem);
+  --max-w: 1680px;
+  --measure: 34rem;
+  --radius: 4px;
+  --radius-l: 14px;
+  --radius-pill: 999px;
+  --nav-h: 4.25rem;
+
+  /* — Motion: one curve, one set of durations — */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);                    /* expo.out */
+  --dur-micro: 0.45s;
+  --dur-ui: 0.8s;
+  --dur-reveal: 1.2s;
+  --dur-hero: 1.6s;
+  --stagger: 0.08s;
+
+  /* — Depth — */
+  --z-grain: 90;
+  --z-nav: 80;
+  --z-sticky: 70;
+  --z-sheet: 75;
+  --z-modal: 100;
+  --z-cursor: 110;
+  --z-preloader: 120;
+
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-micro: 0.01s;
+    --dur-ui: 0.01s;
+    --dur-reveal: 0.01s;
+    --dur-hero: 0.01s;
+    --stagger: 0s;
+  }
+}

@@ -1,0 +1,12 @@
+---
+/** Level Up logo from the sprite. Wordmark follows currentColor; the house mark stays brand orange. */
+interface Props { class?: string; title?: string }
+const { class: cls = '', title = 'Level Up Contractor Inc.' } = Astro.props;
+---
+<svg class={`logo ${cls}`} viewBox="0 0 2928 840" role="img" aria-label={title}>
+  <use href="#lu-mark" />
+  <use href="#lu-word" />
+</svg>
+<style>
+  .logo { display: block; width: 100%; height: auto; overflow: visible; }
+</style>

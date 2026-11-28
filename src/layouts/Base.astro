@@ -1,0 +1,189 @@
+---
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/chrome.css';
+import Sprite from '../components/Sprite.astro';
+import Logo from '../components/Logo.astro';
+import { company, nav } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Extra JSON-LD objects (FAQPage etc.) */
+  schema?: Record<string, unknown>[];
+  ogImage?: string;
+  /** Lab pages skip the preloader */
+  preloader?: boolean;
+}
+const { title, description, schema = [], ogImage = '/og.jpg', preloader = true } = Astro.props;
+const site = Astro.site ? Astro.site.toString().replace(/\/$/, '') : '';
+const ogUrl = ogImage.startsWith('http') ? ogImage : `${site}${ogImage}`;
+
+const business = {
+  '@context': 'https://schema.org',
+  '@type': 'HomeAndConstructionBusiness',
+  name: company.legalName,
+  url: company.liveSite,
+  telephone: '+1-855-665-0708',
+  email: company.email,
+  founder: { '@type': 'Person', name: company.owner, jobTitle: company.ownerTitle },
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: company.address.street,
+    addressLocality: company.address.city,
+    addressRegion: company.address.region,
+    postalCode: company.address.postalCode,
+    addressCountry: company.address.country,
+  },
+  areaServed: [
+    'San Fernando Valley', 'West Hills', 'Sherman Oaks', 'Calabasas', 'Encino', 'Pasadena', 'Malibu',
+    'Burbank', 'Glendale', 'Thousand Oaks', 'Santa Clarita',
+  ].map((name) => ({ '@type': 'Place', name })),
+  hasCredential: {
+    '@type': 'EducationalOccupationalCredential',
+    credentialCategory: 'license',
+    name: `California Contractors State License Board — License #${company.licenseNumber} (B, General Building)`,
+  },
+  knowsAbout: ['Kitchen remodeling', 'Bathroom remodeling', 'ADU construction', 'Garage conversions', 'Room additions', 'Backyard remodeling', 'Whole-home remodeling'],
+};
+const jsonLd = [business, ...schema];
+---
+<!doctype html>
+<html lang="en" data-no-preloader={preloader ? undefined : ''}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <!-- Concept demo: keep it out of search engines. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="googlebot" content="noindex, nofollow" />
+    <meta name="theme-color" content="#1d1c1a" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" href="/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
+
+    <script is:inline>
+      // Critical boot: mark JS, run the preloader counter (<= 1.5 s), reveal the hero via CSS.
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (rm || d.hasAttribute('data-no-preloader')) {
+          d.classList.add('no-preloader', 'is-loaded');
+          return;
+        }
+        d.classList.add('is-loading');
+        var t0 = performance.now(), RUN = 1050, CAP = 1450, done = false;
+        var ease = function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); };
+        var heroReady = function () {
+          var img = document.querySelector('[data-hero-img]');
+          return !img || (img.complete && img.naturalWidth > 0);
+        };
+        var finish = function () {
+          if (done) return;
+          done = true;
+          d.classList.remove('is-loading');
+          d.classList.add('is-loaded');
+          document.dispatchEvent(new Event('lu:loaded'));
+        };
+        var tick = function (now) {
+          var t = Math.min(1, (now - t0) / RUN), e = ease(t), p = Math.round(e * 100);
+          var n = document.getElementById('pl-num');
+          if (n) n.textContent = (p < 10 ? '00' : p < 100 ? '0' : '') + p;
+          var b = document.getElementById('pl-bar');
+          if (b) b.style.setProperty('--p', e.toFixed(3));
+          if (t < 1 || (!heroReady() && now - t0 < CAP)) return requestAnimationFrame(tick);
+          finish();
+        };
+        requestAnimationFrame(tick);
+        setTimeout(finish, CAP + 120);
+      })();
+    </script>
+    {jsonLd.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Sprite />
+
+    {preloader && (
+      <div class="preloader" aria-hidden="true">
+        <div class="preloader__inner">
+          <svg class="preloader__mark" viewBox="0 0 64 56">
+            <path pathLength="1" d="M4 30 L32 6 L60 30" />
+            <path pathLength="1" d="M13 22 V6 h7 v9" />
+            <path pathLength="1" d="M12 28 V50 H52 V28" />
+            <path class="accent" pathLength="1" d="M24 50 V36 h16 v14" />
+          </svg>
+          <div class="preloader__count">
+            <span class="preloader__num" id="pl-num">000</span>
+          </div>
+        </div>
+        <div class="preloader__meta"><span>Level Up Contractor</span><span>West Hills, CA</span></div>
+        <div class="preloader__bar"><span id="pl-bar"></span></div>
+      </div>
+    )}
+
+    <header class="nav" data-tone="light">
+      <div class="container nav__bar">
+        <a class="nav__logo" href="#top" aria-label="Level Up Contractor — back to top"><Logo /></a>
+        <nav class="nav__links" aria-label="Primary">
+          {nav.slice(0, 5).map((l) => <a class="link-quiet" href={l.href}>{l.label}</a>)}
+        </nav>
+        <div class="nav__actions">
+          <a class="btn btn--sm btn--light nav__cta" href="#contact" data-magnetic><span class="btn__label">Book a free consultation</span></a>
+          <a class="nav__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
+            <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+          </a>
+          <button class="nav__menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="menu">
+            <span class="nav__menu-lines" aria-hidden="true"></span><span data-menu-label>Menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="menu" id="menu" data-theme="dark" inert>
+      <ul class="menu__list" role="list">
+        {nav.map((l, i) => (
+          <li class="menu__item"><a href={l.href}><small>{String(i + 1).padStart(2, '0')}</small>{l.label}</a></li>
+        ))}
+      </ul>
+      <div class="menu__foot">
+        <a href={company.phoneHref}>{company.phone}</a>
+        <a href={`mailto:${company.email}`}>{company.email}</a>
+        <span>{company.address.street}, {company.address.city}, {company.address.region} {company.address.postalCode}</span>
+        <span>{company.license} · Bonded & insured</span>
+      </div>
+    </div>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <div class="sticky-cta" role="region" aria-label="Quick contact">
+      <a class="sticky-cta__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
+        <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+      </a>
+      <a class="btn btn--light" href="#contact"><span class="btn__label">Book a free consultation</span></a>
+    </div>
+
+    <div class="grain" aria-hidden="true"></div>
+
+    <script>
+      import '../scripts/app';
+    </script>
+  </body>
+</html>
