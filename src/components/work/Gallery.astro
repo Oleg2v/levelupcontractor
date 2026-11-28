@@ -1,7 +1,7 @@
 ---
 /**
  * Gallery: filter chips + editorial grid + lightbox.
- * Grid: 2 columns on phones, 4 on desktop; "wide" tiles span two columns (~5:3), "tall"
+ * Grid: 2 columns on phones, 4 from 700px; "wide" tiles span two columns (~5:3), "tall"
  * tiles one (4:5); rows are sized from the container width so every row closes flush.
  * The lightbox only receives the large AVIF/WebP srcsets as data attributes; nothing big
  * is requested until a photo is opened. Behavior: ./gallery.ts.
@@ -11,20 +11,23 @@ import type { ImageMetadata } from 'astro';
 import Img from '../Img.astro';
 import { gallery, filters, catLabel } from './data';
 
-const LB_WIDTHS = [960, 1440, 1920, 2560];
+// Same widths + quality as the tiles' <Img> srcsets (Img.astro defaults), so the build reuses
+// those files instead of encoding a second set just for the lightbox.
+const LB_WIDTHS = [1280, 1600, 2000, 2560];
+const TILE_QUALITY = 62;
 
-async function fullSet(src: ImageMetadata, format: 'avif' | 'webp', quality: number) {
-  const ws = LB_WIDTHS.filter((w) => w < src.width);
-  ws.push(Math.min(src.width, 2560));
-  const out = await Promise.all(ws.map((width) => getImage({ src, width, format, quality })));
+async function fullSet(src: ImageMetadata, format: 'avif' | 'webp') {
+  const fit = LB_WIDTHS.filter((w) => w <= src.width);
+  const ws = fit.length ? fit : [src.width];
+  const out = await Promise.all(ws.map((width) => getImage({ src, width, format, quality: TILE_QUALITY })));
   return out.map((im, i) => `${im.src} ${ws[i]}w`).join(', ');
 }
 
 const items = await Promise.all(
   gallery.map(async (g) => ({
     ...g,
-    avif: await fullSet(g.src, 'avif', 60),
-    webp: await fullSet(g.src, 'webp', 74),
+    avif: await fullSet(g.src, 'avif'),
+    webp: await fullSet(g.src, 'webp'),
   })),
 );
 
@@ -68,7 +71,7 @@ const shown = filters.filter((f) => counts[f.id]);
             <Img
               src={g.src}
               alt={g.alt}
-              sizes={g.shape === 'wide' ? '(min-width: 900px) 50vw, calc(100vw - 2.5rem)' : '(min-width: 900px) 25vw, 50vw'}
+              sizes={g.shape === 'wide' ? '(min-width: 700px) 50vw, calc(100vw - 2.5rem)' : '(min-width: 700px) 25vw, 50vw'}
               position={g.fp}
               draggable={false}
               class="wk-tile__pic"
@@ -78,6 +81,14 @@ const shown = filters.filter((f) => counts[f.id]);
         </li>
       ))}
     </ul>
+  </div>
+
+  <!-- Phones: the "All" view opens with the first 11 photos (gallery.ts un-hides this). -->
+  <div class="wk-more" data-more hidden>
+    <button class="btn btn--ghost wk-more__btn" type="button" data-more-btn>
+      <span class="btn__label">Show all {items.length} photos</span>
+      <svg class="icon btn__icon" aria-hidden="true"><use href="#i-plus" /></svg>
+    </button>
   </div>
 
   <!-- Lightbox (moved to <body> on init so it can sit above the page chrome) -->

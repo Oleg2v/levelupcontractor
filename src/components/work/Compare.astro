@@ -11,6 +11,9 @@ import Img from '../Img.astro';
 import { pairs } from './data';
 
 const sizes = '(min-width: 900px) 56vw, calc(100vw - 2.5rem)';
+// The aligned pairs are crops (1100–1260 px wide): include their full width so phones at 3x
+// and retina desktops get every pixel there is, capped at 2000.
+const stageWidths = (w: number) => [...[480, 720, 960, 1280, 1600].filter((x) => x < w), Math.min(w, 2000)];
 const pad = (n: number) => String(n).padStart(2, '0');
 const first = pairs[0];
 ---
@@ -60,22 +63,22 @@ const first = pairs[0];
           {p.mode === 'slider' ? (
             <Fragment>
               <div class="wk-layer wk-layer--after" style={`--fp-m:${p.after.fp};--fp-d:${p.after.fpD ?? p.after.fp}`}>
-                <Img src={p.after.src} alt={p.after.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <Img src={p.after.src} alt={p.after.alt} sizes={sizes} widths={stageWidths(p.after.src.width)} position="var(--fp)" draggable={false} />
                 <span class="wk-tag wk-tag--after" aria-hidden="true">After</span>
               </div>
               <div class="wk-layer wk-layer--before" style={`--fp-m:${p.before.fp};--fp-d:${p.before.fpD ?? p.before.fp}`}>
-                <Img src={p.before.src} alt={p.before.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <Img src={p.before.src} alt={p.before.alt} sizes={sizes} widths={stageWidths(p.before.src.width)} position="var(--fp)" draggable={false} />
                 <span class="wk-tag wk-tag--before" aria-hidden="true">Before</span>
               </div>
             </Fragment>
           ) : (
             <Fragment>
               <div class="wk-layer wk-pip is-main" data-pip="after" style={`--fp-m:${p.after.fp};--fp-d:${p.after.fpD ?? p.after.fp}`}>
-                <Img src={p.after.src} alt={p.after.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <Img src={p.after.src} alt={p.after.alt} sizes={sizes} widths={stageWidths(p.after.src.width)} position="var(--fp)" draggable={false} />
                 <span class="wk-tag" aria-hidden="true">After</span>
               </div>
               <div class="wk-layer wk-pip is-inset" data-pip="before" style={`--fp-m:${p.before.fp};--fp-d:${p.before.fpD ?? p.before.fp}`}>
-                <Img src={p.before.src} alt={p.before.alt} sizes={sizes} position="var(--fp)" draggable={false} />
+                <Img src={p.before.src} alt={p.before.alt} sizes={sizes} widths={stageWidths(p.before.src.width)} position="var(--fp)" draggable={false} />
                 <span class="wk-tag" aria-hidden="true">Before</span>
               </div>
             </Fragment>
@@ -94,7 +97,7 @@ const first = pairs[0];
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow="50"
-        aria-valuetext="50% before photo"
+        aria-valuetext="50% before, 50% after"
         data-handle
       >
         <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>

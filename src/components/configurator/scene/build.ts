@@ -184,7 +184,7 @@ export async function build(
     }
     if (c.type === 'detached') {
       const d = detachedDims(c.sqft);
-      return { az: rad(-30), el: rad(28), zoom: 1, tx: -0.3, ty: 1.1, tz: d.bz + 1.9, r: 6.4 + d.w * 0.36 };
+      return { az: rad(-36), el: rad(28), zoom: 1, tx: -0.3, ty: 1.1, tz: d.bz + 1.9, r: 6.4 + d.w * 0.36 };
     }
     const j = jaduDims(c.sqft);
     return { az: rad(-132), el: rad(40), zoom: 1, tx: (HOUSE.x0 + j.xj) / 2 + 0.6, ty: 1.0, tz: (HOUSE.z0 + j.zj) / 2 + 0.8, r: 7.6 + j.d * 0.32 };
@@ -286,7 +286,7 @@ export async function build(
       if (!auto.on) auto = { on: true, center: goal.az, phase: 0, ramp: 0 };
       auto.ramp = Math.min(1, auto.ramp + dt / 3);
       auto.phase += dt * 0.15;
-      const amp = 0.3;
+      const amp = 0.2;
       const c = clamp(auto.center, home.az - 1.6 + amp, home.az + 1.6 - amp);
       auto.center = lerp(auto.center, c, Math.min(1, dt));
       goal.az = auto.center + Math.sin(auto.phase) * amp * auto.ramp * auto.ramp * (3 - 2 * auto.ramp);

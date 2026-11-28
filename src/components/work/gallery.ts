@@ -2,10 +2,14 @@
  * Gallery: tiles wipe in as they enter (batched), chips filter with a GSAP Flip layout
  * animation (leavers fade/scale out, enterers fade/scale in, the grid height eases so the
  * page below never jumps), tiles open the lightbox.
+ * On phones the "All" view starts with the first 11 photos (seven flush rows) and a
+ * "Show all" button; the lightbox still walks through every photo of the current filter.
  */
 import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion } from '../../scripts/motion';
 import { loadFlip } from './compare';
 import { createLightbox } from './lightbox';
+
+const PHONE_COUNT = 11;
 
 export function initGallery(root: HTMLElement) {
   if (root.dataset.ready) return;
@@ -15,8 +19,26 @@ export function initGallery(root: HTMLElement) {
   const tiles = Array.from(root.querySelectorAll<HTMLElement>('[data-tile]'));
   const chips = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-filter]'));
   const status = root.querySelector<HTMLElement>('[data-gstatus]');
+  const more = root.querySelector<HTMLElement>('[data-more]');
+  const moreBtn = root.querySelector<HTMLButtonElement>('[data-more-btn]');
+  const phone = window.matchMedia('(max-width: 699px)');
   const rm = reducedMotion();
   const imgOf = (t: HTMLElement) => t.querySelector('img');
+
+  // ——— State ———
+  let active = 'all';
+  let expanded = false;
+  const inFilter = (t: HTMLElement) => active === 'all' || t.dataset.cat === active;
+  const collapsed = () => active === 'all' && !expanded && phone.matches;
+  const visible = (t: HTMLElement) => inFilter(t) && (!collapsed() || tiles.indexOf(t) < PHONE_COUNT);
+  const syncMore = () => {
+    if (more) more.hidden = !collapsed();
+  };
+  const apply = () => {
+    tiles.forEach((t) => (t.hidden = !visible(t)));
+    syncMore();
+  };
+  apply();
 
   // ——— Reveal ———
   const pending = new Set(tiles);
@@ -34,20 +56,14 @@ export function initGallery(root: HTMLElement) {
       end: 'max',
       once: true,
       onEnter: (batch) => {
-        const els = (batch as HTMLElement[]).filter((t) => pending.has(t));
+        const els = (batch as HTMLElement[]).filter((t) => pending.has(t) && !t.hidden);
         if (!els.length) return;
         els.forEach((t) => pending.delete(t));
         const imgs = els.map(imgOf).filter(Boolean) as HTMLImageElement[];
         gsap.fromTo(
           els,
           { clipPath: 'inset(100% 0% 0% 0%)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: DUR.hero,
-            ease: EASE,
-            stagger: STAGGER,
-            clearProps: 'clipPath',
-          },
+          { clipPath: 'inset(0% 0% 0% 0%)', duration: DUR.hero, ease: EASE, stagger: STAGGER, clearProps: 'clipPath' },
         );
         els.forEach((t) => t.removeAttribute('data-pending'));
         gsap.fromTo(imgs, { scale: 1.12 }, { scale: 1, duration: DUR.hero, ease: EASE, stagger: STAGGER, clearProps: 'transform' });
@@ -55,36 +71,32 @@ export function initGallery(root: HTMLElement) {
     });
   }
 
-  // ——— Filter ———
-  let active = 'all';
+  // ——— Layout changes (filter / show all) ———
   let flipTl: gsap.core.Timeline | null = null;
   let heightTween: gsap.core.Tween | null = null;
+  let token = 0;
 
-  async function applyFilter(f: string) {
-    if (f === active) return;
-    active = f;
-    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === f)));
-    const show = (t: HTMLElement) => f === 'all' || t.dataset.cat === f;
-    const n = tiles.filter(show).length;
-    // A category is a handful of photos the visitor asked for: start loading them before they move into view.
-    if (f !== 'all') tiles.filter(show).forEach((t) => imgOf(t)?.setAttribute('loading', 'eager'));
-    if (status) status.textContent = `Showing ${n} ${n === 1 ? 'photo' : 'photos'}`;
+  async function relayout() {
+    const my = ++token;
+    const n = tiles.filter(visible).length;
+    const total = tiles.filter(inFilter).length;
+    if (status) status.textContent = n < total ? `Showing ${n} of ${total} photos` : `Showing ${n} ${n === 1 ? 'photo' : 'photos'}`;
     // Anything still waiting for its scroll reveal is shown now, so the layout animation starts from real positions.
     pending.forEach(settle);
 
     if (rm) {
-      tiles.forEach((t) => (t.hidden = !show(t)));
+      apply();
       ScrollTrigger.refresh();
       return;
     }
     const Flip = await loadFlip();
-    if (active !== f) return; // a newer choice arrived while Flip loaded
+    if (my !== token) return; // a newer choice arrived while Flip loaded
     flipTl?.progress(1).kill();
     heightTween?.progress(1).kill();
 
     const h0 = grid.offsetHeight;
     const state = Flip.getState(tiles);
-    tiles.forEach((t) => (t.hidden = !show(t)));
+    apply();
     const h1 = grid.offsetHeight;
     heightTween = gsap.fromTo(
       grid,
@@ -103,7 +115,33 @@ export function initGallery(root: HTMLElement) {
       },
     });
   }
-  chips.forEach((c) => c.addEventListener('click', () => applyFilter(c.dataset.filter || 'all')));
+
+  chips.forEach((c) =>
+    c.addEventListener('click', () => {
+      const f = c.dataset.filter || 'all';
+      if (f === active) return;
+      active = f;
+      chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+      // A category is a handful of photos the visitor asked for: start loading them before they move into view.
+      if (f !== 'all') tiles.filter(inFilter).forEach((t) => imgOf(t)?.setAttribute('loading', 'eager'));
+      void relayout();
+    }),
+  );
+
+  moreBtn?.addEventListener('click', () => {
+    expanded = true;
+    const first = tiles.filter(inFilter)[PHONE_COUNT];
+    void relayout().then(() => first?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }));
+  });
+
+  phone.addEventListener('change', () => {
+    flipTl?.progress(1).kill();
+    heightTween?.progress(1).kill();
+    pending.forEach(settle);
+    apply();
+    ScrollTrigger.refresh();
+  });
+
   // Load Flip before the first tap needs it.
   ScrollTrigger.create({ trigger: root, start: 'top bottom', once: true, onEnter: () => void loadFlip() });
 
@@ -115,7 +153,7 @@ export function initGallery(root: HTMLElement) {
   tiles.forEach((t) => {
     const btn = t.querySelector<HTMLButtonElement>('button');
     btn?.addEventListener('click', () => {
-      const list = tiles.filter((x) => !x.hidden);
+      const list = tiles.filter(inFilter);
       lb.open(list, Math.max(0, list.indexOf(t)));
     });
   });

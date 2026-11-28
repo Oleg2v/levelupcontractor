@@ -60,9 +60,9 @@ const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURICom
     <ul class="area__list" role="list" data-stagger-children>
       {areas.map((a, i) => (
         <li class="area__item" data-reveal="fade">
-          <span class="area__idx tnum">{pad(i + 1)}</span>
+          <span class="area__idx tnum" aria-hidden="true">{pad(i + 1)}</span>{' '}
           <span class="area__name">{a.name}</span>
-          {'home' in a && a.home && <span class="area__tag">Office</span>}
+          {'home' in a && a.home && <span class="area__tag"><span class="sr-only">, </span>Office</span>}
         </li>
       ))}
       <li class="area__item area__item--more" data-reveal="fade">and the whole San Fernando Valley</li>
@@ -77,7 +77,7 @@ const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURICom
 
 <script>
   import { whenNear } from '../../scripts/lazy';
-  import { ready } from '../../scripts/motion';
+  import { ready, ScrollTrigger } from '../../scripts/motion';
 
   const section = document.getElementById('area');
   if (section) {
@@ -85,8 +85,19 @@ const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURICom
       section,
       async () => {
         await ready;
-        const { mountArea } = await import('../area/area');
-        mountArea(section);
+        try {
+          const { mountArea } = await import('../area/area');
+          mountArea(section);
+        } catch {
+          // offline / blocked chunk: the drawn placeholder and the list stay; drop the runway
+          // unless the stage is already pinned (collapsing below it moves nothing on screen)
+          section.classList.add('is-fallback');
+          const track = section.querySelector('.area__track');
+          if (track && track.getBoundingClientRect().top >= 0) {
+            section.classList.add('is-still');
+            ScrollTrigger.refresh();
+          }
+        }
       },
       '150% 0px',
     );

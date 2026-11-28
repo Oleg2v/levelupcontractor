@@ -58,15 +58,25 @@ export function initCompare(root: HTMLElement) {
   const mode = () => modeOf(current);
 
   // ——— Position ———
+  let lastV = -1;
   const render = () => {
     stage.style.setProperty('--p', pos.p.toFixed(2));
     const v = Math.round(pos.p);
+    if (v === lastV) return;
+    lastV = v;
     handle.setAttribute('aria-valuenow', String(v));
-    handle.setAttribute('aria-valuetext', `${v}% before photo`);
+    handle.setAttribute('aria-valuetext', `${v}% before, ${100 - v}% after`);
+  };
+  // Drags follow through quickTo on the site curve: direct, but never a hard snap.
+  const follow = rm ? null : gsap.quickTo(pos, 'p', { duration: DUR.micro, ease: EASE, onUpdate: render });
+  const halt = () => {
+    posTween?.kill();
+    posTween = null;
+    follow?.tween.pause();
   };
   const glideTo = (p: number, duration: number = DUR.ui) => {
     target = clamp(p);
-    posTween?.kill();
+    halt();
     if (rm) {
       pos.p = target;
       render();
@@ -75,9 +85,20 @@ export function initCompare(root: HTMLElement) {
     posTween = gsap.to(pos, { p: target, duration, ease: EASE, onUpdate: render });
   };
   const jumpTo = (p: number) => {
-    posTween?.kill();
+    halt();
     target = pos.p = clamp(p);
     render();
+  };
+  const followTo = (p: number) => {
+    target = clamp(p);
+    posTween?.kill();
+    posTween = null;
+    if (!follow) {
+      pos.p = target;
+      render();
+      return;
+    }
+    follow(target);
   };
   const stopHint = () => {
     interacted = true;
@@ -88,7 +109,7 @@ export function initCompare(root: HTMLElement) {
   };
 
   // ——— Pointer (mouse + touch + pen) ———
-  let drag: { id: number; x0: number; y0: number; active: boolean; type: string } | null = null;
+  let drag: { id: number; x0: number; y0: number; active: boolean; type: string; offset: number } | null = null;
   const pFromX = (x: number) => {
     const r = stage.getBoundingClientRect();
     return ((x - r.left) / r.width) * 100;
@@ -96,6 +117,7 @@ export function initCompare(root: HTMLElement) {
   const startDrag = (e: PointerEvent) => {
     if (!drag) return;
     drag.active = true;
+    stopHint();
     stage.classList.add('is-dragging');
     try {
       stage.setPointerCapture(e.pointerId);
@@ -108,11 +130,12 @@ export function initCompare(root: HTMLElement) {
     if (mode() !== 'slider' || drag) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const onHandle = !!(e.target as Element).closest('[data-handle]');
-    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, type: e.pointerType };
-    stopHint();
+    // Grabbing the handle off-centre keeps that offset, so the line never jumps under the finger.
+    const offset = onHandle ? pFromX(e.clientX) - pos.p : 0;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, type: e.pointerType, offset };
     if (e.pointerType === 'mouse' || onHandle) {
       startDrag(e);
-      if (!onHandle) glideTo(pFromX(e.clientX), DUR.micro);
+      if (!onHandle) followTo(pFromX(e.clientX));
       if (e.pointerType === 'mouse') e.preventDefault();
     }
   });
@@ -127,13 +150,16 @@ export function initCompare(root: HTMLElement) {
         return;
       } else return;
     }
-    posTween?.kill();
-    jumpTo(pFromX(e.clientX));
+    followTo(pFromX(e.clientX) - drag.offset);
   });
   const endDrag = (e: PointerEvent, cancelled: boolean) => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.active && !cancelled && drag.type !== 'mouse') {
-      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10) glideTo(pFromX(e.clientX));
+      // A tap (no travel) glides the line to the finger.
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10) {
+        stopHint();
+        glideTo(pFromX(e.clientX));
+      }
     }
     stage.classList.remove('is-dragging');
     if (stage.hasPointerCapture?.(e.pointerId)) stage.releasePointerCapture(e.pointerId);
@@ -253,7 +279,9 @@ export function initCompare(root: HTMLElement) {
     if (modeOf(i) === 'slider' && prevMode === 'slider') glideTo(50, DUR.reveal);
     else jumpTo(50);
 
-    if (rm) {
+    // Reduced motion, or a tab chosen before the frame's own reveal ran: switch in place
+    // (the reveal then brings in whichever pair is current).
+    if (rm || stage.hasAttribute('data-pre')) {
       prev.classList.remove('is-active');
       next.classList.add('is-active');
       prevCap.classList.remove('is-active');
@@ -349,6 +377,10 @@ export function initCompare(root: HTMLElement) {
     return Promise.race([all, new Promise((r) => setTimeout(r, cap))]);
   };
 
+  // The sweep waits for both: the reveal has played, and the handle sits well inside the viewport.
+  let revealed: () => void = () => {};
+  const revealDone = new Promise<void>((r) => (revealed = r));
+
   let revealing = false;
   const reveal = async () => {
     if (!stage.hasAttribute('data-pre') || revealing) return;
@@ -356,6 +388,7 @@ export function initCompare(root: HTMLElement) {
     if (rm) {
       stage.removeAttribute('data-pre');
       arm();
+      revealed();
       return;
     }
     // Both photos of the first pair should be ready, so the wipe never uncovers half a pair.
@@ -374,7 +407,7 @@ export function initCompare(root: HTMLElement) {
       .fromTo(inner, { scale: 1.15 }, { scale: 1, duration: DUR.hero, ease: EASE }, 0)
       .add(() => stage.removeAttribute('data-pre'), 0)
       .fromTo(divider, { opacity: 0 }, { opacity: 1, duration: DUR.ui, ease: EASE }, 0.75)
-      .add(wiggle, 0.95);
+      .add(revealed, 0.95);
   };
 
   setChrome(0);
@@ -390,6 +423,13 @@ export function initCompare(root: HTMLElement) {
 
   // end: 'max' — a page restored below the section still gets its reveal.
   ScrollTrigger.create({ trigger: stage, start: 'top 82%', end: 'max', once: true, onEnter: () => void reveal() });
+  ScrollTrigger.create({
+    trigger: stage,
+    start: 'center 72%',
+    end: 'max',
+    once: true,
+    onEnter: () => void revealDone.then(() => gsap.delayedCall(0.15, wiggle)),
+  });
   // Anyone heading for the tabs before the reveal finished gets the other pairs loading right away.
   tablist.addEventListener('pointerenter', arm, { once: true });
   tablist.addEventListener('focusin', arm, { once: true });

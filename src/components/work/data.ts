@@ -92,11 +92,11 @@ export const pairs: Pair[] = [
     id: 'bath',
     tab: 'Bath',
     title: 'Bathroom remodel',
-    text: 'Pebble tile out. A glass corner shower with a bench, a freestanding tub and patterned floor tile in.',
+    text: 'The stone-mosaic shower came out. A glass corner shower with a bench, a freestanding tub and patterned tile went in.',
     mode: 'slider',
     before: {
       src: bathBefore,
-      alt: 'The bathroom during demolition: pebble-tile shower walls and a stripped vanity platform.',
+      alt: 'The bathroom during demolition: pebble-tile shower walls and a half-removed tub platform.',
       fp: '50% 40%',
       fpD: '50% 38%',
     },
@@ -128,7 +128,7 @@ export const pairs: Pair[] = [
     id: 'backyard',
     tab: 'Backyard',
     title: 'Backyard remodel',
-    text: 'An above-ground pool and a crowded deck became a covered patio facing a new pool and lawn.',
+    text: 'An above-ground pool and a wood deck became a covered patio facing a new pool and lawn.',
     mode: 'pip',
     before: {
       src: yardBefore,

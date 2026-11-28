@@ -462,8 +462,8 @@ html.js .area.is-still .area__track { height: auto; }
     align-items: start;
   }
   .area__list-title { grid-column: 1 / span 3; padding-top: 1.35rem; }
-  .area__list { grid-column: 4 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .area__address { grid-column: 4 / -1; }
+  .area__list { grid-column: 5 / -1; }
+  .area__address { grid-column: 5 / -1; }
 }
 
 /* — Short screens (landscape phones): tighter heading and HUD — */
@@ -475,8 +475,9 @@ html.js .area.is-still .area__track { height: auto; }
   .area__hud-name { font-size: 1.75rem; }
 }
 
-/* — Reduced motion / no runway: a calm, framed overview — */
-.area.is-still .area__hud { display: none; }
+/* — Reduced motion / no runway / no JS: a calm, framed overview — */
+.area.is-still .area__hud,
+html:not(.js) .area__hud { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html.js .area__track { height: auto; }
   .area__hud { display: none; }

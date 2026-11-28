@@ -233,30 +233,34 @@ html.has-cursor .wk-handle { cursor: none; }
   .wk-swap:hover .wk-swap__icon { transform: scale(1.1); }
 }
 
-/* Caption + hint */
+/* Caption + hint. The caption cell reserves the tallest caption, so switching never shifts
+   the page; the counter/hint row sits on the side where that reserve can't show
+   (above the caption on phones, below it on desktop). */
 .wk-meta {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'count hint' 'caps caps';
   column-gap: 1rem;
   row-gap: 1rem;
-  align-items: start;
-  margin-top: 1.25rem;
+  align-items: center;
+  margin-top: 1rem;
 }
 .wk-count {
-  padding-top: 0.5rem;
+  grid-area: count;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: var(--tracking-micro);
   color: var(--c-ink-3);
 }
 .wk-count [data-count] { color: var(--c-terracotta); }
-.wk-caps { display: grid; }
-.wk-cap { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+.wk-caps { grid-area: caps; display: grid; }
+.wk-cap { grid-area: 1 / 1; align-self: start; visibility: hidden; opacity: 0; }
 .wk-cap.is-active { visibility: visible; opacity: 1; }
 .wk-cap__title { font-family: var(--f-serif); font-size: var(--fs-h4); line-height: 1.1; }
 .wk-cap__text { margin-top: 0.4rem; max-width: 32rem; color: var(--c-ink-2); }
 .wk-hint {
-  grid-column: 1 / -1;
+  grid-area: hint;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -385,6 +389,10 @@ html.js .wk-stage[data-pre] .wk-divider { opacity: 0; }
 }
 html.js .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
 
+.wk-more { display: flex; justify-content: center; margin-top: 1.25rem; }
+.wk-more[hidden] { display: none; }
+.wk-more__btn { width: 100%; }
+
 /* ==========================================================================
    Lightbox
    ========================================================================== */
@@ -392,6 +400,7 @@ html.js .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
+  touch-action: none;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   background: transparent;
@@ -474,8 +483,9 @@ html.js .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
 /* ==========================================================================
    Tablet / desktop
    ========================================================================== */
-@media (min-width: 640px) {
-  .wk-grid { --cols: 3; --gap: 1rem; }
+/* Tablets: the desktop 4-column rhythm (every filter state still closes flush) */
+@media (min-width: 700px) {
+  .wk-grid { --cols: 4; --gap: 1rem; }
 }
 
 @media (min-width: 900px) {
@@ -544,7 +554,16 @@ html.js .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
   .wk-pip.is-inset { inset: auto auto 1rem 1rem; }
   .wk-pip.is-inset .wk-tag { top: 0.65rem; left: 0.65rem; }
 
-  .wk-meta { grid-column: 1 / span 4; grid-row: 2; align-self: end; margin-top: 2.5rem; }
+  .wk-meta {
+    grid-column: 1 / span 4;
+    grid-row: 2;
+    align-self: end;
+    grid-template-areas: 'caps caps' 'count hint';
+    row-gap: 1.75rem;
+    margin-top: 2.5rem;
+    padding-bottom: 0.15rem;
+  }
+  .wk-cap { align-self: end; }
   .wk-cap__title { font-size: clamp(1.625rem, 1rem + 0.9vw, 2rem); }
 
   .wk-ghead {

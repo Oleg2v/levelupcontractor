@@ -14,7 +14,7 @@
  * Desktop: a step plays while it crosses the middle of the screen.
  * Reduced motion: nothing runs; the CSS static presentation stays.
  */
-import { ready, gsap, ScrollTrigger, reducedMotion } from '../../scripts/motion';
+import { ready, gsap, reducedMotion } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
 
 type GroupName = 'guide' | 'room' | 'cab' | 'fix' | 'det';
@@ -23,6 +23,8 @@ const GROUPS: GroupName[] = ['guide', 'room', 'cab', 'fix', 'det'];
 const STROKE = { guide: 0.5, room: 0.42, cab: 0.3, fix: 0.3, det: 0.25 } as const;
 const HIDDEN = 1.05; // dash offset that hides a stroke completely (no round-cap dot at its start)
 const ACTIVE_AT = 0.3; // a step counts as current once it is this far into its scroll
+/** Steps beside the picture (desktop, phones held sideways). Mirrors the media query in process.css. */
+const SPLIT = '(min-width: 900px), (min-width: 600px) and (max-height: 560px) and (orientation: landscape)';
 
 export function initProcess() {
   const root = document.querySelector<HTMLElement>('[data-pr]');
@@ -181,10 +183,9 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
     (tl) => tl.to(S, { settle: 1, duration: 0.6 }, 0.2).to({}, { duration: 0.2 }, 0.8),
   ];
 
-  const mm = gsap.matchMedia();
-  const layouts = { phone: '(max-width: 899px)', desk: '(min-width: 900px)' };
-  mm.add(layouts, (ctx) => {
-    const desk = !!ctx.conditions?.desk;
+  // Re-run on layout change (same query as the CSS split layout); `any` keeps one always on.
+  gsap.matchMedia().add({ split: SPLIT, any: 'all' }, (ctx) => {
+    const desk = !!ctx.conditions?.split;
     steps.forEach((step, i) => {
       const tl: gsap.core.Timeline = gsap.timeline({
         defaults: { ease: 'none' },
@@ -207,6 +208,4 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
   });
 
   pv.dataset.stage = 'sketch';
-  root.classList.add('is-live');
-  ScrollTrigger.refresh();
 }

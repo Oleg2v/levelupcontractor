@@ -278,14 +278,14 @@ export function initConfigurator(root: HTMLElement) {
     });
   }
 
-  function update(changed: HTMLInputElement) {
+  function update(changed: HTMLInputElement, settle = false) {
     const prevType = config.type;
     let from: 'slider' | 'other' = 'other';
     // Only the field the user touched changes the wish, so a choice a type cannot
     // offer (2 bedrooms in a JADU…) comes back when they return to a type that can.
     switch (changed.name) {
       case 'sqft':
-        from = 'slider';
+        if (!settle) from = 'slider';
         sqftByType[prevType] = Number(slider.value);
         break;
       case 'beds':
@@ -317,6 +317,64 @@ export function initConfigurator(root: HTMLElement) {
   }
 
   slider.addEventListener('input', () => update(slider));
+
+  /* — Area slider under a finger: only a horizontal drag (or a tap) changes the value, so
+       a vertical swipe that happens to start on the track scrolls the page and nothing else.
+       On coarse pointers the CSS takes the native input out of hit-testing; keyboard and
+       assistive tech still use it. — */
+  let drag: { id: number; x: number; y: number; on: boolean; grab: number } | null = null;
+  const THUMB = 14; // thumb radius, px (0.875rem)
+  const thumbX = () => {
+    const r = range.getBoundingClientRect();
+    const lo = Number(slider.min);
+    const hi = Number(slider.max);
+    return r.left + THUMB + ((config.sqft - lo) / (hi - lo)) * (r.width - THUMB * 2);
+  };
+  const valueAt = (clientX: number) => {
+    const r = range.getBoundingClientRect();
+    const lo = Number(slider.min);
+    const hi = Number(slider.max);
+    const p = Math.min(1, Math.max(0, (clientX - r.left - THUMB) / (r.width - THUMB * 2)));
+    return Math.round((lo + p * (hi - lo)) / SQFT_STEP) * SQFT_STEP;
+  };
+  const setSlider = (v: number, settle: boolean) => {
+    if (String(v) === slider.value) return;
+    slider.value = String(v);
+    update(slider, settle);
+  };
+  const endDrag = () => {
+    drag = null;
+    range.classList.remove('is-dragging');
+  };
+  range.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || getComputedStyle(slider).pointerEvents !== 'none') return;
+    const off = e.clientX - thumbX();
+    // Grabbing the thumb keeps it under the finger; anywhere else it comes to the finger.
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, grab: Math.abs(off) < 30 ? off : 0 };
+  });
+  range.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.on = true;
+      range.classList.add('is-dragging');
+      try {
+        range.setPointerCapture(e.pointerId);
+      } catch {
+        /* pointer already gone */
+      }
+    }
+    setSlider(valueAt(e.clientX - drag.grab), false);
+  });
+  range.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const tap = !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8;
+    endDrag();
+    if (tap) setSlider(valueAt(e.clientX), true);
+  });
+  range.addEventListener('pointercancel', endDrag); // the browser took the gesture: it is a scroll
   form.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (t !== slider && t.tagName === 'INPUT') update(t);
@@ -380,8 +438,10 @@ export function initConfigurator(root: HTMLElement) {
   // the model rides a little higher; on desktop it sits lower, clear of the nav and spec line.
   const hud = $(root, '.cfg-hud')!;
   const chip = $(root, '.cfg-chip')!;
+  const cap = $(root, '.cfg-cap')!;
+  const split = () => getComputedStyle(cap).display === 'none'; // side-by-side layout (desktop, phone landscape)
   const viewInset = () => {
-    if (window.innerWidth >= 900) return { top: parseFloat(getComputedStyle(hud).paddingTop) || 0, bottom: 0 };
+    if (split()) return { top: parseFloat(getComputedStyle(hud).paddingTop) || 0, bottom: 0 };
     const covered = view.getBoundingClientRect().bottom - chip.getBoundingClientRect().top;
     return { top: 0, bottom: Math.max(0, covered * 0.5) };
   };
@@ -399,6 +459,8 @@ export function initConfigurator(root: HTMLElement) {
   whenNear(
     root,
     async () => {
+      // Never compete with the first paint of the page: wait for load, then start.
+      if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
       if (!webglAvailable()) return staticFallback();
       try {
         const { createScene } = await import('./scene');
@@ -411,7 +473,7 @@ export function initConfigurator(root: HTMLElement) {
           viewInset,
         });
         scene = api;
-        if (import.meta.env.DEV) (window as unknown as { __cfgScene?: SceneApi }).__cfgScene = api; // QA hook (dev only)
+        if (import.meta.env.DEV) Object.assign(window, { __cfgScene: api, __gsap: gsap }); // QA hooks (dev only)
         api.resize();
         api.setConfig(config);
         api.setMode(mode);
@@ -424,7 +486,7 @@ export function initConfigurator(root: HTMLElement) {
         staticFallback();
       }
     },
-    '150% 0px',
+    '75% 0px',
   );
 
   /* — Snapshot for the lead form (best effort: needs a frame rendered this tick) — */

@@ -31,7 +31,7 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
       <p class="lead muted measure pr-head__lead" data-reveal="lines" data-delay="0.1">{threeD.about}</p>
     </header>
 
-    <div class="pr-body grid-12" data-pr-body>
+    <div class="pr-body grid-12">
       <div class="pr-stage" data-pr-stage>
         <Visual />
         <div class="pr-meta" aria-hidden="true">
@@ -45,12 +45,12 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
         </div>
       </div>
 
-      <ol class="pr-steps" role="list" data-pr-steps>
+      <ol class="pr-steps" role="list">
         {steps.map((s, i) => (
           <li class="pr-step" data-pr-step={i}>
             <div class="pr-step__inner">
               <p class="pr-step__num" aria-hidden="true">{pad(i)}</p>
-              <h3 class="h3 pr-step__title" id={`pr-step-${i}`}>
+              <h3 class="h3 pr-step__title">
                 <span class="sr-only">Step {i + 1}: </span>{s.title}
               </h3>
               <p class="pr-step__text">{s.text}</p>

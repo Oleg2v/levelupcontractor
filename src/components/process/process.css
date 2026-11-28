@@ -26,7 +26,7 @@
   position: relative;
   z-index: 2;
   margin-inline: calc(var(--gutter) * -1);
-  padding-top: var(--stage-pad);
+  padding-top: max(var(--stage-pad), env(safe-area-inset-top));
   background: var(--c-sand);
 }
 .pr-steps { grid-column: 1 / -1; position: relative; z-index: 1; }
@@ -55,6 +55,11 @@
   transform-origin: 49.84% 51.34%; /* the vanishing point */
   left: clamp(calc(100cqw - var(--pw)), calc(50cqw - var(--fx) * var(--pw)), 0px);
   top: clamp(calc(100cqh - var(--ph)), calc(50cqh - var(--fy) * var(--ph)), 0px);
+}
+/* Browsers without container units (pre-2022): show the whole plate, uncropped, so layers stay registered. */
+@supports not (width: 1cqw) {
+  .pv-frame { height: auto; aspect-ratio: 1600 / 1066; }
+  .pv-plate { inset: 0; width: 100%; height: 100%; }
 }
 .pv-paper, .pv-layer, .pv-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pv-paper {
@@ -255,9 +260,11 @@
 }
 
 /* ==========================================================================
-   Desktop: steps left, picture sticky right
+   Desktop (and phones held sideways): steps left, picture sticky right.
+   Keep this query in sync with SPLIT in process.ts.
    ========================================================================== */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 600px) and (max-height: 560px) and (orientation: landscape) {
+  .pr-body { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .pr-head {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);

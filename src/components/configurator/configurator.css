@@ -633,7 +633,13 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
   border-radius: 50%;
   background: var(--c-ink);
 }
+.cfg-range.is-dragging .cfg-range__thumb,
 .cfg-range input:active ~ .cfg-range__rail .cfg-range__thumb { transform: scale(1.14); box-shadow: 0 6px 22px rgb(0 0 0 / 0.5), 0 0 0 8px rgb(242 237 228 / 0.1); }
+@media (pointer: coarse) {
+  /* Touch: ui.ts drives the value from horizontal drags only (see "Area slider under a finger"). */
+  .cfg-range { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  .cfg-range input { pointer-events: none; }
+}
 .cfg-range input:focus-visible ~ .cfg-range__rail .cfg-range__thumb { outline: 2px solid var(--c-brand); outline-offset: 3px; }
 .cfg-range__scale {
   display: grid;
@@ -709,7 +715,8 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
 /* ==========================================================================
    Desktop
    ========================================================================== */
-@media (min-width: 900px) {
+/* Also a phone held sideways: there is no room for a sheet under the view, so it splits. */
+@media (min-width: 900px), (min-width: 640px) and (max-height: 540px) and (orientation: landscape) {
   .cfg { padding-top: 0; --cfg-surface: var(--c-graphite); }
   .cfg-stage {
     display: grid;
@@ -924,8 +931,24 @@ html.scroll-locked { overflow: clip; }
 /* No WebGL: the poster stays, lighting toggle has nothing to light. */
 .cfg-view.is-static .cfg-mode { display: none; }
 
+/* Phone landscape: the split layout, tightened to a short screen. */
+@media (max-width: 899px) and (min-width: 640px) and (max-height: 540px) and (orientation: landscape) {
+  .cfg-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cfg-view { min-height: 0; }
+  .cfg-head { gap: 0.9rem; padding: calc(var(--nav-h) + 1rem) max(var(--gutter), env(safe-area-inset-right)) 1.5rem var(--gutter); }
+  .cfg-head__title { font-size: clamp(2.5rem, 1rem + 4vw, 3.5rem); }
+  .cfg-panel__inner { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 3rem var(--gutter); }
+  .cfg-hud { padding: calc(var(--nav-h) + 0.5rem) 0.75rem 0.75rem max(0.75rem, env(safe-area-inset-left)); gap: 0 0.5rem; }
+  .cfg-spec, .cfg-hint { display: none; }
+  .cfg-chip { padding: 0.6rem 0.9rem 0.5rem; gap: 0.2rem 0.9rem; border-radius: var(--radius-l); }
+  .cfg-chip__price { font-size: 1.75rem; }
+  .cfg-chip__label, .cfg-chip__time { font-size: 0.6875rem; }
+  .cfg-seg--glass .cfg-seg__face { padding: 0 0.85rem; }
+  .cfg-total__cta { width: 100%; }
+}
+
 /* Phones: anything focused or scrolled to lands below the sticky view, never under it. */
-@media (max-width: 899px) {
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
   .cfg-panel input,
   .cfg-panel button { scroll-margin-top: calc(var(--cfg-view-h) + 2.5rem); scroll-margin-bottom: 2rem; }
 }

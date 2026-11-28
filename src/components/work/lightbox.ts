@@ -242,8 +242,9 @@ export function createLightbox(el: HTMLElement) {
     closing = gsap.timeline({ onComplete: finish });
     closing.to([bar, foot], { autoAlpha: 0, duration: DUR.micro, ease: EASE }, 0);
     if (back) {
+      // clip-path needs an explicit inset() start: the open animation cleared it to none.
       closing
-        .to(frame, { ...overTile(e, rect), duration: DUR.ui, ease: EASE }, 0)
+        .fromTo(frame, { clipPath: 'inset(0px 0px 0px 0px)' }, { ...overTile(e, rect), duration: DUR.ui, ease: EASE }, 0)
         .to(bg, { opacity: 0, duration: DUR.ui, ease: EASE }, 0.05);
     } else {
       closing
@@ -294,7 +295,9 @@ export function createLightbox(el: HTMLElement) {
       } catch {
         /* ignore */
       }
+      // A swipe can interrupt the open / next animation: settle what those tweens leave behind.
       gsap.killTweensOf(frame);
+      gsap.set(frame, { autoAlpha: 1, clearProps: 'clipPath' });
     }
     if (sw.axis === 'x') gsap.set(frame, { x: rect.x + sw.dx, y: rect.y, scale: 1 });
     else {
