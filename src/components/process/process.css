@@ -290,10 +290,6 @@
   .pr-quote { margin-top: 2rem; padding-left: 1.25rem; }
   .pr-quote blockquote p { font-size: clamp(1.5rem, 1rem + 0.8vw, 1.875rem); }
   .pr-stage, .pr-steps { min-width: 0; }
-}
-@media (min-width: 1200px) {
-  .pr-stage { grid-column: 5 / -1; }
-  .pr-steps { grid-column: 1 / 5; }
 
   @media (prefers-reduced-motion: no-preference) {
     html.js .pr-stage {
@@ -314,4 +310,9 @@
     /* keep the finished room on screen until the last step has been read */
     html.js .pr-steps { padding-bottom: 25vh; }
   }
+}
+
+@media (min-width: 1200px) {
+  .pr-stage { grid-column: 5 / -1; }
+  .pr-steps { grid-column: 1 / 5; }
 }
