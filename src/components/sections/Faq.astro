@@ -5,7 +5,7 @@
  *
  * Accordion (WAI-ARIA APG pattern): <h3><button aria-expanded aria-controls> + role=region
  * panels. One answer open at a time; the first starts open. Height animates with CSS grid
- * rows 0fr → 1fr on the site curve; the plus turns into a minus. Arrow keys / Home / End
+ * rows 0fr → 1fr on the site curve; the brand-orange plus turns into a minus on an orange box. Arrow keys / Home / End
  * move between questions. Without JS every answer is simply open.
  *
  * Phones: head, then the list. Desktop: head + a "still have a question" note stay
@@ -23,7 +23,7 @@ const lead = 'Straight answers to the questions we hear most often.';
   <div class="container grid-12 faq__grid">
     <header class="section-head faq__head">
       <p class="label label--index" data-index="08">FAQ</p>
-      <h2 id="faq-title" class="h2 faq__title" data-reveal="lines">Questions, <em class="italic">answered</em></h2>
+      <h2 id="faq-title" class="h2 faq__title" data-reveal="lines">Questions, <em>answered</em></h2>
       {/* SplitText names the element it splits with aria-label, which a <p> may not carry:
           screen readers get the plain copy, the animated one is presentational. */}
       <p class="sr-only">{lead}</p>
@@ -135,12 +135,14 @@ const lead = 'Straight answers to the questions we hear most often.';
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
-  .faq__btn:focus-visible { outline-offset: 2px; }
+  /* keyboard focus: the site ring, keeping the brand's 3px corners */
+  .faq__btn:focus-visible { outline-offset: 2px; border-radius: var(--radius); }
 
   .faq__idx {
-    padding-top: 0.6rem;
+    padding-top: 0.5rem;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1;
     letter-spacing: var(--tracking-micro);
     font-variant-numeric: tabular-nums;
@@ -149,22 +151,24 @@ const lead = 'Straight answers to the questions we hear most often.';
   }
   .faq__qtext {
     padding-top: 0.1rem;
-    font-family: var(--f-serif);
-    font-size: var(--fs-h4);
-    line-height: 1.14;
-    letter-spacing: -0.006em;
+    font-family: var(--f-heading);
+    font-size: clamp(1.125rem, 1rem + 0.55vw, 1.5rem);
+    font-weight: 500;
+    line-height: 1.24;
+    letter-spacing: -0.015em;
     text-wrap: pretty;
   }
 
-  /* Thin plus → minus: the vertical stroke turns flat while the ring fills */
+  /* Brand plus → minus in a near-square (3px) box: an orange plus on the hairline box;
+     open, the box fills brand orange and the vertical stroke turns flat (ink minus). */
   .faq__icon {
     position: relative;
     width: var(--faq-icon);
     height: var(--faq-icon);
     margin-top: -0.3rem;
-    border-radius: 50%;
+    border-radius: var(--radius);
     box-shadow: inset 0 0 0 1px var(--c-line-strong);
-    color: var(--c-ink);
+    color: var(--c-orange-700);
     transition:
       background-color var(--dur-ui) var(--ease),
       box-shadow var(--dur-ui) var(--ease),
@@ -176,9 +180,8 @@ const lead = 'Straight answers to the questions we hear most often.';
     left: 50%;
     top: 50%;
     width: 0.875rem;
-    height: 1.25px;
-    margin: -0.625px 0 0 -0.4375rem;
-    border-radius: 1px;
+    height: 1.5px;
+    margin: -0.75px 0 0 -0.4375rem;
     background: currentColor;
     transition: transform var(--dur-ui) var(--ease);
   }
@@ -186,16 +189,17 @@ const lead = 'Straight answers to the questions we hear most often.';
 
   .faq__item[data-open] .faq__idx { color: var(--c-terracotta); }
   .faq__item[data-open] .faq__icon {
-    background: var(--c-ink);
-    box-shadow: inset 0 0 0 1px var(--c-ink);
-    color: var(--c-paper);
+    background: var(--c-brand);
+    box-shadow: inset 0 0 0 1px var(--c-brand);
+    color: var(--c-ink);
     transform: rotate(180deg);
   }
   .faq__item[data-open] .faq__icon i:last-child { transform: rotate(0deg); }
 
   @media (hover: hover) and (pointer: fine) {
     .faq__btn:hover .faq__idx { color: var(--c-terracotta); }
-    .faq__btn:hover .faq__icon { box-shadow: inset 0 0 0 1px var(--c-ink); }
+    .faq__btn:hover .faq__icon { background: var(--c-sand); box-shadow: inset 0 0 0 1px var(--c-orange-700); }
+    .faq__item[data-open] .faq__btn:hover .faq__icon { background: var(--c-terracotta-hi); box-shadow: inset 0 0 0 1px var(--c-terracotta-hi); }
   }
 
   /* — Answer: grid rows 0fr → 1fr, so the height follows the copy at any width — */
@@ -276,7 +280,10 @@ const lead = 'Straight answers to the questions we hear most often.';
       align-items: center;
       gap: 0.75rem;
       min-height: 2.5rem;
+      font-family: var(--f-heading);
       font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
       color: var(--c-ink);
     }
     .faq__more-link .icon { width: 1.125rem; height: 1.125rem; flex: none; color: var(--c-terracotta); }

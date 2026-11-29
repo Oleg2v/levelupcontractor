@@ -24,7 +24,8 @@ html.no-preloader .preloader { display: none; }
   transition: transform var(--dur-reveal) var(--ease), opacity var(--dur-ui) var(--ease);
 }
 html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
-.preloader__mark { width: 5.5rem; height: auto; overflow: visible; }
+/* The brand's three nested roofs, ink on orange, drawn one after another (square joins) */
+.preloader__mark { width: 6rem; height: auto; overflow: visible; }
 .preloader__mark path {
   fill: none;
   stroke: var(--c-ink);
@@ -42,22 +43,24 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   display: flex;
   align-items: baseline;
   gap: 0.75rem;
-  font-family: var(--f-sans);
+  font-family: var(--f-heading);
   font-size: var(--fs-micro);
+  font-weight: 600;
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
   color: var(--c-ink);
 }
 .preloader__num {
-  font-family: var(--f-serif);
-  font-size: 2.5rem;
+  font-family: var(--f-heading);
+  font-size: 2.125rem;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0;
+  letter-spacing: -0.03em;
   text-transform: none;
   color: var(--c-ink);
   font-variant-numeric: tabular-nums;
   min-width: 3ch;
-  text-align: right;
+  text-align: center;
 }
 .preloader__bar {
   position: absolute;
@@ -67,6 +70,10 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   height: 1px;
   background: rgb(11 11 11 / 0.25);
   overflow: hidden;
+}
+@media (min-width: 900px) {
+  .preloader__mark { width: 7rem; }
+  .preloader__num { font-size: 2.375rem; }
 }
 .preloader__bar span {
   display: block;
@@ -82,7 +89,9 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   bottom: calc(var(--gutter) + env(safe-area-inset-bottom) + 0.9rem);
   display: flex;
   justify-content: space-between;
+  font-family: var(--f-heading);
   font-size: var(--fs-micro);
+  font-weight: 600;
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
   color: var(--c-ink);
@@ -116,6 +125,10 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
 .nav[data-tone='dark']::before { background: rgb(248 245 244 / 0.78); }
 .nav.is-scrolled::before { opacity: 1; }
 .nav.is-open::before { opacity: 0; }
+/* over dark sections (light nav text) and on the dark sticky bar, the focus ring takes
+   the bright brand orange; over light sections it keeps the deeper text orange */
+.nav[data-tone='light'] :focus-visible,
+.sticky-cta :focus-visible { outline-color: var(--c-brand); }
 .nav__bar {
   display: flex;
   align-items: center;
@@ -132,7 +145,7 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 50%;
+  border-radius: var(--radius);
   box-shadow: inset 0 0 0 1px currentColor;
   opacity: 0.92;
 }
@@ -144,8 +157,10 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   padding: 0 1.1rem;
   border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 1px currentColor;
+  font-family: var(--f-heading);
   font-size: var(--fs-small);
   font-weight: 500;
+  letter-spacing: -0.005em;
 }
 .nav__menu-lines { position: relative; width: 14px; height: 7px; }
 .nav__menu-lines::before, .nav__menu-lines::after {
@@ -168,8 +183,10 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   .nav__links {
     display: flex;
     gap: 2rem;
+    font-family: var(--f-heading);
     font-size: var(--fs-small);
     font-weight: 500;
+    letter-spacing: -0.005em;
   }
   .nav__links a {
     position: relative;
@@ -208,13 +225,18 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   display: flex;
   align-items: baseline;
   gap: 1rem;
-  font-family: var(--f-serif);
-  font-size: clamp(2.6rem, 11vw, 4rem);
-  line-height: 1.08;
+  font-family: var(--f-heading);
+  font-size: clamp(2.125rem, 9.4vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
 }
 .menu__list a small {
-  font-family: var(--f-sans);
+  flex: none;
+  min-width: 1.4rem; /* the links line up whatever the digits' widths */
+  font-family: var(--f-heading);
   font-size: var(--fs-micro);
+  font-weight: 600;
   letter-spacing: var(--tracking-micro);
   color: var(--c-brand);
   font-variant-numeric: tabular-nums;
@@ -229,7 +251,8 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
 .menu.is-open .menu__item:nth-child(6) > a { transition-delay: 0.2s; }
 .menu.is-open .menu__item:nth-child(7) > a { transition-delay: 0.24s; }
 .menu__foot { display: grid; gap: 1.25rem; font-size: var(--fs-small); color: var(--c-on-dark-2); }
-.menu__foot a { color: var(--c-on-dark); }
+.menu__cta { justify-self: stretch; margin-bottom: 0.5rem; }
+.menu__foot a:not(.btn) { color: var(--c-on-dark); }
 @media (min-width: 900px) { .menu { display: none; } }
 
 /* — Mobile sticky CTA — */
@@ -258,7 +281,7 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border-radius: 50%;
+  border-radius: var(--radius);
   box-shadow: inset 0 0 0 1px var(--c-line-dark-strong);
 }
 @media (min-width: 900px) { .sticky-cta { display: none; } }
@@ -287,14 +310,15 @@ html.has-cursor input:not([type='range']), html.has-cursor textarea, html.has-cu
 .cursor.is-on-dark { background: var(--c-on-dark); }
 .cursor.is-hover { width: 44px; height: 44px; margin: -22px 0 0 -22px; background: rgb(179 71 0 / 0.18); box-shadow: inset 0 0 0 1px var(--c-terracotta); }
 .cursor.is-on-dark.is-hover { background: rgb(255 110 0 / 0.14); box-shadow: inset 0 0 0 1px var(--c-brand); }
-.cursor.is-label { width: 84px; height: 84px; margin: -42px 0 0 -42px; background: var(--c-terracotta); }
+.cursor.is-label { width: 84px; height: 84px; margin: -42px 0 0 -42px; background: var(--c-brand); }
 .cursor.is-down { transform: scale(0.85); }
 .cursor__label {
+  font-family: var(--f-heading);
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
-  color: var(--c-paper);
+  color: var(--c-ink);
   opacity: 0;
   transition: opacity var(--dur-micro) var(--ease);
 }

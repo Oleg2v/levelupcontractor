@@ -120,7 +120,6 @@ html.js .area.is-still .area__track { height: auto; }
 }
 .area__label { color: var(--c-on-dark-2); }
 .area__title { color: var(--c-on-dark); }
-.area__title em { font-style: italic; }
 .area__lead { color: var(--c-on-dark-2); max-width: 25rem; }
 
 .area__hud {
@@ -131,33 +130,37 @@ html.js .area.is-still .area__track { height: auto; }
   display: grid;
   gap: 0.55rem;
   color: var(--c-on-dark);
+  container-type: inline-size; /* the readout never outgrows its column */
 }
 .area__hud-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
+  font-family: var(--f-heading);
   font-size: var(--fs-micro);
   line-height: 1.2;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
   color: var(--c-on-dark-2);
 }
 .area__hud-meta {
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   text-transform: none;
   white-space: nowrap;
 }
+/* DM Sans Medium; "San Fernando Valley" (the longest name, ~9.1em) always fits the column */
 .area__hud-name {
   display: grid;
-  height: 1.12em;
+  height: 1.14em;
   overflow: hidden;
-  font-family: var(--f-serif);
-  font-size: clamp(2.25rem, 1.75rem + 2vw, 3.75rem);
+  font-family: var(--f-heading);
+  font-size: min(clamp(2.125rem, 1.6rem + 1.6vw, 3rem), 100cqi / 9.3);
+  font-weight: 500;
   line-height: 1.08;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
 }
 .area__hud-name > span { grid-area: 1 / 1; white-space: nowrap; }
 .area__hud-name > span:nth-child(2) { opacity: 0; }
@@ -319,8 +322,8 @@ html.js .area.is-still .area__track { height: auto; }
   top: 0;
   left: 13px;
   white-space: nowrap;
-  font: 500 0.625rem/1 var(--f-sans);
-  letter-spacing: 0.13em;
+  font: 600 0.625rem/1 var(--f-heading);
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--c-on-dark);
   text-shadow: 0 0 12px rgb(var(--shade) / 0.95), 0 0 3px rgb(var(--shade) / 0.95);
@@ -365,31 +368,42 @@ html.js .area.is-still .area__track { height: auto; }
   list-style: none;
 }
 .area__item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.7rem;
-  row-gap: 0.35rem;
-  padding: 0.95rem 0 1.05rem;
+  /* phones: index (+ office tag) on top, the name below, so every row reads the same */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.65rem;
+  row-gap: 0.4rem;
+  padding: 0.9rem 0 1rem;
   border-top: 1px solid var(--c-line-dark);
 }
 .area__idx {
+  grid-row: 1;
+  font-family: var(--f-heading);
   font-size: var(--fs-micro);
+  font-weight: 600;
   letter-spacing: var(--tracking-micro);
   color: var(--c-on-dark-2);
 }
 .area__name {
-  font-family: var(--f-serif);
-  font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.875rem);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-family: var(--f-heading);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.875rem);
+  font-weight: 500;
   line-height: 1.1;
+  letter-spacing: -0.02em;
   color: var(--c-on-dark);
 }
 .area__tag {
+  grid-row: 1;
+  grid-column: 2;
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
+  font-family: var(--f-heading);
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
   color: var(--c-brand);
@@ -402,12 +416,14 @@ html.js .area.is-still .area__track { height: auto; }
   background: currentColor;
 }
 .area__item--more {
+  display: block;
   grid-column: 1 / -1;
   border-bottom: 1px solid var(--c-line-dark);
-  font-family: var(--f-serif);
-  font-style: italic;
-  font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.875rem);
-  line-height: 1.1;
+  font-family: var(--f-heading);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.875rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--c-on-dark-2);
 }
 .area__address {
@@ -462,6 +478,15 @@ html.js .area.is-still .area__track { height: auto; }
     align-items: start;
   }
   .area__list-title { grid-column: 1 / span 3; padding-top: 1.35rem; }
+  /* room for a single line: index, name and office tag side by side */
+  .area__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    row-gap: 0.35rem;
+    padding: 1rem 0 1.1rem;
+  }
   .area__list { grid-column: 5 / -1; }
   .area__address { grid-column: 5 / -1; }
 }

@@ -2,10 +2,12 @@
 /**
  * 09 CONTACT — the final call to action.
  *
- * One very large serif line, a short human line under it (their contact page promises
- * "we'll get back to you as soon as possible"), the photo of an open front door into one
- * of their finished homes (homepage "General Remodeling" card), a compact request form and
- * the ways to reach the office.
+ * The brand's consultation banner: ink field opened by the orange-to-coral gradient bar
+ * (#FF4637 → #FF6841 → #FF6E00, drawn in once), a large DM Sans line, their published
+ * slogan as the section's one script line, a short human line (their contact page
+ * promises "we'll get back to you as soon as possible"), the photo of an open front door
+ * into one of their finished homes (homepage "General Remodeling" card), a compact request
+ * form with the orange primary button, and the ways to reach the office.
  *
  * The form is a DEMO: nothing is ever sent. A valid request shows an elegant thank-you
  * that says so. Labels, autocomplete, inputmode and errors tied with aria-describedby.
@@ -31,10 +33,17 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   aria-labelledby="contact-title"
   data-ct
 >
+  <span class="ct__bar" aria-hidden="true" data-ct-bar></span>
   <div class="container grid-12 ct__grid">
     <header class="ct__head">
       <p class="label label--index ct__label" data-index="09">Contact</p>
-      <h2 id="contact-title" class="ct__title" data-reveal="lines">Book a free<br /> <em class="italic">consultation</em></h2>
+      <h2 id="contact-title" class="ct__title" data-reveal="lines">Book a free<br /> <em>consultation</em></h2>
+      {/* Their published slogan: the screen's one script line (DREAM / BUILD keep the
+          brand's capitals, set in DM Sans so the caps stay legible). */}
+      <p class="script ct__slogan" data-reveal="fade" data-delay="0.1">
+        <span class="ct__slogan-line">If you can <b>DREAM</b> it</span>
+        <span class="ct__slogan-line">we can <b>BUILD</b> it</span>
+      </p>
       {/* SplitText names the element it splits with aria-label, which a <p> may not carry:
           screen readers get the plain copy, the animated one is presentational. */}
       <p class="sr-only">{lead}</p>
@@ -157,7 +166,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
 
         <div class="ct-form__actions">
           {/* type="button" until contact.ts takes over: without JS this demo can't submit anything */}
-          <button class="btn btn--light ct-form__submit" type="button" data-magnetic data-ct-submit>
+          <button class="btn btn--accent ct-form__submit" type="button" data-magnetic data-ct-submit>
             <span class="btn__label" data-ct-submit-label>Send request</span>
             <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             <span class="ct-form__progress" aria-hidden="true"></span>
@@ -221,24 +230,51 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     padding-bottom: var(--stack-xl);
     overflow: clip;
   }
+  /* The banner's gradient bar (brand coral → orange) along the top edge */
+  .ct__bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 0.5rem;
+    background: linear-gradient(90deg, #ff4637 0%, #ff6841 50%, #ff6e00 100%);
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+  html.js .ct__bar { transform: scaleX(0); }
   .ct__grid { align-items: start; }
   .ct__head, .ct__figure, .ct__formwrap, .ct__details { grid-column: 1 / -1; min-width: 0; }
 
   /* — Head — */
-  /* The head is a size container: "consultation" (the longest line, ~4.3em in italic)
-     always fills its column — edge to edge on a phone, capped at 11.75rem on desktop. */
+  /* The head is a size container: "consultation" (the longest line, ~5.8em in DM Sans
+     Bold) fills its column on a phone and is capped at 7.5rem on desktop. */
   .ct__head { display: grid; justify-items: start; container-type: inline-size; }
   .ct__label { color: var(--c-on-dark-2); }
   .ct__title {
     margin-top: var(--stack-m);
-    margin-left: -0.045em;
-    font-family: var(--f-serif);
-    font-size: min(11.75rem, 100cqi / 4.42, 24svh); /* svh: phones in landscape */
-    line-height: 0.88;
-    letter-spacing: -0.028em;
+    margin-left: -0.04em;
+    font-family: var(--f-heading);
+    font-size: min(7.5rem, 100cqi / 5.95, 24svh); /* svh: phones in landscape */
+    font-weight: 700;
+    line-height: 0.94;
+    letter-spacing: -0.035em;
     color: var(--c-on-dark);
   }
-  .ct__title em { font-style: italic; letter-spacing: -0.02em; }
+  /* Slogan lockup: script words with DREAM / BUILD in DM Sans capitals, in the warm sand
+     the hero's script line uses (orange stays for "consultation" and the button) */
+  .ct__slogan {
+    margin-top: 1.1rem;
+    font-size: min(clamp(2.25rem, 1.85rem + 1.6vw, 3.25rem), 100cqi / 7.6);
+    line-height: 1.12;
+    color: var(--c-sand-warm);
+  }
+  .ct__slogan-line { display: block; white-space: nowrap; }
+  .ct__slogan b {
+    font-family: var(--f-heading);
+    font-size: 0.62em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
   .ct__lead {
     margin-top: var(--stack-m);
     max-width: 25rem;
@@ -282,14 +318,15 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   .ct-field__label {
     display: block;
     padding: 0;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
     color: var(--c-on-dark-2);
   }
-  .ct-field__opt, .ct-types__hint { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .ct-field__opt, .ct-types__hint { font-family: var(--f-body); text-transform: none; letter-spacing: 0; font-weight: 400; }
   .ct-field__control { position: relative; }
   .ct-field__input {
     display: block;
@@ -383,8 +420,10 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     padding: 0 1.1rem 0 0.9rem;
     border-radius: var(--radius-pill);
     box-shadow: inset 0 0 0 1px var(--c-line-dark-strong);
+    font-family: var(--f-heading);
     font-size: 0.9375rem;
     font-weight: 500;
+    letter-spacing: -0.005em;
     white-space: nowrap;
     color: var(--c-on-dark);
     transition:
@@ -393,7 +432,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
       box-shadow var(--dur-ui) var(--ease);
     pointer-events: none;
   }
-  .ct-chip__mark { position: relative; width: 0.875rem; height: 0.875rem; flex: none; }
+  .ct-chip__mark { position: relative; width: 0.875rem; height: 0.875rem; flex: none; color: var(--c-brand); transition: color var(--dur-ui) var(--ease); }
   .ct-chip__mark::before,
   .ct-chip__mark::after {
     content: '';
@@ -412,11 +451,13 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   /* … morphs into a check */
   .ct-chip input:checked + .ct-chip__face .ct-chip__mark::before { width: 0.36rem; transform: translate(-0.4rem, 0.02rem) rotate(45deg); }
   .ct-chip input:checked + .ct-chip__face .ct-chip__mark::after { width: 0.72rem; transform: translate(-0.15rem, 0.27rem) rotate(-52deg); }
+  /* chosen: the brand fill with ink text (as the primary button) */
   .ct-chip input:checked + .ct-chip__face {
-    background: var(--c-on-dark);
+    background: var(--c-brand);
     color: var(--c-ink);
-    box-shadow: inset 0 0 0 1px var(--c-on-dark);
+    box-shadow: inset 0 0 0 1px var(--c-brand);
   }
+  .ct-chip input:checked + .ct-chip__face .ct-chip__mark { color: var(--c-ink); }
   .ct-chip input:focus-visible + .ct-chip__face { outline: 2px solid var(--c-brand); outline-offset: 3px; }
   .ct-types[data-invalid] .ct-chip input:not(:checked) + .ct-chip__face { box-shadow: inset 0 0 0 1px rgb(255 110 0 / 0.55); }
   @media (hover: hover) and (pointer: fine) {
@@ -433,7 +474,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     right: 0;
     bottom: 0;
     height: 2px;
-    background: var(--c-terracotta);
+    background: var(--c-ink);
     transform: scaleX(0);
     transform-origin: 0 50%;
   }
@@ -473,10 +514,11 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   .ct-done.is-in .ct-done__check path { stroke-dashoffset: 0; }
   .ct-done__title {
     margin-top: 1.75rem;
-    font-family: var(--f-serif);
+    font-family: var(--f-heading);
     font-size: var(--fs-h3);
-    line-height: 1.04;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
   }
   .ct-done__text { margin-top: 0.75rem; font-size: var(--fs-lead); line-height: 1.45; color: var(--c-on-dark-2); }
   .ct-done__summary {
@@ -512,8 +554,9 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     border-top: 1px solid var(--c-line-dark);
   }
   .ct-d__k {
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
@@ -524,10 +567,11 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    font-family: var(--f-serif);
-    font-size: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);
+    font-family: var(--f-heading);
+    font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.03em;
   }
   .ct-d__link {
     display: inline-flex;
@@ -580,7 +624,9 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     /* wrap the seven chips 4 + 3 instead of 6 + an orphan */
     .ct-types__chips { max-width: 33rem; }
     .ct-field--name { grid-column: auto; }
-    .ct-d__phone { font-size: clamp(2rem, 0.9rem + 1.5vw, 2.75rem); }
+    .ct-d__phone { font-size: clamp(1.875rem, 0.9rem + 1.5vw, 2.75rem); }
+    .ct__bar { height: 0.625rem; }
+    .ct__slogan { margin-top: 1.5rem; }
   }
   @media (min-width: 1200px) {
     .ct__figure, .ct__details { grid-column: 9 / -1; }
@@ -588,8 +634,10 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
 
   @media (prefers-reduced-motion: reduce) {
     html.js .ct__frame[data-ct-door] { clip-path: none; }
+    html.js .ct__bar { transform: none; }
   }
   html.js.reveal-off .ct__frame[data-ct-door] { clip-path: none !important; }
+  html.js.reveal-off .ct__bar { transform: none !important; }
   html.js.reveal-off .ct__frame[data-ct-door] :global(img) { opacity: 1 !important; }
 </style>
 

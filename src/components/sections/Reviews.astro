@@ -23,7 +23,7 @@ const rating = Number(company.yelpRating);
     <header class="section-head rv-head">
       <div class="rv-head__main">
         <p class="label label--index" data-index="06">Reviews</p>
-        <h2 id="reviews-title" class="h2 rv-head__title" data-reveal="lines">Homeowners, <em class="italic">in their words</em></h2>
+        <h2 id="reviews-title" class="h2 rv-head__title" data-reveal="lines">Homeowners, <em>in their words</em></h2>
       </div>
       <a class="rv-yelp" href={links.yelp} target="_blank" rel="noopener" data-reveal="fade" data-delay="0.15" data-rv-yelp>
         <span class="rv-yelp__num tnum" aria-hidden="true" data-rv-rating>{company.yelpRating}</span><span class="sr-only">{company.yelpRating} out of 5 stars</span>
@@ -112,19 +112,22 @@ const rating = Number(company.yelpRating);
     color: var(--c-ink);
   }
   .rv-yelp__num {
-    font-family: var(--f-serif);
+    font-family: var(--f-heading);
     font-size: 3.5rem;
+    font-weight: 500;
     line-height: 0.8;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.045em;
   }
   .rv-yelp__meta { display: grid; gap: 0.6rem; justify-items: start; }
-  .rv-yelp :global(.rv-yelp__stars) { --s: 0.875rem; --g: 0.2rem; color: var(--c-terracotta); }
+  /* stars are a brand-orange fill (the rating is also spelled out for assistive tech) */
+  .rv-yelp :global(.rv-yelp__stars) { --s: 0.875rem; --g: 0.2rem; color: var(--c-brand); }
   .rv-yelp__on {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
@@ -165,9 +168,11 @@ const rating = Number(company.yelpRating);
   }
   .rv-set { display: flex; flex: none; }
 
+  /* phones too: width follows the review's length (short ones narrower, long ones up to
+     88vw), so the four columns end at similar heights and the next one always peeks in */
   .rv-card {
     flex: none;
-    width: min(84vw, 25rem);
+    width: clamp(17rem, calc(9.5rem + var(--len) * 0.03rem), min(88vw, 25rem));
     padding: 1.75rem var(--rv-pad) 2.25rem;
     border-left: 1px solid var(--c-line);
     scroll-snap-align: start;
@@ -184,8 +189,9 @@ const rating = Number(company.yelpRating);
   .rv-card__idx {
     grid-area: idx;
     margin-bottom: 1.5rem;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: var(--tracking-micro);
     color: var(--c-terracotta);
   }
@@ -195,32 +201,35 @@ const rating = Number(company.yelpRating);
     grid-area: stars;
     justify-self: end;
     margin-bottom: 1.5rem;
-    color: var(--c-terracotta);
+    color: var(--c-brand);
   }
   .rv-card__name {
     grid-area: name;
-    font-size: 1rem;
-    font-weight: 500;
+    font-family: var(--f-heading);
+    font-size: 1.0625rem;
+    font-weight: 600;
     line-height: 1.3;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.015em;
   }
   .rv-card__project {
     grid-area: project;
     margin-top: 0.3rem;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
     color: var(--c-ink-3);
   }
   .rv-card__quote { margin-top: 1.5rem; }
+  /* Homeowners' own words read as body copy (Glacial), a little larger than the page's
+     body size; the opening mark hangs in the margin. */
   .rv-card__quote p {
-    font-family: var(--f-serif);
-    font-size: clamp(1.25rem, 1.12rem + 0.55vw, 1.5rem);
-    line-height: 1.3;
-    letter-spacing: -0.005em;
-    text-indent: -0.4em;
+    font-family: var(--f-body);
+    font-size: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
+    line-height: 1.5;
+    text-indent: -0.36em;
     text-wrap: pretty;
   }
 
@@ -244,8 +253,9 @@ const rating = Number(company.yelpRating);
     align-items: baseline;
     gap: 0.4rem;
     margin: 0;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: var(--tracking-micro);
   }
   .rv-rail__num { color: var(--c-terracotta); }
@@ -265,8 +275,9 @@ const rating = Number(company.yelpRating);
     gap: 0.6rem;
     min-height: 2.75rem;
     padding: 0 0 0 0.75rem;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
     color: var(--c-ink-2);
@@ -277,7 +288,7 @@ const rating = Number(company.yelpRating);
     place-items: center;
     width: 2rem;
     height: 2rem;
-    border-radius: 50%;
+    border-radius: var(--radius);
     box-shadow: inset 0 0 0 1px var(--c-line-strong);
     transition: box-shadow var(--dur-ui) var(--ease);
   }

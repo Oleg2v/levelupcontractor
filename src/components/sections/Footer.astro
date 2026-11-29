@@ -2,10 +2,12 @@
 /**
  * FOOTER — graphite, continuing the contact section's dark field.
  *
- * Logo + their own footer line ("From kitchen and bathroom remodels to custom ADUs and
- * backyard transformations." — verbatim), four quiet columns (Services, Company anchors,
- * Contact, Follow), an oversized serif "Level Up" signature that rises letter by letter
- * (typographic, not their logo), then the legal line, the concept credit and back-to-top.
+ * Logo + their published tagline ("Your vision, our expertise.") over their own footer
+ * line ("From kitchen and bathroom remodels to custom ADUs and backyard transformations."
+ * — verbatim), four quiet columns (Services, Company anchors, Contact, Follow), an
+ * oversized DM Sans "Level Up" signature that rises letter by letter (typographic, not
+ * their logo; "Up" in brand orange), then the legal line, the concept credit and
+ * back-to-top.
  *
  * Services point to the matching block on this page (ADU + garage → the 3D studio).
  * Social links open in a new tab. Bottom padding respects the iPhone home indicator.
@@ -47,7 +49,10 @@ const year = 2026;
   <div class="container ft__inner">
     <div class="ft__top">
       <a class="ft__logo" href="#top"><Logo title="Level Up Contractor Inc. — back to top" /></a>
-      <p class="ft__tag">From kitchen and bathroom remodels to custom ADUs and backyard transformations.</p>
+      <div class="ft__say">
+        <p class="ft__motto">Your vision, <em>our expertise.</em></p>
+        <p class="ft__tag">From kitchen and bathroom remodels to custom ADUs and backyard transformations.</p>
+      </div>
     </div>
 
     <div class="ft__cols" data-stagger-children>
@@ -131,17 +136,26 @@ const year = 2026;
     background: var(--c-line-dark);
   }
 
-  /* — Top: logo + their footer line — */
-  .ft__top { display: grid; gap: 1.25rem; justify-items: start; }
+  /* — Top: logo + their tagline and footer line — */
+  .ft__top { display: grid; gap: 1.75rem; justify-items: start; }
   .ft__logo { display: block; width: 9.5rem; color: var(--c-on-dark); }
-  .ft__tag {
-    max-width: 21rem;
-    font-family: var(--f-serif);
-    font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.875rem);
-    line-height: 1.15;
-    letter-spacing: -0.005em;
+  .ft__say { display: grid; gap: 0.9rem; }
+  .ft__motto {
+    font-family: var(--f-heading);
+    font-size: clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
     color: var(--c-on-dark);
     text-wrap: balance;
+  }
+  .ft__motto em { font-style: normal; color: var(--c-brand); }
+  .ft__tag {
+    max-width: 23rem;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--c-on-dark-2);
+    text-wrap: pretty;
   }
 
   /* — Columns — */
@@ -164,8 +178,9 @@ const year = 2026;
   .ft__col--contact, .ft__col--follow { grid-column: 1 / -1; }
   .ft__h {
     padding-bottom: 0.6rem;
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
@@ -196,25 +211,26 @@ const year = 2026;
     .ft__a--ext:hover .icon { color: var(--c-brand); transform: translate(2px, -2px); }
   }
 
-  /* — Signature: oversized serif that fills the content column at any width.
-       .ft__inner is the size container; "Level Up" is ~2.64em wide at -0.03em tracking. — */
+  /* — Signature: oversized DM Sans Bold that fills the content column at any width.
+       .ft__inner is the size container; "Level Up" is ~3.7em wide at -0.05em tracking. — */
   .ft__inner { container-type: inline-size; }
   .ft__sig {
     margin-top: var(--stack-xl);
-    margin-left: -0.04em;
+    margin-left: -0.055em;
     /* its own clip is the mask the letters rise out of (room for the p's descender) */
     padding-block: 0.06em 0.2em;
     overflow: clip;
-    font-family: var(--f-serif);
-    font-size: calc(100cqi / 2.7);
-    line-height: 0.86;
-    letter-spacing: -0.03em;
+    font-family: var(--f-heading);
+    font-size: calc(100cqi / 3.8);
+    font-weight: 700;
+    line-height: 0.84;
+    letter-spacing: -0.05em;
     white-space: nowrap;
     color: var(--c-on-dark);
     -webkit-user-select: none;
     user-select: none;
   }
-  .ft__sig em { font-style: italic; letter-spacing: -0.02em; }
+  .ft__sig em { font-style: normal; color: var(--c-brand); }
   .ft__sig :global(.ft__char) { will-change: transform; }
 
   /* — Legal — */
@@ -244,6 +260,8 @@ const year = 2026;
     align-items: center;
     gap: 0.75rem;
     min-height: 2.75rem;
+    font-family: var(--f-heading);
+    font-weight: 500;
     color: var(--c-on-dark);
   }
   .ft__totop-ring {
@@ -251,14 +269,14 @@ const year = 2026;
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: 50%;
+    border-radius: var(--radius);
     box-shadow: inset 0 0 0 1px var(--c-line-dark-strong);
     transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease);
   }
   .ft__totop-ring .icon { width: 1.125rem; height: 1.125rem; transform: rotate(180deg); }
   @media (hover: hover) and (pointer: fine) {
     .ft__credit:hover { color: var(--c-on-dark); }
-    .ft__totop:hover .ft__totop-ring { background: var(--c-on-dark); color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-on-dark); }
+    .ft__totop:hover .ft__totop-ring { background: var(--c-brand); color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-brand); }
   }
 
   /* — Desktop — */
@@ -270,7 +288,8 @@ const year = 2026;
       align-items: start;
     }
     .ft__logo { grid-column: 1 / span 3; width: 10.5rem; }
-    .ft__tag { grid-column: 7 / span 5; max-width: 30rem; }
+    .ft__say { grid-column: 7 / -1; gap: 1.1rem; }
+    .ft__tag { max-width: 27rem; }
 
     .ft__cols {
       grid-template-columns: repeat(12, minmax(0, 1fr));

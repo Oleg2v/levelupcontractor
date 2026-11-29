@@ -8,6 +8,9 @@
  * Secondary photo: the real crew in front of the Level Up van (About page), cropped
  * so the neighbor's house number is out of frame.
  *
+ * Type (brand system): the letter in DM Sans Light at a calm size, opened by a script
+ * quote mark and closed by the name in the brand script (the section's one script line).
+ *
  * Mobile: portrait → label → quote → signature → facts → crew.
  * Desktop: portrait (5 cols) with the crew tucked beneath it, quote in cols 7–12.
  * Motion is declarative (motion.ts): image clip reveal + slow parallax, quote by lines.
@@ -55,7 +58,7 @@ const facts = [
 
       <div class="ray__foot">
         <div class="ray__sign" data-reveal="fade">
-          <p class="ray__name">{ray.name}</p>
+          <p class="ray__name script">{ray.name}</p>
           <p class="label ray__role">{ray.title}</p>
           <p class="ray__since">{ray.since}</p>
         </div>
@@ -90,7 +93,8 @@ const facts = [
 
 <style>
   .ray {
-    --ray-quote: clamp(1.625rem, 1.05rem + 1.9vw, 2.625rem);
+    /* DM Sans Light at a calm size: the letter reads as a voice, not a headline */
+    --ray-quote: clamp(1.375rem, 1rem + 1.3vw, 2rem);
     background: var(--c-bg);
   }
 
@@ -108,22 +112,25 @@ const facts = [
   .ray__label::before { content: attr(data-index) / ''; }
 
   .ray__quote { position: relative; margin-top: var(--stack-m); }
+  /* The opening mark is set in the brand script, so the letter opens and closes
+     (signature) in the same hand. */
   .ray__mark {
     display: block;
-    height: 0.5em;
-    margin-bottom: 0.25rem;
-    font-family: var(--f-serif);
-    font-size: 5.5rem;
-    line-height: 0.92;
+    height: 0.4em;
+    margin-bottom: 0.35rem;
+    font-family: var(--f-script);
+    font-size: 6.5rem;
+    line-height: 1;
     color: var(--c-terracotta);
     -webkit-user-select: none;
     user-select: none;
   }
   .ray__text {
-    font-family: var(--f-serif);
+    font-family: var(--f-heading);
+    font-weight: 300;
     font-size: var(--ray-quote);
-    line-height: 1.16;
-    letter-spacing: -0.012em;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
     text-wrap: pretty;
   }
 
@@ -133,13 +140,14 @@ const facts = [
     margin-top: var(--stack-l);
   }
   .ray__sign { display: grid; justify-items: start; align-content: start; }
+  /* Signature: the section's one script line */
   .ray__name {
-    font-family: var(--f-serif);
-    font-style: italic;
-    font-size: var(--fs-h4);
-    line-height: 1.1;
+    margin-left: -0.03em;
+    font-size: clamp(2.625rem, 2.2rem + 1.2vw, 3.375rem);
+    line-height: 1;
+    color: var(--c-ink);
   }
-  .ray__role { margin-top: 0.55rem; color: var(--c-ink-2); }
+  .ray__role { margin-top: 0.7rem; color: var(--c-ink-2); }
   .ray__since {
     margin-top: 1.1rem;
     max-width: 25rem;
@@ -158,17 +166,20 @@ const facts = [
     border-bottom: 1px solid var(--c-line);
   }
   .ray__fact dt {
+    font-family: var(--f-heading);
     font-size: var(--fs-micro);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
     color: var(--c-ink-3);
   }
   .ray__fact dd {
+    font-family: var(--f-heading);
     font-size: 1rem;
-    font-weight: 450;
+    font-weight: 500;
     line-height: 1.3;
+    letter-spacing: -0.01em;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
@@ -213,11 +224,11 @@ const facts = [
     .ray__quote { margin-top: var(--stack-l); }
     .ray__mark {
       position: absolute;
-      top: -0.06em;
+      top: -0.14em;
       right: 100%;
       height: auto;
-      margin: 0 0.12em 0 0;
-      font-size: calc(var(--ray-quote) * 2.4);
+      margin: 0 0.08em 0 0;
+      font-size: calc(var(--ray-quote) * 4.4);
       line-height: 1;
     }
 

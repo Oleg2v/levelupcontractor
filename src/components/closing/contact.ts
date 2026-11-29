@@ -1,6 +1,7 @@
 /**
  * 09 CONTACT — behavior.
  *
+ * - The banner's gradient bar draws in from the left (scaleX, site curve), once.
  * - The open-door photo opens sideways (clip-path inset from the right edge to zero, the
  *   image settling from 1.15 → 1), once, on the site curve. It starts loading two screens
  *   early and the wipe waits for the decoded image, so it never opens onto an empty frame.
@@ -38,6 +39,7 @@ export function initContact(root: HTMLElement) {
   if (root.dataset.ctReady) return;
   root.dataset.ctReady = '1';
 
+  initBar(root);
   initDoor(root);
 
   const form = root.querySelector<HTMLFormElement>('[data-ct-form]');
@@ -244,6 +246,20 @@ export function initContact(root: HTMLElement) {
       done.classList.remove('is-in');
       fields.name.focus({ preventScroll: true });
     });
+  });
+}
+
+/** The brand gradient bar along the banner's top edge draws in once, left to right. */
+function initBar(root: HTMLElement) {
+  const bar = root.querySelector<HTMLElement>('[data-ct-bar]');
+  if (!bar) return;
+  ready.then(() => {
+    if (reducedMotion()) return; // CSS shows it whole
+    gsap.fromTo(
+      bar,
+      { scaleX: 0 },
+      { scaleX: 1, duration: DUR.hero, ease: EASE, scrollTrigger: { trigger: root, start: START, once: true } },
+    );
   });
 }
 
