@@ -1,52 +1,69 @@
 /* ==========================================================================
    Level Up — design tokens (brand palette)
-   Their colors: orange #FF6F00, near-black #0B0B0B, white, peach #FFEFE2.
-   Orange text on light uses the deeper #B83F00 (AA 5.3:1); buttons are
-   orange with black text (7:1) — white on #FF6F00 fails contrast.
+   Their colors: orange #ff6e00, near-black #0B0B0B, white, peach #FFEFE2.
+   Orange text on light uses the deeper #b34700 (AA 5.3:1); buttons are
+   orange with black text (7:1) — white on #ff6e00 fails contrast.
    ========================================================================== */
 
+/* Brand type (Level Up brand boards): DM Sans for headings, buttons and labels;
+   Glacial Indifference for body copy; a script for one accent line (Allura stands in
+   for the brand's Moontime until the font file is supplied). */
 @font-face {
-  font-family: 'Instrument Serif';
-  src: url('/fonts/instrument-serif-400.woff2') format('woff2');
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans-var.woff2') format('woff2-variations'), url('/fonts/dm-sans-var.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Glacial Indifference';
+  src: url('/fonts/glacial-400.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Instrument Serif';
-  src: url('/fonts/instrument-serif-400-italic.woff2') format('woff2');
+  font-family: 'Glacial Indifference';
+  src: url('/fonts/glacial-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Glacial Indifference';
+  src: url('/fonts/glacial-400-italic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Geist';
-  src: url('/fonts/geist-var.woff2') format('woff2-variations'), url('/fonts/geist-var.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: 'Brand Script';
+  src: url('/fonts/allura-400.woff2') format('woff2');
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 /* Metric-matched fallbacks keep layout stable while webfonts load (CLS). */
 @font-face {
-  font-family: 'Serif Fallback';
-  src: local('Times New Roman'), local('Times'), local('Liberation Serif');
-  size-adjust: 79%;
-  ascent-override: 125.3%;
-  descent-override: 39.2%;
+  font-family: 'Heading Fallback';
+  src: local('Arial'), local('Helvetica'), local('Liberation Sans');
+  size-adjust: 101.3%;
+  ascent-override: 97.9%;
+  descent-override: 30.6%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: 'Sans Fallback';
+  font-family: 'Body Fallback';
   src: local('Arial'), local('Helvetica'), local('Liberation Sans');
-  size-adjust: 102.4%;
-  ascent-override: 98.1%;
-  descent-override: 28.8%;
+  size-adjust: 93.3%;
+  ascent-override: 101.8%;
+  descent-override: 26.8%;
   line-gap-override: 0%;
 }
 
 :root {
   /* — Color — */
-  --c-bg: #fbf9f7;            /* warm white */
+  --c-bg: #f8f5f4;            /* brand cream */
   --c-paper: #ffffff;         /* white */
   --c-sand: #ffefe2;           /* Level Up peach (their #FFEFE2) */
   --c-sand-2: #fdcd9f;         /* Level Up apricot */
@@ -55,9 +72,12 @@
   --c-ink-3: #636363;
   --c-olive: #3a3a3a;
   --c-olive-soft: #9a9a9a;
-  --c-terracotta: #b83f00;     /* deep brand orange for text on light (AA) */
-  --c-terracotta-hi: #ff6f00;
-  --c-brand: #ff6f00;         /* Level Up orange (their CSS global primary) — micro doses */
+  --c-terracotta: #b34700;     /* brand orange-text: orange words on light (AA) */
+  --c-terracotta-hi: #ee640d;  /* brand orange-600 (hover) */
+  --c-orange-700: #dd5a1a;
+  --c-stone: #c3bcaf;
+  --c-sand-warm: #edb480;
+  --c-brand: #ff6e00;         /* Level Up orange (their CSS global primary) — micro doses */
   --c-graphite: #0b0b0b;
   --c-graphite-2: #151515;
   --c-graphite-3: #222222;
@@ -69,22 +89,26 @@
   --c-line-dark-strong: rgb(245 245 243 / 0.3);
 
   /* — Type — */
-  --f-serif: 'Instrument Serif', 'Serif Fallback', 'Times New Roman', serif;
-  --f-sans: 'Geist', 'Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --f-heading: 'DM Sans', 'Heading Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --f-body: 'Glacial Indifference', 'Body Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --f-script: 'Brand Script', 'Snell Roundhand', 'Segoe Script', cursive;
+  /* Legacy names used across components: headings → DM Sans, body → Glacial. */
+  --f-serif: var(--f-heading);
+  --f-sans: var(--f-body);
 
-  --fs-display: clamp(4rem, 1.6rem + 12.2vw, 12.5rem);   /* 64px @390 → 200px @1440+ */
-  --fs-h2: clamp(2.75rem, 1.55rem + 5.6vw, 7rem);         /* 44px → 112px */
-  --fs-h3: clamp(1.875rem, 1.35rem + 2.2vw, 3.25rem);     /* 30px → 52px */
-  --fs-h4: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem);
+  --fs-display: clamp(3.25rem, 0.9rem + 9.6vw, 9rem);    /* 52px @390 → 144px @1440+ */
+  --fs-h2: clamp(2.125rem, 1.25rem + 3.8vw, 4.75rem);    /* 34px → 76px */
+  --fs-h3: clamp(1.5rem, 1.15rem + 1.5vw, 2.5rem);        /* 24px → 40px */
+  --fs-h4: clamp(1.25rem, 1.08rem + 0.7vw, 1.625rem);
   --fs-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.4rem);
-  --fs-body: clamp(1rem, 0.97rem + 0.12vw, 1.0625rem);
+  --fs-body: clamp(1.0625rem, 1.03rem + 0.12vw, 1.125rem); /* Glacial runs small: 17-18px */
   --fs-small: 0.875rem;
   --fs-micro: 0.75rem;
 
-  --lh-display: 0.9;
-  --lh-heading: 0.98;
+  --lh-display: 0.94;
+  --lh-heading: 1.02;
   --lh-body: 1.55;
-  --tracking-display: -0.02em;
+  --tracking-display: -0.035em;
   --tracking-micro: 0.09em;
 
   /* — Space & layout — */
@@ -97,9 +121,9 @@
   --stack-xl: clamp(4rem, 2.5rem + 6vw, 8rem);
   --max-w: 1680px;
   --measure: 34rem;
-  --radius: 4px;
-  --radius-l: 14px;
-  --radius-pill: 999px;
+  --radius: 3px;              /* brand: nearly square buttons */
+  --radius-l: 8px;            /* brand: cards and photos */
+  --radius-pill: 3px;         /* buttons/chips follow the brand's 3px corners */
   --nav-h: 4.25rem;
 
   /* — Motion: one curve, one set of durations — */

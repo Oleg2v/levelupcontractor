@@ -95,7 +95,7 @@
   gap: 1.25rem;
   padding-bottom: 4.5rem;
   background:
-    radial-gradient(60% 46% at 50% 72%, rgb(255 111 0 / 0.11), transparent 70%),
+    radial-gradient(60% 46% at 50% 72%, rgb(255 110 0 / 0.11), transparent 70%),
     linear-gradient(180deg, #2b2a26 0%, #1f1e1c 100%);
   pointer-events: none;
   transition: opacity var(--dur-reveal) var(--ease), visibility 0s linear var(--dur-reveal);
@@ -254,7 +254,7 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   height: 5px;
   border-radius: 50%;
   background: var(--c-brand);
-  box-shadow: 0 0 8px 1px rgb(255 111 0 / 0.7);
+  box-shadow: 0 0 8px 1px rgb(255 110 0 / 0.7);
 }
 .cfg-chip__price {
   grid-column: 1 / -1;
@@ -503,7 +503,7 @@ input:checked + .cfg-card__face .cfg-card__icon { color: var(--c-on-dark); }
   height: 7px;
   border-radius: 50%;
   background: var(--c-brand);
-  box-shadow: 0 0 10px 1px rgb(255 111 0 / 0.65);
+  box-shadow: 0 0 10px 1px rgb(255 110 0 / 0.65);
   opacity: 0;
   transform: scale(0.4);
   transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease);

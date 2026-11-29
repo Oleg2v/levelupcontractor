@@ -72,9 +72,9 @@ const jsonLd = [business, ...schema];
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preload" href="/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/dm-sans-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/glacial-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/allura-400.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="head" />
     <script is:inline>
       // Level Up marketing tags — the same IDs as levelupcontractor.com today:
@@ -160,11 +160,10 @@ const jsonLd = [business, ...schema];
     {preloader && (
       <div class="preloader" aria-hidden="true">
         <div class="preloader__inner">
-          <svg class="preloader__mark" viewBox="0 0 64 56">
-            <path pathLength="1" d="M4 30 L32 6 L60 30" />
-            <path pathLength="1" d="M13 22 V6 h7 v9" />
-            <path pathLength="1" d="M12 28 V50 H52 V28" />
-            <path class="accent" pathLength="1" d="M24 50 V36 h16 v14" />
+          <svg class="preloader__mark" viewBox="-8 -12 224 200" aria-hidden="true">
+            <path pathLength="1" d="M0 80 L104 0 L208 80" />
+            <path pathLength="1" d="M0 128 L104 48 L208 128" />
+            <path pathLength="1" d="M0 176 L104 96 L208 176" />
           </svg>
           <div class="preloader__count">
             <span class="preloader__num" id="pl-num">000</span>
