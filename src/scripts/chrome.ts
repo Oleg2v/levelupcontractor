@@ -66,6 +66,14 @@ export function initChrome() {
     }
   });
 
+  // — GTM events for calls and emails (their tags load only on the production domain) —
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="tel:"], a[href^="mailto:"]');
+    if (!a) return;
+    const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer;
+    dl?.push({ event: a.href.startsWith('tel:') ? 'click_to_call' : 'click_to_email' });
+  });
+
   // — Anchor links: smooth scroll with the site curve, close menu first —
   document.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');

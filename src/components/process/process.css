@@ -65,7 +65,7 @@
 .pv-paper {
   background-color: var(--c-paper);
   /* faint drafting dots */
-  background-image: radial-gradient(circle at 50% 50%, rgb(29 28 26 / 0.13) 0 0.6px, transparent 0.9px);
+  background-image: radial-gradient(circle at 50% 50%, rgb(11 11 11 / 0.13) 0 0.6px, transparent 0.9px);
   background-size: 1.5rem 1.5rem;
   background-position: center;
 }
@@ -118,7 +118,7 @@
 .pv-inset picture, .pv-inset img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 840; object-fit: cover; }
 
 /* Registration marks in the corners */
-.pv-mark { position: absolute; z-index: 3; width: 0.875rem; height: 0.875rem; pointer-events: none; color: rgb(29 28 26 / 0.55); }
+.pv-mark { position: absolute; z-index: 3; width: 0.875rem; height: 0.875rem; pointer-events: none; color: rgb(11 11 11 / 0.55); }
 .pv-mark::before, .pv-mark::after { content: ''; position: absolute; background: currentColor; }
 .pv-mark::before { width: 100%; height: 1px; }
 .pv-mark::after { width: 1px; height: 100%; }
@@ -151,7 +151,7 @@
   bottom: 0;
   padding: 0.45rem 0.7rem 0.4rem;
   border-radius: var(--radius);
-  background: rgb(245 241 234 / 0.92);
+  background: rgb(255 255 255 / 0.92);
   color: var(--c-ink);
   opacity: 0;
   transform: translateY(0.35rem);
@@ -232,7 +232,7 @@
     right: 0;
     top: 100%;
     height: 2rem;
-    background: linear-gradient(var(--c-sand), rgb(220 207 186 / 0));
+    background: linear-gradient(var(--c-sand), rgb(255 239 226 / 0));
     pointer-events: none;
   }
   html.js .pr-meta { display: flex; }

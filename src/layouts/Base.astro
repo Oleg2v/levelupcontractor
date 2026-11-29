@@ -58,7 +58,7 @@ const jsonLd = [business, ...schema];
     <!-- Concept demo: keep it out of search engines. -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="googlebot" content="noindex, nofollow" />
-    <meta name="theme-color" content="#1d1c1a" />
+    <meta name="theme-color" content="#0b0b0b" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -75,6 +75,33 @@ const jsonLd = [business, ...schema];
     <link rel="preload" href="/fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="head" />
+    <script is:inline>
+      // Level Up marketing tags — the same IDs as levelupcontractor.com today:
+      // GTM-MP8D9PS3 + GTM-P9GCPX8F, GA4 G-12VEBQ0JXM, Google Ads AW-612803648.
+      // Active ONLY on the production domain (never on the demo), and loaded after the
+      // first interaction or 4 s, so they never touch LCP / TBT.
+      (function () {
+        if (!/(^|\.)levelupcontractor\.com$/.test(location.hostname)) return;
+        var w = window, d = document, loaded = false;
+        w.dataLayer = w.dataLayer || [];
+        w.gtag = function () { w.dataLayer.push(arguments); };
+        var add = function (src) { var s = d.createElement('script'); s.async = true; s.src = src; d.head.appendChild(s); };
+        var load = function () {
+          if (loaded) return;
+          loaded = true;
+          w.gtag('js', new Date());
+          w.gtag('config', 'G-12VEBQ0JXM');
+          w.gtag('config', 'AW-612803648');
+          add('https://www.googletagmanager.com/gtag/js?id=G-12VEBQ0JXM');
+          ['GTM-MP8D9PS3', 'GTM-P9GCPX8F'].forEach(function (id) {
+            w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            add('https://www.googletagmanager.com/gtm.js?id=' + id);
+          });
+        };
+        ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (e) { addEventListener(e, load, { once: true, passive: true }); });
+        setTimeout(load, 4000);
+      })();
+    </script>
 
     <script is:inline>
       // Critical boot: mark JS, run the preloader counter (<= 1.5 s), reveal the hero via CSS.
@@ -144,7 +171,7 @@ const jsonLd = [business, ...schema];
           {nav.slice(0, 5).map((l) => <a class="link-quiet" href={l.href}>{l.label}</a>)}
         </nav>
         <div class="nav__actions">
-          <a class="btn btn--sm btn--light nav__cta" href="#contact" data-magnetic><span class="btn__label">Book a free consultation</span></a>
+          <a class="btn btn--sm btn--accent nav__cta" href="#contact" data-magnetic><span class="btn__label">Book a free consultation</span></a>
           <a class="nav__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
             <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
           </a>
@@ -178,7 +205,7 @@ const jsonLd = [business, ...schema];
       <a class="sticky-cta__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
         <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
       </a>
-      <a class="btn btn--light" href="#contact"><span class="btn__label">Book a free consultation</span></a>
+      <a class="btn btn--accent" href="#contact"><span class="btn__label">Book a free consultation</span></a>
     </div>
 
     <div class="grain" aria-hidden="true"></div>

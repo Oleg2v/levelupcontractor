@@ -43,7 +43,7 @@ html.js .area.is-still .area__track { height: auto; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(80% 60% at 56% 54%, rgb(242 237 228 / 0.05), transparent 72%),
+    radial-gradient(80% 60% at 56% 54%, rgb(245 245 243 / 0.05), transparent 72%),
     linear-gradient(180deg, var(--c-graphite) 0%, var(--c-graphite-2) 52%, var(--c-graphite) 100%);
 }
 .area__ph::before {
@@ -51,8 +51,8 @@ html.js .area.is-still .area__track { height: auto; }
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgb(242 237 228 / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(242 237 228 / 0.04) 1px, transparent 1px);
+    linear-gradient(rgb(245 245 243 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(245 245 243 / 0.04) 1px, transparent 1px);
   background-size: 72px 72px;
   background-position: 50% 50%;
   -webkit-mask-image: radial-gradient(75% 65% at 50% 52%, #000 25%, transparent 100%);
@@ -64,11 +64,11 @@ html.js .area.is-still .area__track { height: auto; }
   width: 100%;
   height: 100%;
   fill: none;
-  stroke: rgb(242 237 228 / 0.075);
+  stroke: rgb(245 245 243 / 0.075);
   stroke-width: 1;
 }
 .area__contours path { vector-effect: non-scaling-stroke; }
-.area__contours .is-index { stroke: rgb(242 237 228 / 0.13); }
+.area__contours .is-index { stroke: rgb(245 245 243 / 0.13); }
 
 /* — Map (MapLibre container) — */
 .area .area__canvas {
@@ -170,7 +170,7 @@ html.js .area.is-still .area__track { height: auto; }
 .area__hud-fill {
   position: absolute;
   inset: 0;
-  background: rgb(242 237 228 / 0.85);
+  background: rgb(245 245 243 / 0.85);
   transform-origin: 0 50%;
   transform: scaleX(0);
 }

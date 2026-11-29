@@ -129,7 +129,7 @@ html.has-cursor .wk-handle { cursor: none; }
   z-index: 2;
   padding: 0.5rem 0.75rem 0.45rem;
   border-radius: var(--radius-pill);
-  background: rgb(29 28 26 / 0.6);
+  background: rgb(11 11 11 / 0.6);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: var(--c-paper);
@@ -173,7 +173,7 @@ html.has-cursor .wk-handle { cursor: none; }
   border-radius: 50%;
   background: var(--c-paper);
   color: var(--c-ink);
-  box-shadow: 0 0 0 1px rgb(29 28 26 / 0.12);
+  box-shadow: 0 0 0 1px rgb(11 11 11 / 0.12);
   transform: translate(-50%, -50%);
   pointer-events: auto;
   touch-action: none;
@@ -201,7 +201,7 @@ html.has-cursor .wk-handle { cursor: none; }
   height: auto;
   aspect-ratio: 4 / 3;
   z-index: 2;
-  outline: 1px solid rgb(245 241 234 / 0.9);
+  outline: 1px solid rgb(255 255 255 / 0.9);
 }
 .wk-pip.is-inset .wk-tag { top: 0.5rem; left: 0.5rem; padding: 0.4rem 0.6rem 0.35rem; font-size: 0.625rem; }
 .wk-swap {
@@ -323,7 +323,7 @@ html.js .wk-stage[data-pre] .wk-divider { opacity: 0; }
   transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease);
 }
 .wk-chip__n { font-size: 0.6875rem; font-weight: 500; color: var(--c-ink-3); transition: color var(--dur-ui) var(--ease); }
-.wk-chip[aria-pressed='true'] .wk-chip__n { color: rgb(245 241 234 / 0.62); }
+.wk-chip[aria-pressed='true'] .wk-chip__n { color: rgb(255 255 255 / 0.62); }
 .wk-chip:focus-visible { outline-offset: 2px; border-radius: var(--radius-pill); }
 .wk-chip[aria-pressed='true'] { background: var(--c-ink); color: var(--c-paper); box-shadow: inset 0 0 0 1px var(--c-ink); }
 @media (hover: hover) and (pointer: fine) {
@@ -368,7 +368,7 @@ html.js .wk-stage[data-pre] .wk-divider { opacity: 0; }
   bottom: 0.75rem;
   padding: 0.5rem 0.75rem 0.45rem;
   border-radius: var(--radius-pill);
-  background: rgb(29 28 26 / 0.6);
+  background: rgb(11 11 11 / 0.6);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: var(--c-paper);
@@ -437,7 +437,7 @@ html.js .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
 }
 .wk-lb__btn:disabled { opacity: 0.35; }
 @media (hover: hover) and (pointer: fine) {
-  .wk-lb__btn:not(:disabled):hover { background: rgb(242 237 228 / 0.1); box-shadow: inset 0 0 0 1px var(--c-on-dark); }
+  .wk-lb__btn:not(:disabled):hover { background: rgb(245 245 243 / 0.1); box-shadow: inset 0 0 0 1px var(--c-on-dark); }
 }
 .wk-lb__stage { position: relative; z-index: 1; overflow: hidden; touch-action: none; }
 .wk-lb__frame {

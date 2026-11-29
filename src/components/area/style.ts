@@ -18,19 +18,19 @@ const ATTRIBUTION = [
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>',
 ].join(' ');
 
-/* Palette — derived from the site tokens (graphite / olive / limestone). */
+/* Palette — Level Up brand: near-black base (#0B0B0B), neutral greys, white roads. */
 const C = {
-  land: '#201f1b', //       graphite: the valley floor
-  urban: '#23221e', //      built-up land, a breath lighter
-  nature: '#191a16', //     scrub & woods: deeper, with an olive breath — the mountains read as shadow
-  park: '#1a1c16', //       parks & the national recreation area: barely olive
-  water: '#1f2629', //      cool, desaturated slate, slightly lighter than land
-  waterLine: '#273036',
-  airport: '#24231f',
-  road: 'rgb(214 204 188)', // warm grey (limestone) — opacity does the work
-  motorway: 'rgb(232 222 204)',
-  building: '#3a3731',
-  buildingHi: '#4f4a42',
+  land: '#141414', //       near-black valley floor (sits on the #0B0B0B section)
+  urban: '#181818', //      built-up land, a breath lighter
+  nature: '#101111', //     scrub & woods: deeper — the mountains read as shadow
+  park: '#121412', //       parks & the national recreation area
+  water: '#1a1f22', //      cool, desaturated slate, slightly lighter than land
+  waterLine: '#232a2f',
+  airport: '#1b1b1b',
+  road: 'rgb(220 220 216)', // neutral light grey — opacity does the work
+  motorway: 'rgb(238 238 234)',
+  building: '#2e2e2e',
+  buildingHi: '#444444',
 };
 
 const zoom = ['zoom'] as unknown as ExpressionSpecification;
