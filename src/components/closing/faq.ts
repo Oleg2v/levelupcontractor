@@ -6,8 +6,9 @@
  * - When an answer above the tapped question closes, the page would jump under the finger:
  *   for the length of the transition the tapped question is held still in the viewport.
  * - Arrow Up / Down, Home, End move between questions (APG accordion pattern).
- * - Hairlines draw in from the left with their row (the rows themselves fade up through the
- *   shared `data-reveal="fade"` hooks in motion.ts).
+ * - Entrance: rows rise in batches as they arrive (ScrollTrigger.batch, so a row that comes
+ *   into view alone never waits on a stagger meant for the rows above it); each hairline
+ *   draws in from the left with its row.
  * - After the height settles, ScrollTrigger re-measures everything below (contact, footer).
  */
 import { gsap, ScrollTrigger, EASE, DUR, STAGGER, START, ready, reducedMotion } from '../../scripts/motion';
@@ -91,25 +92,22 @@ export function initFaq(root: HTMLElement) {
     });
   });
 
-  // — Hairlines draw in with their rows (same trigger and stagger as the row fade) —
+  // — Entrance: rows that arrive together rise together (staggered), each hairline drawing
+  //   in from the left; a row that arrives alone doesn't wait for the ones above it. —
   ready.then(() => {
-    const rules = items.map((item) => Array.from(item.querySelectorAll<HTMLElement>('[data-faq-rule]')));
+    const ruleOf = (els: Element[]) => els.flatMap((el) => Array.from(el.querySelectorAll<HTMLElement>('[data-faq-rule]')));
     if (reducedMotion()) {
-      rules.flat().forEach((r) => gsap.set(r, { scaleX: 1 }));
+      gsap.set(items, { opacity: 1, y: 0 });
+      gsap.set(ruleOf(items), { scaleX: 1 });
       return;
     }
-    items.forEach((item, i) => {
-      gsap.fromTo(
-        rules[i],
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          duration: DUR.hero,
-          ease: EASE,
-          delay: i * STAGGER,
-          scrollTrigger: { trigger: item, start: START, once: true },
-        },
-      );
+    ScrollTrigger.batch(items, {
+      start: START,
+      once: true,
+      onEnter: (batch) => {
+        gsap.to(batch, { opacity: 1, y: 0, duration: DUR.reveal, ease: EASE, stagger: STAGGER });
+        gsap.fromTo(ruleOf(batch), { scaleX: 0 }, { scaleX: 1, duration: DUR.hero, ease: EASE, stagger: STAGGER });
+      },
     });
   });
 }

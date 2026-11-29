@@ -51,9 +51,9 @@ const lines = ['Design.', 'Permits.', 'Build.'];
       <h1 id="hero-title" class="hero__h1 label">
         <span class="hero__fade" style="--i:4">Home Remodeling &amp; ADU Builder in the San&nbsp;Fernando&nbsp;Valley</span>
       </h1>
-      <p class="hero__title display" aria-label="Design. Permits. Build.">
+      <p class="hero__title display">
         {lines.map((l, i) => (
-          <span class="hero__line" aria-hidden="true"><span style={`--i:${i}`}>{l}</span></span>
+          <span class="hero__line"><span style={`--i:${i}`}>{l}</span></span>
         ))}
       </p>
       <p class="hero__sub">

@@ -53,6 +53,7 @@ export function revealLines(el: HTMLElement, opts: { delay?: number; trigger?: E
     type: 'lines',
     mask: 'lines',
     linesClass: 'split-line',
+    aria: 'none',
     autoSplit: true,
     onSplit(self) {
       el.style.visibility = 'visible';

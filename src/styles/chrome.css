@@ -101,6 +101,20 @@ html.is-loaded .preloader__inner { transform: translateY(-30vh); opacity: 0; }
 }
 .nav[data-tone='dark'] { color: var(--c-ink); }
 .nav.is-hidden { transform: translateY(-110%); }
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: rgb(29 28 26 / 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  transition: opacity var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease);
+}
+.nav[data-tone='dark']::before { background: rgb(236 230 220 / 0.78); }
+.nav.is-scrolled::before { opacity: 1; }
+.nav.is-open::before { opacity: 0; }
 .nav__bar {
   display: flex;
   align-items: center;

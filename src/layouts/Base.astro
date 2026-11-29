@@ -172,6 +172,7 @@ const jsonLd = [business, ...schema];
     <main id="main">
       <slot />
     </main>
+    <slot name="footer" />
 
     <div class="sticky-cta" role="region" aria-label="Quick contact">
       <a class="sticky-cta__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>

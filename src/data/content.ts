@@ -68,7 +68,10 @@ export const process = [
   { title: 'Final Walkthrough', text: 'We ensure your complete satisfaction by reviewing the completed project together.' },
 ] as const;
 
-/** Homepage FAQ. Fix: first answer's missing "C" ("osts" → "Costs"). */
+/**
+ * Homepage FAQ, plus two questions from their ADU and garage-conversion pages (verbatim).
+ * Fix: first answer's missing "C" ("osts" → "Costs").
+ */
 export const faqs: { q: string; a: string }[] = [
   {
     q: 'How much does home remodeling cost in Los Angeles?',

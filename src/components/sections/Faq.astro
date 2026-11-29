@@ -9,7 +9,7 @@
  * move between questions. Without JS every answer is simply open.
  *
  * Phones: head, then the list. Desktop: head + a "still have a question" note stay
- * sticky on the left (cols 1–5) while the questions run on the right (cols 7–12).
+ * sticky on the left (cols 1–5) while the questions run on the right (cols 7–12, 6–12 wide).
  * Behavior: ../closing/faq.ts.
  */
 import { faqs } from '../../data/content';
@@ -48,12 +48,12 @@ const lead = 'Straight answers to the questions we hear most often.';
       </div>
     </header>
 
-    <div class="faq__list" data-stagger-children data-faq-list>
+    <div class="faq__list" data-faq-list>
       {faqs.map((f, i) => {
         const id = `faq-${i + 1}`;
         const open = i === 0;
         return (
-          <div class="faq__item" data-reveal="fade" data-faq-item data-open={open ? '' : undefined}>
+          <div class="faq__item" data-faq-item data-open={open ? '' : undefined}>
             <span class="faq__rule" aria-hidden="true" data-faq-rule />
             <h3 class="faq__q">
               <button
@@ -116,6 +116,8 @@ const lead = 'Straight answers to the questions we hear most often.';
     pointer-events: none;
   }
   .faq__rule--end { top: auto; bottom: 0; }
+  /* entrance (faq.ts): rows rise in batches as they arrive, their hairline drawing in */
+  html.js .faq__item { opacity: 0; transform: translateY(24px); }
   html.js .faq__rule { transform: scaleX(0); }
 
   .faq__q { font: inherit; }
@@ -231,9 +233,10 @@ const lead = 'Straight answers to the questions we hear most often.';
     transition-delay: 0.06s;
   }
 
-  /* No JS: nothing to toggle, so every answer is open */
+  /* No JS: nothing to toggle, so every answer is open (and the toggle mark steps aside) */
   html:not(.js) .faq__panel { grid-template-rows: 1fr; visibility: visible; }
   html:not(.js) .faq__a { opacity: 1; transform: none; }
+  html:not(.js) .faq__icon { visibility: hidden; }
 
   /* Small phones: give the question the width */
   @media (max-width: 359px) {
@@ -291,8 +294,10 @@ const lead = 'Straight answers to the questions we hear most often.';
   }
 
   @media (prefers-reduced-motion: reduce) {
+    html.js .faq__item { opacity: 1; transform: none; }
     html.js .faq__rule { transform: none; }
   }
+  html.js.reveal-off .faq__item { opacity: 1 !important; transform: none !important; }
   html.js.reveal-off .faq__rule { transform: none !important; }
 </style>
 

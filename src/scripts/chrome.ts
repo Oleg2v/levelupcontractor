@@ -33,6 +33,7 @@ export function initChrome() {
   let lastY = window.scrollY;
   const onScroll = (y: number) => {
     if (!nav || nav.classList.contains('is-open')) return;
+    nav.classList.toggle('is-scrolled', y > 40);
     const down = y > lastY + 4;
     const up = y < lastY - 4;
     if (y > window.innerHeight * 0.9 && down) nav.classList.add('is-hidden');

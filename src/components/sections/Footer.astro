@@ -152,12 +152,14 @@ const year = 2026;
     row-gap: var(--stack-l);
     margin-top: var(--stack-l);
   }
-  .ft__nav {
-    grid-column: 1 / -1;
+  /* phones: Services gets a little more room so "Whole-home remodels" stays on one line */
+  .ft__nav,
+  .ft__list--social {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
     column-gap: var(--gutter);
   }
+  .ft__nav { grid-column: 1 / -1; }
   .ft__col { min-width: 0; }
   .ft__col--contact, .ft__col--follow { grid-column: 1 / -1; }
   .ft__h {
@@ -170,7 +172,6 @@ const year = 2026;
     color: var(--c-on-dark-2);
   }
   .ft__list { display: grid; }
-  .ft__list--social { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
   .ft__a {
     display: inline-flex;
     align-items: center;
@@ -262,7 +263,7 @@ const year = 2026;
 
   /* — Desktop — */
   @media (min-width: 900px) {
-    .ft__inner::before { margin-bottom: var(--stack-xl); }
+    .ft__inner::before { margin-bottom: clamp(3rem, 1rem + 3vw, 5rem); }
     .ft__top {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--gutter);

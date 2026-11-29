@@ -240,9 +240,10 @@
     min-height: calc(100svh - var(--stage-h));
     border-top: 0;
     padding-block: 2rem 2.5rem;
-    opacity: 0.32;
+    opacity: 0.7;
     transition: opacity var(--dur-ui) var(--ease);
   }
+  html.js .pr-step:not(.is-active) .pr-step__text { color: var(--c-ink); }
   html.js .pr-step.is-active { opacity: 1; }
   html.js .pr-step:last-child { min-height: calc(100svh - var(--stage-h) + 6rem); }
 

@@ -111,7 +111,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
                 autocomplete="postal-code"
                 pattern="[0-9]{5}"
                 maxlength="5"
-                enterkeyhint="next"
+                enterkeyhint="go"
                 required
                 aria-describedby="ct-zip-err"
               />
@@ -156,7 +156,8 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
         </div>
 
         <div class="ct-form__actions">
-          <button class="btn btn--light ct-form__submit" type="submit" data-magnetic data-ct-submit>
+          {/* type="button" until contact.ts takes over: without JS this demo can't submit anything */}
+          <button class="btn btn--light ct-form__submit" type="button" data-magnetic data-ct-submit>
             <span class="btn__label" data-ct-submit-label>Send request</span>
             <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             <span class="ct-form__progress" aria-hidden="true"></span>
@@ -232,7 +233,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     margin-top: var(--stack-m);
     margin-left: -0.045em;
     font-family: var(--f-serif);
-    font-size: min(11.75rem, 100cqi / 4.42);
+    font-size: min(11.75rem, 100cqi / 4.42, 24svh); /* svh: phones in landscape */
     line-height: 0.88;
     letter-spacing: -0.028em;
     color: var(--c-on-dark);
@@ -252,16 +253,30 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     align-items: end;
     margin-top: var(--stack-l);
   }
-  .ct__frame { grid-column: 2 / -1; grid-row: 1; aspect-ratio: 4 / 5; }
+  /* short screens (phones in landscape) crop the portrait instead of scrolling past it */
+  .ct__frame { grid-column: 2 / -1; grid-row: 1; aspect-ratio: 4 / 5; max-height: 80svh; }
   .ct__parallax { position: absolute; inset: 0; }
   .ct__parallax :global(picture) { display: block; width: 100%; height: 100%; }
-  .ct__cap { grid-column: 1; grid-row: 1; color: var(--c-on-dark-2); line-height: 1.5; }
+  /* phones: a spine label running up the photo's edge (the column is too narrow for a line) */
+  .ct__cap {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    align-self: end;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    line-height: 1;
+    color: var(--c-on-dark-2);
+  }
   html.js .ct__frame[data-ct-door] { clip-path: inset(0% 100% 0% 0%); }
+  html.js .ct__frame[data-ct-door] :global(img) { opacity: 0; transition: opacity var(--dur-reveal) var(--ease); }
+  html.js .ct__frame[data-ct-door].is-loaded :global(img) { opacity: 1; }
 
   /* — Form — */
   .ct__formwrap { position: relative; margin-top: var(--stack-xl); }
   .ct-form { display: grid; gap: 0.5rem; }
-  .ct-form__fields { display: grid; column-gap: var(--gutter); row-gap: 0.5rem; }
+  .ct-form__fields { display: grid; column-gap: var(--gutter); row-gap: 0.85rem; }
 
   .ct-field { display: grid; min-width: 0; }
   .ct-field__label {
@@ -426,16 +441,18 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   .ct-form__submit.is-busy .ct-form__progress { transform: scaleX(1); transition: transform 0.9s var(--ease); }
   .ct-form__submit.is-busy .btn__icon { opacity: 0.4; }
 
-  .ct-form.is-out { opacity: 0; transform: translateY(-0.75rem); transition: opacity var(--dur-micro) var(--ease), transform var(--dur-ui) var(--ease); }
+  /* view swap (contact.ts): the leaving view lifts away, the arriving one settles in */
+  .ct-form, .ct-done { transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease); }
+  .ct__formwrap > .is-out { opacity: 0; transform: translateY(-0.75rem); transition-duration: var(--dur-micro), var(--dur-ui); }
+  .ct__formwrap > .is-pre { opacity: 0; transform: translateY(0.75rem); transition: none; }
   .ct-form[hidden] { display: none; }
 
-  /* — Thank-you state (fills the form's footprint, so nothing below moves) — */
+  /* — Thank-you state — */
   .ct-done {
     display: grid;
     justify-items: start;
-    align-content: center;
-    min-height: 100%;
-    padding-block: 1rem;
+    align-content: start;
+    padding-block: 0.5rem 0.25rem;
     outline: none;
   }
   .ct-done[hidden] { display: none; }
@@ -534,6 +551,10 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   }
 
   /* — Larger phones / small tablets — */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .ct__frame { grid-column: 3 / -1; }
+    .ct__cap { grid-column: 2; }
+  }
   @media (min-width: 600px) {
     .ct-form__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ct-field--name { grid-column: 1 / -1; }
@@ -551,7 +572,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
       display: block;
       margin-top: 0;
     }
-    .ct__cap { display: block; margin-top: 1rem; }
+    .ct__cap { display: block; justify-self: auto; margin-top: 1rem; writing-mode: horizontal-tb; transform: none; }
     .ct__formwrap { grid-column: 1 / span 7; grid-row: 2; margin-top: var(--stack-xl); }
     .ct__details { grid-column: 10 / -1; grid-row: 2; margin-top: var(--stack-xl); }
 
@@ -569,6 +590,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     html.js .ct__frame[data-ct-door] { clip-path: none; }
   }
   html.js.reveal-off .ct__frame[data-ct-door] { clip-path: none !important; }
+  html.js.reveal-off .ct__frame[data-ct-door] :global(img) { opacity: 1 !important; }
 </style>
 
 <script>

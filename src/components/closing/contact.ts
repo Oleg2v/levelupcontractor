@@ -2,14 +2,15 @@
  * 09 CONTACT — behavior.
  *
  * - The open-door photo opens sideways (clip-path inset from the right edge to zero, the
- *   image settling from 1.15 → 1), once, on the site curve. Loads a little early so the
- *   wipe never opens onto an empty frame.
+ *   image settling from 1.15 → 1), once, on the site curve. It starts loading two screens
+ *   early and the wipe waits for the decoded image, so it never opens onto an empty frame.
  * - The request form is a DEMO: it validates, then shows a thank-you. Nothing is sent,
  *   stored or logged. Errors are tied to fields with aria-describedby + aria-invalid; on
  *   submit the first problem gets focus. The phone formats itself as (818) 555-0123.
  */
 import { gsap, ScrollTrigger, EASE, DUR, START, ready, reducedMotion } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
+import { scrollToTarget } from '../../scripts/smooth';
 
 type FieldKey = 'name' | 'phone' | 'zip';
 
@@ -58,6 +59,9 @@ export function initContact(root: HTMLElement) {
   let attempted = false;
   let busy = false;
 
+  // The markup ships a plain button so the form can never post without this script.
+  if (submit) submit.type = 'submit';
+
   // — Validation —
   const checks: Record<FieldKey, (v: string) => boolean> = {
     name: (v) => v.trim().replace(/\s+/g, ' ').length >= 2,
@@ -102,6 +106,20 @@ export function initContact(root: HTMLElement) {
       if (el.value.trim() || attempted) showField(key, checks[key](el.value));
     });
   });
+  // the keyboard's "Next" key moves on instead of submitting a half-filled form
+  // (from the ZIP code, Enter / "Go" submits, which checks everything)
+  const nextOf = new Map<HTMLInputElement, HTMLInputElement>([
+    [fields.name, fields.phone],
+    [fields.phone, fields.zip],
+  ]);
+  nextOf.forEach((next, el) =>
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      next.focus();
+    }),
+  );
+
   chips.forEach((c) =>
     c.addEventListener('change', () => {
       if (attempted || typesSet?.hasAttribute('data-invalid')) showTypes(typesOk());
@@ -151,12 +169,46 @@ export function initContact(root: HTMLElement) {
 
     // valid → a short "sending" beat, then the thank-you
     busy = true;
+    if (submit) submit.style.minWidth = `${submit.offsetWidth}px`; // the label changes, the pill doesn't
     submit?.classList.add('is-busy');
     if (submitLabel) submitLabel.textContent = 'Sending…';
     if (status) status.textContent = 'Sending your request…';
-    const wait = reducedMotion() ? 50 : 950;
-    window.setTimeout(() => showDone(), wait);
+    window.setTimeout(showDone, reducedMotion() ? 50 : 950);
   });
+
+  /** Swap one view of the form area for the other, easing the height in between
+   *  (whatever sits below glides instead of jumping) and keeping its top in view. */
+  const swapViews = (from: HTMLElement, to: HTMLElement, after: () => void) => {
+    const rm = reducedMotion();
+    const h0 = wrap.offsetHeight;
+    wrap.style.height = `${h0}px`;
+    wrap.style.overflow = 'hidden';
+    from.classList.add('is-out');
+
+    // the request was sent from the bottom of a long form: bring its top back into view
+    const top = wrap.getBoundingClientRect().top;
+    const navRoom = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 6;
+    if (top < navRoom * 0.6 || top > window.innerHeight * 0.55) scrollToTarget(wrap, -navRoom);
+
+    window.setTimeout(() => {
+      from.hidden = true;
+      from.classList.remove('is-out');
+      to.classList.add('is-pre');
+      to.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => to.classList.remove('is-pre')));
+      wrap.style.height = 'auto';
+      const h1 = wrap.offsetHeight;
+      wrap.style.height = `${h0}px`;
+      const done = () => {
+        wrap.style.height = '';
+        wrap.style.overflow = '';
+        ScrollTrigger.refresh();
+      };
+      if (rm) done();
+      else gsap.to(wrap, { height: h1, duration: DUR.ui, ease: EASE, onComplete: done });
+      after();
+    }, rm ? 0 : DUR.micro * 1000);
+  };
 
   const showDone = () => {
     const first = fields.name.value.trim().split(/\s+/)[0] || '';
@@ -166,22 +218,16 @@ export function initContact(root: HTMLElement) {
     if (firstEl) firstEl.textContent = first ? `, ${first}` : '';
     if (summary) summary.textContent = [picked.join(', '), `ZIP ${fields.zip.value.trim()}`].filter(Boolean).join(' · ');
 
-    // hold the footprint so nothing below the form moves
-    wrap.style.minHeight = `${form.offsetHeight}px`;
-    form.classList.add('is-out');
-    const swap = () => {
-      form.hidden = true;
-      form.classList.remove('is-out');
-      done.hidden = false;
-      // next frame: let the drawn check and the copy come in
+    swapViews(form, done, () => {
+      // next frames: the drawn check and the copy come in
       requestAnimationFrame(() => requestAnimationFrame(() => done.classList.add('is-in')));
       done.focus({ preventScroll: true });
       if (status) status.textContent = '';
       busy = false;
       submit?.classList.remove('is-busy');
+      if (submit) submit.style.minWidth = '';
       if (submitLabel) submitLabel.textContent = 'Send request';
-    };
-    window.setTimeout(swap, reducedMotion() ? 0 : DUR.micro * 1000);
+    });
   };
 
   // — Start over —
@@ -191,11 +237,10 @@ export function initContact(root: HTMLElement) {
     (Object.keys(fields) as FieldKey[]).forEach((k) => showField(k, true));
     showTypes(true);
     if (message) message.style.height = '';
-    done.classList.remove('is-in');
-    done.hidden = true;
-    form.hidden = false;
-    wrap.style.minHeight = '';
-    fields.name.focus({ preventScroll: true });
+    swapViews(done, form, () => {
+      done.classList.remove('is-in');
+      fields.name.focus({ preventScroll: true });
+    });
   });
 }
 
@@ -210,15 +255,48 @@ function initDoor(root: HTMLElement) {
     () => frame.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager')),
     '200% 0px',
   );
+  // On a slow connection the door may open before the pixels arrive: they then fade in.
+  const img = frame.querySelector('img');
+  const loaded = () => frame.classList.add('is-loaded');
+  if (!img || (img.complete && img.naturalWidth > 0)) loaded();
+  else {
+    img.addEventListener('load', loaded, { once: true });
+    img.addEventListener('error', loaded, { once: true });
+  }
 
   ready.then(() => {
     if (reducedMotion()) {
       gsap.set(frame, { clipPath: 'inset(0% 0% 0% 0%)' });
       return;
     }
-    const img = frame.querySelector('img');
-    const tl = gsap.timeline({ scrollTrigger: { trigger: frame, start: START, once: true } });
+    const tl = gsap.timeline({ paused: true });
     tl.fromTo(frame, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: DUR.hero, ease: EASE }, 0);
     if (img) tl.fromTo(img, { scale: 1.15 }, { scale: 1, duration: DUR.hero, ease: EASE, clearProps: 'transform' }, 0);
+    // never wipe open onto an empty frame: wait for the decoded pixels (up to a few seconds)
+    ScrollTrigger.create({
+      trigger: frame,
+      start: START,
+      once: true,
+      onEnter: () => {
+        imageReady(img).then(() => tl.play());
+      },
+    });
+  });
+}
+
+function imageReady(img: HTMLImageElement | null, timeout = 6000): Promise<void> {
+  return new Promise((resolve) => {
+    if (!img) return resolve();
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    const decode = () => (img.decode ? img.decode().then(done, done) : done());
+    if (img.complete && img.naturalWidth > 0) return decode();
+    img.addEventListener('load', decode, { once: true });
+    img.addEventListener('error', done, { once: true });
+    window.setTimeout(done, timeout);
   });
 }
