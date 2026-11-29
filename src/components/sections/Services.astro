@@ -8,7 +8,9 @@
  * track — head, six cards, closing panel — slides left as you scroll; photos drift against
  * the movement. Otherwise (reduced motion, no JS, short windows): a calm three-column grid.
  *
- * Copy: titles and one-liners from content.ts; prices only where published (ADU cost table).
+ * Copy: titles and one-liners from content.ts; no prices (pricing is covered at the consultation).
+ * The closing panel carries the brand's roof mark (three nested chevrons, ink on orange): one
+ * roof over every room, drawn in once when the panel arrives.
  * Behavior: ../services/services.ts (starts after `ready`).
  */
 import '../services/services.css';
@@ -21,7 +23,7 @@ import { cards, total } from '../services/data';
       <header class="section-head sv-head">
         <p class="label label--index" data-index="01">Services</p>
         <h2 id="services-title" class="h2 sv-head__title" data-reveal="lines">
-          Everything your home needs, <em class="italic">under one roof</em>
+          Everything your home needs, <em>under one roof</em>
         </h2>
         <p class="lead muted measure sv-head__lead" data-reveal="lines" data-delay="0.1">
           Design, permits and construction, handled by one team. Kitchens, baths, ADUs, garage conversions,
@@ -34,16 +36,25 @@ import { cards, total } from '../services/data';
       </ul>
 
       <div class="sv-end" data-sv-end>
-        <p class="label sv-end__label">Beyond one room</p>
+        <div class="sv-end__top">
+          <span class="sv-end__mark" aria-hidden="true">
+            <svg viewBox="-8 -12 224 200" focusable="false" data-sv-mark>
+              <path pathLength="1" d="M0 80 L104 0 L208 80" />
+              <path pathLength="1" d="M0 128 L104 48 L208 128" />
+              <path pathLength="1" d="M0 176 L104 96 L208 176" />
+            </svg>
+          </span>
+          <p class="label sv-end__label">Beyond one room</p>
+        </div>
         <h3 id="sv-end-title" class="sv-end__title">Whole-home remodels</h3>
         <p class="sv-end__text">One team takes it from design and permits to the final walkthrough.</p>
         <div class="sv-end__cta">
           <a class="sv-end__link" href="#contact">
-            <span class="sv-end__link-label">Tell us about your project</span>
+            <span class="sv-end__link-label">Book a free consultation</span>
             <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
           </a>
-          <a class="btn sv-end__btn" href="#contact" data-magnetic>
-            <span class="btn__label">Tell us about your project</span>
+          <a class="btn btn--accent sv-end__btn" href="#contact" data-magnetic>
+            <span class="btn__label">Book a free consultation</span>
             <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
           </a>
         </div>

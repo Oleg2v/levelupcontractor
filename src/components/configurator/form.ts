@@ -1,17 +1,23 @@
 /**
- * Lead form for the configurator: a modal sheet (bottom sheet on phones, side panel
- * on desktop) with focus management, validation and a success state.
+ * Lead form for the configurator ("Get a price for this design"): a modal sheet (bottom
+ * sheet on phones, side panel on desktop) with focus management, validation and a
+ * success state. No prices: Ray prices the exact design at the free consultation.
  *
  * DEMO: nothing is sent anywhere. In production the submit handler would POST the
- * contact details plus the AduConfig / estimate to Level Up's CRM (or a serverless
+ * contact details plus the design (AduConfig) to Level Up's CRM (or a serverless
  * endpoint that forwards to it) and only show the success state on a 2xx response.
  */
 import { lockScroll } from '../../scripts/smooth';
 import { reducedMotion } from '../../scripts/motion';
 
 export interface LeadSummary {
-  description: string;
-  price: string;
+  /** ADU type, e.g. "Detached ADU". */
+  title: string;
+  /** "760 sq ft · 1 bed · 1 bath" */
+  spec: string;
+  /** Finish, roof, kitchen and options, e.g. "Signature finish · Gable roof · …" */
+  extras: string;
+  /** Typical timeline, e.g. "6–8 months". */
   months: string;
   image: string | null;
 }
@@ -90,6 +96,7 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
     doneView.classList.remove('is-in');
     panel.style.minHeight = '';
     panel.setAttribute('aria-labelledby', 'cfg-lead-title');
+    panel.setAttribute('aria-describedby', 'cfg-lead-note');
   }
 
   function open(from: HTMLElement, summary: LeadSummary) {
@@ -98,8 +105,9 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
     isOpen = true;
     trigger = from;
     if (!doneView.hidden) reset();
-    setText('[data-cfg-lead-desc]', summary.description);
-    setText('[data-cfg-lead-price]', summary.price);
+    setText('[data-cfg-lead-type]', summary.title);
+    setText('[data-cfg-lead-spec]', summary.spec);
+    setText('[data-cfg-lead-extras]', summary.extras);
     setText('[data-cfg-lead-months]', summary.months);
     shot.hidden = !summary.image;
     if (summary.image) img.src = summary.image;
@@ -184,7 +192,7 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
       invalid[0].focus();
       return;
     }
-    // DEMO — no network request. Production: POST { contact, config, estimate } to the CRM here.
+    // DEMO — no network request. Production: POST { contact, config } to the CRM here.
     (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'adu_configurator' });
     (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Lead');
     const first = fields[0].value.trim().split(/\s+/)[0] || '';
@@ -196,6 +204,7 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
       doneView.hidden = false;
       panel.scrollTop = 0;
       panel.setAttribute('aria-labelledby', 'cfg-lead-done-title');
+      panel.removeAttribute('aria-describedby');
       void doneView.offsetWidth;
       doneView.classList.add('is-in');
       doneView.focus({ preventScroll: true });

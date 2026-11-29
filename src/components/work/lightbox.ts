@@ -30,6 +30,9 @@ interface Rect {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
+/** Corner radius in CSS px: the tiles' (8px) and the open frame's (8px on desktop, square on phones). */
+const radiusOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+const fullClip = (f: Element) => `inset(0px 0px 0px 0px round ${radiusOf(f)}px)`;
 
 function entryOf(tile: HTMLElement): Entry {
   const btn = tile.querySelector<HTMLButtonElement>('button')!;
@@ -85,7 +88,8 @@ export function createLightbox(el: HTMLElement) {
     const h = Math.round(e.h * s);
     return { x: Math.round((sw - w) / 2), y: Math.round((sh - h) / 2), w, h };
   }
-  /** Transform + clip that makes the full-size frame sit exactly over the tile's cropped photo. */
+  /** Transform + clip that makes the full-size frame sit exactly over the tile's cropped photo
+   *  (rounded corners included: the clip's radius is the tile's, in the scaled frame's units). */
   function overTile(e: Entry, r: Rect): gsap.TweenVars {
     const sr = stage.getBoundingClientRect();
     const tr = e.btn.getBoundingClientRect();
@@ -97,7 +101,8 @@ export function createLightbox(el: HTMLElement) {
     const cl = (T.x - left) / k;
     const cr = r.w - (T.x + T.w - left) / k;
     const cb = r.h - (T.y + T.h - top) / k;
-    return { x: left, y: top, scale: k, clipPath: `inset(${ct}px ${cr}px ${cb}px ${cl}px)` };
+    const round = radiusOf(e.btn) / k;
+    return { x: left, y: top, scale: k, clipPath: `inset(${ct}px ${cr}px ${cb}px ${cl}px round ${round}px)` };
   }
   const tileOnScreen = (e: Entry) => {
     if (e.tile.hidden) return false;
@@ -209,7 +214,7 @@ export function createLightbox(el: HTMLElement) {
       gsap.fromTo(
         frame,
         overTile(e, rect),
-        { x: rect.x, y: rect.y, scale: 1, clipPath: 'inset(0px 0px 0px 0px)', duration: DUR.reveal, ease: EASE, clearProps: 'clipPath' },
+        { x: rect.x, y: rect.y, scale: 1, clipPath: fullClip(frame), duration: DUR.reveal, ease: EASE, clearProps: 'clipPath' },
       );
     }
     preload(i + 1);
@@ -244,7 +249,7 @@ export function createLightbox(el: HTMLElement) {
     if (back) {
       // clip-path needs an explicit inset() start: the open animation cleared it to none.
       closing
-        .fromTo(frame, { clipPath: 'inset(0px 0px 0px 0px)' }, { ...overTile(e, rect), duration: DUR.ui, ease: EASE }, 0)
+        .fromTo(frame, { clipPath: fullClip(frame) }, { ...overTile(e, rect), duration: DUR.ui, ease: EASE }, 0)
         .to(bg, { opacity: 0, duration: DUR.ui, ease: EASE }, 0.05);
     } else {
       closing

@@ -132,16 +132,18 @@
 .pv-mark--br::after { right: 0; }
 
 /* Stage caption: one chip per stage, cross-faded (each sized to its own text) */
+/* (seated inside the bottom-left registration bracket, a few px clear of its lines) */
 .pv-chip {
   position: absolute;
   z-index: 3;
-  left: 0.75rem;
-  bottom: 0.75rem;
+  left: calc(0.625rem + 5px);
+  bottom: calc(0.625rem + 5px);
   margin: 0;
+  font-family: var(--f-heading);
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: var(--tracking-micro);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -157,6 +159,8 @@
   transform: translateY(0.35rem);
   transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
 }
+/* the moment the section is about: the 3D model gets the brand fill (ink on orange, 7:1) */
+.pv-chip__t[data-chip='model'] { background: var(--c-brand); }
 /* static presentation shows the finished room; the scroll story sets data-stage */
 .pv:not([data-stage]) [data-chip='built'],
 .pv[data-stage='sketch'] [data-chip='sketch'],
@@ -181,9 +185,10 @@
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
+  font-family: var(--f-heading);
   font-size: var(--fs-micro);
-  font-weight: 500;
-  letter-spacing: var(--tracking-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 .pr-meta__num { display: inline-block; color: var(--c-terracotta); }
@@ -198,23 +203,28 @@
 .pr-step { padding-block: 2.25rem; border-top: 1px solid var(--c-line); }
 .pr-step:first-child { border-top: 0; }
 .pr-step__inner { display: grid; justify-items: start; }
+/* Step numerals: DM Sans bold, tight; #b34700 on the peach ground (4.9:1) */
 .pr-step__num {
-  font-family: var(--f-serif);
-  font-size: 3rem;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
+  font-family: var(--f-heading);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
   color: var(--c-terracotta);
 }
-.pr-step__title { margin-top: 0.85rem; }
+.pr-step__title { margin-top: 0.75rem; }
 .pr-step__text { margin-top: 0.75rem; max-width: 30rem; color: var(--c-ink-2); }
-.pr-quote { margin-top: 1.5rem; padding-left: 1rem; border-left: 1px solid var(--c-terracotta); max-width: 30rem; }
+/* Gena F.'s words in the body face's real italic; an orange rule (a fill) marks the quote */
+.pr-quote { margin-top: 1.5rem; padding-left: 1rem; border-left: 2px solid var(--c-brand); max-width: 30rem; }
 .pr-quote blockquote p {
-  font-family: var(--f-serif);
+  font-family: var(--f-body);
   font-style: italic;
-  font-size: 1.3125rem;
-  line-height: 1.22;
-  letter-spacing: -0.005em;
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.38;
+  letter-spacing: 0;
+  color: var(--c-ink);
 }
 .pr-quote figcaption { margin-top: 0.75rem; color: var(--c-ink-2); }
 .pr-cta { margin-top: 1.75rem; }
@@ -280,21 +290,21 @@
     container-type: inline-size;
   }
   .pr-steps { grid-column: 1 / 6; grid-row: 1; padding-right: clamp(0rem, 2vw, 2rem); }
-  .pv-frame { height: min(calc(100vh - 9rem), calc(100cqw / 1.36)); }
+  .pv-frame { height: min(calc(100vh - 9rem), calc(100cqw / 1.36)); border-radius: var(--radius-l); }
   .pv-plate { --fx: 0.5; }
   .pv-inset { top: 1rem; left: 1rem; width: 34%; }
-  .pv-chip { left: 1rem; bottom: 1rem; }
+  .pv-chip { left: calc(0.875rem + 5px); bottom: calc(0.875rem + 5px); }
   .pv-mark--tl { top: 0.875rem; left: 0.875rem; }
   .pv-mark--tr { top: 0.875rem; right: 0.875rem; }
   .pv-mark--bl { bottom: 0.875rem; left: 0.875rem; }
   .pv-mark--br { bottom: 0.875rem; right: 0.875rem; }
   .pr-meta { padding-inline: 0; height: 4rem; }
   .pr-meta__bars li { width: 2rem; }
-  .pr-step__num { font-size: clamp(4.5rem, 2rem + 4.5vw, 7.5rem); }
-  .pr-step__title { margin-top: 1.25rem; }
+  .pr-step__num { font-size: clamp(3.25rem, 1.6rem + 2.8vw, 4.75rem); }
+  .pr-step__title { margin-top: 1rem; }
   .pr-step__text { font-size: var(--fs-lead); line-height: 1.45; max-width: 26rem; }
   .pr-quote { margin-top: 2rem; padding-left: 1.25rem; }
-  .pr-quote blockquote p { font-size: clamp(1.5rem, 1rem + 0.8vw, 1.875rem); }
+  .pr-quote blockquote p { font-size: clamp(1.375rem, 1.05rem + 0.55vw, 1.625rem); }
   .pr-stage, .pr-steps { min-width: 0; }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -26,7 +26,7 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
     <header class="section-head pr-head">
       <div class="pr-head__main">
         <p class="label label--index" data-index="04">Process</p>
-        <h2 id="process-title" class="h2 pr-head__title" data-reveal="lines">See it in 3D <em class="italic">before you sign</em></h2>
+        <h2 id="process-title" class="h2 pr-head__title" data-reveal="lines">See it in 3D <em>before you sign</em></h2>
       </div>
       <p class="lead muted measure pr-head__lead" data-reveal="lines" data-delay="0.1">{threeD.about}</p>
     </header>
@@ -61,7 +61,7 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
                 </figure>
               )}
               {i === steps.length - 1 && (
-                <a class="btn pr-cta" href="#contact" data-magnetic>
+                <a class="btn btn--accent pr-cta" href="#contact" data-magnetic>
                   <span class="btn__label">Book a free consultation</span>
                   <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
                 </a>

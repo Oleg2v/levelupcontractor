@@ -1,33 +1,57 @@
 ---
 /**
- * "Design your ADU" — live configurator: 3D view (lazy three.js scene), controls,
- * calibrated estimate and the lead form.
+ * "Design your ADU" — a lead tool: a live 3D view (lazy three.js scene), real controls,
+ * a spec chip over the view, a summary of the design with its typical timeline, and the
+ * lead form ("Get a price for this design"). No prices anywhere: Ray prices the exact
+ * design with the homeowner at the free consultation.
  *
  * Mobile (primary): the 3D view is sticky at the top of the viewport and the controls
  * scroll under it as a bottom sheet (plain page scroll — nothing is trapped).
  * Desktop: the view is sticky on the left (60%), the controls sit in the right column.
  *
  * Everything is real inputs inside fieldsets, so it works with a keyboard and without
- * WebGL (the poster stays, pricing still runs). Behaviour lives in
- * ../configurator/ui.ts and ../configurator/form.ts; numbers come from pricing.ts.
+ * WebGL (the poster stays, the summary still follows). Behaviour lives in
+ * ../configurator/ui.ts and ../configurator/form.ts. pricing.ts is read here, on the
+ * server, for the type facts and the first paint only: nothing about money is rendered,
+ * and ui.ts carries its own price-free rules, so none is shipped either.
  */
 import '../configurator/configurator.css';
-import { TYPES, defaults, estimate, describe, formatK } from '../configurator/pricing';
-import type { AduType, Finish } from '../configurator/types';
+import { TYPES, defaults, estimate } from '../configurator/pricing';
+import type { AduConfig, AduType, Finish } from '../configurator/types';
 import { company } from '../../data/site';
 
 const START: AduType = 'detached';
 const initial = defaults(START);
-const est = estimate(initial);
-const months = `${est.monthsLow}–${est.monthsHigh} months`;
+// Only the typical timeline is read (Level Up's published table, narrowed by the spec).
+const { monthsLow, monthsHigh } = estimate(initial);
+const months = monthsLow === monthsHigh ? `${monthsLow} months` : `${monthsLow}–${monthsHigh} months`;
 
-const k = (n: number) => formatK(n);
-const types: { id: AduType; meta: string }[] = [
-  { id: 'garage', meta: `${TYPES.garage.sqft[0]}–${TYPES.garage.sqft[1]} sq ft` },
-  { id: 'detached', meta: `${TYPES.detached.sqft[0]}–${TYPES.detached.sqft[1].toLocaleString('en-US')} sq ft` },
+// First-paint copy — ui.ts keeps all of it in step with the controls.
+const num = (n: number) => n.toLocaleString('en-US');
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const bedShort = (c: AduConfig) => (c.beds === 0 ? 'Studio' : `${c.beds} bed`);
+const bathShort = (c: AduConfig) => `${c.baths} bath`;
+const spec = (c: AduConfig) => `${num(c.sqft)} sq ft · ${bedShort(c)} · ${bathShort(c)}`;
+const extras = (c: AduConfig) =>
+  [
+    `${cap(c.finish)} finish`,
+    c.type === 'detached' ? `${cap(c.roof)} roof` : '',
+    c.kitchen === 'full' ? 'Full kitchen' : 'Kitchenette',
+    c.laundry ? 'Washer / dryer' : '',
+    c.porch ? 'Covered porch' : '',
+    c.skylights ? 'Skylights' : '',
+  ]
+    .filter(Boolean)
+    .map((w) => w.replace(/ /g, '\u00a0'))
+    .join('\u00a0· ');
+
+const types: { id: AduType; area: string }[] = [
+  { id: 'garage', area: `${TYPES.garage.sqft[0]}–${TYPES.garage.sqft[1]} sq ft` },
+  { id: 'detached', area: `${TYPES.detached.sqft[0]}–${num(TYPES.detached.sqft[1])} sq ft` },
   // Published as "up to 500 sq ft" — the lower bound is a model detail, not a public number.
-  { id: 'jadu', meta: `Up to ${TYPES.jadu.sqft[1]} sq ft` },
+  { id: 'jadu', area: `Up to ${TYPES.jadu.sqft[1]} sq ft` },
 ];
+const typeMonths = (id: AduType) => `${TYPES[id].months[0]}–${TYPES[id].months[1]} months`;
 const finishes: { id: Finish; label: string; wall: string; frame: string }[] = [
   { id: 'essential', label: 'Essential', wall: 'Stucco', frame: 'Black frames' },
   { id: 'signature', label: 'Signature', wall: 'Board & batten', frame: 'Black frames' },
@@ -55,14 +79,16 @@ const [sMin, sMax] = TYPES[START].sqft;
     <symbol id="cfg-i-garage" viewBox="0 0 24 24"><path d="M3.5 10.5L12 4l8.5 6.5M5.5 9.5v10h13v-10M8.5 19.5v-6h7v6M8.5 15.5h7M8.5 17.5h7"/></symbol>
     <symbol id="cfg-i-detached" viewBox="0 0 24 24"><path d="M5 11.5L12 5.5l7 6M6.75 10.25V18.5h10.5v-8.25M10.5 18.5V14h3v4.5M2.5 18.5h19"/></symbol>
     <symbol id="cfg-i-jadu" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M5.5 9.5v10h13v-10"/><path d="M12 19.5v-6.25h6.5M14.75 19.5v-3"/></symbol>
+    <!-- The brand's house mark: three nested roofs that "level up". -->
+    <symbol id="cfg-mark" viewBox="-8 -12 224 200"><path pathLength="1" d="M0 80L104 0L208 80"/><path pathLength="1" d="M0 128L104 48L208 128"/><path pathLength="1" d="M0 176L104 96L208 176"/></symbol>
   </svg>
 
   <div class="cfg-stage">
     <header class="cfg-head">
       <p class="label cfg-head__label" data-reveal="fade">ADU Studio</p>
-      <h2 id="design-your-adu-title" class="h2 cfg-head__title" data-reveal="lines">Design your ADU</h2>
+      <h2 id="design-your-adu-title" class="h2 cfg-head__title" data-reveal="lines">Design your <em>ADU</em></h2>
       <p class="lead cfg-head__lead" data-reveal="fade" data-delay="0.1">
-        Pick a type, set the size, choose a finish. The estimate keeps up with you.
+        Pick a type, set the size, choose a finish, and watch it take shape in&nbsp;3D.
       </p>
       <p class="cfg-head__fact" data-reveal="fade" data-delay="0.18">
         <svg class="icon" aria-hidden="true"><use href="#i-cube" /></svg>
@@ -100,20 +126,17 @@ const [sMin, sMax] = TYPES[START].sqft;
         </div>
 
         <div class="cfg-hud">
-          <p class="cfg-spec" aria-hidden="true" data-cfg-spec>{describe(initial)}</p>
-
           <p class="cfg-hint" data-cfg-hint aria-hidden="true">
             <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
             <span class="cfg-hint__fine">Drag to rotate</span>
             <span class="cfg-hint__touch">Swipe to rotate</span>
           </p>
 
+          <!-- Live spec of the design (the live region below speaks the changes) -->
           <div class="cfg-chip" aria-hidden="true">
-            <span class="cfg-chip__label"><span class="cfg-chip__dot"></span>Estimate</span>
-            <span class="cfg-chip__price">
-              <span data-cfg-odo="low">{k(est.low)}</span><span class="cfg-dash">–</span><span data-cfg-odo="high">{k(est.high)}</span>
-            </span>
-            <span class="cfg-chip__time" data-cfg-months>{months}</span>
+            <span class="cfg-chip__label"><span class="cfg-chip__dot"></span><span class="cfg-roll" data-cfg-roll="type"><span>{TYPES[initial.type].label}</span></span></span>
+            <span class="cfg-chip__time"><span class="cfg-roll" data-cfg-roll="months"><span>{months}</span></span></span>
+            <span class="cfg-chip__spec"><span class="cfg-chip__area"><span data-cfg-sqft>{num(initial.sqft)}</span>&nbsp;sq&nbsp;ft</span><i class="cfg-sep cfg-chip__sep">·</i><span class="cfg-chip__rooms"><span class="cfg-roll" data-cfg-roll="beds"><span>{bedShort(initial)}</span></span><i class="cfg-sep">·</i><span class="cfg-roll" data-cfg-roll="baths"><span>{bathShort(initial)}</span></span></span></span>
           </div>
 
           <fieldset class="cfg-mode">
@@ -152,7 +175,7 @@ const [sMin, sMax] = TYPES[START].sqft;
                   <svg class="icon cfg-card__icon" aria-hidden="true"><use href={`#cfg-i-${t.id}`} /></svg>
                   <span class="cfg-card__text">
                     <span class="cfg-card__title">{TYPES[t.id].label}</span>
-                    <span class="cfg-card__meta">{t.meta} <span aria-hidden="true">·</span> {k(TYPES[t.id].price[0])}–{k(TYPES[t.id].price[1])}</span>
+                    <span class="cfg-card__meta">{t.area}<span class="cfg-sep" aria-hidden="true">·</span>{typeMonths(t.id)}</span>
                   </span>
                   <span class="cfg-card__dot" aria-hidden="true"></span>
                 </span>
@@ -166,7 +189,7 @@ const [sMin, sMax] = TYPES[START].sqft;
           <legend class="sr-only">Area</legend>
           <div class="cfg-legend" aria-hidden="true">
             <span>Area</span>
-            <span class="cfg-readout"><span data-cfg-sqft>{initial.sqft}</span> <small>sq ft</small></span>
+            <span class="cfg-readout"><span data-cfg-sqft>{num(initial.sqft)}</span> <small>sq ft</small></span>
           </div>
           <div class="cfg-range" data-cfg-range>
             <input
@@ -191,7 +214,7 @@ const [sMin, sMax] = TYPES[START].sqft;
           <div class="cfg-range__scale">
             <span data-cfg-min>{sMin}</span>
             <p class="cfg-note" id="cfg-note-area" data-cfg-note="area"></p>
-            <span data-cfg-max>{sMax.toLocaleString('en-US')}</span>
+            <span data-cfg-max>{num(sMax)}</span>
           </div>
         </fieldset>
 
@@ -319,22 +342,26 @@ const [sMin, sMax] = TYPES[START].sqft;
           <p class="cfg-note cfg-note--block" id="cfg-note-options" data-cfg-note="options"></p>
         </fieldset>
 
-        <!-- Estimate + CTA -->
+        <!-- Your design + CTA -->
         <div class="cfg-total" data-cfg-in>
-          <div class="cfg-total__row">
-            <p class="cfg-legend"><span>Your estimate</span></p>
-            <p class="cfg-total__time"><span data-cfg-months>{months}</span></p>
+          <div class="cfg-total__head">
+            <svg class="cfg-total__mark" aria-hidden="true" focusable="false"><use href="#cfg-mark" /></svg>
+            <p class="cfg-legend"><span>Your design</span></p>
+            <p class="cfg-total__title"><span class="cfg-roll" data-cfg-roll="type"><span>{TYPES[initial.type].label}</span></span></p>
           </div>
-          <p class="cfg-total__price">
-            <span class="sr-only" data-cfg-price-text>{k(est.low)} to {k(est.high)}</span>
-            <span aria-hidden="true">
-              <span data-cfg-odo="low">{k(est.low)}</span><span class="cfg-dash">–</span><span data-cfg-odo="high">{k(est.high)}</span>
-            </span>
+          <ul class="cfg-total__facts" role="list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-ruler" /></svg><span><span data-cfg-sqft>{num(initial.sqft)}</span> sq ft</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-bed" /></svg><span class="cfg-roll" data-cfg-roll="beds"><span>{bedShort(initial)}</span></span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-bath" /></svg><span class="cfg-roll" data-cfg-roll="baths"><span>{bathShort(initial)}</span></span></li>
+          </ul>
+          <p class="cfg-total__extras" data-cfg-extras>{extras(initial)}</p>
+          <p class="cfg-total__time">
+            <span>Typical timeline</span>
+            <strong class="cfg-roll" data-cfg-roll="months"><span>{months}</span></strong>
           </p>
-          <p class="cfg-total__summary" data-cfg-summary>{describe(initial)}</p>
-          <p class="cfg-total__caption">Estimate for planning only. Final price after a free consultation.</p>
-          <button class="btn btn--light cfg-total__cta" type="button" data-cfg-send data-magnetic="0.2" aria-haspopup="dialog" aria-controls="cfg-lead">
-            <span class="btn__label">Send this design to Ray</span>
+          <p class="cfg-total__caption">Ray will go over pricing for this exact design at your free consultation.</p>
+          <button class="btn btn--accent cfg-total__cta" type="button" data-cfg-send data-magnetic="0.2" aria-haspopup="dialog" aria-controls="cfg-lead">
+            <span class="btn__label">Get a price for this design</span>
             <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
           </button>
         </div>
@@ -352,6 +379,7 @@ const [sMin, sMax] = TYPES[START].sqft;
       role="dialog"
       aria-modal="true"
       aria-labelledby="cfg-lead-title"
+      aria-describedby="cfg-lead-note"
       tabindex="-1"
       data-cfg-lead-panel
       data-lenis-prevent
@@ -363,13 +391,16 @@ const [sMin, sMax] = TYPES[START].sqft;
 
       <div class="cfg-lead__view" data-cfg-lead-form-view>
         <p class="label cfg-lead__label">Your design</p>
-        <h3 class="h3 cfg-lead__title" id="cfg-lead-title">Send this design to Ray</h3>
+        <h3 class="h3 cfg-lead__title" id="cfg-lead-title">Get a price for this design</h3>
+        <p class="cfg-lead__note" id="cfg-lead-note">Ray will go over pricing for this exact design at your free consultation.</p>
 
         <div class="cfg-lead__design">
           <div class="cfg-lead__shot" data-cfg-lead-shot hidden><img alt="" data-cfg-lead-img decoding="async" /></div>
           <div class="cfg-lead__design-text">
-            <p class="cfg-lead__desc" data-cfg-lead-desc>{describe(initial)}</p>
-            <p class="cfg-lead__price"><span data-cfg-lead-price>{k(est.low)} – {k(est.high)}</span><small data-cfg-lead-months>{months}</small></p>
+            <p class="cfg-lead__type" data-cfg-lead-type>{TYPES[initial.type].label}</p>
+            <p class="cfg-lead__spec" data-cfg-lead-spec>{spec(initial)}</p>
+            <p class="cfg-lead__extras" data-cfg-lead-extras>{extras(initial)}</p>
+            <p class="cfg-lead__months">Typical timeline <span data-cfg-lead-months>{months}</span></p>
           </div>
         </div>
 
@@ -395,24 +426,26 @@ const [sMin, sMax] = TYPES[START].sqft;
             <p class="cfg-input__err" id="cfg-lead-zip-err" aria-live="polite"></p>
           </div>
           <button class="btn btn--accent cfg-lead__submit" type="submit">
-            <span class="btn__label">Send to Ray</span>
+            <span class="btn__label">Book a free consultation</span>
             <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
           </button>
-          <p class="cfg-lead__fine">Estimate for planning only. Final price after a free consultation.</p>
+          <p class="cfg-lead__fine">Prefer to talk? <a class="link" href={company.phoneHref}>{company.phone}</a></p>
         </form>
       </div>
 
       <div class="cfg-lead__view cfg-lead__done" data-cfg-lead-done hidden tabindex="-1" aria-labelledby="cfg-lead-done-title">
-        <svg class="cfg-lead__check" viewBox="0 0 72 72" fill="none" aria-hidden="true">
-          <circle pathLength="1" cx="36" cy="36" r="34" />
-          <path pathLength="1" d="M23 37.5l9 9L50 27.5" />
+        <svg class="cfg-lead__mark" viewBox="-8 -12 224 200" aria-hidden="true" focusable="false">
+          <path pathLength="1" d="M0 80L104 0L208 80" />
+          <path pathLength="1" d="M0 128L104 48L208 128" />
+          <path pathLength="1" d="M0 176L104 96L208 176" />
         </svg>
-        <h3 class="h3 cfg-lead__title" id="cfg-lead-done-title">Thank you<span data-cfg-lead-first></span>.</h3>
-        <p class="lead cfg-lead__done-lead">Your design is with Ray.</p>
+        <h3 class="script cfg-lead__thanks" id="cfg-lead-done-title">Thank you<span data-cfg-lead-first></span>.</h3>
+        <p class="lead cfg-lead__done-lead">Your design is with Ray. He’ll go over pricing for it with you at your free consultation.</p>
         <div class="cfg-lead__design cfg-lead__design--done">
           <div class="cfg-lead__design-text">
-            <p class="cfg-lead__desc" data-cfg-lead-desc>{describe(initial)}</p>
-            <p class="cfg-lead__price"><span data-cfg-lead-price>{k(est.low)} – {k(est.high)}</span><small data-cfg-lead-months>{months}</small></p>
+            <p class="cfg-lead__type" data-cfg-lead-type>{TYPES[initial.type].label}</p>
+            <p class="cfg-lead__spec" data-cfg-lead-spec>{spec(initial)}</p>
+            <p class="cfg-lead__months">Typical timeline <span data-cfg-lead-months>{months}</span></p>
           </div>
         </div>
         <button class="btn cfg-lead__back" type="button" data-cfg-lead-close>

@@ -1,11 +1,16 @@
 /**
- * Configurator UI: reads the native inputs, keeps the config inside the type's rules
- * (pricing.constrain), renders price / notes / indicators, and drives the lazy 3D
- * scene through the SceneApi contract. The estimate works with or without WebGL.
+ * Configurator UI: reads the native inputs, keeps the design inside each type's rules,
+ * paints the spec chip over the view, the "Your design" summary (with the typical
+ * timeline), notes and sliding indicators, and drives the lazy 3D scene through the
+ * SceneApi contract. Everything but the 3D view works without WebGL.
+ *
+ * No prices: this is a lead tool (Ray prices the exact design at the free consultation).
+ * The rules below are a price-free copy of pricing.ts, so no cost model ships to the
+ * browser — pricing.ts is only read on the server for first paint, and by the lab page.
+ * Keep the two in step if the rules change.
  */
 import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, tweenNumber } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
-import { TYPES, SQFT_STEP, rules, constrain, estimate, defaults, describe, formatK, minSqftFor } from './pricing';
 import type { AduConfig, AduType, Beds, Baths, Finish, Kitchen, LightMode, Roof, SceneApi } from './types';
 import { initLeadForm } from './form';
 
@@ -13,67 +18,161 @@ const $ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => ro
 const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => Array.from(root.querySelectorAll<T>(sel));
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
-/* ---------- Odometer: one rolling column per digit ---------- */
+/* ---------- Design rules (price-free mirror of pricing.ts) ---------- */
 
-let digitWidths: number[] | null = null;
-function measureDigits(ref: HTMLElement): number[] | null {
-  const probe = document.createElement('span');
-  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;line-height:1;letter-spacing:0';
-  ref.appendChild(probe);
-  const widths: number[] = [];
-  for (let d = 0; d < 10; d++) {
-    probe.textContent = String(d);
-    widths.push(probe.getBoundingClientRect().width / 100);
-  }
-  probe.remove();
-  return widths.every((w) => w > 0) ? widths : null;
+interface TypeSpec {
+  label: string;
+  sqft: readonly [number, number];
+  /** Typical timeline in months, from Level Up's published table. */
+  months: readonly [number, number];
+  monthsBand: number;
 }
+const TYPES: Record<AduType, TypeSpec> = {
+  garage: { label: 'Garage conversion', sqft: [400, 600], months: [3, 5], monthsBand: 1 },
+  detached: { label: 'Detached ADU', sqft: [600, 1000], months: [6, 9], monthsBand: 2 },
+  jadu: { label: 'JADU', sqft: [250, 500], months: [2, 4], monthsBand: 1 },
+};
+const SQFT_STEP = 10;
 
-interface Odo {
-  set(thousands: number, instant?: boolean): void;
-  refresh(): void;
-}
-function createOdo(el: HTMLElement, digits = 3): Odo {
-  el.textContent = '';
-  el.classList.add('cfg-odo');
-  el.append('$');
-  const cols: HTMLElement[] = [];
-  for (let i = 0; i < digits; i++) {
-    const col = document.createElement('span');
-    col.className = 'cfg-odo__col';
-    const strip = document.createElement('span');
-    strip.className = 'cfg-odo__strip';
-    for (let d = 0; d < 10; d++) {
-      const s = document.createElement('span');
-      s.textContent = String(d);
-      strip.appendChild(s);
-    }
-    col.appendChild(strip);
-    el.appendChild(col);
-    cols.push(col);
-  }
-  el.append('k');
-  let current = 0;
-  const apply = () => {
-    const str = String(current).padStart(digits, '0');
-    cols.forEach((col, i) => {
-      const d = Number(str[i]);
-      col.style.setProperty('--d', String(d));
-      if (digitWidths) col.style.setProperty('--w', `${digitWidths[d].toFixed(4)}em`);
-    });
-  };
+/** What each type allows. Disabled options are shown with a short reason. */
+function rules(type: AduType) {
   return {
-    set(thousands, instant = false) {
-      current = thousands;
-      if (instant) {
-        el.classList.add('is-instant');
-        apply();
-        void el.offsetWidth;
-        el.classList.remove('is-instant');
-      } else apply();
-    },
-    refresh: apply,
+    maxBeds: (type === 'jadu' ? 1 : 2) as Beds,
+    maxBaths: (type === 'jadu' ? 1 : 2) as Baths,
+    roof: type === 'detached',
+    fullKitchen: type !== 'jadu', // JADUs use an efficiency kitchen
+    porch: type !== 'jadu', // a JADU sits inside the main house
+    skylights: type !== 'jadu',
+    laundry: true,
   };
+}
+
+/** Minimum area that comfortably fits the chosen rooms (keeps designs believable). */
+function minSqftFor(type: AduType, beds: Beds, baths: Baths): number {
+  const [lo, hi] = TYPES[type].sqft;
+  let need = lo;
+  if (beds === 2) need = Math.max(need, type === 'garage' ? 520 : 700);
+  if (beds === 1 && type === 'jadu') need = Math.max(need, 300);
+  if (baths === 2) need = Math.max(need, type === 'garage' ? 560 : 760);
+  return Math.min(need, hi);
+}
+
+/** Clamp a design to its type's rules. Returns a new object. */
+function constrain(c: AduConfig): AduConfig {
+  const t = TYPES[c.type];
+  const r = rules(c.type);
+  const beds = Math.min(c.beds, r.maxBeds) as Beds;
+  const baths = Math.min(c.baths, r.maxBaths) as Baths;
+  const floor = minSqftFor(c.type, beds, baths);
+  const sqft = Math.round(Math.min(t.sqft[1], Math.max(floor, c.sqft)) / SQFT_STEP) * SQFT_STEP;
+  return {
+    ...c,
+    sqft,
+    beds,
+    baths,
+    roof: r.roof ? c.roof : c.type === 'garage' ? 'gable' : 'flat',
+    kitchen: r.fullKitchen ? c.kitchen : 'kitchenette',
+    porch: r.porch ? c.porch : false,
+    skylights: r.skylights ? c.skylights : false,
+  };
+}
+
+const FINISH = { essential: 0, signature: 0.5, luxe: 1 } as const;
+const W = { area: 0.44, finish: 0.26, beds: 0.08, baths: 0.07, extras: 0.15 };
+
+/** How much house this is, 0..1: a fuller design sits later in the type's timeline. */
+function score(c: AduConfig): number {
+  const t = TYPES[c.type];
+  const r = rules(c.type);
+  const parts: [number, number][] = [];
+  parts.push([W.area, (c.sqft - t.sqft[0]) / (t.sqft[1] - t.sqft[0])]);
+  parts.push([W.finish, FINISH[c.finish]]);
+  if (r.maxBeds > 0) parts.push([W.beds, c.beds / r.maxBeds]);
+  if (r.maxBaths > 1) parts.push([W.baths, (c.baths - 1) / (r.maxBaths - 1)]);
+  const extras: boolean[] = [];
+  if (r.fullKitchen) extras.push(c.kitchen === 'full');
+  if (r.laundry) extras.push(c.laundry);
+  if (r.porch) extras.push(c.porch);
+  if (r.skylights) extras.push(c.skylights);
+  if (r.roof) extras.push(c.roof === 'gable');
+  if (extras.length) parts.push([W.extras, extras.filter(Boolean).length / extras.length]);
+  const wsum = parts.reduce((a, [w]) => a + w, 0);
+  const s = parts.reduce((a, [w, v]) => a + w * v, 0) / wsum;
+  return Math.min(1, Math.max(0, s));
+}
+
+/** Typical timeline for this design, inside its type's published range. */
+function timeline(c: AduConfig): string {
+  const t = TYPES[c.type];
+  const [mMin, mMax] = t.months;
+  const lo = Math.round(mMin + score(c) * (mMax - mMin - t.monthsBand));
+  const hi = Math.min(mMax, lo + t.monthsBand);
+  return lo === hi ? `${lo} months` : `${lo}–${hi} months`;
+}
+
+/** Starting design per type (mid-range, looks good in 3D). */
+function defaults(type: AduType): AduConfig {
+  return constrain({
+    type,
+    sqft: type === 'garage' ? 480 : type === 'detached' ? 760 : 380,
+    beds: 1,
+    baths: 1,
+    finish: 'signature',
+    roof: 'gable',
+    kitchen: type === 'jadu' ? 'kitchenette' : 'full',
+    laundry: true,
+    porch: type === 'detached',
+    skylights: false,
+  });
+}
+
+/* ---------- Words ---------- */
+
+const num = (n: number) => n.toLocaleString('en-US');
+const capFirst = (s: string) => s[0].toUpperCase() + s.slice(1);
+const bedShort = (b: Beds) => (b === 0 ? 'Studio' : `${b} bed`);
+const bathShort = (b: Baths) => `${b} bath`;
+const bedLong = (b: Beds) => (b === 0 ? 'Studio' : `${b} bedroom${b > 1 ? 's' : ''}`);
+const bathLong = (b: Baths) => `${b} bathroom${b > 1 ? 's' : ''}`;
+const specText = (c: AduConfig) => `${num(c.sqft)} sq ft · ${bedShort(c.beds)} · ${bathShort(c.baths)}`;
+/** Finish, roof, kitchen, options — each item stays on one line; lines break after a dot. */
+const extrasText = (c: AduConfig) =>
+  [
+    `${capFirst(c.finish)} finish`,
+    c.type === 'detached' ? `${capFirst(c.roof)} roof` : '',
+    c.kitchen === 'full' ? 'Full kitchen' : 'Kitchenette',
+    c.laundry ? 'Washer / dryer' : '',
+    c.porch ? 'Covered porch' : '',
+    c.skylights ? 'Skylights' : '',
+  ]
+    .filter(Boolean)
+    .map((w) => w.replace(/ /g, '\u00a0'))
+    .join('\u00a0· ');
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/* ---------- Roll: a changed word leaves up through a mask while the new one rises in ---------- */
+
+function roll(el: HTMLElement, text: string, instant: boolean) {
+  const kids = Array.from(el.children) as HTMLElement[];
+  const cur = kids[kids.length - 1];
+  if (cur && cur.textContent === text) return;
+  const next = document.createElement('span');
+  next.textContent = text;
+  gsap.killTweensOf([el, ...kids]);
+  if (instant || !cur || !el.getClientRects().length) {
+    el.style.width = '';
+    el.replaceChildren(next);
+    return;
+  }
+  kids.slice(0, -1).forEach((k) => k.remove()); // words still leaving from a previous change
+  const from = el.getBoundingClientRect().width;
+  el.style.width = '';
+  cur.setAttribute('aria-hidden', 'true');
+  el.appendChild(next);
+  const to = next.getBoundingClientRect().width;
+  gsap.fromTo(el, { width: from }, { width: to, duration: DUR.ui, ease: EASE, clearProps: 'width' });
+  gsap.fromTo(next, { yPercent: 110 }, { yPercent: 0, duration: DUR.ui, ease: EASE, clearProps: 'transform' });
+  gsap.to(cur, { yPercent: -110, duration: DUR.ui, ease: EASE, onComplete: () => cur.remove() });
 }
 
 /* ---------- Shared sliding indicator ---------- */
@@ -110,9 +209,6 @@ function webglAvailable(): boolean {
   }
 }
 
-const monthsText = (lo: number, hi: number) => (lo === hi ? `${lo} months` : `${lo}–${hi} months`);
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-
 /* ---------- Init ---------- */
 
 export function initConfigurator(root: HTMLElement) {
@@ -124,10 +220,12 @@ export function initConfigurator(root: HTMLElement) {
   const canvas = $<HTMLCanvasElement>(root, '[data-cfg-canvas]')!;
   const range = $(root, '[data-cfg-range]')!;
   const slider = $<HTMLInputElement>(range, 'input')!;
-  const sqftOut = $(root, '[data-cfg-sqft]')!;
+  const sqftOuts = $$(root, '[data-cfg-sqft]');
+  const extrasOuts = $$(root, '[data-cfg-extras]');
   const live = $(root, '[data-cfg-live]')!;
   const groups = $$(root, '[data-cfg-group]');
   const notes = Object.fromEntries($$(root, '[data-cfg-note]').map((n) => [n.dataset.cfgNote!, n])) as Record<string, HTMLElement>;
+  const rolls = $$(root, '[data-cfg-roll]');
   const rm = reducedMotion();
 
   const inputs = (name: string) => $$<HTMLInputElement>(form, `input[name="${name}"]`);
@@ -148,18 +246,6 @@ export function initConfigurator(root: HTMLElement) {
   let shownSqft = config.sqft;
   let sqftTween: gsap.core.Tween | null = null;
 
-  /* — Odometers — */
-  const odos = {
-    low: $$(root, '[data-cfg-odo="low"]').map((el) => createOdo(el)),
-    high: $$(root, '[data-cfg-odo="high"]').map((el) => createOdo(el)),
-  };
-  const allOdos = [...odos.low, ...odos.high];
-  const priceRef = $(root, '.cfg-total__price')!;
-  const applyDigitWidths = () => {
-    digitWidths = measureDigits(priceRef);
-    allOdos.forEach((o) => o.refresh());
-  };
-
   /* — Rendering — */
   function setRadio(name: string, value: string | number, disabledIf?: (v: string) => boolean) {
     for (const i of inputs(name)) {
@@ -173,6 +259,10 @@ export function initConfigurator(root: HTMLElement) {
     if (text) el.textContent = text;
     el.classList.toggle('is-on', !!text);
   }
+  const paintSqft = (v: number) => {
+    const t = num(v);
+    sqftOuts.forEach((el) => (el.textContent = t));
+  };
 
   function render(opts: { instant?: boolean; from?: 'slider' | 'other' } = {}) {
     const { instant = false, from = 'other' } = opts;
@@ -208,8 +298,8 @@ export function initConfigurator(root: HTMLElement) {
     slider.step = String(SQFT_STEP);
     slider.value = String(config.sqft);
     slider.setAttribute('aria-valuetext', `${config.sqft} square feet`);
-    $(root, '[data-cfg-min]')!.textContent = String(lo);
-    $(root, '[data-cfg-max]')!.textContent = hi.toLocaleString('en-US');
+    $(root, '[data-cfg-min]')!.textContent = num(lo);
+    $(root, '[data-cfg-max]')!.textContent = num(hi);
     const p = (config.sqft - lo) / (hi - lo);
     const f = (floor - lo) / (hi - lo);
     range.classList.toggle('is-instant', instant);
@@ -227,30 +317,31 @@ export function initConfigurator(root: HTMLElement) {
       range.classList.remove('is-instant');
     }
 
-    // Readout: follows the finger directly, counts when a rule moved the value
+    // Area (readout, chip, summary): follows the finger, counts when a rule moved the value
     sqftTween?.kill();
     if (from === 'slider' || instant || rm || shownSqft === config.sqft) {
       shownSqft = config.sqft;
-      sqftOut.textContent = String(config.sqft);
+      paintSqft(config.sqft);
     } else {
       sqftTween = tweenNumber(shownSqft, config.sqft, (v) => {
         shownSqft = v;
-        sqftOut.textContent = String(v);
+        paintSqft(v);
       }, { snap: SQFT_STEP });
     }
 
-    // Estimate
-    const est = estimate(config);
-    odos.low.forEach((o) => o.set(est.low / 1000, instant));
-    odos.high.forEach((o) => o.set(est.high / 1000, instant));
-    const months = monthsText(est.monthsLow, est.monthsHigh);
-    $$(root, '[data-cfg-months]').forEach((el) => (el.textContent = months));
-    $(root, '[data-cfg-price-text]')!.textContent = `${formatK(est.low)} to ${formatK(est.high)}`;
-    const summary = describe(config);
-    $(root, '[data-cfg-summary]')!.textContent = summary;
-    $(root, '[data-cfg-spec]')!.textContent = summary.split(', ').join('  ·  ');
+    // Spec chip + "Your design": changed words roll, the rest stays put
+    const months = timeline(config);
+    const words: Record<string, string> = {
+      type: t.label,
+      beds: bedShort(config.beds),
+      baths: bathShort(config.baths),
+      months,
+    };
+    rolls.forEach((el) => roll(el, words[el.dataset.cfgRoll!] ?? '', instant || rm));
+    const extras = extrasText(config);
+    extrasOuts.forEach((el) => (el.textContent = extras));
     root.dataset.cfgType = config.type;
-    announce(`Estimate ${formatK(est.low)} to ${formatK(est.high)}, ${months.replace('–', ' to ')}.`);
+    announce(`${t.label}, ${config.sqft} square feet, ${bedLong(config.beds)}, ${bathLong(config.baths)}. Typical timeline ${months.replace('–', ' to ')}.`);
 
     // Indicators (after the checked states changed)
     groups.forEach((g) => placeIndicator(g, instant));
@@ -406,10 +497,7 @@ export function initConfigurator(root: HTMLElement) {
   render({ instant: true });
   const ro = new ResizeObserver(() => groups.forEach((g) => placeIndicator(g, true)));
   groups.forEach((g) => ro.observe(g));
-  document.fonts?.ready.then(() => {
-    applyDigitWidths();
-    groups.forEach((g) => placeIndicator(g, true));
-  });
+  document.fonts?.ready.then(() => groups.forEach((g) => placeIndicator(g, true)));
 
   /* — Controls fade in once, staggered — */
   const items = $$(root, '[data-cfg-in]');
@@ -431,15 +519,15 @@ export function initConfigurator(root: HTMLElement) {
   const statusText = $(root, '[data-cfg-status-text]')!;
   const staticFallback = () => {
     view.classList.add('is-static');
-    statusText.textContent = '3D preview is not available on this device. Your estimate still works.';
+    statusText.textContent = '3D preview is not available on this device. Every option still works.';
   };
 
-  // Composition: on phones the price chip and sheet cap sit over the bottom of the view, so
-  // the model rides a little higher; on desktop it sits lower, clear of the nav and spec line.
+  // Composition: on phones the spec chip and sheet cap sit over the bottom of the view, so
+  // the model rides a little higher; on desktop it sits lower, clear of the nav.
   const hud = $(root, '.cfg-hud')!;
   const chip = $(root, '.cfg-chip')!;
-  const cap = $(root, '.cfg-cap')!;
-  const split = () => getComputedStyle(cap).display === 'none'; // side-by-side layout (desktop, phone landscape)
+  const sheetCap = $(root, '.cfg-cap')!;
+  const split = () => getComputedStyle(sheetCap).display === 'none'; // side-by-side layout (desktop, phone landscape)
   const viewInset = () => {
     if (split()) return { top: parseFloat(getComputedStyle(hud).paddingTop) || 0, bottom: 0 };
     const covered = view.getBoundingClientRect().bottom - chip.getBoundingClientRect().top;
@@ -541,7 +629,7 @@ export function initConfigurator(root: HTMLElement) {
     });
   }
 
-  /* — Lead form — */
+  /* — Lead form: "Get a price for this design" — */
   const lead = $(root, '[data-cfg-lead]');
   const send = $<HTMLButtonElement>(root, '[data-cfg-send]');
   if (lead && send) {
@@ -549,12 +637,12 @@ export function initConfigurator(root: HTMLElement) {
       onOpenChange: (open) => scene?.setActive(!open && inView),
     });
     send.addEventListener('click', async () => {
-      const est = estimate(config);
       const shot = await snapshot();
       dialog.open(send, {
-        description: describe(config),
-        price: `${formatK(est.low)} – ${formatK(est.high)}`,
-        months: monthsText(est.monthsLow, est.monthsHigh),
+        title: TYPES[config.type].label,
+        spec: specText(config),
+        extras: extrasText(config),
+        months: timeline(config),
         image: shot,
       });
     });

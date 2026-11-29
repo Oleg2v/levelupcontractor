@@ -7,7 +7,8 @@
  *   B) "See it in 3D. Then we build it." + "Design, permits and construction under one contract."
  *   C) "One family. One contract. Every permit." + "Design-build remodeling from West Hills since 2011."
  *
- * The H1 is the local-search line; the big serif lines are the visual headline.
+ * The H1 is the local-search line; the big DM Sans lines are the visual headline, and the
+ * script line under them is the screen's one script accent.
  * Reveal is CSS-driven (keyed on html.is-loaded from the inline preloader script),
  * so LCP never waits for JavaScript. GSAP only adds scroll parallax later.
  */
@@ -154,7 +155,8 @@ const lines = ['Design.', 'Permits.', 'Build.'];
   }
   .hero__title {
     display: grid;
-    font-size: clamp(3.4rem, 0.35rem + 15.6vw, 10rem);
+    /* phones: "Permits." (the widest line) fills ~80% of the column in DM Sans 700 */
+    font-size: clamp(3.4rem, 0.1rem + 19.4vw, 10rem);
     line-height: 0.9;
     letter-spacing: -0.045em;
     margin-left: -0.05em;
@@ -226,7 +228,9 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     display: flex;
     justify-content: space-between;
     align-items: center;
+    font-family: var(--f-heading);
     font-size: 0.6875rem;
+    font-weight: 500;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
     color: rgb(245 245 243 / 0.62);
@@ -243,6 +247,11 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     animation: hero-scroll 2.4s var(--ease) 3s infinite;
   }
   @keyframes hero-scroll { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+
+  /* Phones: the script line scales with the width so it stays on one line down to 360px */
+  @media (max-width: 899px) {
+    .hero__sub { font-size: clamp(2.25rem, 0.55rem + 8vw, 4.75rem); }
+  }
 
   /* Short phones (iPhone SE / landscape): tighten */
   @media (max-height: 720px) and (max-width: 899px) {

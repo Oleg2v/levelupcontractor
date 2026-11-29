@@ -1,9 +1,9 @@
 /**
  * 01 Services — card content.
  *
- * Titles and one-liners come from content.ts (their homepage copy). Prices appear ONLY where
- * the client publishes them: the ADU cost table on levelupcontractor.com/adu-contractor-los-angeles
- * ("Estimated Cost Range" / "Typical Timeline"), mirrored in site.ts → aduTypes.
+ * Titles and one-liners come from content.ts (their homepage copy). No prices anywhere: pricing
+ * is covered at the in-person consultation. The ADU and garage cards keep only the published
+ * "Typical Timeline" from levelupcontractor.com/adu-contractor-los-angeles (site.ts → aduTypes).
  *
  * Photos are the client's own project photos, cropped to a near-portrait frame (0.93) so the
  * 4:5 card window has room for a little horizontal parallax. Alt text only describes what is visible.
@@ -41,13 +41,10 @@ export interface ServiceCard {
   cta: string;
   /** spoken after the title for screen readers, e.g. "kitchen remodeling page, opens in a new tab" */
   srHint: string;
-  /** published figures only; rendered as a small spec table */
+  /** published figures only (never prices); rendered as a small spec table */
   spec?: { label?: string; rows: { k: string; v: string }[] };
 }
 
-/** $150,000 → "$150k" */
-const k = (n: number) => `$${Math.round(n / 1000)}k`;
-const range = ([a, b]: readonly [number, number]) => `${k(a)}–${k(b)}`;
 const months = ([a, b]: readonly [number, number]) => `${a}–${b} months`;
 
 const site = company.liveSite;
@@ -111,10 +108,10 @@ export const cards: ServiceCard[] = [
     ...design3d,
     srHint: 'design your ADU in 3D',
     spec: {
-      label: 'Estimated cost',
+      label: 'Typical timeline',
       rows: [
-        { k: aduTypes.detached.label, v: range(aduTypes.detached.price) },
-        { k: aduTypes.jadu.label, v: range(aduTypes.jadu.price) },
+        { k: aduTypes.detached.label, v: months(aduTypes.detached.months) },
+        { k: aduTypes.jadu.label, v: months(aduTypes.jadu.months) },
       ],
     },
   }),
@@ -122,10 +119,7 @@ export const cards: ServiceCard[] = [
     ...design3d,
     srHint: 'design your garage conversion in 3D',
     spec: {
-      rows: [
-        { k: 'Estimated cost', v: range(aduTypes.garage.price) },
-        { k: 'Typical timeline', v: months(aduTypes.garage.months) },
-      ],
+      rows: [{ k: 'Typical timeline', v: months(aduTypes.garage.months) }],
     },
   }),
   card('addition', 4, { href: pages.addition, external: true, cta: 'Explore room additions', srHint: 'room additions page, opens in a new tab' }),

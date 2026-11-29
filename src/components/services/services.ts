@@ -7,6 +7,7 @@
  *    left on a scrubbed tween; each photo drifts against the movement (containerAnimation);
  *    cards reveal as they come in from the right; a keyboard-focused card is scrolled into view.
  *  Desktop grid (short windows): cards reveal as they scroll in.
+ *  Every mode: the closing panel's roof mark draws its three chevrons once, when the panel arrives.
  *  Reduced motion: no pin, no tweens; CSS shows everything (the counter still follows the row).
  */
 import { ready, gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion } from '../../scripts/motion';
@@ -118,6 +119,23 @@ function build(
     if (delay > 0) window.setTimeout(() => tl.play(), delay * 1000);
     else tl.play();
   };
+
+  // The closing panel's roof mark: three chevrons drawn in one after another (like the preloader).
+  // Built here, outside the media contexts, for the same reason as the card reveals.
+  const end = root.querySelector<HTMLElement>('[data-sv-end]');
+  const markPaths = Array.from(root.querySelectorAll<SVGPathElement>('[data-sv-mark] path'));
+  const markTl =
+    motion && markPaths.length
+      ? gsap
+          .timeline({ paused: true })
+          .fromTo(markPaths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: DUR.reveal, ease: EASE, stagger: CARD_STAGGER })
+      : null;
+  let markPlayed = !markTl;
+  const drawMark = () => {
+    if (markPlayed || !markTl) return;
+    markPlayed = true;
+    markTl.play();
+  };
   /** A once-trigger that also fires when the page loads already past it. */
   const onceAt = (vars: ScrollTrigger.Vars, run: () => void) => {
     const st = ScrollTrigger.create({ ...vars, once: true, onEnter: run, onLeave: run });
@@ -140,11 +158,13 @@ function build(
       }
       parts.forEach((p, i) => play(p, Math.min(i, 3) * CARD_STAGGER));
     });
+    if (end) onceAt({ trigger: end, start: 'top 88%' }, drawMark);
   });
 
   // — Short desktop windows: plain grid, cards reveal as they scroll in —
   mm.add(GRID_QUERY, () => {
     parts.forEach((p, i) => onceAt({ trigger: p.card, start: 'top 88%' }, () => play(p, (i % 3) * STAGGER)));
+    if (end) onceAt({ trigger: end, start: 'top 88%' }, drawMark);
   });
 
   // — Desktop: pin + horizontal track —
@@ -152,12 +172,14 @@ function build(
     const distance = () => Math.max(0, track.offsetWidth - stage.clientWidth);
     // Layout is read once per refresh, never per frame.
     let lefts: number[] = [];
+    let endLeft = Infinity;
     let stageW = 0;
     let dist = 0;
     const measure = () => {
       stageW = stage.clientWidth;
       dist = distance();
       lefts = cards.map((c) => c.offsetLeft); // layout position inside the stage (ignores the track's transform)
+      endLeft = end ? end.offsetLeft : Infinity;
     };
     let pin: ScrollTrigger | undefined;
     const sync = () => {
@@ -171,6 +193,7 @@ function build(
       // track's own updates, so a reload deep inside the pin still reveals everything on screen.
       if (pin && pin.progress > 0) {
         for (let k = 0; k < parts.length; k++) if (!parts[k].played && lefts[k] + x < stageW * 0.97) play(parts[k]);
+        if (!markPlayed && endLeft + x < stageW * 0.8) drawMark();
       }
     };
     measure();
