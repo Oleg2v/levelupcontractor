@@ -34,10 +34,46 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 
 export { gsap, ScrollTrigger, SplitText };
 
-/** Resolves once Lenis + chrome are initialized. Sections: `ready.then(init)`. */
-let resolveReady: () => void = () => {};
-export const ready: Promise<void> = new Promise((r) => (resolveReady = r));
-export const markReady = () => resolveReady();
+/**
+ * `ready` — sections register their setup with `ready.then(init)` (or `await ready`).
+ * After boot, each registered callback runs in ITS OWN task with a yield in between,
+ * so section setup never forms one long main-thread task (keeps TBT low on phones).
+ */
+const readyQueue: Array<() => void> = [];
+let isReady = false;
+let pumping = false;
+const nextTask = (): Promise<void> => {
+  const sch = (globalThis as unknown as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  return sch?.yield ? sch.yield() : new Promise((r) => setTimeout(r, 0));
+};
+async function pumpReady() {
+  if (pumping) return;
+  pumping = true;
+  while (readyQueue.length) {
+    const fn = readyQueue.shift()!;
+    try {
+      fn();
+    } catch (err) {
+      console.error(err);
+    }
+    await nextTask();
+  }
+  pumping = false;
+}
+export const ready = {
+  then(onReady?: () => unknown) {
+    if (onReady) readyQueue.push(() => void onReady());
+    if (isReady) void pumpReady();
+    return ready;
+  },
+  catch() {
+    return ready;
+  },
+} as unknown as Promise<void>;
+export const markReady = () => {
+  isReady = true;
+  void pumpReady();
+};
 
 const delayOf = (el: Element) => parseFloat((el as HTMLElement).dataset.delay || '0') || 0;
 
@@ -121,8 +157,25 @@ export function parallax(el: HTMLElement, amount = 8) {
 }
 
 /** Scan a root for declarative hooks. Idempotent. */
+/** Line splits are set up lazily, only when an element approaches the viewport. */
+let linesIO: IntersectionObserver | null = null;
+function observeLines(el: HTMLElement) {
+  if (reducedMotion() || !('IntersectionObserver' in window)) return revealLines(el);
+  linesIO ??= new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        linesIO!.unobserve(e.target);
+        revealLines(e.target as HTMLElement);
+      }
+    },
+    { rootMargin: '0px 0px 35% 0px' },
+  );
+  linesIO.observe(el);
+}
+
 export function initReveals(root: ParentNode = document) {
-  root.querySelectorAll<HTMLElement>('[data-reveal="lines"]').forEach((el) => revealLines(el));
+  root.querySelectorAll<HTMLElement>('[data-reveal="lines"]').forEach((el) => observeLines(el));
   root.querySelectorAll<HTMLElement>('[data-stagger-children]').forEach((group) => {
     const kids = Array.from(group.children).filter((c) => (c as HTMLElement).dataset.reveal === 'fade') as HTMLElement[];
     kids.forEach((k, i) => revealFade(k, { delay: delayOf(group) + i * STAGGER }));
