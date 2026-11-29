@@ -186,6 +186,7 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
     }
     // DEMO — no network request. Production: POST { contact, config, estimate } to the CRM here.
     (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'adu_configurator' });
+    (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Lead');
     const first = fields[0].value.trim().split(/\s+/)[0] || '';
     setText('[data-cfg-lead-first]', first ? `, ${first}` : '');
     panel.style.minHeight = `${panel.offsetHeight}px`; // no jump between the two views

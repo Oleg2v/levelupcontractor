@@ -72,6 +72,7 @@ export function initChrome() {
     if (!a) return;
     const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer;
     dl?.push({ event: a.href.startsWith('tel:') ? 'click_to_call' : 'click_to_email' });
+    (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Contact');
   });
 
   // — Anchor links: smooth scroll with the site curve, close menu first —

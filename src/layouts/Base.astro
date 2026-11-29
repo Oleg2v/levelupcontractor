@@ -60,6 +60,7 @@ const jsonLd = [business, ...schema];
     <meta name="googlebot" content="noindex, nofollow" />
     <meta name="theme-color" content="#0b0b0b" />
     <meta name="format-detection" content="telephone=no" />
+    <meta name="google-site-verification" content="B9LYekkBwuIJGEyQtiM9cL-g2dmRntoep8iEF9B4wXU" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
@@ -77,7 +78,8 @@ const jsonLd = [business, ...schema];
     <slot name="head" />
     <script is:inline>
       // Level Up marketing tags — the same IDs as levelupcontractor.com today:
-      // GTM-MP8D9PS3 + GTM-P9GCPX8F, GA4 G-12VEBQ0JXM, Google Ads AW-612803648.
+      // GTM-MP8D9PS3 + GTM-P9GCPX8F, GA4 G-12VEBQ0JXM, Google Ads AW-612803648,
+      // Meta Pixel 766340463834956 (today installed via the PixelYourSite plugin).
       // Active ONLY on the production domain (never on the demo), and loaded after the
       // first interaction or 4 s, so they never touch LCP / TBT.
       (function () {
@@ -85,6 +87,12 @@ const jsonLd = [business, ...schema];
         var w = window, d = document, loaded = false;
         w.dataLayer = w.dataLayer || [];
         w.gtag = function () { w.dataLayer.push(arguments); };
+        // Meta Pixel stub: queues fbq() calls until fbevents.js arrives
+        if (!w.fbq) {
+          var n = (w.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); });
+          if (!w._fbq) w._fbq = n;
+          n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+        }
         var add = function (src) { var s = d.createElement('script'); s.async = true; s.src = src; d.head.appendChild(s); };
         var load = function () {
           if (loaded) return;
@@ -93,6 +101,9 @@ const jsonLd = [business, ...schema];
           w.gtag('config', 'G-12VEBQ0JXM');
           w.gtag('config', 'AW-612803648');
           add('https://www.googletagmanager.com/gtag/js?id=G-12VEBQ0JXM');
+          w.fbq('init', '766340463834956');
+          w.fbq('track', 'PageView');
+          add('https://connect.facebook.net/en_US/fbevents.js');
           ['GTM-MP8D9PS3', 'GTM-P9GCPX8F'].forEach(function (id) {
             w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
             add('https://www.googletagmanager.com/gtm.js?id=' + id);

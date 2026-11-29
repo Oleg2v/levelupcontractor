@@ -169,6 +169,7 @@ export function initContact(root: HTMLElement) {
 
     // GTM lead event (their tags load only on levelupcontractor.com)
     (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'contact_form' });
+    (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Lead');
     // valid → a short "sending" beat, then the thank-you
     busy = true;
     if (submit) submit.style.minWidth = `${submit.offsetWidth}px`; // the label changes, the pill doesn't
