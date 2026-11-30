@@ -23,3 +23,10 @@ async function boot() {
 }
 
 boot();
+
+// Review comments layer (owner + designer only): ?review, ?review=<code>, #review or a saved review
+// sign-in. Everyone else never downloads it; this cheap check is all that runs for visitors.
+const review = () => import('../components/review/review').then((m) => m.initReview()).catch((e) => console.error('[review]', e));
+const reviewSignedIn = () => { try { return !!localStorage.getItem('lu-review-token'); } catch { return false; } };
+if (/[?&]review(=|&|$)/.test(location.search) || location.hash === '#review' || reviewSignedIn()) void review();
+else addEventListener('hashchange', () => location.hash === '#review' && void review());
