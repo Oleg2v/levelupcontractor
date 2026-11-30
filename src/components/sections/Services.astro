@@ -4,9 +4,10 @@
  *
  * Phones (primary): head, then a native swipe row (scroll-snap, momentum, the next card
  * peeking), a progress line + counter synced to the row, then a line about whole-home remodels.
- * Desktop (>= 900px wide, >= 600px tall, JS, motion allowed): the stage pins and the whole
- * track — head, six cards, closing panel — slides left as you scroll; photos drift against
- * the movement. Otherwise (reduced motion, no JS, short windows): a calm three-column grid.
+ * Desktop (>= 900px wide, >= 740px tall, JS, motion allowed): the stage stays on screen (sticky,
+ * its scroll distance set in CSS) and the whole track — head, six cards, closing panel — slides
+ * left as you scroll; photos drift against the movement. Otherwise (reduced motion, no JS, short
+ * windows): a calm three-column grid.
  *
  * Copy: titles and one-liners from content.ts; no prices (pricing is covered at the consultation).
  * The closing panel carries the brand's roof mark (three nested chevrons, ink on orange): one
@@ -17,7 +18,7 @@ import '../services/services.css';
 import Card from '../services/Card.astro';
 import { cards, total } from '../services/data';
 ---
-<section id="services" class="section sv cv" data-nav-tone="dark" aria-labelledby="services-title" data-sv>
+<section id="services" class="section sv cv" data-nav-tone="dark" aria-labelledby="services-title" data-sv style={`--sv-n:${cards.length}`}>
   <div class="sv-stage" data-sv-stage>
     <div class="sv-track" data-sv-track>
       <header class="section-head sv-head">

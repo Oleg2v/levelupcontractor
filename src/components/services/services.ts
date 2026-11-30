@@ -3,12 +3,14 @@
  *
  *  Phones: the swipe row is native (scroll-snap + momentum); this only keeps the counter and
  *    the progress line in step with the row and plays the card reveals once the row arrives.
- *  Desktop (H_QUERY): the stage pins and the track (head, six cards, closing panel) slides
- *    left on a scrubbed tween; each photo drifts against the movement (containerAnimation);
- *    cards reveal as they come in from the right; a keyboard-focused card is scrolled into view.
+ *  Desktop (H_QUERY): the stage stays on screen (CSS sticky; the section's extra length, the
+ *    track's run, is set in services.css so the page's layout is final before this runs) and the
+ *    track (head, six cards, closing panel) slides left on a tween scrubbed over that run; each
+ *    photo drifts against the movement (containerAnimation); cards reveal as they come in from
+ *    the right; a keyboard-focused card is scrolled into view.
  *  Desktop grid (short windows): cards reveal as they scroll in.
  *  Every mode: the closing panel's roof mark draws its three chevrons once, when the panel arrives.
- *  Reduced motion: no pin, no tweens; CSS shows everything (the counter still follows the row).
+ *  Reduced motion: no sticky stage, no tweens; CSS shows everything (the counter still follows the row).
  */
 import { ready, gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear, idle } from '../../scripts/lazy';
@@ -175,9 +177,12 @@ function build(
     if (end) onceAt({ trigger: end, start: 'top 88%' }, drawMark);
   });
 
-  // — Desktop: pin + horizontal track —
+  // — Desktop: sticky stage + horizontal track —
   mm.add(H_QUERY, () => {
+    /** How far the track slides: its width past the stage's. */
     const distance = () => Math.max(0, track.offsetWidth - stage.clientWidth);
+    /** The scroll distance the stage stays on screen (the run reserved after it, services.css). */
+    const run = () => Math.max(0, root.offsetHeight - stage.offsetHeight) || distance();
     // Layout is read once per refresh, never per frame.
     let lefts: number[] = [];
     let endLeft = Infinity;
@@ -189,7 +194,7 @@ function build(
       lefts = cards.map((c) => c.offsetLeft); // layout position inside the stage (ignores the track's transform)
       endLeft = end ? end.offsetLeft : Infinity;
     };
-    let pin: ScrollTrigger | undefined;
+    let slide: ScrollTrigger | undefined;
     const sync = () => {
       const d = dist;
       const x = Number(gsap.getProperty(track, 'x')) || 0;
@@ -198,25 +203,25 @@ function build(
       for (let k = 0; k < lefts.length; k++) if (lefts[k] + x < stageW * 0.6) i = k;
       ui.setActive(i);
       // Cards beyond the first screen reveal as they come in from the right. Checked here, on the
-      // track's own updates, so a reload deep inside the pin still reveals everything on screen.
-      if (pin && pin.progress > 0) {
+      // track's own updates, so a reload deep inside the run still reveals everything on screen.
+      if (slide && slide.progress > 0) {
         for (let k = 0; k < parts.length; k++) if (!parts[k].played && lefts[k] + x < stageW * 0.97) play(parts[k]);
         if (!markPlayed && endLeft + x < stageW * 0.8) drawMark();
       }
     };
     measure();
 
+    // (No pin: the stage is sticky and the page already has the run, so nothing moves on the
+    // page when this starts. The section, not the sticky stage, is measured.)
     const tween = gsap.to(track, {
       x: () => -distance(),
       ease: 'none',
       onUpdate: sync,
       scrollTrigger: {
-        trigger: stage,
+        trigger: root,
         start: 'top top',
-        end: () => `+=${distance()}`,
-        pin: true,
+        end: () => `+=${run()}`,
         scrub: 0.8,
-        anticipatePin: 1,
         invalidateOnRefresh: true,
         onRefresh: () => {
           measure();
@@ -224,7 +229,7 @@ function build(
         },
       },
     });
-    pin = tween.scrollTrigger;
+    slide = tween.scrollTrigger;
     sync();
 
     // Photos drift against the movement while their card crosses the screen.
@@ -245,17 +250,17 @@ function build(
     parts.forEach((p) => {
       if (p.played || p.card.offsetLeft >= stageW) return;
       const delay = k++ * CARD_STAGGER;
-      onceAt({ trigger: stage, start: 'top 72%' }, () => play(p, delay));
+      onceAt({ trigger: root, start: 'top 72%' }, () => play(p, delay));
     });
 
     // Keyboard: bring the focused card (or the closing panel) to the middle of the screen.
     const onFocus = (e: FocusEvent) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-sv-card], [data-sv-end]');
-      const st = pin;
+      const st = slide;
       const d = dist;
       if (!el || !st || !d) return;
       const target = gsap.utils.clamp(0, d, el.offsetLeft + el.offsetWidth / 2 - stageW / 2);
-      // (a pixel inside the pin range, so the browser's own focus scrolling cannot release the pin)
+      // (a pixel inside the stage's range, so the browser's own focus scrolling cannot leave it)
       const y = gsap.utils.clamp(st.start + 1, st.end - 1, st.start + (target / d) * (st.end - st.start));
       const lenis = getLenis();
       if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
@@ -263,12 +268,6 @@ function build(
       stage.scrollLeft = 0; // the clipped stage itself must never scroll to reveal focus
     };
     root.addEventListener('focusin', onFocus);
-
-    // The pin adds page height: re-measure every trigger below this section, in page order.
-    requestAnimationFrame(() => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
-    });
 
     return () => {
       root.removeEventListener('focusin', onFocus);

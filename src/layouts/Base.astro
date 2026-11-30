@@ -125,9 +125,10 @@ const jsonLd = [business, ...schema];
         earlier: no unstyled content, no placeholder, every offset final. A click on a link to a
         section that has not joined yet lands there as soon as it can.
         Landing on a #fragment, or coming back to the page (reload, back/forward without the
-        back/forward cache), the browser is about to jump into the page: then everything is laid
-        out from the start with the stylesheet render-blocking (html.cv-off), so the jump uses the
-        real layout. window.__luShown(fn) runs fn once every section has joined (main.ts).
+        back/forward cache), the browser is about to jump into the page: then the stylesheet is
+        requested right away, render-blocking, and every section joins at once when it has
+        applied, so the jump (and the browser's own scroll restoration) only ever meets the
+        finished layout. window.__luShown(fn) runs fn once every section has joined (main.ts).
         The entry module (app.ts) is requested once the first contentful paint has happened and
         the document is parsed (data-app; without it, as in dev, the normal module <script> loads
         it). A tap on a control that needs the scripts before they run (a <button> or tab) is kept
@@ -140,13 +141,18 @@ const jsonLd = [business, ...schema];
         d.addEventListener('DOMContentLoaded', function () { d.dispatchEvent(new Event('lu:loaded')); }, { once: true });
 
         var nav = w.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-        var jump = location.hash.length > 1 || !!(nav && /^(reload|back_forward)$/.test(nav.type));
-        var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0;
+        var back = !!(nav && /^(reload|back_forward)$/.test(nav.type));
+        var jump = back || location.hash.length > 1;
+        var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0, moved = 0;
+        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { w.addEventListener(e, function () { moved = 1; }, { passive: true, once: true }); });
         var parsed = function () { return d.readyState !== 'loading'; };
         var finish = function () {
           if (all) return;
           all = 1;
-          if (held && Math.abs(w.scrollY - heldY) < 2) held.scrollIntoView();
+          // a link's target that was waiting, or the #fragment landed on (where the browser has not
+          // jumped already); never once the reader has moved
+          var t = held || (jump && !back && d.getElementById(location.hash.slice(1)));
+          if (t && (held ? Math.abs(w.scrollY - heldY) < 2 : !moved)) t.scrollIntoView();
           waiting.splice(0).forEach(function (f) { f(); });
         };
         var joinAll = function () {
@@ -165,7 +171,15 @@ const jsonLd = [business, ...schema];
           next();
         };
         var next = function () { if (!raf && !all) raf = requestAnimationFrame(step); };
-        var applied = function () { sheet = 2; jump ? joinAll() : next(); };
+        var ready = function () { sheet = 2; jump || held ? joinAll() : next(); }; // (a reader waiting on a link's target gets everything at once)
+        // The body font's italic (later.css, a quote further down) comes in before those sections
+        // join, so its arrival never re-wraps lines the reader may already be looking at (bounded).
+        var applied = function () {
+          var f = d.fonts, done = 0, go = function () { if (!done) { done = 1; ready(); } };
+          if (jump || held || !f || !f.load) return go();
+          setTimeout(go, 800);
+          f.load('italic 400 1em "Glacial Indifference"').then(go, go);
+        };
         var request = function () {
           if (sheet || !css) return;
           sheet = 1;
@@ -183,15 +197,12 @@ const jsonLd = [business, ...schema];
           };
           d.head.appendChild(l); // (after the inline first-screen styles: the original cascade order)
         };
-        if (jump) {
-          h.classList.add('cv-off');
-          sheet === 2 ? joinAll() : request();
-        }
+        if (jump) sheet === 2 ? joinAll() : request();
         w.__luShown = function (f) { all ? f() : waiting.push(f); };
         // A link to a section that has not joined yet: with the stylesheet in, everything joins now
         // and the browser's own jump lands on the real layout; before it, the jump happens on arrival.
         d.addEventListener('click', function (e) {
-          var a = !all && !jump && e.target && e.target.closest && e.target.closest('a[href^="#"]');
+          var a = !all && e.target && e.target.closest && e.target.closest('a[href^="#"]');
           var t = a && d.getElementById(a.getAttribute('href').slice(1));
           if (!t || !t.closest('.cv:not(.cv-on)')) return;
           if (sheet === 2) return joinAll();

@@ -35,6 +35,7 @@ export function scrollToTarget(target: string | HTMLElement | number, offset = 0
   const el = typeof target === 'string' ? (document.querySelector(target) as HTMLElement | null) : target;
   if (el === null) return;
   if (lenis) {
+    lenis.resize(); // (aim with the page's current length, not the one Lenis last measured)
     lenis.scrollTo(el as HTMLElement | number, { offset, duration: 1.4 });
     return;
   }

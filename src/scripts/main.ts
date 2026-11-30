@@ -8,7 +8,7 @@
  *   when it comes near the screen → taps made before the scripts ran are replayed.
  */
 import { ScrollTrigger, initReveals, markReady, armReveals, drained, ready, loadSplitText } from './motion';
-import { initSmoothScroll, getLenis } from './smooth';
+import { initSmoothScroll } from './smooth';
 import { initChrome } from './chrome';
 import { initCursor } from './cursor';
 import { yieldToMain, whenNear, idle } from './lazy';
@@ -89,41 +89,9 @@ const setUpNow = new Map<Element, () => void>();
 /** Resolves after the next frame has been rendered (its style and layout done). */
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
-/**
- * A reader who scrolled before the scripts started (or landed on a #fragment, or came back to the
- * page) keeps seeing the same thing while the start-up changes the layout above them: the
- * services pin adds its scroll distance (desktop). Returns a function that puts the section under
- * the nav back where it was, unless the reader has scrolled in the meantime.
- */
-function holdView(): () => void {
-  if (window.scrollY < 1) return () => {};
-  // The section under the nav, i.e. at the scroll-padding line where anchors land (a section
-  // whose bottom sits exactly on that line is the one above the target, not the target).
-  const line = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 1;
-  const el = Array.from(document.querySelectorAll<HTMLElement>('main > section, body > footer')).find((s) => s.getBoundingClientRect().bottom > line);
-  if (!el) return () => {};
-  const top = el.getBoundingClientRect().top;
-  let moved = false;
-  const input = () => (moved = true);
-  const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
-  events.forEach((e) => window.addEventListener(e, input, { passive: true, once: true }));
-  return () => {
-    events.forEach((e) => window.removeEventListener(e, input));
-    const d = el.getBoundingClientRect().top - top;
-    if (moved || Math.abs(d) < 1) return;
-    const y = window.scrollY + d;
-    const lenis = getLenis();
-    if (lenis) {
-      lenis.resize(); // (its scroll limit must include what was just added, e.g. the pin)
-      lenis.scrollTo(y, { immediate: true, force: true });
-    } else window.scrollTo(0, y);
-  };
-}
-
 export async function start() {
   await sectionsShown();
   armReveals();
-  const restoreView = holdView();
   run(initSmoothScroll);
   run(initChrome);
   await yieldToMain();
@@ -132,8 +100,7 @@ export async function start() {
   run(initServices);
   markReady();
   await drained();
-  await nextFrame(); // (the services pin settles in a frame)
-  restoreView();
+  await nextFrame();
   run(initReveals);
   await yieldToMain();
   for (const [sel, init] of later) {

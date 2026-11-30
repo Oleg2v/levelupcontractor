@@ -27,11 +27,27 @@
  * 3. Inside a <picture> that offers AVIF and WebP, the fallback <img> keeps only its `src`:
  * its srcset of JPEG/PNG widths can only be used by a browser that supports neither format
  * (none of the ones this site targets), yet it was ~2 KB of every page view.
+ *
+ * 4. The inline boot script ships minified (it is in every page view, and the document has to
+ * stay within two of Lighthouse's simulated round trips on mobile). Its source in Base.astro
+ * stays readable.
  */
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { minifySync } from 'rolldown/experimental';
+
+/** Minified JS, or the source as it is if the minifier is unavailable or fails. */
+function minifyJs(code, logger) {
+  try {
+    const out = minifySync('lu-boot.js', code, { compress: { target: 'es2017' }, mangle: { toplevel: false } }).code.trim();
+    return out || code;
+  } catch (e) {
+    logger.warn(`boot script left unminified: ${e instanceof Error ? e.message : e}`);
+    return code;
+  }
+}
 
 /** The first rule of the first section that is not on the first screen. */
 const FIRST_DEFERRED = /(^|[}\s,>~+(])\.cfg[^a-zA-Z0-9_]/;
@@ -128,7 +144,8 @@ export default function firstPaint() {
           // The boot script moves right after the inline styles: a stylesheet it inserts while the
           // head is still being parsed (landing on a #fragment) then follows them, as in the
           // original cascade.
-          const boot = boots[0].replace('<script id="lu-boot">', `<script id="lu-boot" data-app="${entries[0][1]}" data-css="${href}">`);
+          const bootJs = boots[0].slice('<script id="lu-boot">'.length, -'</script>'.length);
+          const boot = `<script id="lu-boot" data-app="${entries[0][1]}" data-css="${href}">${minifyJs(bootJs, logger)}</script>`;
           const tag = `<style>${critical}</style><noscript data-css="${href}"><link rel="stylesheet" href="${href}"></noscript>${boot}`;
           const page = html
             .replace(boots[0], '')

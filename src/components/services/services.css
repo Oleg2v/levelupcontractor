@@ -2,8 +2,8 @@
    01 Services — six service cards.
    Mobile first (390px is the primary surface): a native swipe row with scroll-snap,
    the next card peeking, a progress line + counter, then the whole-home line.
-   Desktop (>= 900px, JS on, motion allowed, room to breathe): the stage pins and the
-   whole track slides left (services.ts). Otherwise: a calm three-column grid.
+   Desktop (>= 900px, JS on, motion allowed, room to breathe): the stage stays on screen
+   (sticky) and the whole track slides left (services.ts). Otherwise: a calm three-column grid.
    Prefix: .sv-   Motion: var(--ease) + var(--dur-*) only.
    ========================================================================== */
 
@@ -356,8 +356,11 @@ html.rv .sv [data-sv-mark] path { stroke-dashoffset: 1; }
 }
 
 /* ==========================================================================
-   Desktop, horizontal: the stage pins (services.ts) and the track slides left.
-   Keep this query in sync with H_QUERY in services.ts.
+   Desktop, horizontal: the stage stays on screen (sticky) while the track slides left
+   (services.ts scrubs it). Keep this query in sync with H_QUERY in services.ts.
+   The section is longer than its stage by exactly how far the track runs past the screen,
+   and that length is set here, in CSS: every offset below this section (anchors, restored
+   scroll positions, early scrolling) is final before any script runs.
    ========================================================================== */
 @media (min-width: 900px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
   html.js .sv {
@@ -368,11 +371,25 @@ html.rv .sv [data-sv-mark] path { stroke-dashoffset: 1; }
     --sv-card-w: min(clamp(22rem, 28vw, 34rem), calc(100svh - var(--sv-top) - var(--sv-bottom) - 18rem));
     /* panel height: the full stage, or a 4:5 photo plus its text when the window is tall */
     --sv-h: min(100%, calc(var(--sv-card-w) * 1.25 + 18rem));
+    /* the track's parts (head, cards, closing panel), summed into its run below */
+    --sv-head-w: clamp(25rem, 37vw, 42rem);
+    --sv-head-gap: clamp(3rem, 7vw, 8rem);
+    --sv-end-w: clamp(18rem, 23vw, 26rem);
+    --sv-end-gap: clamp(3rem, 6vw, 7rem);
     padding-block: 0;
+  }
+  /* The run, after the stage and inside the section (a sticky box only travels within its
+     parent's content box): the track's width minus the stage's. 100% of a padding is the
+     section's width; --sv-n, the number of cards, comes from Services.astro. */
+  html.js .sv::after {
+    content: '';
+    display: block;
+    padding-bottom: max(0px, calc(var(--sv-pad) * 2 + var(--sv-head-w) + var(--sv-head-gap) + var(--sv-n, 6) * var(--sv-card-w) + (var(--sv-n, 6) - 1) * var(--sv-gap) + var(--sv-end-gap) + var(--sv-end-w) - 100%));
   }
   html.js .sv-stage {
     display: block;
-    position: relative;
+    position: sticky;
+    top: 0;
     height: 100vh;
     height: 100svh;
     overflow: clip;
@@ -390,9 +407,9 @@ html.rv .sv [data-sv-mark] path { stroke-dashoffset: 1; }
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    flex: 0 0 clamp(25rem, 37vw, 42rem);
+    flex: 0 0 var(--sv-head-w);
     height: var(--sv-h);
-    margin: 0 clamp(3rem, 7vw, 8rem) 0 0;
+    margin: 0 var(--sv-head-gap) 0 0;
     padding: 0;
   }
   html.js .sv-head__title { font-size: min(var(--fs-h2), 12svh); }
@@ -424,9 +441,9 @@ html.rv .sv [data-sv-mark] path { stroke-dashoffset: 1; }
     flex-direction: column;
     justify-content: flex-end;
     gap: 0.9rem;
-    flex: 0 0 clamp(18rem, 23vw, 26rem);
+    flex: 0 0 var(--sv-end-w);
     height: var(--sv-h);
-    margin: 0 0 0 clamp(3rem, 6vw, 7rem);
+    margin: 0 0 0 var(--sv-end-gap);
     padding: 0 0 0 clamp(1.5rem, 2.4vw, 2.5rem);
     border-top: 0;
     border-left: 1px solid var(--c-line);

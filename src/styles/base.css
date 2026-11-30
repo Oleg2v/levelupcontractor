@@ -278,14 +278,15 @@ html.rv [data-reveal='lines'] { visibility: hidden; }
      section has joined it is not rendered at all: the first frame lays out the first screen only,
      and the page is never longer than its finished part, so early scrolling never meets unstyled
      or placeholder content, and every offset (anchors, restored positions) is already final.
-     Landing on a #fragment or coming back to the page (reload, back/forward), everything is laid
-     out from the start instead (html.cv-off, with the stylesheet render-blocking), so the
-     browser's jump to the target or to the old position uses the real layout.
+     Landing on a #fragment or coming back to the page (reload, back/forward), the stylesheet is
+     render-blocking and every section joins at once when it has applied, so the browser's jump
+     to the target or to the old position only ever meets the finished layout.
      Without JS (no html.js) every section simply renders. — */
-html.js:not(.cv-off) .cv:not(.cv-on) { display: none; }
-/* The page is short until the sections have joined: keep the scrollbar's room from the start,
-   so a classic (non-overlay) scrollbar arriving with them never narrows the first screen. */
-html { scrollbar-gutter: stable; }
+html.js .cv:not(.cv-on) { display: none; }
+/* The page is short until the sections have joined: one pixel more than the screen keeps a
+   classic (non-overlay) scrollbar there from the first frame, so its arrival never narrows the
+   first screen. */
+html.js body { min-height: calc(100vh + 1px); }
 
 /* SplitText line masks */
 .split-line-mask { overflow: clip; padding-bottom: 0.08em; margin-bottom: -0.08em; }
