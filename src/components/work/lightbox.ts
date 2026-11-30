@@ -34,6 +34,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const radiusOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
 const fullClip = (f: Element) => `inset(0px 0px 0px 0px round ${radiusOf(f)}px)`;
 
+/** The lightbox's sources: the large widths (1280w and up) of the tile's own srcset for `type`
+ *  (the same files the tile would pick on a big screen; the smallest photo is 1500 px wide). */
+function largeSet(tile: HTMLElement, type: string): string {
+  const set = tile.querySelector<HTMLSourceElement>(`source[type="${type}"]`)?.srcset || '';
+  const items = set.split(',').map((s) => s.trim()).filter(Boolean);
+  const big = items.filter((s) => (parseInt(s.split(/\s+/)[1], 10) || 0) >= 1280);
+  return (big.length ? big : items.slice(-1)).join(', ');
+}
+
 function entryOf(tile: HTMLElement): Entry {
   const btn = tile.querySelector<HTMLButtonElement>('button')!;
   const d = btn.dataset;
@@ -41,15 +50,15 @@ function entryOf(tile: HTMLElement): Entry {
   return {
     tile,
     btn,
-    avif: d.avif || '',
-    webp: d.webp || '',
+    avif: largeSet(tile, 'image/avif'),
+    webp: largeSet(tile, 'image/webp'),
     w: +(d.w || 1600),
     h: +(d.h || 1066),
     fx,
     fy,
     cap: d.cap || '',
     label: d.label || '',
-    alt: d.alt || '',
+    alt: tile.querySelector('img')?.alt || '',
   };
 }
 

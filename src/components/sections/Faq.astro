@@ -19,7 +19,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const last = faqs.length - 1;
 const lead = 'Straight answers to the questions we hear most often.';
 ---
-<section id="faq" class="section faq" data-nav-tone="dark" aria-labelledby="faq-title" data-faq>
+<section id="faq" class="section faq cv" data-sheet data-nav-tone="dark" aria-labelledby="faq-title" data-faq>
   <div class="container grid-12 faq__grid">
     <header class="section-head faq__head">
       <p class="label label--index" data-index="08">FAQ</p>
@@ -39,10 +39,10 @@ const lead = 'Straight answers to the questions we hear most often.';
             </a>
           </li>
           <li>
-            <a class="faq__more-link" href={`mailto:${company.email}`}>
+            <!--email_off--><a class="faq__more-link" href={`mailto:${company.email}`}>
               <svg class="icon" aria-hidden="true"><use href="#i-mail" /></svg>
               <span class="faq__more-text">{company.email}</span>
-            </a>
+            </a><!--/email_off-->
           </li>
         </ul>
       </div>
@@ -117,8 +117,8 @@ const lead = 'Straight answers to the questions we hear most often.';
   }
   .faq__rule--end { top: auto; bottom: 0; }
   /* entrance (faq.ts): rows rise in batches as they arrive, their hairline drawing in */
-  html.js .faq__item { opacity: 0; transform: translateY(24px); }
-  html.js .faq__rule { transform: scaleX(0); }
+  html.rv .faq__item { opacity: 0; transform: translateY(24px); }
+  html.rv .faq__rule { transform: scaleX(0); }
 
   .faq__q { font: inherit; }
   .faq__btn {
@@ -301,14 +301,9 @@ const lead = 'Straight answers to the questions we hear most often.';
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html.js .faq__item { opacity: 1; transform: none; }
-    html.js .faq__rule { transform: none; }
+    html.rv .faq__item { opacity: 1; transform: none; }
+    html.rv .faq__rule { transform: none; }
   }
-  html.js.reveal-off .faq__item { opacity: 1 !important; transform: none !important; }
-  html.js.reveal-off .faq__rule { transform: none !important; }
+  :global(.reveal-off) .faq__item { opacity: 1 !important; transform: none !important; }
+  :global(.reveal-off) .faq__rule { transform: none !important; }
 </style>
-
-<script>
-  import { initFaq } from '../closing/faq';
-  document.querySelectorAll<HTMLElement>('[data-faq]').forEach(initFaq);
-</script>

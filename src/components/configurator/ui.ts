@@ -9,7 +9,7 @@
  * browser — pricing.ts is only read on the server for first paint, and by the lab page.
  * Keep the two in step if the rules change.
  */
-import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, tweenNumber } from '../../scripts/motion';
+import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, tweenNumber, seen } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
 import type { AduConfig, AduType, Beds, Baths, Finish, Kitchen, LightMode, Roof, SceneApi } from './types';
 import { initLeadForm } from './form';
@@ -501,7 +501,7 @@ export function initConfigurator(root: HTMLElement) {
 
   /* — Controls fade in once, staggered — */
   const items = $$(root, '[data-cfg-in]');
-  if (rm) gsap.set(items, { opacity: 1 });
+  if (rm || seen(root)) gsap.set(items, { opacity: 1 });
   else {
     gsap.set(items, { y: 18 });
     ScrollTrigger.create({

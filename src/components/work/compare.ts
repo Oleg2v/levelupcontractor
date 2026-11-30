@@ -9,7 +9,7 @@
  *  - First time the frame is seen: clip-path reveal, then the handle sweeps 50 → 70 → 50 once.
  *  - Then/now slides: tapping the inset swaps it with the main photo (GSAP Flip, loaded on demand).
  */
-import { gsap, ScrollTrigger, EASE, DUR, reducedMotion, isDesktop } from '../../scripts/motion';
+import { gsap, ScrollTrigger, EASE, DUR, reducedMotion, isDesktop, seen } from '../../scripts/motion';
 
 type Mode = 'slider' | 'pip';
 type FlipPlugin = typeof import('gsap/Flip').Flip;
@@ -385,7 +385,7 @@ export function initCompare(root: HTMLElement) {
   const reveal = async () => {
     if (!stage.hasAttribute('data-pre') || revealing) return;
     revealing = true;
-    if (rm) {
+    if (rm || seen(stage)) {
       stage.removeAttribute('data-pre');
       arm();
       revealed();

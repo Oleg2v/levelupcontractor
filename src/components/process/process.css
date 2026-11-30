@@ -255,17 +255,19 @@
   html.js .pr-step.is-active { opacity: 1; }
   html.js .pr-step:last-child { min-height: calc(100svh - var(--stage-h) + 6rem); }
 
-  html.js .pv-svg path, html.js .pv-svg circle { stroke-width: calc(var(--u) * 0.9px); stroke-dashoffset: 1.05; }
-  html.js .pv-svg .w1 { stroke-width: calc(var(--u) * 0.7px); }
-  html.js .pv-svg .w3 { stroke-width: calc(var(--u) * 1.1px); }
-  html.js .pv-g--det { display: inline; }
-  html.js .pv-svg .w1 { stroke-opacity: 0.8; }
-  html.js .pv-g--guide { display: inline; }
-  html.js .pv-g--guide path, html.js .pv-svg .pv-vp { stroke-width: calc(var(--u) * 0.7px); stroke-opacity: 0.6; }
-  html.js .pv-ink { opacity: 1; }
-  html.js .pv-photo { clip-path: inset(0 100% 0 0); }
-  html.js .pv-inset { display: block; clip-path: inset(100% 0 0 0); }
-  html.js .pv-plate { will-change: transform; }
+  /* the picture's story layers arm with the scripts (html.rv); before that, and in a section
+     the reader had already reached, the static presentation (finished photo) stays */
+  html.rv .pr:not(.reveal-off) .pv-svg path, html.rv .pr:not(.reveal-off) .pv-svg circle { stroke-width: calc(var(--u) * 0.9px); stroke-dashoffset: 1.05; }
+  html.rv .pr:not(.reveal-off) .pv-svg .w1 { stroke-width: calc(var(--u) * 0.7px); }
+  html.rv .pr:not(.reveal-off) .pv-svg .w3 { stroke-width: calc(var(--u) * 1.1px); }
+  html.rv .pr:not(.reveal-off) .pv-g--det { display: inline; }
+  html.rv .pr:not(.reveal-off) .pv-svg .w1 { stroke-opacity: 0.8; }
+  html.rv .pr:not(.reveal-off) .pv-g--guide { display: inline; }
+  html.rv .pr:not(.reveal-off) .pv-g--guide path, html.rv .pr:not(.reveal-off) .pv-svg .pv-vp { stroke-width: calc(var(--u) * 0.7px); stroke-opacity: 0.6; }
+  html.rv .pr:not(.reveal-off) .pv-ink { opacity: 1; }
+  html.rv .pr:not(.reveal-off) .pv-photo { clip-path: inset(0 100% 0 0); }
+  html.rv .pr:not(.reveal-off) .pv-inset { display: block; clip-path: inset(100% 0 0 0); }
+  html.rv .pr:not(.reveal-off) .pv-plate { will-change: transform; }
 }
 
 /* ==========================================================================

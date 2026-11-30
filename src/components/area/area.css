@@ -58,17 +58,14 @@ html.js .area.is-still .area__track { height: auto; }
   -webkit-mask-image: radial-gradient(75% 65% at 50% 52%, #000 25%, transparent 100%);
   mask-image: radial-gradient(75% 65% at 50% 52%, #000 25%, transparent 100%);
 }
+/* the contours are a static SVG (pages/area-contours.svg.ts; strokes set in the file),
+   drawn like the map: covering the stage (preserveAspectRatio slice) */
 .area__contours {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: rgb(245 245 243 / 0.075);
-  stroke-width: 1;
 }
-.area__contours path { vector-effect: non-scaling-stroke; }
-.area__contours .is-index { stroke: rgb(245 245 243 / 0.13); }
 
 /* — Map (MapLibre container) — */
 .area .area__canvas {

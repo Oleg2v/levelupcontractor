@@ -45,7 +45,7 @@ const social = [
 ];
 const year = 2026;
 ---
-<footer class="ft" data-theme="dark" data-nav-tone="light" data-hide-sticky data-ft>
+<footer class="ft cv" data-sheet data-theme="dark" data-nav-tone="light" data-hide-sticky data-ft>
   <div class="container ft__inner">
     <div class="ft__top">
       <a class="ft__logo" href="#top"><Logo title="Level Up Contractor Inc. — back to top" /></a>
@@ -75,7 +75,7 @@ const year = 2026;
         <p class="ft__h" id="ft-contact">Contact</p>
         <ul class="ft__list" role="list" aria-labelledby="ft-contact">
           <li><a class="ft__a tnum" href={company.phoneHref}><span>{company.phone}</span></a></li>
-          <li><a class="ft__a" href={`mailto:${company.email}`}><span>{company.email}</span></a></li>
+          <li><!--email_off--><a class="ft__a" href={`mailto:${company.email}`}><span>{company.email}</span></a><!--/email_off--></li>
           <li>
             <a class="ft__a ft__a--addr" href={links.maps} target="_blank" rel="noopener">
               <span>{company.address.street}<br />{company.address.city}, {company.address.region} {company.address.postalCode}</span>
@@ -325,8 +325,3 @@ const year = 2026;
     .ft__meta { gap: 2.5rem; }
   }
 </style>
-
-<script>
-  import { initFooter } from '../closing/footer';
-  document.querySelectorAll<HTMLElement>('[data-ft]').forEach(initFooter);
-</script>

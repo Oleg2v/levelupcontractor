@@ -183,6 +183,12 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
       if (f.getAttribute('aria-invalid') === 'true') validate(f);
     });
   });
+  // The thank-you line sets the first name in the script face, whose accented letters and
+  // symbols come in files of their own (tokens.css): fetch what the name needs while the
+  // visitor is still on the form, so the line never shows in a fallback font.
+  fields[0]?.addEventListener('change', () => {
+    void document.fonts?.load('1em "Brand Script"', fields[0].value).catch(() => {});
+  });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();

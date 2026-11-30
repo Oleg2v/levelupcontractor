@@ -117,7 +117,8 @@
   transition: stroke-dashoffset var(--dur-hero) var(--ease);
 }
 .cfg-poster__art .cfg-poster__accent { stroke: var(--c-brand); }
-html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; }
+html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; }
+.reveal-off .cfg-poster__art path { stroke-dashoffset: 0 !important; }
 .cfg-poster__art path:nth-child(2) { transition-delay: 0.08s; }
 .cfg-poster__art path:nth-child(3) { transition-delay: 0.16s; }
 .cfg-poster__art path:nth-child(4) { transition-delay: 0.24s; }
@@ -426,10 +427,10 @@ html.js .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   padding: 0.25rem var(--gutter) calc(3.5rem + env(safe-area-inset-bottom));
 }
 
-html.js .cfg [data-cfg-in] { opacity: 0; }
-html.js.reveal-off .cfg [data-cfg-in] { opacity: 1 !important; transform: none !important; }
+html.rv .cfg [data-cfg-in] { opacity: 0; }
+.reveal-off [data-cfg-in] { opacity: 1 !important; transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  html.js .cfg [data-cfg-in] { opacity: 1 !important; transform: none !important; }
+  html.rv .cfg [data-cfg-in] { opacity: 1 !important; transform: none !important; }
 }
 
 .cfg-field {

@@ -16,6 +16,8 @@
  * and ui.ts carries its own price-free rules, so none is shipped either.
  */
 import '../configurator/configurator.css';
+// (after configurator.css: lands in the below-the-fold part of the CSS, see styles/later.css)
+import '../../styles/later.css';
 import { TYPES, defaults, estimate } from '../configurator/pricing';
 import type { AduConfig, AduType, Finish } from '../configurator/types';
 import { company } from '../../data/site';
@@ -66,7 +68,8 @@ const [sMin, sMax] = TYPES[START].sqft;
 ---
 <section
   id="design-your-adu"
-  class="cfg"
+  class="cfg cv"
+  data-sheet
   data-theme="dark"
   data-nav-tone="light"
   data-hide-sticky
@@ -456,9 +459,3 @@ const [sMin, sMax] = TYPES[START].sqft;
     </div>
   </div>
 </section>
-
-<script>
-  import { initConfigurator } from '../configurator/ui';
-  import { ready } from '../../scripts/motion';
-  ready.then(() => document.querySelectorAll<HTMLElement>('[data-cfg]').forEach(initConfigurator));
-</script>

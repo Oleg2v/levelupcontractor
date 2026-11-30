@@ -26,7 +26,8 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
 ---
 <section
   id="contact"
-  class="section ct"
+  class="section ct cv"
+  data-sheet
   data-theme="dark"
   data-nav-tone="light"
   data-hide-sticky
@@ -200,7 +201,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
       <div class="ct-d" data-reveal="fade">
         <dt class="ct-d__k">Email</dt>
         <dd class="ct-d__v">
-          <a class="ct-d__link" href={`mailto:${company.email}`}><span>{company.email}</span></a>
+          <!--email_off--><a class="ct-d__link" href={`mailto:${company.email}`}><span>{company.email}</span></a><!--/email_off-->
         </dd>
       </div>
       <div class="ct-d" data-reveal="fade">
@@ -241,7 +242,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     transform-origin: 0 50%;
     pointer-events: none;
   }
-  html.js .ct__bar { transform: scaleX(0); }
+  html.rv .ct__bar { transform: scaleX(0); }
   .ct__grid { align-items: start; }
   .ct__head, .ct__figure, .ct__formwrap, .ct__details { grid-column: 1 / -1; min-width: 0; }
 
@@ -305,9 +306,9 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     line-height: 1;
     color: var(--c-on-dark-2);
   }
-  html.js .ct__frame[data-ct-door] { clip-path: inset(0% 100% 0% 0%); }
-  html.js .ct__frame[data-ct-door] :global(img) { opacity: 0; transition: opacity var(--dur-reveal) var(--ease); }
-  html.js .ct__frame[data-ct-door].is-loaded :global(img) { opacity: 1; }
+  html.rv .ct__frame[data-ct-door] { clip-path: inset(0% 100% 0% 0%); }
+  html.rv .ct__frame[data-ct-door] :global(img) { opacity: 0; transition: opacity var(--dur-reveal) var(--ease); }
+  html.rv .ct__frame[data-ct-door].is-loaded :global(img) { opacity: 1; }
 
   /* — Form — */
   .ct__formwrap { position: relative; margin-top: var(--stack-xl); }
@@ -633,15 +634,10 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html.js .ct__frame[data-ct-door] { clip-path: none; }
-    html.js .ct__bar { transform: none; }
+    html.rv .ct__frame[data-ct-door] { clip-path: none; }
+    html.rv .ct__bar { transform: none; }
   }
-  html.js.reveal-off .ct__frame[data-ct-door] { clip-path: none !important; }
-  html.js.reveal-off .ct__bar { transform: none !important; }
-  html.js.reveal-off .ct__frame[data-ct-door] :global(img) { opacity: 1 !important; }
+  :global(.reveal-off) .ct__frame[data-ct-door] { clip-path: none !important; }
+  :global(.reveal-off) .ct__bar { transform: none !important; }
+  :global(.reveal-off) .ct__frame[data-ct-door] :global(img) { opacity: 1 !important; }
 </style>
-
-<script>
-  import { initContact } from '../closing/contact';
-  document.querySelectorAll<HTMLElement>('[data-ct]').forEach(initContact);
-</script>

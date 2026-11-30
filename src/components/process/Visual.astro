@@ -12,12 +12,6 @@ import kitchen from '../../assets/photos/process/kitchen.jpg';
 import model from '../../assets/photos/process/kitchen-model.jpg';
 import plans from '../../assets/photos/process/plans.jpg';
 import drawing from './kitchen-lines.json';
-
-type Line = { g: string; w: number; d: string };
-const groups = ['guide', 'room', 'cab', 'fix', 'det'] as const;
-const lines = drawing.lines as Line[];
-const byGroup = Object.fromEntries(groups.map((g) => [g, lines.filter((l) => l.g === g)]));
-const [vx, vy] = drawing.vp;
 const sizes = '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
 ---
 <figure class="pv" data-pv>
@@ -34,6 +28,8 @@ const sizes = '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
           sizes={sizes}
         />
       </div>
+      {/* The strokes are drawn into this <svg> by process.ts (from kitchen-lines.json) when the
+          section sets up; without JS the <noscript> image shows the same static drawing. */}
       <svg
         class="pv-svg"
         viewBox={`0 0 ${drawing.w} ${drawing.h}`}
@@ -41,19 +37,8 @@ const sizes = '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
         aria-hidden="true"
         focusable="false"
         data-pv-svg
-      >
-        <g class="pv-g pv-g--guide" data-pv-group="guide">
-          {byGroup.guide.map((l) => <path d={l.d} pathLength="1" />)}
-          <circle class="pv-vp" cx={vx} cy={vy} r="7" pathLength="1" />
-        </g>
-        <g class="pv-ink" data-pv-ink>
-          {groups.slice(1).map((g) => (
-            <g class={`pv-g pv-g--${g}`} data-pv-group={g}>
-              {byGroup[g].map((l) => <path class={`w${l.w}`} d={l.d} pathLength="1" />)}
-            </g>
-          ))}
-        </g>
-      </svg>
+      ></svg>
+      <noscript><img class="pv-svg" src="/process-lines.svg" alt="" /></noscript>
       <span class="pv-scan" data-pv-scan aria-hidden="true"></span>
     </div>
 

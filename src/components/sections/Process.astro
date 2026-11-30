@@ -21,7 +21,7 @@ const gena = testimonials.find((t) => t.name === 'Gena F.');
 if (!gena || !gena.text.includes(QUOTE)) throw new Error('Process: Gena F. sentence is no longer verbatim in content.ts');
 const pad = (i: number) => String(i + 1).padStart(2, '0');
 ---
-<section id="process" class="section pr" data-theme="sand" data-nav-tone="dark" aria-labelledby="process-title" data-hide-sticky data-pr>
+<section id="process" class="section pr cv" data-sheet data-theme="sand" data-nav-tone="dark" aria-labelledby="process-title" data-hide-sticky data-pr>
   <div class="container">
     <header class="section-head pr-head">
       <div class="pr-head__main">
@@ -73,8 +73,3 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
     </div>
   </div>
 </section>
-
-<script>
-  import { initProcess } from '../process/process';
-  initProcess();
-</script>

@@ -9,8 +9,10 @@
  *
  * The H1 is the local-search line; the big DM Sans lines are the visual headline, and the
  * script line under them is the screen's one script accent.
- * Reveal is CSS-driven (keyed on html.is-loaded from the inline preloader script),
- * so LCP never waits for JavaScript. GSAP only adds scroll parallax later.
+ * Everything is painted with the first frame (no preloader, nothing waits on JS or a timer).
+ * The entrance is pure CSS and starts from that visible state: the lines settle up a little,
+ * the photo settles from a slight zoom; the slow Ken Burns loop begins once the page has
+ * settled. GSAP only adds the scroll parallax later (hero.ts).
  */
 import { company } from '../../data/site';
 import { hero, heroSources } from '../../data/images';
@@ -98,26 +100,25 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     isolation: isolate;
   }
 
-  /* — Media: scale-down reveal under the preloader wipe, then a slow Ken Burns — */
+  /* — Media: settles from a slight zoom with the first frame, then a slow Ken Burns that
+       starts once the page has settled (it never competes with loading) — */
   .hero__media { position: absolute; inset: 0; z-index: -1; }
   .hero__kb {
     position: absolute;
     inset: 0;
-    transform: scale(1.16);
     transform-origin: 50% 60%;
-    transition: transform 2.4s var(--ease) 0.05s;
-    will-change: transform;
+    animation: hero-settle 2s var(--ease) both;
   }
-  html.is-loaded .hero__kb { transform: scale(1); }
   .hero__kb picture { position: absolute; inset: 0; }
   .hero__img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: var(--pos-m, 50% 50%);
-    animation: hero-kb 16s ease-in-out 2.6s infinite alternate;
+    animation: hero-kb 16s ease-in-out 9s infinite alternate;
   }
   @media (min-width: 900px) { .hero__img { object-position: var(--pos-d, 50% 50%); } }
+  @keyframes hero-settle { from { transform: scale(1.05); } }
   @keyframes hero-kb { from { transform: scale(1); } to { transform: scale(1.06); } }
 
   .hero__shade {
@@ -161,16 +162,14 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     letter-spacing: -0.045em;
     margin-left: -0.05em;
   }
-  .hero__line { display: block; overflow: clip; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+  /* Lines are on screen from the first frame; they settle up a little, one after another. */
+  .hero__line { display: block; }
   .hero__line > span {
     display: block;
-    transform: translateY(108%);
-    transition: transform var(--dur-reveal) var(--ease);
+    animation: hero-rise var(--dur-hero) var(--ease) both;
+    animation-delay: calc(var(--i) * 0.07s);
   }
-  html.is-loaded .hero__line > span {
-    transform: none;
-    transition-delay: calc(0.22s + var(--i) * 0.09s);
-  }
+  @keyframes hero-rise { from { transform: translateY(0.16em); } }
   /* The brand's script accent line (one per screen). */
   .hero__sub {
     font-family: var(--f-script);
@@ -180,17 +179,15 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     margin-top: -0.1em;
   }
 
+  /* Label, credentials, buttons and foot: visible from the first frame, settling up a touch. */
   .hero__fade {
     display: inline-block;
-    opacity: 0;
-    transform: translateY(14px);
-    transition: opacity var(--dur-reveal) var(--ease), transform var(--dur-reveal) var(--ease);
+    animation: hero-up var(--dur-hero) var(--ease) both;
+    animation-delay: calc(var(--i) * 0.05s);
   }
-  html.is-loaded .hero__fade {
-    opacity: 1;
-    transform: none;
-    transition-delay: calc(0.22s + var(--i) * 0.09s);
-  }
+  @keyframes hero-up { from { transform: translateY(10px); } }
+  /* (the credentials sit in a clipping row: they stay put rather than rise through its edge) */
+  .hero__trust .hero__fade { animation: none; }
 
   .hero__aside { display: grid; gap: 1.4rem; }
   /* Separators sit before every item; the wrap clips the one that lands at a line start. */
@@ -275,24 +272,7 @@ const lines = ['Design.', 'Permits.', 'Build.'];
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero__kb { transform: none; transition: none; }
-    .hero__img { animation: none; }
-    .hero__line > span, .hero__fade { transform: none; opacity: 1; transition: none; }
+    .hero__kb, .hero__img, .hero__line > span, .hero__fade { animation: none; }
     .hero__scroll i::after { animation: none; }
   }
 </style>
-
-<script>
-  import { ready, gsap, reducedMotion } from '../../scripts/motion';
-
-  ready.then(() => {
-    if (reducedMotion()) return;
-    const hero = document.querySelector<HTMLElement>('.hero');
-    const media = hero?.querySelector<HTMLElement>('.hero__media');
-    const content = hero?.querySelector<HTMLElement>('.hero__content');
-    if (!hero || !media || !content) return;
-    // Slow parallax: the photo drifts at ~30% of scroll speed, copy lifts and fades.
-    gsap.to(media, { yPercent: 18, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
-    gsap.to(content, { yPercent: -10, opacity: 0.0, ease: 'none', scrollTrigger: { trigger: hero, start: '35% top', end: 'bottom top', scrub: true } });
-  });
-</script>

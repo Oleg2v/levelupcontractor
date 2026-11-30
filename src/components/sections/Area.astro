@@ -8,21 +8,18 @@
  * Reduced motion / no WebGL: no runway, a calm framed overview (or the drawn placeholder).
  */
 import { areas, company } from '../../data/site';
-import { contours, VIEW } from '../area/contours';
+import { VIEW } from '../area/contours';
 import '../area/area.css';
 
-const lines = contours();
 const pad = (n: number) => String(n).padStart(2, '0');
 const fullAddress = `${company.address.street}, ${company.address.city}, ${company.address.region} ${company.address.postalCode}`;
 const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${company.legalName}, ${fullAddress}`)}`;
 ---
-<section id="area" class="area" data-theme="dark" data-nav-tone="light" aria-labelledby="area-title">
+<section id="area" class="area cv" data-sheet data-theme="dark" data-nav-tone="light" aria-labelledby="area-title">
   <div class="area__track" data-hide-sticky>
     <div class="area__stage">
       <div class="area__ph" aria-hidden="true">
-        <svg class="area__contours" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid slice" focusable="false">
-          {lines.map((l) => <path d={l.d} class={l.index ? 'is-index' : undefined} />)}
-        </svg>
+        <img class="area__contours" src="/area-contours.svg" alt="" width={VIEW.w} height={VIEW.h} loading="lazy" decoding="async" />
       </div>
       <div class="area__canvas"></div>
       <div class="area__shade" aria-hidden="true"></div>
@@ -74,32 +71,3 @@ const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURICom
     </a>
   </div>
 </section>
-
-<script>
-  import { whenNear } from '../../scripts/lazy';
-  import { ready, ScrollTrigger } from '../../scripts/motion';
-
-  const section = document.getElementById('area');
-  if (section) {
-    whenNear(
-      section,
-      async () => {
-        await ready;
-        try {
-          const { mountArea } = await import('../area/area');
-          mountArea(section);
-        } catch {
-          // offline / blocked chunk: the drawn placeholder and the list stay; drop the runway
-          // unless the stage is already pinned (collapsing below it moves nothing on screen)
-          section.classList.add('is-fallback');
-          const track = section.querySelector('.area__track');
-          if (track && track.getBoundingClientRect().top >= 0) {
-            section.classList.add('is-still');
-            ScrollTrigger.refresh();
-          }
-        }
-      },
-      '150% 0px',
-    );
-  }
-</script>

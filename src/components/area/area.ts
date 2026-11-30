@@ -10,7 +10,9 @@
  * Nothing moves unless the page scrolls. The map itself is non-interactive.
  */
 import { Map as MLMap, setWorkerUrl } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre's stylesheet (~70 KB) loads with the map, never with the page (it used to be inlined
+// into every page view). The section's own styling lives in area.css.
+import mapCssUrl from 'maplibre-gl/dist/maplibre-gl.css?url';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { gsap, ScrollTrigger, EASE, DUR, reducedMotion, isDesktop } from '../../scripts/motion';
 import { loadStyle } from './style';
@@ -20,6 +22,18 @@ import { areas, company } from '../../data/site';
 import { idle } from '../../scripts/lazy';
 
 setWorkerUrl(workerUrl);
+
+let mapCss: Promise<void> | null = null;
+/** Adds MapLibre's stylesheet once; resolves when it has applied (or failed: the map still runs). */
+function loadMapCss(): Promise<void> {
+  return (mapCss ??= new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = mapCssUrl;
+    link.onload = link.onerror = () => resolve();
+    document.head.appendChild(link);
+  }));
+}
 
 type HudState = { key: string; eyebrow: string; name: string; meta: string };
 
@@ -283,6 +297,7 @@ export function mountArea(section: HTMLElement) {
     }
   };
 
+  const css = loadMapCss();
   (async () => {
     let style;
     try {
@@ -290,6 +305,7 @@ export function mountArea(section: HTMLElement) {
     } catch {
       return fail();
     }
+    await css;
     const cam = cameraAt(state.u);
     try {
       map = new MLMap({

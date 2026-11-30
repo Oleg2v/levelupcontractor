@@ -256,27 +256,27 @@
 .sv-end__btn { display: none; }
 
 /* ==========================================================================
-   Reveal initial states (only with JS and motion; content is visible without either)
+   Reveal initial states (only once the scripts run, with motion; content is visible before)
    ========================================================================== */
-html.js .sv [data-sv-media] { clip-path: inset(100% 0 0 0); }
-html.js .sv [data-sv-title] { transform: translateY(112%); }
-html.js .sv [data-sv-rule] { transform: scaleX(0); }
-html.js .sv [data-sv-fade] { opacity: 0; transform: translateY(16px); }
-html.js .sv [data-sv-idx] { opacity: 0; }
-html.js .sv [data-sv-mark] path { stroke-dashoffset: 1; }
-html.js.reveal-off .sv [data-sv-media],
-html.js.reveal-off .sv [data-sv-title],
-html.js.reveal-off .sv [data-sv-rule],
-html.js.reveal-off .sv [data-sv-idx],
-html.js.reveal-off .sv [data-sv-fade] { clip-path: none !important; transform: none !important; opacity: 1 !important; }
-html.js.reveal-off .sv [data-sv-mark] path { stroke-dashoffset: 0 !important; }
+html.rv .sv [data-sv-media] { clip-path: inset(100% 0 0 0); }
+html.rv .sv [data-sv-title] { transform: translateY(112%); }
+html.rv .sv [data-sv-rule] { transform: scaleX(0); }
+html.rv .sv [data-sv-fade] { opacity: 0; transform: translateY(16px); }
+html.rv .sv [data-sv-idx] { opacity: 0; }
+html.rv .sv [data-sv-mark] path { stroke-dashoffset: 1; }
+.reveal-off [data-sv-media],
+.reveal-off [data-sv-title],
+.reveal-off [data-sv-rule],
+.reveal-off [data-sv-idx],
+.reveal-off [data-sv-fade] { clip-path: none !important; transform: none !important; opacity: 1 !important; }
+.reveal-off [data-sv-mark] path { stroke-dashoffset: 0 !important; }
 @media (prefers-reduced-motion: reduce) {
-  html.js .sv [data-sv-media],
-  html.js .sv [data-sv-title],
-  html.js .sv [data-sv-rule],
-  html.js .sv [data-sv-idx],
-  html.js .sv [data-sv-fade] { clip-path: none !important; transform: none !important; opacity: 1 !important; }
-  html.js .sv [data-sv-mark] path { stroke-dashoffset: 0 !important; }
+  html.rv .sv [data-sv-media],
+  html.rv .sv [data-sv-title],
+  html.rv .sv [data-sv-rule],
+  html.rv .sv [data-sv-idx],
+  html.rv .sv [data-sv-fade] { clip-path: none !important; transform: none !important; opacity: 1 !important; }
+  html.rv .sv [data-sv-mark] path { stroke-dashoffset: 0 !important; }
   .sv-card__pic { transition: none; }
 }
 

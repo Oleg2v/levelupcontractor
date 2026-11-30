@@ -261,14 +261,31 @@ p { text-wrap: pretty; }
   background-size: 128px 128px;
 }
 
-/* — Reveal initial states (only when JS runs; content is visible without JS) — */
-html.js [data-reveal='fade'] { opacity: 0; transform: translateY(24px); }
-html.js [data-reveal='image'] { clip-path: inset(100% 0 0 0); }
-html.js [data-reveal='lines'] { visibility: hidden; }
-html.js.reveal-off [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; visibility: visible !important; }
+/* — Reveal initial states. Nothing is hidden before the scripts start: html.rv is set when
+     they do (motion.ts armReveals). Sections the reader had already reached by then carry
+     .reveal-off and keep their content exactly as it is. — */
+html.rv [data-reveal='fade'] { opacity: 0; transform: translateY(24px); }
+html.rv [data-reveal='image'] { clip-path: inset(100% 0 0 0); }
+html.rv [data-reveal='lines'] { visibility: hidden; }
+.reveal-off [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) {
-  html.js [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; visibility: visible !important; }
+  html.rv [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; visibility: visible !important; }
 }
+
+/* — Sections after the first screen (.cv) join the page in page order (inline boot script,
+     Base.astro): Services in the frame after the first paint (its styles are inline), the rest
+     once the below-the-fold stylesheet has applied (.cv[data-sheet]), one per frame. Until a
+     section has joined it is not rendered at all: the first frame lays out the first screen only,
+     and the page is never longer than its finished part, so early scrolling never meets unstyled
+     or placeholder content, and every offset (anchors, restored positions) is already final.
+     Landing on a #fragment or coming back to the page (reload, back/forward), everything is laid
+     out from the start instead (html.cv-off, with the stylesheet render-blocking), so the
+     browser's jump to the target or to the old position uses the real layout.
+     Without JS (no html.js) every section simply renders. — */
+html.js:not(.cv-off) .cv:not(.cv-on) { display: none; }
+/* The page is short until the sections have joined: keep the scrollbar's room from the start,
+   so a classic (non-overlay) scrollbar arriving with them never narrows the first screen. */
+html { scrollbar-gutter: stable; }
 
 /* SplitText line masks */
 .split-line-mask { overflow: clip; padding-bottom: 0.08em; margin-bottom: -0.08em; }

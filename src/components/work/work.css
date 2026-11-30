@@ -290,9 +290,9 @@ html.has-cursor .wk-handle { cursor: none; }
   .wk-hint__touch { display: none; }
 }
 
-/* First-view reveal (JS removes data-pre; without JS nothing is hidden) */
-html.js .wk-stage[data-pre] { clip-path: inset(100% 0 0 0); }
-html.js .wk-stage[data-pre] .wk-divider { opacity: 0; }
+/* First-view reveal (JS removes data-pre; nothing is hidden before the scripts run) */
+html.rv .wk-stage[data-pre] { clip-path: inset(100% 0 0 0); }
+html.rv .wk-stage[data-pre] .wk-divider { opacity: 0; }
 
 /* ==========================================================================
    Gallery
@@ -404,10 +404,17 @@ html.js .wk-stage[data-pre] .wk-divider { opacity: 0; }
   .wk-tile__btn:hover .wk-tile__pic img { transform: scale(1.045); }
   .wk-tile__btn:hover .wk-tile__tag { opacity: 1; transform: none; }
 }
-html.js .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
+html.rv .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
 
 .wk-more { display: flex; justify-content: center; margin-top: 1.25rem; }
 .wk-more[hidden] { display: none; }
+/* Phones with JS: the "All" view opens with the first 11 photos and the "Show all" button from the
+   first paint, exactly as gallery.ts sets it up (PHONE_COUNT), so that setup (which runs when the
+   section comes near) never changes the page's height. Without JS every photo shows. */
+@media (max-width: 699px) {
+  html.js .wk-gallery:not([data-ready]) .wk-tile:nth-child(n + 12) { display: none; }
+  html.js .wk-gallery:not([data-ready]) .wk-more[hidden] { display: flex; }
+}
 .wk-more__btn { width: 100%; }
 
 /* ==========================================================================
@@ -614,11 +621,11 @@ html.js .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
    Reduced motion / reveal-off: everything visible, nothing travels
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  html.js .wk-stage[data-pre] { clip-path: none; }
-  html.js .wk-stage[data-pre] .wk-divider { opacity: 1; }
-  html.js .wk-tile[data-pending] { clip-path: none; }
+  html.rv .wk-stage[data-pre] { clip-path: none; }
+  html.rv .wk-stage[data-pre] .wk-divider { opacity: 1; }
+  html.rv .wk-tile[data-pending] { clip-path: none; }
   .wk-tile__pic img { transition: none; }
 }
-html.js.reveal-off .wk-stage[data-pre],
-html.js.reveal-off .wk-tile[data-pending] { clip-path: none !important; }
-html.js.reveal-off .wk-stage[data-pre] .wk-divider { opacity: 1 !important; }
+.reveal-off .wk-stage[data-pre],
+.reveal-off .wk-tile[data-pending] { clip-path: none !important; }
+.reveal-off .wk-stage[data-pre] .wk-divider { opacity: 1 !important; }

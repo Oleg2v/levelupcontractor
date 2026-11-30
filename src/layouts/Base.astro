@@ -12,10 +12,10 @@ interface Props {
   /** Extra JSON-LD objects (FAQPage etc.) */
   schema?: Record<string, unknown>[];
   ogImage?: string;
-  /** Lab pages skip the preloader */
+  /** Kept for the lab pages; there is no preloader any more (the hero paints with the first frame). */
   preloader?: boolean;
 }
-const { title, description, schema = [], ogImage = '/og.jpg', preloader = true } = Astro.props;
+const { title, description, schema = [], ogImage = '/og.jpg' } = Astro.props;
 const site = Astro.site ? Astro.site.toString().replace(/\/$/, '') : '';
 const ogUrl = ogImage.startsWith('http') ? ogImage : `${site}${ogImage}`;
 
@@ -49,7 +49,7 @@ const business = {
 const jsonLd = [business, ...schema];
 ---
 <!doctype html>
-<html lang="en" data-no-preloader={preloader ? undefined : ''}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -72,22 +72,22 @@ const jsonLd = [business, ...schema];
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preload" href="/fonts/dm-sans-var.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/glacial-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/allura-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/dm-sans-var-basic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/glacial-400-basic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/allura-400-letters.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="head" />
+    {/* Level Up marketing tags — the same IDs as levelupcontractor.com today:
+        GTM-MP8D9PS3 + GTM-P9GCPX8F, GA4 G-12VEBQ0JXM, Google Ads AW-612803648,
+        Meta Pixel 766340463834956 (today installed via the PixelYourSite plugin).
+        Active ONLY on the production domain (never on the demo), and loaded after the
+        first interaction or 4 s, so they never touch LCP / TBT.
+        (Comments live out here, in the template, so they don't ship with every page view.) */}
     <script is:inline>
-      // Level Up marketing tags — the same IDs as levelupcontractor.com today:
-      // GTM-MP8D9PS3 + GTM-P9GCPX8F, GA4 G-12VEBQ0JXM, Google Ads AW-612803648,
-      // Meta Pixel 766340463834956 (today installed via the PixelYourSite plugin).
-      // Active ONLY on the production domain (never on the demo), and loaded after the
-      // first interaction or 4 s, so they never touch LCP / TBT.
       (function () {
         if (!/(^|\.)levelupcontractor\.com$/.test(location.hostname)) return;
         var w = window, d = document, loaded = false;
         w.dataLayer = w.dataLayer || [];
         w.gtag = function () { w.dataLayer.push(arguments); };
-        // Meta Pixel stub: queues fbq() calls until fbevents.js arrives
         if (!w.fbq) {
           var n = (w.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); });
           if (!w._fbq) w._fbq = n;
@@ -114,41 +114,130 @@ const jsonLd = [business, ...schema];
       })();
     </script>
 
-    <script is:inline>
-      // Critical boot: mark JS, run the preloader counter (<= 1.5 s), reveal the hero via CSS.
+    {/* Critical boot (tiny, inline): mark JS. There is no preloader: the hero is painted with the
+        first frame and nothing waits on a timer. html.is-loaded / 'lu:loaded' keep their meaning
+        for listeners ("the page is shown").
+        The sections after the first screen join the page in page order (base.css .cv), driven
+        from here so that nothing depends on the app script: at the first contentful paint the
+        below-the-fold stylesheet is requested (its URL is in data-css, see
+        integrations/first-paint.mjs) and Services joins; the sections that need the stylesheet
+        (.cv[data-sheet]) join once it has applied, one per frame. Until then the page simply ends
+        earlier: no unstyled content, no placeholder, every offset final. A click on a link to a
+        section that has not joined yet lands there as soon as it can.
+        Landing on a #fragment, or coming back to the page (reload, back/forward without the
+        back/forward cache), the browser is about to jump into the page: then everything is laid
+        out from the start with the stylesheet render-blocking (html.cv-off), so the jump uses the
+        real layout. window.__luShown(fn) runs fn once every section has joined (main.ts).
+        The entry module (app.ts) is requested once the first contentful paint has happened and
+        the document is parsed (data-app; without it, as in dev, the normal module <script> loads
+        it). A tap on a control that needs the scripts before they run (a <button> or tab) is kept
+        and replayed once they do (main.ts). The Meta Pixel stub above queues fbq() calls until
+        fbevents.js arrives. */}
+    <script is:inline id="lu-boot">
       (function () {
-        var d = document.documentElement;
-        d.classList.add('js');
-        var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (rm || d.hasAttribute('data-no-preloader')) {
-          d.classList.add('no-preloader', 'is-loaded');
-          return;
-        }
-        d.classList.add('is-loading');
-        var t0 = performance.now(), RUN = 1050, CAP = 1450, done = false;
-        var ease = function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); };
-        var heroReady = function () {
-          var img = document.querySelector('[data-hero-img]');
-          return !img || (img.complete && img.naturalWidth > 0);
-        };
+        var d = document, h = d.documentElement, w = window, me = d.currentScript, app = me && me.dataset.app, css = me && me.dataset.css;
+        h.classList.add('js', 'is-loaded');
+        d.addEventListener('DOMContentLoaded', function () { d.dispatchEvent(new Event('lu:loaded')); }, { once: true });
+
+        var nav = w.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+        var jump = location.hash.length > 1 || !!(nav && /^(reload|back_forward)$/.test(nav.type));
+        var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0;
+        var parsed = function () { return d.readyState !== 'loading'; };
         var finish = function () {
-          if (done) return;
-          done = true;
-          d.classList.remove('is-loading');
-          d.classList.add('is-loaded');
-          document.dispatchEvent(new Event('lu:loaded'));
+          if (all) return;
+          all = 1;
+          if (held && Math.abs(w.scrollY - heldY) < 2) held.scrollIntoView();
+          waiting.splice(0).forEach(function (f) { f(); });
         };
-        var tick = function (now) {
-          var t = Math.min(1, (now - t0) / RUN), e = ease(t), p = Math.round(e * 100);
-          var n = document.getElementById('pl-num');
-          if (n) n.textContent = (p < 10 ? '00' : p < 100 ? '0' : '') + p;
-          var b = document.getElementById('pl-bar');
-          if (b) b.style.setProperty('--p', e.toFixed(3));
-          if (t < 1 || (!heroReady() && now - t0 < CAP)) return requestAnimationFrame(tick);
-          finish();
+        var joinAll = function () {
+          d.querySelectorAll('.cv').forEach(function (s) { s.classList.add('cv-on'); });
+          if (parsed()) finish();
+          else d.addEventListener('DOMContentLoaded', joinAll, { once: true });
         };
-        requestAnimationFrame(tick);
-        setTimeout(finish, CAP + 120);
+        // one section per frame, in page order
+        var step = function () {
+          raf = 0;
+          if (all || jump) return;
+          var s = d.querySelector('.cv:not(.cv-on)');
+          if (!s) return parsed() ? finish() : d.addEventListener('DOMContentLoaded', next, { once: true });
+          if (sheet < 2 && s.hasAttribute('data-sheet')) return; // resumes once the stylesheet has applied
+          s.classList.add('cv-on');
+          next();
+        };
+        var next = function () { if (!raf && !all) raf = requestAnimationFrame(step); };
+        var applied = function () { sheet = 2; jump ? joinAll() : next(); };
+        var request = function () {
+          if (sheet || !css) return;
+          sheet = 1;
+          var l = d.createElement('link');
+          l.rel = 'stylesheet';
+          l.href = css;
+          l.setAttribute('data-sections-css', '');
+          if (jump) l.setAttribute('blocking', 'render');
+          l.onload = applied;
+          l.onerror = function () {
+            l.remove();
+            sheet = 0;
+            if (++tries < 3) setTimeout(request, tries * 1500);
+            else applied(); // never wait for ever
+          };
+          d.head.appendChild(l); // (after the inline first-screen styles: the original cascade order)
+        };
+        if (jump) {
+          h.classList.add('cv-off');
+          sheet === 2 ? joinAll() : request();
+        }
+        w.__luShown = function (f) { all ? f() : waiting.push(f); };
+        // A link to a section that has not joined yet: with the stylesheet in, everything joins now
+        // and the browser's own jump lands on the real layout; before it, the jump happens on arrival.
+        d.addEventListener('click', function (e) {
+          var a = !all && !jump && e.target && e.target.closest && e.target.closest('a[href^="#"]');
+          var t = a && d.getElementById(a.getAttribute('href').slice(1));
+          if (!t || !t.closest('.cv:not(.cv-on)')) return;
+          if (sheet === 2) return joinAll();
+          e.preventDefault();
+          held = t;
+          heldY = w.scrollY;
+          history.replaceState(history.state, '', a.getAttribute('href'));
+        }, true);
+
+        var taps = (w.__luTaps = []);
+        var keep = function (e) {
+          var t = e.target && e.target.closest && e.target.closest('button, [role="tab"]');
+          if (t) { taps.push(t); e.preventDefault(); }
+        };
+        d.addEventListener('click', keep, true);
+        w.__luTapsOff = function () { d.removeEventListener('click', keep, true); return taps; };
+        var done = 0, painted = 0;
+        var load = function () {
+          if (done || !app) return;
+          if (d.readyState === 'loading') return d.addEventListener('DOMContentLoaded', load, { once: true });
+          done = 1;
+          var s = d.createElement('script');
+          s.type = 'module';
+          s.src = app;
+          d.head.appendChild(s);
+        };
+        // After the first contentful paint: the stylesheet is requested, the sections start
+        // joining and the app starts.
+        var paint = function () {
+          if (painted) return;
+          painted = 1;
+          h.classList.add('is-painted');
+          request();
+          next();
+          load();
+        };
+        var PO = w.PerformanceObserver, types = PO && PO.supportedEntryTypes;
+        if (types && types.indexOf('paint') > -1) {
+          new PO(function (l, o) {
+            if (l.getEntriesByName('first-contentful-paint').length) { o.disconnect(); paint(); }
+          }).observe({ type: 'paint', buffered: true });
+        } else {
+          // no paint timing: two frames after the document is parsed
+          d.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(function () { requestAnimationFrame(paint); }); }, { once: true });
+        }
+        setTimeout(paint, 4000); // a tab opened in the background does not paint until it is shown
       })();
     </script>
     {jsonLd.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
@@ -156,23 +245,6 @@ const jsonLd = [business, ...schema];
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <Sprite />
-
-    {preloader && (
-      <div class="preloader" aria-hidden="true">
-        <div class="preloader__inner">
-          <svg class="preloader__mark" viewBox="-8 -12 224 200" aria-hidden="true">
-            <path pathLength="1" d="M0 80 L104 0 L208 80" />
-            <path pathLength="1" d="M0 128 L104 48 L208 128" />
-            <path pathLength="1" d="M0 176 L104 96 L208 176" />
-          </svg>
-          <div class="preloader__count">
-            <span class="preloader__num" id="pl-num">000</span>
-          </div>
-        </div>
-        <div class="preloader__meta"><span>Level Up Contractor</span><span>West Hills, CA</span></div>
-        <div class="preloader__bar"><span id="pl-bar"></span></div>
-      </div>
-    )}
 
     <header class="nav" data-tone="light">
       <div class="container nav__bar">
@@ -201,7 +273,7 @@ const jsonLd = [business, ...schema];
       <div class="menu__foot">
         <a class="btn btn--accent menu__cta" href="#contact"><span class="btn__label">Book a free consultation</span></a>
         <a href={company.phoneHref}>{company.phone}</a>
-        <a href={`mailto:${company.email}`}>{company.email}</a>
+        <!--email_off--><a href={`mailto:${company.email}`}>{company.email}</a><!--/email_off-->
         <span>{company.address.street}, {company.address.city}, {company.address.region} {company.address.postalCode}</span>
         <span>{company.license} · Bonded & insured</span>
       </div>

@@ -5,11 +5,11 @@
  * On phones the "All" view starts with the first 11 photos (seven flush rows) and a
  * "Show all" button; the lightbox still walks through every photo of the current filter.
  */
-import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion } from '../../scripts/motion';
+import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen } from '../../scripts/motion';
 import { loadFlip } from './compare';
 import { createLightbox } from './lightbox';
 
-const PHONE_COUNT = 11;
+const PHONE_COUNT = 11; // (mirrored in work.css: the collapsed state before this script runs)
 
 export function initGallery(root: HTMLElement) {
   if (root.dataset.ready) return;
@@ -49,7 +49,7 @@ export function initGallery(root: HTMLElement) {
     const img = imgOf(t);
     if (img) gsap.set(img, { clearProps: 'transform' });
   };
-  if (rm) tiles.forEach(settle);
+  if (rm || seen(root)) tiles.forEach(settle);
   else {
     ScrollTrigger.batch(tiles, {
       start: 'top 92%',

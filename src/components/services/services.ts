@@ -10,7 +10,7 @@
  *  Every mode: the closing panel's roof mark draws its three chevrons once, when the panel arrives.
  *  Reduced motion: no pin, no tweens; CSS shows everything (the counter still follows the row).
  */
-import { ready, gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion } from '../../scripts/motion';
+import { ready, gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear, idle } from '../../scripts/lazy';
 import { getLenis } from '../../scripts/smooth';
 
@@ -26,7 +26,8 @@ const CARD_STAGGER = STAGGER * 1.5;
 interface Part {
   card: HTMLElement;
   plx: HTMLElement;
-  tl: gsap.core.Timeline | null;
+  /** Builds the card's reveal timeline (created when the card reveals, not up front). */
+  make: (() => gsap.core.Timeline) | null;
   played: boolean;
 }
 
@@ -89,43 +90,50 @@ function build(
   const stage = root.querySelector<HTMLElement>('[data-sv-stage]')!;
   const track = root.querySelector<HTMLElement>('[data-sv-track]')!;
   const motion = !reducedMotion();
+  // Reveals only when the section was still below the screen when the scripts started.
+  const reveal = motion && !seen(root);
 
-  // One reveal timeline per card, created outside the media contexts so a breakpoint change
-  // never hides a card that has already been shown.
+  // One reveal timeline per card. Each is built when its card reveals (until then the CSS start
+  // states hold the card back: html.rv in services.css, the same values as the `from`s below),
+  // so setting the section up costs a few listeners instead of ~30 tweens; and it is always
+  // built from a plain timer, outside the media contexts, so a breakpoint change never hides a
+  // card that has already been shown.
   const parts: Part[] = cards.map((card) => {
     const plx = card.querySelector<HTMLElement>('[data-sv-plx]')!;
-    if (!motion) return { card, plx, tl: null, played: true };
-    const media = card.querySelector<HTMLElement>('[data-sv-media]');
-    const img = card.querySelector<HTMLElement>('img');
-    const title = card.querySelector<HTMLElement>('[data-sv-title]');
-    const rule = card.querySelector<HTMLElement>('[data-sv-rule]');
-    const idx = card.querySelector<HTMLElement>('[data-sv-idx]');
-    const fades = Array.from(card.querySelectorAll<HTMLElement>('[data-sv-fade]'));
-    const tl = gsap.timeline({ paused: true, defaults: { ease: EASE } });
-    if (media) tl.fromTo(media, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: DUR.hero }, 0);
-    if (img) tl.fromTo(img, { scale: 1.15 }, { scale: 1, duration: DUR.hero, clearProps: 'transform' }, 0);
-    if (idx) tl.fromTo(idx, { opacity: 0 }, { opacity: 1, duration: DUR.ui }, 0.2);
-    if (rule) tl.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: DUR.reveal }, 0.2);
-    // (y: 0 too: GSAP reads the CSS translateY(112%) start state as px)
-    if (title) tl.fromTo(title, { yPercent: 112, y: 0 }, { yPercent: 0, y: 0, duration: DUR.reveal }, 0.16);
-    if (fades.length) tl.fromTo(fades, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: DUR.reveal, stagger: STAGGER }, 0.3);
-    return { card, plx, tl, played: false };
+    if (!reveal) return { card, plx, make: null, played: true };
+    const make = () => {
+      const media = card.querySelector<HTMLElement>('[data-sv-media]');
+      const img = card.querySelector<HTMLElement>('img');
+      const title = card.querySelector<HTMLElement>('[data-sv-title]');
+      const rule = card.querySelector<HTMLElement>('[data-sv-rule]');
+      const idx = card.querySelector<HTMLElement>('[data-sv-idx]');
+      const fades = Array.from(card.querySelectorAll<HTMLElement>('[data-sv-fade]'));
+      const tl = gsap.timeline({ paused: true, defaults: { ease: EASE } });
+      if (media) tl.fromTo(media, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: DUR.hero }, 0);
+      if (img) tl.fromTo(img, { scale: 1.15 }, { scale: 1, duration: DUR.hero, clearProps: 'transform' }, 0);
+      if (idx) tl.fromTo(idx, { opacity: 0 }, { opacity: 1, duration: DUR.ui }, 0.2);
+      if (rule) tl.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: DUR.reveal }, 0.2);
+      // (y: 0 too: GSAP reads the CSS translateY(112%) start state as px)
+      if (title) tl.fromTo(title, { yPercent: 112, y: 0 }, { yPercent: 0, y: 0, duration: DUR.reveal }, 0.16);
+      if (fades.length) tl.fromTo(fades, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: DUR.reveal, stagger: STAGGER }, 0.3);
+      return tl;
+    };
+    return { card, plx, make, played: false };
   });
   // (a plain timer, not a tween delay: a media-context revert must never strand a card hidden)
   const play = (p: Part, delay = 0) => {
-    if (p.played || !p.tl) return;
+    if (p.played || !p.make) return;
     p.played = true;
-    const tl = p.tl;
-    if (delay > 0) window.setTimeout(() => tl.play(), delay * 1000);
-    else tl.play();
+    const make = p.make;
+    window.setTimeout(() => make().play(), delay * 1000);
   };
 
-  // The closing panel's roof mark: three chevrons drawn in one after another (like the preloader).
+  // The closing panel's roof mark: the brand's three chevrons drawn in one after another.
   // Built here, outside the media contexts, for the same reason as the card reveals.
   const end = root.querySelector<HTMLElement>('[data-sv-end]');
   const markPaths = Array.from(root.querySelectorAll<SVGPathElement>('[data-sv-mark] path'));
   const markTl =
-    motion && markPaths.length
+    reveal && markPaths.length
       ? gsap
           .timeline({ paused: true })
           .fromTo(markPaths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: DUR.reveal, ease: EASE, stagger: CARD_STAGGER })
@@ -153,7 +161,7 @@ function build(
     onceAt({ trigger: rail, start: 'top 85%' }, () => {
       if (done) return;
       done = true;
-      if (rail.scrollLeft < 4) {
+      if (reveal && rail.scrollLeft < 4) {
         gsap.fromTo(cards.slice(0, 3), { x: 64 }, { x: 0, duration: DUR.hero, ease: EASE, stagger: CARD_STAGGER, clearProps: 'transform' });
       }
       parts.forEach((p, i) => play(p, Math.min(i, 3) * CARD_STAGGER));

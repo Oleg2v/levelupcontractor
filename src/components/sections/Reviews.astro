@@ -18,7 +18,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const total = pad(testimonials.length);
 const rating = Number(company.yelpRating);
 ---
-<section id="reviews" class="section rv" data-theme="paper" data-nav-tone="dark" aria-labelledby="reviews-title" data-rv>
+<section id="reviews" class="section rv cv" data-sheet data-theme="paper" data-nav-tone="dark" aria-labelledby="reviews-title" data-rv>
   <div class="container">
     <header class="section-head rv-head">
       <div class="rv-head__main">
@@ -354,16 +354,3 @@ const rating = Number(company.yelpRating);
     .rv-viewport::-webkit-scrollbar { display: initial; height: 4px; }
   }
 </style>
-
-<script>
-  import { ready } from '../../scripts/motion';
-  import { initReviews } from '../people/marquee';
-  import { countRating } from '../people/rating';
-
-  ready.then(() => {
-    const section = document.querySelector<HTMLElement>('[data-rv]');
-    if (!section) return;
-    initReviews(section);
-    countRating(section);
-  });
-</script>

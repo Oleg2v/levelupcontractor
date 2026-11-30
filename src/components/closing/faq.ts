@@ -11,7 +11,7 @@
  *   draws in from the left with its row.
  * - After the height settles, ScrollTrigger re-measures everything below (contact, footer).
  */
-import { gsap, ScrollTrigger, EASE, DUR, STAGGER, START, ready, reducedMotion } from '../../scripts/motion';
+import { gsap, ScrollTrigger, EASE, DUR, STAGGER, START, ready, reducedMotion, seen } from '../../scripts/motion';
 import { getLenis } from '../../scripts/smooth';
 
 export function initFaq(root: HTMLElement) {
@@ -96,6 +96,7 @@ export function initFaq(root: HTMLElement) {
   //   in from the left; a row that arrives alone doesn't wait for the ones above it. —
   ready.then(() => {
     const ruleOf = (els: Element[]) => els.flatMap((el) => Array.from(el.querySelectorAll<HTMLElement>('[data-faq-rule]')));
+    if (seen(root)) return; // already on screen when the scripts started: CSS shows it as it is
     if (reducedMotion()) {
       gsap.set(items, { opacity: 1, y: 0 });
       gsap.set(ruleOf(items), { scaleX: 1 });

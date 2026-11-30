@@ -14,7 +14,7 @@
  * Desktop: a step plays while it crosses the middle of the screen.
  * Reduced motion: nothing runs; the CSS static presentation stays.
  */
-import { ready, gsap, reducedMotion } from '../../scripts/motion';
+import { ready, gsap, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
 
 type GroupName = 'guide' | 'room' | 'cab' | 'fix' | 'det';
@@ -26,12 +26,43 @@ const ACTIVE_AT = 0.3; // a step counts as current once it is this far into its 
 /** Steps beside the picture (desktop, phones held sideways). Mirrors the media query in process.css. */
 const SPLIT = '(min-width: 900px), (min-width: 600px) and (max-height: 560px) and (orientation: landscape)';
 
+type Drawing = { w: number; h: number; vp: number[]; lines: { g: string; w: number; d: string }[] };
+
+/**
+ * The perspective drawing's strokes. They ship as data (kitchen-lines.json, its own chunk, loaded
+ * with this section's setup) rather than ~10 KB of inline SVG in every page view; the markup
+ * is the one Visual.astro used to render: the guide lines and vanishing point, then the ink
+ * groups (room, cabinets, fixtures, details) with their stroke weights. Without JS, a
+ * <noscript> image (pages/process-lines.svg.ts) shows the static drawing instead.
+ */
+function drawLines(svg: SVGSVGElement, drawing: Drawing) {
+  if (svg.childElementCount) return;
+  const paths = (g: string, weighted: boolean) =>
+    drawing.lines
+      .filter((l) => l.g === g)
+      .map((l) => `<path${weighted ? ` class="w${l.w}"` : ''} d="${l.d}" pathLength="1"/>`)
+      .join('');
+  const [vx, vy] = drawing.vp;
+  svg.innerHTML =
+    `<g class="pv-g pv-g--guide" data-pv-group="guide">${paths('guide', false)}<circle class="pv-vp" cx="${vx}" cy="${vy}" r="7" pathLength="1"/></g>` +
+    `<g class="pv-ink" data-pv-ink>${GROUPS.slice(1)
+      .map((g) => `<g class="pv-g pv-g--${g}" data-pv-group="${g}">${paths(g, true)}</g>`)
+      .join('')}</g>`;
+}
+
 export function initProcess() {
   const root = document.querySelector<HTMLElement>('[data-pr]');
   if (!root || root.dataset.prReady) return;
   root.dataset.prReady = '1';
   const svg = root.querySelector<SVGSVGElement>('[data-pv-svg]');
   if (!svg) return;
+  import('./kitchen-lines.json')
+    .then(({ default: drawing }) => setUp(root, svg, drawing as Drawing))
+    .catch(() => {}); // offline / blocked chunk: the finished photo stays, without the drawing
+}
+
+function setUp(root: HTMLElement, svg: SVGSVGElement, drawing: Drawing) {
+  drawLines(svg, drawing);
 
   // Stroke widths are authored in CSS px: --u converts them to the drawing's user units.
   const setUnit = () => {
@@ -41,7 +72,9 @@ export function initProcess() {
   setUnit();
   new ResizeObserver(setUnit).observe(svg);
 
-  if (reducedMotion()) return;
+  // Reduced motion, or the reader was already here when the scripts started: the static
+  // presentation stays (process.css arms the story layers only outside .reveal-off).
+  if (reducedMotion() || seen(root)) return;
   // The photo and the plan set wait behind clip-paths, which keeps native lazy-loading from
   // ever firing for them: start all of the section's images once it is about a screen away.
   whenNear(root, () => {

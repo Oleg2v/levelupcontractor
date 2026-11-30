@@ -3,33 +3,14 @@
  * Gallery: filter chips + editorial grid + lightbox.
  * Grid: 2 columns on phones, 4 from 700px; "wide" tiles span two columns (~5:3), "tall"
  * tiles one (4:5); rows are sized from the container width so every row closes flush.
- * The lightbox only receives the large AVIF/WebP srcsets as data attributes; nothing big
- * is requested until a photo is opened. Behavior: ./gallery.ts.
+ * The lightbox opens the large widths (1280w and up) of each tile's own AVIF/WebP srcset
+ * (lightbox.ts reads them from the tile's <source>s); nothing big is requested until a photo
+ * is opened. Behavior: ./gallery.ts.
  */
-import { getImage } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
 import Img from '../Img.astro';
 import { gallery, filters, catLabel } from './data';
 
-// Same widths + quality as the tiles' <Img> srcsets (Img.astro defaults), so the build reuses
-// those files instead of encoding a second set just for the lightbox.
-const LB_WIDTHS = [1280, 1600, 2000, 2560];
-const TILE_QUALITY = 62;
-
-async function fullSet(src: ImageMetadata, format: 'avif' | 'webp') {
-  const fit = LB_WIDTHS.filter((w) => w <= src.width);
-  const ws = fit.length ? fit : [src.width];
-  const out = await Promise.all(ws.map((width) => getImage({ src, width, format, quality: TILE_QUALITY })));
-  return out.map((im, i) => `${im.src} ${ws[i]}w`).join(', ');
-}
-
-const items = await Promise.all(
-  gallery.map(async (g) => ({
-    ...g,
-    avif: await fullSet(g.src, 'avif'),
-    webp: await fullSet(g.src, 'webp'),
-  })),
-);
+const items = gallery;
 
 const counts: Record<string, number> = { all: gallery.length };
 for (const g of gallery) counts[g.cat] = (counts[g.cat] || 0) + 1;
@@ -59,14 +40,11 @@ const shown = filters.filter((f) => counts[f.id]);
             type="button"
             aria-haspopup="dialog"
             data-cursor="View"
-            data-avif={g.avif}
-            data-webp={g.webp}
             data-w={g.src.width}
             data-h={g.src.height}
             data-fp={g.fp}
             data-cap={g.caption}
             data-label={catLabel[g.cat]}
-            data-alt={g.alt}
           >
             <Img
               src={g.src}

@@ -9,7 +9,7 @@
  *   stored or logged. Errors are tied to fields with aria-describedby + aria-invalid; on
  *   submit the first problem gets focus. The phone formats itself as (818) 555-0123.
  */
-import { gsap, ScrollTrigger, EASE, DUR, START, ready, reducedMotion } from '../../scripts/motion';
+import { gsap, ScrollTrigger, EASE, DUR, START, ready, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
 import { scrollToTarget } from '../../scripts/smooth';
 
@@ -254,7 +254,7 @@ function initBar(root: HTMLElement) {
   const bar = root.querySelector<HTMLElement>('[data-ct-bar]');
   if (!bar) return;
   ready.then(() => {
-    if (reducedMotion()) return; // CSS shows it whole
+    if (reducedMotion() || seen(root)) return; // CSS shows it whole
     gsap.fromTo(
       bar,
       { scaleX: 0 },
@@ -284,6 +284,7 @@ function initDoor(root: HTMLElement) {
   }
 
   ready.then(() => {
+    if (seen(root)) return; // already on screen when the scripts started: CSS shows it as it is
     if (reducedMotion()) {
       gsap.set(frame, { clipPath: 'inset(0% 0% 0% 0%)' });
       return;
