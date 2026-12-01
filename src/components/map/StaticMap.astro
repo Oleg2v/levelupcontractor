@@ -1,0 +1,68 @@
+---
+/**
+ * The static map (design spec 2.1, 3.6 "02 Service area"): where they work, drawn at build time.
+ * A 4:3 plate with the homepage's contour drawing (/area-contours.svg, used as a CSS mask in ink,
+ * so it loads with the chapter, never in the first screen) as texture, an orange ring at the
+ * office and an orange dot for each other area of site.ts, projected at build (map.ts); every label
+ * placed clear of the others (all of them from 600 px; on phones the one that has no room is left
+ * to the list). No MapLibre, no Google iframe, no request but the SVG. The map is decoration
+ * (aria-hidden): the list beside it, "Areas we serve" (the homepage's label), says it in words,
+ * with "Open in Google Maps". Desktop: map in the text column (cols 4–9 from 1200 px), list in
+ * the margin; phones: map, then the list. Deferred CSS (map.css); no JS.
+ */
+import type { StaticMapProps } from './map';
+import { placeLabels, project } from './map';
+import '../../styles/tokens-inner.css';
+import './map.css';
+
+export type Props = StaticMapProps;
+const { areas, office, mapsHref } = Astro.props;
+
+const OFFICE = 'Office';
+const pins = [
+  { name: office.area, lat: office.lat, lng: office.lng, office: true },
+  ...areas.filter((a) => !a.home).map((a) => ({ name: a.name, lat: a.lat, lng: a.lng, office: false })),
+];
+const AR = 4 / 3;
+const pos = project(pins, AR);
+// label lengths in characters (the office label reads "Office · West Hills")
+const chars = pins.map((p) => (p.office ? `${OFFICE} · ${p.name}` : p.name).length);
+// average character width of the labels (11 px DM Sans 600, capitals, 0.08em tracking), with
+// a little room; phones at their narrowest map (350 px), the rest from 600 px viewports (≥ 520 px)
+const phone = placeLabels(pos, chars, 350, AR, 7.6);
+const wide = placeLabels(pos, chars, 520, AR, 7.6);
+const pct = (v: number) => `${v.toFixed(2)}%`;
+---
+<div class="smap">
+  <div class="smap__map" aria-hidden="true">
+    {/* (the URL in a custom property: resolved by the browser, untouched by the CSS build) */}
+    <span class="smap__tex" style="--tex:url(/area-contours.svg)"></span>
+    {pins.map((p, i) => (
+      <span
+        class:list={['smap__pin', { 'smap__pin--office': p.office }]}
+        style={`--x:${pct(pos[i][0])};--y:${pct(pos[i][1])}`}
+        data-m={phone[i] ?? 'none'}
+        data-d={wide[i] ?? 'none'}
+      >
+        <i class="smap__dot"></i>
+        <span class="smap__label">{p.office ? <><b>{OFFICE}</b> · {p.name}</> : p.name}</span>
+      </span>
+    ))}
+  </div>
+  <div class="smap__side">
+    <h3 class="label smap__title">Areas we serve</h3>
+    <ul class="smap__list" role="list">
+      {areas.map((a) => (
+        <li class="smap__area">
+          {a.name}
+          {a.home && <span class="smap__tag"><span class="sr-only">, </span>{OFFICE}</span>}
+        </li>
+      ))}
+    </ul>
+    <a class="smap__open" href={mapsHref} target="_blank" rel="noopener">
+      <span>Open in Google Maps</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+      <span class="sr-only">(opens in a new tab)</span>
+    </a>
+  </div>
+</div>

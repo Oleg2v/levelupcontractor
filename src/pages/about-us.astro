@@ -1,0 +1,131 @@
+---
+/**
+ * About (/about-us/; design spec 3.1): a face, a family and a license number on the company.
+ * What goes where is src/data/fills/about-us.ts; what is held back until Ray confirms it is
+ * src/data/holds/about-us.ts (held parts ship inside <template>s for the ?review layer only).
+ *
+ * #top: the Plate cover (Ray's matted print, the LCP, preloaded; min-height 100svh because
+ * chapter 01 holds the letter) → the contents (five chapters: the Ruler) → 01 Founder (paper,
+ * Ray's letter) → 02 Story (limestone) → 03 Satisfaction (paper) → 04 Credentials (limestone,
+ * the proof sheet) → 05 Reviews (paper) → the turn to the services hub → the contact band → footer.
+ * Copy only from the pages collection and content.ts; the letter's styles come with
+ * ray-letter.css (imported here, never on the homepage).
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import CoverPreload from '../components/cover/CoverPreload.astro';
+import Contents from '../components/contents/Contents.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import Prose from '../components/prose/Prose.astro';
+import Plate from '../components/plate/Plate.astro';
+import Ray from '../components/sections/Ray.astro';
+import ProofSheet from '../components/proof/ProofSheet.astro';
+import Reviews from '../components/sections/Reviews.astro';
+import Turn from '../components/turn/Turn.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import type { CoverPlate } from '../components/cover/cover';
+import { credentialRows, credentialsTitle, yardSignPhoto } from '../components/proof/proof';
+import { about as fill } from '../data/fills/about-us';
+import { holdsFor, holdsOf, holdsWhole, sentenceSpans, textHtml, type Hold } from '../data/holds';
+import { testimonials } from '../data/content';
+import { href } from '../data/routes';
+import '../components/sections/ray-letter.css';
+
+const PATH = '/about-us/';
+const page = await getEntry('pages', 'about-us');
+if (!page) throw new Error('about-us.astro: no "about-us" entry in the pages collection');
+const blocks = page.data.blocks;
+
+/** The text of block n (a heading, paragraph or quote), as the collection has it. */
+const textOf = (n: number): string => {
+  const b = blocks[n];
+  if (!b || !('text' in b)) throw new Error(`about-us.astro: block ${n} has no text`);
+  return b.text;
+};
+/** Block n as inline HTML, its holds and trims applied (links kept). */
+const html = (n: number): string => {
+  const b = blocks[n];
+  return textHtml(textOf(n), b && 'links' in b ? (b.links ?? []) : [], holdsOf(PATH, { block: n }));
+};
+/** A paragraph of prose, or nothing when the whole block is held. */
+const para = (n: number): string => (holdsWhole(holdsOf(PATH, { block: n })) ? '' : `<p>${html(n)}</p>`);
+
+// — The held parts, for the ?review layer only (spec 1.15): never rendered, never counted as copy —
+const heldParts = holdsFor(PATH).map((h: Hold) => {
+  const t = h.block === undefined ? '' : textOf(h.block);
+  const spans = sentenceSpans(t);
+  const part = Array.isArray(h.sentences) ? h.sentences.map((s) => t.slice(...spans[s - 1]).trim()).join(' ') : t;
+  return { at: h.block!, reason: h.reason, ask: h.ask ?? '', text: part };
+});
+const heldIn = (from: number, to: number) => heldParts.filter((p) => p.at >= from && p.at <= to);
+
+// — Cover —
+const plate: CoverPlate = { ...fill.cover.plate, caption: textOf(fill.cover.caption), captionLabel: textOf(fill.cover.captionLabel), mat: true };
+
+// — Reviews: the four quotes in the About wording (their typographic quote marks are the
+//   component's), with the project label content.ts gives each reviewer —
+const reviews = fill.reviews.quotes.map((n) => {
+  const b = blocks[n];
+  if (b?.type !== 'quote') throw new Error(`about-us.astro: block ${n} is not a quote`);
+  const project = testimonials.find((t) => t.name === b.cite)?.project;
+  if (!project) throw new Error(`about-us.astro: no project label for ${b.cite} in content.ts`);
+  return { name: b.cite, project, text: b.text.replace(/^\s*“/, '').replace(/”\s*$/, '') };
+});
+
+const chapters = [
+  { id: 'founder', index: '01', label: 'Founder' },
+  { id: 'story', index: '02', label: 'Story' },
+  { id: 'satisfaction', index: '03', label: 'Satisfaction' },
+  { id: 'credentials', index: '04', label: 'Credentials' },
+  { id: 'reviews', index: '05', label: 'Reviews' },
+];
+const story = fill.story;
+---
+<Base navTone="dark" themeColor="#f8f5f4" hasContents image={fill.og}>
+  <Fragment slot="head"><CoverPreload variant="plate" plate={plate} /></Fragment>
+
+  <Cover variant="plate" h1={textOf(fill.cover.h1)} h1Style="cover" actions="consult+phone" plate={plate} height="screen" />
+
+  <Contents chapters={chapters} title="Contents" />
+
+  <Chapter id="founder" index="01" label="Founder" title={textOf(fill.founder.title)} theme="paper" sheet>
+    <Ray variant="letter" text={textOf(fill.founder.text)} signature role={textOf(fill.founder.role)} />
+  </Chapter>
+
+  <Chapter id="story" index="02" label="Story" theme="limestone" sheet lead={html(story.lead)}>
+    <Prose html={story.before.map(para).join('')} />
+    <Plate src={story.print.src} alt={story.print.alt} cropW={story.print.cropW} span="text" ratio="native" fp={story.print.fp} mat />
+    <Prose html={story.after.map(para).join('')} />
+    {heldIn(7, 10).map((p) => <template data-held={p.ask} data-reason={p.reason} data-block={p.at}>{p.text}</template>)}
+    <p class="about-more"><a class="link" href="#contact">Book a free consultation<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a></p>
+  </Chapter>
+
+  <Chapter id="satisfaction" index="03" label="Satisfaction" title={textOf(fill.satisfaction.title)} theme="paper" sheet>
+    <Prose html={`<p class="standfirst">${html(fill.satisfaction.lead)}</p>`} />
+    <Plate slot="margin" src={fill.satisfaction.plate.src} alt={fill.satisfaction.plate.alt} cropW={fill.satisfaction.plate.cropW} span="margin" ratio="4:5" fp={fill.satisfaction.plate.fp} />
+  </Chapter>
+
+  <Chapter id="credentials" index="04" label="Credentials" theme="limestone" sheet>
+    <ProofSheet title={credentialsTitle} rows={credentialRows} photo={yardSignPhoto} headingId="credentials-title" />
+  </Chapter>
+
+  {/* Giving back (r18–r21): held until Ray confirms the pledges (Q5); it becomes chapter 05 then */}
+  {heldIn(18, 21).map((p) => <template data-held={p.ask} data-reason={p.reason} data-block={p.at}>{p.text}</template>)}
+
+  <Reviews variant="list" items={reviews} title={textOf(fill.reviews.title)} lead={textOf(fill.reviews.lead)} index="05" />
+
+  <Turn kind="page" next={{ href: href('/our-services/', '/#services'), word: 'Services', index: '01', total: '01' }} />
+
+  <Contact index={null} page={PATH} />
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* the Story chapter's closing link (r11's button, as a text link: one accent button per screen) */
+  @supports (--lu-later: 1) {
+  .about-more { margin-top: 0.25rem; font-family: var(--f-heading); font-size: 1rem; font-weight: 500; }
+  .about-more .icon { width: 1rem; height: 1rem; }
+  }
+</style>

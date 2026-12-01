@@ -1,0 +1,77 @@
+---
+/**
+ * Contact (/contact-us/; design spec 3.6): one calm screen to reach Ray, the routes and the form
+ * side by side; the proof one scroll away. What goes where: src/data/fills/contact-us.ts.
+ *
+ * #top: the contact sheet (graphite cover, routes, the form card id="contact"; the standfirst is
+ * the LCP; the script slogan's letters are preloaded here as on the homepage) → 01 Credentials
+ * (paper, the proof sheet) → 02 Service area (limestone, the static map) → footer. No contact
+ * band, and no sticky bar anywhere on the page (the form is the page; nothing fixed may cover a
+ * field). The form is a demo: nothing is sent, with or without JS.
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import ContactSheet from '../components/contact/ContactSheet.astro';
+import ProofSheet from '../components/proof/ProofSheet.astro';
+import StaticMap from '../components/map/StaticMap.astro';
+import Footer from '../components/sections/Footer.astro';
+import { CSLB_RECORD } from '../components/cover/cover';
+import type { FormBlock } from '../components/contact/sheet';
+import { credentialRows, credentialsTitle, yardSignPhoto } from '../components/proof/proof';
+import { contact as fill } from '../data/fills/contact-us';
+import { areas, company } from '../data/site';
+import { links, process } from '../data/content';
+
+const PATH = '/contact-us/';
+const page = await getEntry('pages', 'contact-us');
+if (!page) throw new Error('contact-us.astro: no "contact-us" entry in the pages collection');
+const blocks = page.data.blocks;
+const textOf = (n: number): string => {
+  const b = blocks[n];
+  if (!b || !('text' in b)) throw new Error(`contact-us.astro: block ${n} has no text`);
+  return b.text;
+};
+const formBlock = blocks[fill.form];
+if (formBlock?.type !== 'form') throw new Error(`contact-us.astro: block ${fill.form} is not their form`);
+
+const { street, city, region, postalCode } = company.address;
+const routes = {
+  phone: { label: textOf(fill.routes.phone), value: company.phone, href: company.phoneHref },
+  email: { label: textOf(fill.routes.email), value: company.email, href: `mailto:${company.email}` },
+  address: { label: textOf(fill.routes.address), value: `${street}, ${city}, ${region} ${postalCode}`, link: { href: links.maps, label: 'Open in Google Maps' } },
+  license: { label: 'License', value: company.license, href: CSLB_RECORD, verify: 'cslb' as const },
+};
+const home = areas.find((a) => 'home' in a && a.home);
+if (!home) throw new Error('contact-us.astro: site.ts areas has no office area (home: true)');
+---
+<Base navTone="light" fonts={['dm', 'glacial', 'script']} image={yardSignPhoto.src}>
+  <ContactSheet
+    eyebrow={textOf(fill.eyebrow)}
+    h1={textOf(fill.h1)}
+    h1Em={fill.h1Em}
+    slogan={fill.slogan}
+    lead={textOf(fill.lead)}
+    heading={textOf(fill.heading)}
+    form={formBlock as FormBlock}
+    routes={routes}
+    steps={process}
+    page={PATH}
+  />
+
+  <Chapter id="credentials" index="01" label="Credentials" theme="paper" sheet>
+    <ProofSheet title={credentialsTitle} rows={credentialRows} photo={yardSignPhoto} headingId="credentials-title" />
+  </Chapter>
+
+  <Chapter id="service-area" index="02" label="Service area" title={fill.area.title} theme="limestone" sheet>
+    <StaticMap areas={areas} office={{ lat: company.geo.lat, lng: company.geo.lng, area: home.name }} mapsHref={links.maps} />
+  </Chapter>
+
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* No sticky bar on this page (spec 3.6): the form is the page, and nothing fixed may cover a
+     field (spec 8). First-screen CSS, so the bar never shows, not even for a frame. */
+  :global(.sticky-cta) { display: none; }
+</style>

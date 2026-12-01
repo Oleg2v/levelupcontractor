@@ -1,0 +1,130 @@
+/* ==========================================================================
+   The services index (design spec 3.2). First-screen CSS: it lives in the
+   hub's cover (#top), so it is never wrapped.
+   Touch first (thumbnails), then fine pointers (one preview that follows the
+   pointer; the `preview` module arms it with .is-armed).
+   ========================================================================== */
+.sx { position: relative; container-type: inline-size; }
+.sx__title { display: block; max-width: 34rem; line-height: 1.45; color: var(--c-ink-2); text-wrap: balance; }
+.sx__list { margin-top: 1.25rem; border-bottom: 1px solid var(--c-line); }
+
+/* the hairline above each row draws in with the first frame, one after another */
+.sx__rule {
+  display: block;
+  height: 1px;
+  background: var(--c-line);
+  transform-origin: 0 50%;
+  animation: sx-rule var(--dur-ui) var(--ease) both;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.08s);
+}
+@keyframes sx-rule { from { transform: scaleX(0); } }
+
+/* — Touch: the thumbnail floats at the row's right, the word and blurb wrap round it — */
+.sx__row {
+  position: relative;
+  display: flow-root;
+  min-height: 7.5rem;
+  padding: 1.1rem 0 1.2rem 2.25rem;
+}
+.sx__idx {
+  position: absolute;
+  top: 1.45rem;
+  left: 0;
+  font-family: var(--f-heading);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-terracotta);
+}
+.sx__media {
+  position: relative;
+  float: right;
+  width: 5.5rem;
+  aspect-ratio: 4 / 5;
+  margin: 0.15rem 0 0.4rem 1rem;
+  overflow: clip;
+  border-radius: var(--radius);
+}
+.sx__win { display: block; width: 100%; height: 100%; }
+.sx__pic { display: block; width: 100%; height: 100%; }
+.sx__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sx__tile { display: grid; width: 100%; height: 100%; background: var(--c-brand); }
+.sx__tile .roof { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.sx__word {
+  display: block;
+  font-family: var(--f-heading);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.sx__blurb {
+  display: block;
+  margin-top: 0.55rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--c-ink-2);
+  text-wrap: pretty;
+}
+.sx__go { display: none; }
+.sx__row:focus-visible { outline-offset: -2px; }
+
+/* — Fine pointers: index | word / blurb | arrow; one preview follows the pointer — */
+@media (hover: hover) and (pointer: fine) {
+  .sx__row {
+    position: static;
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) 2.5rem;
+    grid-template-areas: 'idx word go' '. blurb go';
+    align-items: baseline;
+    min-height: 0;
+    padding: 1.3rem 0 1.4rem;
+  }
+  .sx__idx { position: static; grid-area: idx; color: var(--c-ink-3); transition: color var(--dur-ui) var(--ease); }
+  .sx__word { grid-area: word; font-size: 2rem; transition: transform var(--dur-ui) var(--ease); }
+  .sx__blurb { grid-area: blurb; max-width: 38rem; }
+  .sx__go {
+    display: block;
+    grid-area: go;
+    align-self: center;
+    justify-self: end;
+    color: var(--c-ink-2);
+    transition: transform var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+  }
+  .sx__row:is(:hover, :focus-visible) .sx__idx,
+  .sx__row:is(:hover, :focus-visible) .sx__go { color: var(--c-terracotta); }
+  .sx__row:is(:hover, :focus-visible) .sx__word { transform: translateX(12px); }
+  .sx__row:is(:hover, :focus-visible) .sx__go { transform: translateX(8px); }
+
+  /* the frames: hidden until the module runs; then stacked at one place (--px / --py, from the
+     index's top-left), the active one wiping up over the previous one (two transforms: the window
+     rises while the picture inside it holds still) */
+  .sx__media { display: none; float: none; margin: 0; border-radius: 0; }
+  .sx.is-armed .sx__media {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    display: block;
+    width: 15rem;
+    transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-micro) var(--ease);
+  }
+  .sx.is-armed .sx__win { overflow: clip; transform: translateY(100%); }
+  .sx.is-armed .sx__win > * { transform: translateY(-100%); }
+  .sx.is-armed .sx__media.is-under { z-index: 4; }
+  .sx.is-armed .sx__media.is-on { z-index: 5; }
+  .sx.is-armed .sx__media:is(.is-on, .is-under) .sx__win,
+  .sx.is-armed .sx__media:is(.is-on, .is-under) .sx__win > * { transform: none; }
+  .sx.is-armed .sx__media.is-on .sx__win,
+  .sx.is-armed .sx__media.is-on .sx__win > * { transition: transform var(--dur-micro) var(--ease); }
+  .sx.is-armed.is-on .sx__media:is(.is-on, .is-under) { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx__rule { animation: none; }
+  .sx__word, .sx__go { transition: none; }
+}

@@ -1,0 +1,75 @@
+---
+// STUB: owned by track K; replaced by the real component at merge
+/**
+ * Rows (design spec 1.8, 2.1), stubbed by track E for the services hub until track K's component
+ * lands. The contract, as spec 1.8 and 2.1 give it:
+ *   { items: { title, text?, html?, href?, sub?: { label, items: { title?, text }[] } }[],
+ *     start?: number, details?: boolean, groups?: { title, items }[] }
+ * Minimal neutral markup: a numbered list, each row its index, its title and its text, with a
+ * hairline above. No groups, sub-lists, links or details (the hub's rows need none of them).
+ */
+import '../../styles/tokens-inner.css';
+
+interface RowSub {
+  label: string;
+  items: { title?: string; text: string }[];
+}
+export interface Row {
+  title: string;
+  text?: string;
+  html?: string;
+  href?: string;
+  sub?: RowSub;
+}
+export interface RowsProps {
+  items: Row[];
+  start?: number;
+  details?: boolean;
+  groups?: { title: string; items: Row[] }[];
+}
+export type Props = RowsProps;
+
+const { items, start = 1 } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<ol class="rows-stub" role="list">
+  {items.map((r, i) => (
+    <li class="rows-stub__row">
+      <span class="rows-stub__idx" aria-hidden="true">{pad(start + i)}</span>
+      <span class="rows-stub__title">{r.title}</span>
+      {r.html ? <span class="rows-stub__text" set:html={r.html} /> : r.text && <span class="rows-stub__text">{r.text}</span>}
+    </li>
+  ))}
+</ol>
+
+<style>
+  @supports (--lu-later: 1) {
+  .rows-stub { display: grid; }
+  .rows-stub__row {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 0.4rem;
+    padding-block: 1.1rem 1.2rem;
+    border-top: 1px solid var(--c-line);
+  }
+  .rows-stub__row:last-child { border-bottom: 1px solid var(--c-line); }
+  .rows-stub__idx {
+    grid-row: 1 / span 2;
+    padding-top: 0.45em;
+    font-family: var(--f-heading);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-terracotta);
+  }
+  .rows-stub__title {
+    font-family: var(--f-heading);
+    font-size: var(--fs-prose-h3);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .rows-stub__text { grid-column: 2; font-size: var(--fs-prose); line-height: var(--lh-prose); color: var(--c-ink-2); }
+  }
+</style>

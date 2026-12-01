@@ -1,0 +1,49 @@
+---
+/**
+ * One way to reach the office on the contact sheet (design spec 3.6): a ruled row of at least
+ * 64 px, its label (their "Phone", "Address"; the homepage's "License") and its value. With an
+ * href the whole row is the link (tel:, or the CSLB record in a new tab with the Verify tag on fine
+ * pointers); with `link` the value carries a separate text link (Open in Google Maps). The email
+ * row, with its Copy button, is ContactSheet's own. Styles: contact-sheet.css (first-screen).
+ */
+import type { ContactRoute } from './sheet';
+
+interface Props {
+  route: ContactRoute;
+  /** The phone: the value at --fs-h3 */
+  big?: boolean;
+}
+const { route, big = false } = Astro.props;
+const external = (u: string) => /^https?:/.test(u);
+const SR_CSLB = '(verify on the Contractors State License Board website, opens in a new tab)';
+---
+{route.href ? (
+  <a
+    class:list={['cs-route', 'cs-route--link', { 'cs-route--big': big }]}
+    href={route.href}
+    target={external(route.href) ? '_blank' : undefined}
+    rel={external(route.href) ? 'noopener' : undefined}
+  >
+    <span class="label cs-route__label">{route.label}</span>
+    <span class="cs-route__value">
+      <span class="cs-route__text">{route.value}</span>
+      <svg class="icon cs-route__go" aria-hidden="true"><use href={external(route.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
+      {route.verify && <span class="cs-route__verify" aria-hidden="true">Verify</span>}
+    </span>
+    {route.verify ? <span class="sr-only">{SR_CSLB}</span> : external(route.href) && <span class="sr-only">(opens in a new tab)</span>}
+  </a>
+) : (
+  <div class="cs-route">
+    <span class="label cs-route__label">{route.label}</span>
+    <span class="cs-route__value">
+      <span class="cs-route__text">{route.value}</span>
+      {route.link && (
+        <a class="cs-route__more" href={route.link.href} target={external(route.link.href) ? '_blank' : undefined} rel={external(route.link.href) ? 'noopener' : undefined}>
+          <span>{route.link.label}</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+          {external(route.link.href) && <span class="sr-only">(opens in a new tab)</span>}
+        </a>
+      )}
+    </span>
+  </div>
+)}

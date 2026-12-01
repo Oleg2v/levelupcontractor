@@ -7,6 +7,7 @@
  *   data-reveal="lines"   — SplitText line-mask reveal (headings, paragraphs)
  *   data-reveal="fade"    — rise + fade
  *   data-reveal="image"   — clip-path wipe up + inner scale 1.15 → 1
+ *   data-reveal="ink"     — clip-path wipe from the left, after its face (a script signature)
  *   data-parallax="8"     — slow parallax, value = yPercent amplitude
  *   data-delay="0.2"      — optional delay for any reveal
  *   data-stagger-children — stagger direct children with [data-reveal="fade"]
@@ -203,6 +204,20 @@ export function revealImage(el: HTMLElement, opts: { delay?: number } = {}) {
   });
 }
 
+/** Ink: a signature writes itself in, a clip-path wipe from the left, once, as it comes into view
+ *  (inner-pages spec 6, row 29). It waits for its own face (the brand script), so the wipe never
+ *  writes the fallback face. The start state is the component's CSS (html.rv [data-reveal="ink"]). */
+export function revealInk(el: HTMLElement) {
+  if (el.dataset.revealed) return;
+  el.dataset.revealed = '1';
+  if (seen(el)) return; // on screen when the scripts started: CSS keeps it as it is
+  const done = () => void (el.style.clipPath = 'none'); // (at rest nothing clips a swash)
+  if (reducedMotion()) return done();
+  const cs = getComputedStyle(el);
+  const face = document.fonts?.load(`${cs.fontWeight} 1em ${cs.fontFamily}`).catch(() => []) ?? Promise.resolve([]);
+  whenRevealed(el, () => void face.then(() => gsap.fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: DUR.hero, delay: delayOf(el), onComplete: done })));
+}
+
 /** Slow parallax. amount = yPercent amplitude of the target inside an overflow-hidden frame.
  *  The scrubbed trigger is created when the frame comes within half a screen of the viewport. */
 export function parallax(el: HTMLElement, amount = 8) {
@@ -257,6 +272,7 @@ export function initReveals(root: ParentNode = document) {
   });
   root.querySelectorAll<HTMLElement>('[data-reveal="fade"]').forEach((el) => revealFade(el));
   root.querySelectorAll<HTMLElement>('[data-reveal="image"]').forEach((el) => revealImage(el));
+  root.querySelectorAll<HTMLElement>('[data-reveal="ink"]').forEach((el) => revealInk(el));
   root.querySelectorAll<HTMLElement>('[data-parallax]').forEach((el) => parallax(el, parseFloat(el.dataset.parallax || '8') || 8));
 }
 

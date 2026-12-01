@@ -1,0 +1,58 @@
+---
+// STUB: owned by track K; replaced by the real component at merge
+/**
+ * The Page Turn (design spec 1.9, 2.1), stubbed by track E for About until track K's component
+ * lands. The contract, exactly as spec 1.9 gives it:
+ *   { kind: 'service' | 'gallery' | 'article' | 'page',
+ *     next: { href, word?, title?, plate?, index, total },
+ *     series?: { href, word, current }[] }
+ * Minimal neutral markup: one limestone band with the label and one link (the word or title, with
+ * the decorative stop). No plate, no roof top-out, no cut word, no series index: the real Turn
+ * draws all of that. Its CSS is deferred, so the block carries data-sheet.
+ */
+import type { ImageMetadata } from 'astro';
+
+export interface TurnProps {
+  kind: 'service' | 'gallery' | 'article' | 'page';
+  next: {
+    href: string;
+    word?: string;
+    title?: string;
+    /** The next cover's 4:5 crop (absent: the roof mark tile) */
+    plate?: { src: ImageMetadata; alt?: string; cropW: number; fp?: string };
+    index: string;
+    total: string;
+  };
+  series?: { href: string; word: string; current: boolean }[];
+}
+export type Props = TurnProps;
+
+const { kind, next } = Astro.props;
+const LABEL: Record<TurnProps['kind'], string> = { service: 'Next service', gallery: 'Next gallery', article: 'Next article', page: 'Next' };
+const label = LABEL[kind];
+const name = next.word ?? next.title ?? '';
+---
+<section id="turn" class="turn-stub cv" data-sheet data-theme="limestone" data-nav-tone="dark" data-review-name="Next page" aria-label={label}>
+  <div class="container">
+    <a class="turn-stub__link" href={next.href} data-vt="next" aria-label={`${label}: ${name}`}>
+      <span class="label turn-stub__label">{label}</span>
+      <span class="turn-stub__word" data-vt-word>{name}{next.word && <span class="stop" aria-hidden="true">.</span>}</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  @supports (--lu-later: 1) {
+  .turn-stub { padding-block: var(--section-y) calc(var(--section-y) * 0.6); border-top: 1px solid var(--c-line); }
+  .turn-stub__link { display: grid; gap: 1rem; justify-items: start; }
+  .turn-stub__label { color: var(--c-ink-2); }
+  .turn-stub__word {
+    font-family: var(--f-heading);
+    font-size: clamp(3.25rem, 1rem + 9vw, 7.5rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+  }
+  .turn-stub .stop { color: var(--c-terracotta); }
+  }
+</style>

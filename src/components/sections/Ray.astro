@@ -14,12 +14,34 @@
  * Mobile: portrait → label → quote → signature → facts → crew.
  * Desktop: portrait (5 cols) with the crew tucked beneath it, quote in cols 7–12.
  * Motion is declarative (motion.ts): image clip reveal + slow parallax, quote by lines.
+ *
+ * variant="letter" (About, chapter 01 "Founder"; inner-pages spec 2.2, 3.1): the letter alone, set
+ * as a statement (DM Sans 300, 24 → 34 px, a hanging terracotta quote mark) and signed: Ray's name
+ * in the brand script, the page's one script line, written in by the `ink` reveal, his title as a
+ * label under it. No portrait, facts or crew. It sits in the chapter body (cols 4–10 from 1200 px).
+ * Its styles live in ray-letter.css, which the page that uses the letter imports, so the homepage's
+ * stylesheets stay exactly as they were. `title` renders an H2 above the letter for a letter that
+ * is not inside a Chapter carrying the heading (on About the Chapter carries it).
  */
 import Img from '../Img.astro';
 import { ray } from '../../data/content';
 import { company } from '../../data/site';
 import portrait from '../../assets/photos/people/ray-kalini.jpg';
 import crew from '../../assets/photos/people/crew-van.jpg';
+
+interface Props {
+  /** 'letter': the letter and the signature only; default: the homepage section ("05 Meet Ray") */
+  variant?: 'letter';
+  /** letter: their heading, as an H2 above the letter */
+  title?: string;
+  /** letter: the letter, verbatim */
+  text?: string;
+  /** letter: sign it (Ray's name in the brand script, his title under it) */
+  signature?: boolean;
+  /** letter: the title under the signature (default content.ts ray.title) */
+  role?: string;
+}
+const { variant, title, text = ray.about, signature = false, role = ray.title } = Astro.props;
 
 const facts = [
   { k: 'Ownership', v: 'Family-owned' },
@@ -29,6 +51,22 @@ const facts = [
   { k: 'In construction', v: `Since ${company.since}` },
 ].filter((f) => f.v);
 ---
+{variant === 'letter' ? (
+<figure class="ray-letter">
+  {title && <h2 class="ray-letter__title" data-reveal="lines">{title}</h2>}
+  <blockquote class="ray-letter__quote">
+    {/* (as on the homepage: screen readers get the plain copy, the animated one is presentational) */}
+    <p class="sr-only">{text}</p>
+    <p class="ray-letter__text" data-reveal="lines" aria-hidden="true">{text}</p>
+  </blockquote>
+  {signature && (
+    <figcaption class="ray-letter__sign">
+      <span class="ray-letter__name script" data-reveal="ink">{ray.name}</span>
+      <span class="label ray-letter__role">{role}</span>
+    </figcaption>
+  )}
+</figure>
+) : (
 <section id="ray" class="section ray cv" data-sheet data-nav-tone="dark" aria-labelledby="ray-title">
   <div class="container grid-12 ray__grid">
     <figure class="ray__portrait">
@@ -90,6 +128,7 @@ const facts = [
     </figure>
   </div>
 </section>
+)}
 
 <style>
   /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */

@@ -1,0 +1,65 @@
+---
+// STUB: owned by track K; replaced by the real component at merge
+/**
+ * Plate (design spec 1.8, 2.1), stubbed by track E for About until track K's component lands.
+ * The contract, exactly as spec 1.8 gives it:
+ *   { src, alt, cropW, span: 'text' | 'wide' | 'half' | 'margin',
+ *     ratio: '3:2' | '4:5' | '21:9' | '4:3' | 'native', fp, fpD?, mat?: boolean }
+ * Minimal neutral markup: a figure with the photo through Img (cropW, span), framed at its ratio,
+ * capped by the sizing rule (spec 1.14: --cap-m below 900 px, --cap-d from 900, left-aligned);
+ * radius 8, or with `mat` a print on paper with a 1-px keyline and a 6 % mat (at least 16 px).
+ * No reveal (the real Plate adds the image / print reveals of spec 6).
+ */
+import type { ImageMetadata } from 'astro';
+import Img from '../Img.astro';
+import { capVars } from '../image';
+import '../../styles/tokens-inner.css';
+
+export interface PlateProps {
+  src: ImageMetadata;
+  alt: string;
+  cropW: number;
+  span: 'text' | 'wide' | 'half' | 'margin';
+  ratio: '3:2' | '4:5' | '21:9' | '4:3' | 'native';
+  fp: string;
+  fpD?: string;
+  mat?: boolean;
+}
+export type Props = PlateProps;
+
+const { src, alt, cropW, span, ratio, fp, fpD, mat = false } = Astro.props;
+const aspect = ratio === 'native' ? `${src.width} / ${src.height}` : ratio.replace(':', ' / ');
+---
+<figure class:list={['plate-stub', `plate-stub--${span}`, { 'plate-stub--mat': mat }]} style={`--fp:${fp};--fp-d:${fpD ?? fp}`}>
+  <div class="plate-stub__mat">
+    <div class="plate-stub__frame" style={`aspect-ratio:${aspect};${capVars(cropW)}`}>
+      <Img src={src} alt={alt} cropW={cropW} span={span} position="var(--fp-now)" class="plate-stub__pic" imgClass="plate-stub__img" />
+    </div>
+  </div>
+</figure>
+
+<style>
+  @supports (--lu-later: 1) {
+  .plate-stub { --fp-now: var(--fp); margin: 0; min-width: 0; container-type: inline-size; }
+  .plate-stub--wide { grid-column: wide; }
+  .plate-stub__frame { position: relative; overflow: clip; max-inline-size: var(--cap-m); border-radius: var(--radius-l); }
+  .plate-stub__frame :global(picture) { display: block; width: 100%; height: 100%; }
+  .plate-stub__frame :global(.plate-stub__img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* a print: the photo on paper with a keyline; the mat lies around the capped photo */
+  .plate-stub--mat { --mat: max(1rem, 6cqi); }
+  .plate-stub--mat .plate-stub__mat {
+    display: inline-block;
+    max-width: 100%;
+    padding: var(--mat);
+    background: var(--c-paper);
+    box-shadow: inset 0 0 0 1px var(--c-line);
+    vertical-align: top;
+  }
+  .plate-stub--mat .plate-stub__frame { border-radius: 0; width: min(calc(100cqi - 2 * var(--mat)), var(--cap-m)); }
+  @media (min-width: 900px) {
+    .plate-stub { --fp-now: var(--fp-d); }
+    .plate-stub__frame { max-inline-size: var(--cap-d); }
+    .plate-stub--mat .plate-stub__frame { width: min(calc(100cqi - 2 * var(--mat)), var(--cap-d)); }
+  }
+  }
+</style>

@@ -1,0 +1,152 @@
+/* The proof sheet (design spec 3.1 "04 Credentials", 3.6 "01 Credentials"). Deferred: it is never
+   in the first screen. Phones: heading → rows (label above value) → photo. From 640 px the label
+   sits beside its value; from 900 px the photo stands beside the heading and rows (5 : 4 of the
+   chapter's wide zone: cols 4–8 and 9–12 at 1440). */
+@supports (--lu-later: 1) {
+.proof {
+  grid-column: wide;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+  align-items: start;
+}
+.proof__main { min-width: 0; }
+.proof__title {
+  max-width: 20ch;
+  font-family: var(--f-heading);
+  font-size: var(--fs-chapter);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.proof__title:focus { outline: none; }
+
+.proof__rows { margin-top: clamp(1.75rem, 1.5rem + 1vw, 2.25rem); border-bottom: 1px solid var(--c-line); }
+.proof__row {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 3.5rem;
+  padding-block: 0.85rem 0.9rem;
+  border-top: 1px solid var(--c-line);
+}
+.proof__label { display: flex; align-items: center; min-height: 1.25rem; color: var(--c-ink-2); white-space: nowrap; }
+.proof__text { white-space: pre-line; }
+.proof__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.1rem;
+  min-width: 0;
+  font-family: var(--f-heading);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a linked value: the record opens in a new tab; the whole row is the hit area (at least 56 px);
+   the underline draws away on hover */
+.proof__link { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; }
+.proof__link::after { content: ''; position: absolute; inset: 0; }
+.proof__link:focus-visible { outline: none; }
+.proof__link:focus-visible::after { outline: 2px solid var(--c-terracotta); outline-offset: -2px; border-radius: 2px; }
+.proof__link .proof__text {
+  padding-bottom: 0.1em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--dur-ui) var(--ease);
+}
+.proof__go { flex: none; width: 0.875rem; height: 0.875rem; color: var(--c-terracotta); transition: transform var(--dur-micro) var(--ease); }
+/* the stars: an outlined row, and a filled row clipped to value / 5 (gaps counted) */
+.proof__stars {
+  --s: 0.8125rem;
+  --g: 0.1875rem;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: calc(5 * var(--s) + 4 * var(--g));
+  height: var(--s);
+  color: var(--c-terracotta);
+}
+.proof__stars-row { position: absolute; top: 0; left: 0; display: flex; gap: var(--g); height: 100%; overflow: hidden; white-space: nowrap; }
+.proof__star { flex: none; width: var(--s); height: var(--s); fill: none; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; overflow: visible; opacity: 0.45; }
+.proof__stars-row--fill { width: calc(var(--full) * (var(--s) + var(--g)) + var(--frac) * var(--s)); }
+.proof__stars-row--fill .proof__star { fill: currentColor; opacity: 1; }
+
+/* the separate text link (Open in Google Maps), its own 44-px target */
+.proof__more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  margin-block: -0.4rem -0.55rem;
+  font-family: var(--f-heading);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--c-ink-2);
+  transition: color var(--dur-micro) var(--ease);
+}
+.proof__more > span:first-child {
+  padding-bottom: 0.1em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--dur-ui) var(--ease);
+}
+.proof__more .icon { width: 0.875rem; height: 0.875rem; color: var(--c-terracotta); }
+
+/* Verify (fine pointers): slides out beside the label on hover or keyboard focus */
+.proof__verify { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .proof__verify {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--c-terracotta);
+    border-radius: var(--radius);
+    font-family: var(--f-heading);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-terracotta);
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
+  }
+  .proof__row:hover .proof__verify,
+  .proof__row:has(.proof__link:focus-visible) .proof__verify { opacity: 1; transform: none; }
+  .proof__row:hover .proof__link .proof__text,
+  .proof__more:hover > span:first-child { background-size: 0% 1px; background-position: 100% 100%; }
+  .proof__row:hover .proof__go { transform: translate(2px, -2px); }
+  .proof__more:hover { color: var(--c-ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proof__verify { transform: none; }
+}
+
+/* the photo: 3:4, capped by its crop (spec 1.14), left-aligned in its column */
+.proof__photo { margin: 0; min-width: 0; }
+.proof__frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  max-inline-size: var(--cap-m);
+  overflow: clip;
+  border-radius: var(--radius-l);
+}
+.proof__frame picture { display: block; width: 100%; height: 100%; }
+.proof__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+@media (min-width: 640px) {
+  .proof__row { grid-template-columns: 9.5rem minmax(0, 1fr); column-gap: var(--gutter); align-items: baseline; }
+}
+@media (min-width: 900px) {
+  .proof { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); column-gap: var(--gutter); }
+  .proof__frame { max-inline-size: var(--cap-d); }
+}
+} /* @supports (--lu-later: 1) */

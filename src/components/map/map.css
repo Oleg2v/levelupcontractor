@@ -1,0 +1,146 @@
+/* The static map (design spec 3.6 "02 Service area"). Deferred: never in the first screen.
+   Phones: the map (4:3), then the list. From 900 px: the map in the chapter's text column, the
+   list in its margin (the chapter body's named lines, through a subgrid). Pins sit at build-time
+   percentages; each label takes the side map.ts chose for phones (data-m) and, from 600 px, for
+   wider maps (data-d). */
+@supports (--lu-later: 1) {
+.smap {
+  grid-column: wide;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+  align-items: start;
+  min-width: 0;
+}
+.smap__map {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+/* the homepage's contour drawing as texture: its strokes (7.5 % and 13 % alpha) mask an ink fill */
+.smap__tex {
+  position: absolute;
+  inset: 0;
+  background: var(--c-ink);
+  -webkit-mask: var(--tex) center / cover no-repeat;
+  mask: var(--tex) center / cover no-repeat;
+}
+
+/* pins: a zero-size anchor at the point; the dot and the label hang from it */
+.smap__pin { --g: 10px; --d: 6px; --tx: var(--g); --ty: -50%; position: absolute; left: var(--x); top: var(--y); }
+.smap__pin--office { --g: 15px; --d: 9px; }
+.smap__dot {
+  position: absolute;
+  top: -4.5px;
+  left: -4.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c-brand);
+  box-shadow: 0 0 0 4px rgb(255 110 0 / 0.16);
+}
+.smap__pin--office .smap__dot {
+  top: -10px;
+  left: -10px;
+  width: 20px;
+  height: 20px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--c-brand), 0 0 0 6px rgb(255 110 0 / 0.12);
+}
+.smap__pin--office .smap__dot::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--c-brand); }
+.smap__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-family: var(--f-heading);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c-ink-2);
+  transform: translate(var(--tx), var(--ty));
+}
+.smap__label b { font-weight: 600; color: var(--c-terracotta); }
+.smap__pin--office .smap__label { color: var(--c-ink); }
+
+[data-m='l'] { --tx: calc(-100% - var(--g)); }
+[data-m='a'] { --tx: -50%; --ty: calc(-100% - var(--g)); }
+[data-m='b'] { --tx: -50%; --ty: var(--g); }
+[data-m='ar'] { --tx: var(--d); --ty: calc(-100% - var(--d)); }
+[data-m='al'] { --tx: calc(-100% - var(--d)); --ty: calc(-100% - var(--d)); }
+[data-m='br'] { --tx: var(--d); --ty: var(--d); }
+[data-m='bl'] { --tx: calc(-100% - var(--d)); --ty: var(--d); }
+[data-m='none'] .smap__label { display: none; }
+@media (min-width: 600px) {
+  [data-d] .smap__label { display: block; }
+  [data-d='r'] { --tx: var(--g); --ty: -50%; }
+  [data-d='l'] { --tx: calc(-100% - var(--g)); --ty: -50%; }
+  [data-d='a'] { --tx: -50%; --ty: calc(-100% - var(--g)); }
+  [data-d='b'] { --tx: -50%; --ty: var(--g); }
+  [data-d='ar'] { --tx: var(--d); --ty: calc(-100% - var(--d)); }
+  [data-d='al'] { --tx: calc(-100% - var(--d)); --ty: calc(-100% - var(--d)); }
+  [data-d='br'] { --tx: var(--d); --ty: var(--d); }
+  [data-d='bl'] { --tx: calc(-100% - var(--d)); --ty: var(--d); }
+  [data-d='none'] .smap__label { display: none; }
+}
+
+/* the list: "Areas we serve", two columns, then the Google Maps link */
+.smap__side { min-width: 0; }
+.smap__title { color: var(--c-ink-2); }
+.smap__list {
+  columns: 2;
+  column-gap: 1.5rem;
+  margin-top: 1.1rem;
+  border-top: 1px solid var(--c-line);
+  padding-top: 0.75rem;
+}
+.smap__area {
+  break-inside: avoid;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 0.4rem;
+  padding-block: 0.35rem;
+  font-family: var(--f-heading);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.smap__tag {
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  color: var(--c-terracotta);
+}
+.smap__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  font-family: var(--f-heading);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.smap__open > span:first-child {
+  padding-bottom: 0.1em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--dur-ui) var(--ease);
+}
+.smap__open .icon { width: 0.875rem; height: 0.875rem; color: var(--c-terracotta); }
+@media (hover: hover) and (pointer: fine) {
+  .smap__open:hover > span:first-child { background-size: 0% 1px; background-position: 100% 100%; }
+}
+
+@media (min-width: 900px) {
+  .smap { grid-template-columns: subgrid; }
+  .smap__map { grid-column: text; }
+  .smap__side { grid-column: margin; }
+}
+} /* @supports (--lu-later: 1) */

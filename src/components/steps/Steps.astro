@@ -1,0 +1,44 @@
+---
+/**
+ * Steps (design spec 2.1, 3.2 "01 How we work"): their five process steps as one line of work,
+ * in the chapter's wide zone. From 900 px five columns on one hairline (a terracotta numeral,
+ * the step's title as an H3, its text), the hairline drawing across them as the chapter comes
+ * into view (a CSS scroll timeline: compositor-only, no JS; drawn where unsupported and with
+ * reduced motion); phones: rows. Then an optional note and text link (the 3D studio).
+ * Copy: content.ts `process` (their titles and texts), the note and link from the page.
+ * Deferred CSS (steps.css); no JS.
+ */
+import type { StepsProps } from './steps';
+import '../../styles/tokens-inner.css';
+import './steps.css';
+
+export type Props = StepsProps;
+const { steps, note, link } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<div class="steps">
+  <div class="steps__track">
+    <span class="steps__line" aria-hidden="true"></span>
+    <ol class="steps__list" role="list">
+      {steps.map((s, i) => (
+        <li class="steps__step">
+          <span class="steps__num" aria-hidden="true">{pad(i + 1)}</span>
+          <span class="steps__tick" aria-hidden="true"></span>
+          <h3 class="steps__title">{s.title}</h3>
+          <p class="steps__text">{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+  {(note || link) && (
+    <div class="steps__foot">
+      {note && <p class="steps__note">{note}</p>}
+      {link && (
+        <a class="link steps__link" href={link.href}>
+          {link.label}
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+        </a>
+      )}
+    </div>
+  )}
+</div>
