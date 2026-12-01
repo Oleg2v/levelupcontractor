@@ -8,6 +8,10 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const MAX_TEXT = 2000;
 const MAX_BODY = 16384;
+// A thread's section: the block id on the homepage ("top"), "<path>#<id>" on any other page
+// ("/about-us/#top"; post paths run to about 112 characters). See src/components/review/sections.ts.
+const MAX_SECTION = 200;
+const SECTION = /^(?:\/(?:[a-z0-9-]+\/)+#)?[A-Za-z][\w-]*$/;
 const TOKEN_DAYS = 60;
 const MAX_FAILS = 10;
 const FAIL_WINDOW = 15 * 60e3;
@@ -136,7 +140,7 @@ async function api(req, env, url) {
     const text = clean(b.text, MAX_TEXT);
     if (!text) return json({ error: 'Empty comment' }, 400);
     let parentId = b.parent_id ? clean(b.parent_id, 64) : null;
-    let section = clean(b.section, 64);
+    let section = clean(b.section, MAX_SECTION + 1);
     if (parentId) {
       const parent = await env.DB.prepare('SELECT id, parent_id, section FROM comments WHERE id = ?').bind(parentId).first();
       if (!parent) return json({ error: 'Thread not found' }, 404);
@@ -144,6 +148,8 @@ async function api(req, env, url) {
       section = parent.section;
     } else if (!section) {
       return json({ error: 'Missing section' }, 400);
+    } else if (section.length > MAX_SECTION || !SECTION.test(section)) {
+      return json({ error: 'Bad section' }, 400);
     }
     const row = {
       id: crypto.randomUUID(),

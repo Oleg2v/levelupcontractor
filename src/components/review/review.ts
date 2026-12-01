@@ -12,20 +12,28 @@
  * element (an absolutely positioned layer), so they ride along with sticky / pinned layouts and
  * with any layout change above them. Pins left on the other device type are drawn hollow.
  *
+ * Pages (sections.ts): a thread belongs to the page it was left on; its section is the block id
+ * on the homepage ("top") and "<path>#<id>" elsewhere ("/about-us/#top"). Pins, the dock count
+ * and the panel's main list show this page's threads, numbered per page in creation order; the
+ * panel lists the other pages' threads below, each a link that opens that page in review mode
+ * on the thread (?review&thread=<id>).
+ *
  * UI: a small dock (bottom left; on phones it rides above the sticky CTA bar), a comment mode
  * that captures taps (links and buttons never fire), a composer and threads (bottom sheets on
- * phones, popovers that follow their pin on desktop), a comments panel grouped by section, and
- * a 6-digit sign-in. Page scroll is locked while a sheet is open; Esc closes; focus is managed.
+ * phones, popovers that follow their pin on desktop), a comments panel grouped by section (then
+ * by page), and a 6-digit sign-in. Page scroll is locked while a sheet is open; Esc closes;
+ * focus is managed.
  *
  * On localhost / 127.0.0.1 the API is a localStorage mock (codes 111111 Ray, 222222 Kikkey).
  */
 import styles from './review.css?inline';
 import { ApiError, createApi, httpTransport, readToken } from './api';
 import type { Device, ReviewComment, Transport } from './api';
-import { sectionAt, sectionEl, sectionName, sectionOf, sectionOrder } from './sections';
+import { HOME, keyOf, pageName, pagePath, parseKey, sectionAt, sectionEl, sectionName, sectionOf, sectionOrder } from './sections';
 import { ago, autosize, clamp01, fullTime, h, icon, initial, isTyping, submitForm, tone, trapTab } from './ui';
 import { DUR, finePointer, isDesktop } from '../../scripts/motion';
 import { lockScroll, scrollToTarget } from '../../scripts/smooth';
+import { sectionsShown } from '../../scripts/sections-css';
 
 const TOKEN_KEY = 'lu-review-token';
 const PREF_KEY = 'lu-review-show-resolved';
@@ -36,14 +44,18 @@ type SurfaceName = 'signin' | 'panel' | 'composer' | 'thread';
 
 interface Thread {
   id: string;
-  /** Stable number: creation order of all threads on the page. */
+  /** Stable number: creation order of the threads on its page. */
   n: number;
+  /** The page it was left on ('/', '/about-us/'…) and the block id there (sections.ts). */
+  page: string;
+  sid: string;
   root: ReviewComment;
   replies: ReviewComment[];
   resolved: boolean;
 }
 interface Draft {
-  section: string;
+  /** Block id on this page */
+  sid: string;
   x: number;
   y: number;
   text: string;
@@ -118,12 +130,34 @@ function takeCode(): string | null {
   return code || null;
 }
 
+/** A query string without empty "=" (keeps "?review", not "?review="). */
+const query = (params: URLSearchParams) => {
+  const qs = params.toString().replace(/=(?=&|$)/g, '');
+  return qs ? '?' + qs : '';
+};
+
+/**
+ * ?review&thread=<id> (a thread listed in another page's comments panel): the thread to open once
+ * the comments have loaded. It leaves the address bar (replaceState: not in history either).
+ */
+function takeThread(): string | null {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('thread');
+  if (id === null) return null;
+  params.delete('thread');
+  history.replaceState(history.state, '', location.pathname + query(params) + location.hash);
+  return /^[0-9a-f-]{36}$/.test(id) ? id : null;
+}
+
+/** The address of a thread on its own page, in review mode. */
+const threadUrl = (page: string, id: string) => `${page}?review&thread=${encodeURIComponent(id)}`;
+
 function dropReviewFromUrl() {
   const params = new URLSearchParams(location.search);
   params.delete('review');
-  const qs = params.toString();
+  params.delete('thread');
   const hash = location.hash === '#review' ? '' : location.hash;
-  history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + hash);
+  history.replaceState(history.state, '', location.pathname + query(params) + hash);
 }
 
 /** Resolves once the preloader has lifted, so the dock arrives on a visible page. */
@@ -175,15 +209,18 @@ export async function initReview(): Promise<void> {
   try {
     const explicit = isExplicit();
     const code = takeCode();
+    const thread = takeThread();
     const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
     const transport = local ? (await import('./mock')).createMockTransport() : httpTransport;
-    instance = mount(transport, code, explicit);
+    instance = mount(transport, code, explicit, thread);
   } finally {
     starting = false;
   }
 }
 
-function mount(transport: Transport, code: string | null, explicit: boolean) {
+function mount(transport: Transport, code: string | null, explicit: boolean, deepLink: string | null) {
+  /** This page, as its threads store it (sections.ts). */
+  const here = pagePath();
   const S = {
     token: store.get(TOKEN_KEY),
     me: '',
@@ -305,6 +342,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
   };
 
   // ——————————————————————————————————————————— data
+  /** Every page's threads (the API returns all); each numbered within its own page. */
   function rebuild() {
     const roots = S.comments.filter((c) => !c.parent_id).sort(byTime);
     const replies = new Map<string, ReviewComment[]>();
@@ -314,15 +352,25 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
       if (list) list.push(c);
       else replies.set(c.parent_id, [c]);
     }
-    S.threads = roots.map((r, i) => ({
-      id: r.id,
-      n: i + 1,
-      root: r,
-      replies: (replies.get(r.id) || []).sort(byTime),
-      resolved: Number(r.resolved) > 0,
-    }));
+    const count = new Map<string, number>();
+    S.threads = roots.map((r) => {
+      const { page, id: sid } = parseKey(r.section);
+      const n = (count.get(page) || 0) + 1;
+      count.set(page, n);
+      return {
+        id: r.id,
+        n,
+        page,
+        sid,
+        root: r,
+        replies: (replies.get(r.id) || []).sort(byTime),
+        resolved: Number(r.resolved) > 0,
+      };
+    });
     S.byId = new Map(S.threads.map((t) => [t.id, t]));
   }
+  /** This page's threads. */
+  const local = () => S.threads.filter((t) => t.page === here);
   function addLocal(c: ReviewComment) {
     if (!S.comments.some((x) => x.id === c.id)) S.comments.push(c);
     rebuild();
@@ -346,6 +394,26 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
     S.lastSync = Date.now();
     rebuild();
     renderAll();
+    if (deepLink) {
+      const id = deepLink;
+      deepLink = null;
+      void openLinked(id);
+    }
+  }
+
+  /** The thread a link from another page's panel asked for (?review&thread=<id>). */
+  async function openLinked(id: string) {
+    const t = S.byId.get(id);
+    if (!t) {
+      toastMsg('That thread was deleted');
+      return;
+    }
+    if (t.page !== here) {
+      toastMsg(`That thread is on ${pageName(t.page)}`);
+      return;
+    }
+    await sectionsShown(); // (its pin's place is final once every block has joined)
+    if (S.byId.has(id) && !current) navigate(id);
   }
 
   let inflight: Promise<void> | null = null;
@@ -395,7 +463,8 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
     if (!sec) return null;
     const have = layers.get(id);
     if (have && have.parentElement === sec) return have;
-    // Every section on this page is positioned already; this only guards a future static one.
+    // (the homepage's sections are all positioned; a static block of another page becomes
+    // relative while review mode is on, so the layer covers it, and goes back on exit)
     if (getComputedStyle(sec).position === 'static') {
       sec.style.position = 'relative';
       positioned.push(sec);
@@ -419,9 +488,9 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
     const keep = new Set<string>();
     for (const t of S.threads) {
       const r = t.root;
-      if (r.x == null || r.y == null) continue;
+      if (t.page !== here || r.x == null || r.y == null) continue;
       if (t.resolved && !S.showResolved && t.id !== S.activeId) continue;
-      const layer = layerFor(r.section);
+      const layer = layerFor(t.sid);
       if (!layer) continue;
       keep.add(t.id);
       let el = pinEls.get(t.id);
@@ -457,7 +526,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
 
   function renderDraftPin() {
     const d = S.draft;
-    const layer = d ? layerFor(d.section) : null;
+    const layer = d ? layerFor(d.sid) : null;
     if (!d || !layer) {
       draftEl?.remove();
       draftEl = null;
@@ -491,10 +560,10 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
     ava.title = S.me ? `Signed in as ${S.me}` : '';
     dock.setAttribute('aria-label', S.me ? `Review comments, signed in as ${S.me}` : 'Review comments');
     commentBtn.setAttribute('aria-pressed', String(S.commenting));
-    const open = S.threads.filter((t) => !t.resolved).length;
+    const open = local().filter((t) => !t.resolved).length;
     countEl.textContent = S.loaded ? String(open) : '–';
     countEl.classList.toggle('is-zero', !open);
-    listBtn.setAttribute('aria-label', S.loaded ? `Comments, ${open} open` : 'Comments');
+    listBtn.setAttribute('aria-label', S.loaded ? `Comments, ${open} open on this page` : 'Comments');
     listBtn.setAttribute('aria-expanded', String(current?.name === 'panel'));
   }
 
@@ -529,9 +598,9 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
     startDraft(hit.id, clamp01((e.clientX - r.left) / r.width), clamp01((e.clientY - r.top) / r.height));
   }
 
-  function startDraft(section: string, x: number, y: number) {
+  function startDraft(sid: string, x: number, y: number) {
     const text = S.draft?.text ?? '';
-    S.draft = { section, x, y, text };
+    S.draft = { sid, x, y, text };
     if (S.activeId) S.activeId = null;
     renderPins();
     if (current?.name === 'composer' && current.kind === 'pop') {
@@ -806,7 +875,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
     let busy = false;
     const update = () => {
       const dd = S.draft;
-      if (dd) where.textContent = `${sectionName(dd.section)} · ${deviceName(device())}`;
+      if (dd) where.textContent = `${sectionName(dd.sid)} · ${deviceName(device())}`;
     };
     update();
     ta.addEventListener('input', () => {
@@ -832,7 +901,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
       ta.readOnly = true;
       try {
         const { comment } = await api.create({
-          section: dd.section,
+          section: keyOf(here, dd.sid),
           x: round(dd.x),
           y: round(dd.y),
           device: device(),
@@ -889,7 +958,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
       name: 'thread',
       id,
       kind,
-      label: `Comment ${t.n}, ${sectionName(t.root.section)}`,
+      label: `Comment ${t.n}, ${sectionName(t.sid, t.page)}`,
       content: v.el,
       update: v.update,
       focus: v.focus,
@@ -1039,7 +1108,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
       }
       num.textContent = String(t.n);
       num.className = numClass(t);
-      title.textContent = sectionName(t.root.section);
+      title.textContent = sectionName(t.sid, t.page);
       const devIco = deviceIcon(t.root.device);
       const devText = `${deviceName(t.root.device)}${t.root.vw ? ` · ${t.root.vw}px` : ''}`;
       if (devIco) meta.replaceChildren(devIco, devText);
@@ -1145,75 +1214,109 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
       update();
     });
 
-    const item = (t: Thread) =>
-      h(
+    // A thread of this page scrolls to its pin; one of another page is a link to that page in
+    // review mode, opening on the thread.
+    const item = (t: Thread) => {
+      const away = t.page !== here;
+      const main = h(
+        'span',
+        { class: 'lu-rv-item__main' },
+        h('span', { class: 'lu-rv-sr', text: `Comment ${t.n}${away ? ` on ${pageName(t.page)}, ${sectionName(t.sid, t.page)}` : ''}: ` }),
+        h(
+          'span',
+          { class: 'lu-rv-item__meta' },
+          h('b', { text: t.root.author }),
+          h('span', { text: ago(t.root.created_at) }),
+          deviceIcon(t.root.device),
+          away ? h('span', { class: 'lu-rv-item__where', text: sectionName(t.sid, t.page) }) : null,
+        ),
+        h('span', { class: 'lu-rv-item__text', text: t.root.text }),
+        t.replies.length ? h('span', { class: 'lu-rv-item__sub', text: plural(t.replies.length, 'reply', 'replies') }) : null,
+      );
+      const num = h('span', { class: numClass(t), 'aria-hidden': 'true', text: String(t.n) });
+      return h(
         'li',
         null,
-        h(
-          'button',
-          { type: 'button', class: 'lu-rv-item', 'data-id': t.id, onclick: () => navigate(t.id) },
-          h('span', { class: numClass(t), 'aria-hidden': 'true', text: String(t.n) }),
-          h(
-            'span',
-            { class: 'lu-rv-item__main' },
-            h('span', { class: 'lu-rv-sr', text: `Comment ${t.n}: ` }),
-            h('span', { class: 'lu-rv-item__meta' }, h('b', { text: t.root.author }), h('span', { text: ago(t.root.created_at) }), deviceIcon(t.root.device)),
-            h('span', { class: 'lu-rv-item__text', text: t.root.text }),
-            t.replies.length ? h('span', { class: 'lu-rv-item__sub', text: plural(t.replies.length, 'reply', 'replies') }) : null,
-          ),
-        ),
+        away
+          ? h('a', { class: 'lu-rv-item', 'data-id': t.id, href: threadUrl(t.page, t.id) }, num, main)
+          : h('button', { type: 'button', class: 'lu-rv-item', 'data-id': t.id, onclick: () => navigate(t.id) }, num, main),
+      );
+    };
+    const group = (title: string, label: string, ts: Thread[], cls = '') =>
+      h(
+        'div',
+        { class: 'lu-rv-group', role: 'group', 'aria-label': label },
+        h('p', { class: 'lu-rv-group__title' + cls, 'aria-hidden': 'true' }, title, h('span', { text: String(ts.length) })),
+        h('ul', { class: 'lu-rv-items', role: 'list' }, ...ts.map(item)),
       );
 
     let sig = '';
     function update() {
-      const open = S.threads.filter((t) => !t.resolved);
-      const done = S.threads.filter((t) => t.resolved);
+      const mine = local();
+      const open = mine.filter((t) => !t.resolved);
+      const done = mine.filter((t) => t.resolved);
+      const wanted = (t: Thread) => (S.filter === 'open' ? !t.resolved : t.resolved);
+      const away = S.threads.filter((t) => t.page !== here && wanted(t));
       tabOpen.replaceChildren('Open', h('span', { class: 'lu-rv-tab__n', text: String(open.length) }));
       tabDone.replaceChildren('Resolved', h('span', { class: 'lu-rv-tab__n', text: String(done.length) }));
       tabOpen.setAttribute('aria-pressed', String(S.filter === 'open'));
       tabDone.setAttribute('aria-pressed', String(S.filter === 'resolved'));
       sw.setAttribute('aria-checked', String(S.showResolved));
+      const others = S.threads.length - mine.length;
       sub.textContent = S.loaded
-        ? `${plural(S.threads.length, 'thread', 'threads')} · updated ${ago(new Date(S.lastSync).toISOString())}`
+        ? `${plural(mine.length, 'thread', 'threads')} on this page${others ? ` · ${others} elsewhere` : ''} · updated ${ago(new Date(S.lastSync).toISOString())}`
         : S.failed
           ? 'Couldn’t load comments yet'
           : 'Loading…';
       const shown = S.filter === 'open' ? open : done;
-      const next = [S.filter, S.loaded, Math.floor(Date.now() / 30000), ...shown.map((t) => `${t.id}:${t.n}:${t.replies.length}:${isOther(t)}`)].join('|');
+      const next = [
+        S.filter,
+        S.loaded,
+        Math.floor(Date.now() / 30000),
+        ...[...shown, ...away].map((t) => `${t.id}:${t.n}:${t.replies.length}:${isOther(t)}`),
+      ].join('|');
       if (next === sig) return;
       sig = next;
       const focused = (document.activeElement as HTMLElement | null)?.closest?.('.lu-rv-item')?.getAttribute('data-id');
+      const empty = (title: string, text: string) =>
+        h('div', { class: 'lu-rv-empty' + (away.length ? ' lu-rv-empty--s' : '') }, h('p', { class: 'lu-rv-empty__title', text: title }), h('p', { text }));
+      const parts: HTMLElement[] = [];
       if (!shown.length) {
-        body.replaceChildren(
-          h(
-            'div',
-            { class: 'lu-rv-empty' },
-            h('p', { class: 'lu-rv-empty__title', text: S.filter === 'open' ? 'No open comments' : 'Nothing resolved yet' }),
-            h('p', {
-              text: S.filter === 'open' ? `Tap Comment, then ${finePointer() ? 'click' : 'tap'} any spot on the page.` : 'Resolved threads show up here.',
-            }),
-          ),
+        parts.push(
+          S.filter === 'open'
+            ? empty('No open comments on this page', `Tap Comment, then ${finePointer() ? 'click' : 'tap'} any spot on the page.`)
+            : empty('Nothing resolved on this page yet', 'Resolved threads show up here.'),
         );
-        return;
+      } else {
+        // this page: by block, in page order
+        const bySection = new Map<string, Thread[]>();
+        for (const t of shown) {
+          const g = bySection.get(t.sid);
+          if (g) g.push(t);
+          else bySection.set(t.sid, [t]);
+        }
+        parts.push(
+          ...[...bySection.entries()]
+            .sort((a, b) => sectionOrder(a[0]) - sectionOrder(b[0]))
+            .map(([sid, ts]) => group(sectionName(sid), sectionName(sid), ts)),
+        );
       }
-      const groups = new Map<string, Thread[]>();
-      for (const t of shown) {
-        const g = groups.get(t.root.section);
-        if (g) g.push(t);
-        else groups.set(t.root.section, [t]);
+      if (away.length) {
+        // the other pages: home first, then by path
+        const byPage = new Map<string, Thread[]>();
+        for (const t of away) {
+          const g = byPage.get(t.page);
+          if (g) g.push(t);
+          else byPage.set(t.page, [t]);
+        }
+        parts.push(
+          h('p', { class: 'lu-rv-pages', 'aria-hidden': 'true', text: 'Other pages' }),
+          ...[...byPage.entries()]
+            .sort((a, b) => (a[0] === HOME ? -1 : b[0] === HOME ? 1 : a[0] < b[0] ? -1 : 1))
+            .map(([page, ts]) => group(pageName(page), `Other page: ${pageName(page)}`, ts, ' lu-rv-group__title--page')),
+        );
       }
-      body.replaceChildren(
-        ...[...groups.entries()]
-          .sort((a, b) => sectionOrder(a[0]) - sectionOrder(b[0]))
-          .map(([sec, ts]) =>
-            h(
-              'div',
-              { class: 'lu-rv-group', role: 'group', 'aria-label': sectionName(sec) },
-              h('p', { class: 'lu-rv-group__title', 'aria-hidden': 'true' }, sectionName(sec), h('span', { text: String(ts.length) })),
-              h('ul', { class: 'lu-rv-items', role: 'list' }, ...ts.map(item)),
-            ),
-          ),
-      );
+      body.replaceChildren(...parts);
       if (focused) body.querySelector<HTMLElement>(`.lu-rv-item[data-id="${focused}"]`)?.focus({ preventScroll: true });
     }
     update();
@@ -1222,7 +1325,12 @@ function mount(transport: Transport, code: string | null, explicit: boolean) {
 
   /** From the panel: scroll the page to the pin (site curve) and open its thread. */
   function navigate(id: string) {
-    if (!S.byId.has(id)) return;
+    const t = S.byId.get(id);
+    if (!t) return;
+    if (t.page !== here) {
+      location.assign(threadUrl(t.page, t.id)); // (the panel links there; this is the fallback)
+      return;
+    }
     const opener = current?.name === 'panel' ? current.opener : null; // back to the list button on close
     closeSurface({ restoreFocus: false });
     S.activeId = id;

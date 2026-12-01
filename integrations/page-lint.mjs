@@ -105,6 +105,12 @@ export function lintPage({ html, inline, deferred, initModules }) {
   // 1. The first block is the first screen: id="top" (chrome.ts, the review layer, Back to top).
   if (!first) out.push('<main> is empty');
   else if (first.attrs.id !== 'top') out.push(`the first block of <main> should carry id="top" (it is ${label(first)})`);
+  // Review comments pin to blocks by id (src/components/review/sections.ts): a block without
+  // one cannot take a comment.
+  for (const b of blocks) {
+    if (!b.attrs.id) out.push(`${label(b)} has no id: review comments cannot pin to it`);
+    else if (!/^[A-Za-z][\w-]*$/.test(b.attrs.id)) out.push(`${label(b)}: review comments need an id that starts with a letter (letters, digits, - or _)`);
+  }
 
   // 2. Every block and the footer says which nav tone it needs (chrome.ts follows it).
   for (const b of [...blocks, ...(footer ? [footer] : [])]) if (!has(b, 'data-nav-tone')) out.push(`${label(b)} has no data-nav-tone`);

@@ -7,6 +7,7 @@ import '../styles/later.css';
 import Sprite from '../components/Sprite.astro';
 import Logo from '../components/Logo.astro';
 import { company, nav } from '../data/site';
+import { seoFor, type SeoProps } from '../data/seo';
 // The first screen's faces, preloaded. They are content-hashed files in /_a/ (cached for a year,
 // a new name whenever a file changes): the CSS url() in tokens.css and these imports resolve to
 // the same file, so each preload is the very request the CSS makes.
@@ -14,75 +15,60 @@ import dmSansBasic from '../assets/fonts/dm-sans-var-basic.woff2?url';
 import glacialBasic from '../assets/fonts/glacial-400-basic.woff2?url';
 import scriptLetters from '../assets/fonts/allura-400-letters.woff2?url';
 
-interface Props {
-  title: string;
-  description: string;
-  /** Extra JSON-LD objects (FAQPage etc.) */
-  schema?: Record<string, unknown>[];
-  ogImage?: string;
+/**
+ * SEO (src/data/seo.ts): every field is optional for a page in src/data/routes.ts; Base reads
+ * its defaults from the map by Astro.url.pathname (posts: from the blog collection).
+ * - title, description: <title>, meta description, og:title/og:description
+ * - image: the photo (ImageMetadata) the 1200x630 og:image is cut from (default: the page's hero
+ *   in the pages collection, a post's featured photo, else the homepage hero)
+ * - type, article: og:type and article:published_time / modified_time / section
+ * - breadcrumbs: [{ label, path }] home first (default: trail(path)); false for none
+ * - faq: the FAQ items the page renders (FAQPage JSON-LD); schema: more JSON-LD nodes
+ * - noindex: true keeps the page out of search in the production build too
+ */
+interface Props extends SeoProps {
   /** Kept for the lab pages; there is no preloader any more (the hero paints with the first frame). */
   preloader?: boolean;
 }
-const { title, description, schema = [], ogImage = '/og.jpg' } = Astro.props;
+// (<html data-page>: the page's path for the review layer, src/components/review/sections.ts,
+// written only where there is no canonical link to read it from: the 404 page answers at any
+// address.)
+const head = await seoFor(Astro.url.pathname, Astro.site, Astro.props);
 // The chrome's section links (#services, #contact…) point into the homepage. On any other page
 // they lead to the homepage's section (/#contact), and the logo leads home. (Interim: the menu
 // and footer models replace this.)
 const isHome = Astro.url.pathname === '/';
 const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${href}`);
-const site = Astro.site ? Astro.site.toString().replace(/\/$/, '') : '';
-const ogUrl = ogImage.startsWith('http') ? ogImage : `${site}${ogImage}`;
-
-const business = {
-  '@context': 'https://schema.org',
-  '@type': 'HomeAndConstructionBusiness',
-  name: company.legalName,
-  url: company.liveSite,
-  telephone: '+1-855-665-0708',
-  email: company.email,
-  founder: { '@type': 'Person', name: company.owner, jobTitle: company.ownerTitle },
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: company.address.street,
-    addressLocality: company.address.city,
-    addressRegion: company.address.region,
-    postalCode: company.address.postalCode,
-    addressCountry: company.address.country,
-  },
-  areaServed: [
-    'San Fernando Valley', 'West Hills', 'Sherman Oaks', 'Calabasas', 'Encino', 'Pasadena', 'Malibu',
-    'Burbank', 'Glendale', 'Thousand Oaks', 'Santa Clarita',
-  ].map((name) => ({ '@type': 'Place', name })),
-  hasCredential: {
-    '@type': 'EducationalOccupationalCredential',
-    credentialCategory: 'license',
-    name: `California Contractors State License Board — License #${company.licenseNumber} (B, General Building)`,
-  },
-  knowsAbout: ['Kitchen remodeling', 'Bathroom remodeling', 'ADU construction', 'Garage conversions', 'Room additions', 'Backyard remodeling', 'Whole-home remodeling'],
-};
-const jsonLd = [business, ...schema];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page={head.canonical ? undefined : head.path}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <!-- Concept demo: keep it out of search engines. -->
-    <meta name="robots" content="noindex, nofollow" />
-    <meta name="googlebot" content="noindex, nofollow" />
+    <title>{head.title}</title>
+    <meta name="description" content={head.description} />
+    {/* Indexing: noindex on the concept; one build switch (LU_INDEX=1) for the production build
+        (src/data/seo.ts, deploy/README.md). */}
+    <meta name="robots" content={head.robots} />
+    {head.canonical && <link rel="canonical" href={head.canonical} />}
     <meta name="theme-color" content="#0b0b0b" />
     <meta name="format-detection" content="telephone=no" />
-    <meta name="google-site-verification" content="B9LYekkBwuIJGEyQtiM9cL-g2dmRntoep8iEF9B4wXU" />
+    {/* Search Console verification of levelupcontractor.com: its own domain only */}
+    {head.verification && <meta name="google-site-verification" content="B9LYekkBwuIJGEyQtiM9cL-g2dmRntoep8iEF9B4wXU" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogUrl} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:type" content={head.type} />
+    <meta property="og:site_name" content={head.siteName} />
+    {head.canonical && <meta property="og:url" content={head.canonical} />}
+    <meta property="og:title" content={head.title} />
+    <meta property="og:description" content={head.description} />
+    <meta property="og:image" content={head.image.url} />
+    <meta property="og:image:width" content={String(head.image.width)} />
+    <meta property="og:image:height" content={String(head.image.height)} />
+    {head.article && <meta property="article:published_time" content={head.article.published} />}
+    {head.article?.modified && <meta property="article:modified_time" content={head.article.modified} />}
+    {head.article?.section && <meta property="article:section" content={head.article.section} />}
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href={dmSansBasic} as="font" type="font/woff2" crossorigin />
@@ -323,9 +309,9 @@ const jsonLd = [business, ...schema];
         setTimeout(paint, 4000); // a tab opened in the background does not paint until it is shown
       })();
     </script>
-    {/* (Cloudflare never obfuscates addresses in the head or in a script; the email_off markers
-        make that explicit for the business email in the JSON-LD.) */}
-    <!--email_off-->{jsonLd.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}<!--/email_off-->
+    {/* One JSON-LD graph (src/data/seo.ts). (Cloudflare never obfuscates addresses in the head or
+        in a script; the email_off markers make that explicit for the business email in it.) */}
+    <!--email_off--><script type="application/ld+json" set:html={head.jsonLd} /><!--/email_off-->
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>

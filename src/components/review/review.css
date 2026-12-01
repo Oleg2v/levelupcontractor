@@ -665,6 +665,20 @@ html.lu-rv-commenting .lu-rv input { cursor: text; }
 }
 .lu-rv-empty { padding: 44px 24px; text-align: center; color: var(--rv-muted); font-size: 14.5px; line-height: 1.45; }
 .lu-rv-empty__title { margin-bottom: 6px; font-size: 16px; font-weight: 700; color: var(--rv-ink); }
+.lu-rv-empty--s { padding: 22px 24px 18px; }
+/* The other pages' threads, under this page's: a hairline, then one group per page */
+.lu-rv .lu-rv-pages {
+  margin-top: 14px;
+  padding: 16px 16px 0;
+  border-top: 1px solid var(--rv-line);
+  font: 700 11px/1.2 var(--rv-font);
+  letter-spacing: var(--tracking-micro, 0.09em);
+  text-transform: uppercase;
+  color: var(--rv-ink);
+}
+.lu-rv-group__title--page { text-transform: none; letter-spacing: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.lu-rv-item__where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lu-rv-item__where::before { content: '· '; }
 .lu-rv-panel__foot { flex: none; display: grid; gap: 2px; padding: 6px 12px 10px 16px; border-top: 1px solid var(--rv-line); }
 .lu-rv-switch {
   display: flex;

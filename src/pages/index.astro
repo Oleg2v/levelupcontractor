@@ -18,16 +18,14 @@ import Area from '../components/sections/Area.astro';
 import Faq from '../components/sections/Faq.astro';
 import Contact from '../components/sections/Contact.astro';
 import Footer from '../components/sections/Footer.astro';
-import { faqSchema } from '../data/content';
+import { faqs } from '../data/content';
 import { heroSources } from '../data/images';
 
 const { mAvif, dAvif } = await heroSources();
-
-const title = 'Home Remodeling & ADU Builder in the San Fernando Valley | Level Up Contractor';
-const description =
-  'Family-owned design-build remodeling from West Hills: kitchens, bathrooms, ADUs, garage conversions, room additions and backyards. See your project in 3D before you sign. CSLB #1053375.';
+// Title, description, canonical and og:image come from src/data/routes.ts and the hero photo
+// (src/data/seo.ts); the FAQ JSON-LD from the questions the FAQ section renders.
 ---
-<Base title={title} description={description} schema={[faqSchema]}>
+<Base faq={faqs}>
   <Fragment slot="head">
     <link rel="preload" as="image" type="image/avif" imagesrcset={mAvif} imagesizes="100vw" media="(max-width: 899px)" fetchpriority="high" />
     <link rel="preload" as="image" type="image/avif" imagesrcset={dAvif} imagesizes="100vw" media="(min-width: 900px)" fetchpriority="high" />

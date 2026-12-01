@@ -115,8 +115,4 @@ export const services = [
   { key: 'backyard', title: 'Backyards', text: 'Patios, outdoor kitchens, seating areas and walkways that feel like an extension of your home.' },
 ] as const;
 
-export const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-};
+// (The FAQPage JSON-LD is built by src/data/seo.ts from the items a page passes to Base as `faq`.)

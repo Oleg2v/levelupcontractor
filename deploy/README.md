@@ -1,7 +1,7 @@
 # Deploy: levelup.kikkey.com
 
 The concept site runs on the Cloudflare Pages project `levelup-concept` (custom domain
-`levelup.kikkey.com`, kept out of search engines with `noindex`). There is no Wrangler
+`levelup.kikkey.com`, kept out of search engines with `noindex`; see "Indexing"). There is no Wrangler
 API token in this setup, so deploys go through the Cloudflare MCP (`cloudflare.request`)
 plus a small upload script.
 
@@ -27,8 +27,8 @@ answer `404` with that page instead of `200` with the homepage.
 ## Steps
 
 1. Build: `npx astro build` (output in `dist/`). Read the end of the log: the HTML budget table
-   (every page; flagged over 40 KB at brotli-4), the lints, the routes check and the `_redirects`
-   summary.
+   (every page; flagged over 40 KB at brotli-4), the lints, the routes check, the `_redirects`
+   summary and the indexing line (`indexing: off (the concept)` for levelup.kikkey.com).
 2. Check the packed tree locally (no network): `PREFIX='v13-' node deploy/pack-upload.mjs dist <outDir> --dry`,
    then serve `<outDir>` and measure each page as it will ship (see "Wire size" below).
 3. Get an upload JWT through the MCP and save it to a private file (umask 077):
@@ -42,7 +42,10 @@ answer `404` with that page instead of `200` with the homepage.
    `_worker.js`. `_headers` and `_redirects` are the files from `<outDir>` (the `control` list says
    which exist); they are never uploaded as assets. The worker source is inlined in the MCP code as
    a `String.raw` template, which is why `_worker.js` must not contain backticks or `${`. Return
-   `sha256(worker source)` from the MCP call and compare it with `sha256sum deploy/_worker.js`.
+   `sha256(worker source)` from the MCP call and compare it with `sha256sum deploy/_worker.js`:
+   `a9072640e70c81d9a7d1f7065079827ee262b267a5d6ac513e4a6a1dc50f509d` for the current file
+   (page-aware review sections, up to 200 characters). Recompute and update this line whenever
+   the worker changes.
 6. After the deploy, check the wire size of every page (below) and that an unknown path answers
    `404`, `/about-us` (no slash) and `/index.html` redirect, and a retired URL answers `301`.
 
@@ -57,8 +60,8 @@ answer `404` with that page instead of `200` with the homepage.
   Cache-Control: public, max-age=31536000, immutable
 ```
 
-- Keep the `noindex` header and the `<meta name="robots">` in `Base.astro` until the move to
-  levelupcontractor.com.
+- Keep the `noindex` header: the build refuses a concept build without it, and drops it only in
+  the production build (see "Indexing" below).
 - Never add a `Cache-Control` rule for `/*` (or `/`): Pages joins the values of every matching
   rule, so `/_a/*` files would be served `public, max-age=0, must-revalidate, public,
   max-age=31536000, immutable` and caches use the first `max-age`. HTML already gets Pages'
@@ -69,6 +72,36 @@ answer `404` with that page instead of `200` with the homepage.
   zone's 4-hour Browser Cache TTL rewrites their `max-age`: a zone setting, left as is).
 - Never reuse a `PREFIX`: a name under `/_a/` that does not exist answers 404, possibly with the
   `/_a/*` immutable header, and a later file under that name would then be hidden by caches.
+
+## Indexing: one switch
+
+The concept stays out of search engines: every page says `<meta name="robots" content="noindex,
+nofollow">` (written by `src/data/seo.ts` through `Base.astro`) and `_headers` sends
+`X-Robots-Tag: noindex, nofollow`. The build checks both and fails if either is missing.
+
+One build-time flag turns indexing on, for the production build at the move to
+levelupcontractor.com:
+
+```sh
+# 1. astro.config.mjs: site: 'https://levelupcontractor.com'
+#    (canonical, og:url, og:image and the JSON-LD are absolute URLs on `site`)
+# 2. build with the flag:
+LU_INDEX=1 npx astro build
+```
+
+With `LU_INDEX=1`:
+- pages say `index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large` (what
+  levelupcontractor.com's pages say today), except the 404 and thank-you pages and any page
+  outside `src/data/routes.ts` (`noindex, follow`, as today) and pages that pass `noindex` to `Base`;
+- the `X-Robots-Tag` line is dropped from `dist/_headers`, and `dist/robots.txt` becomes
+  `User-agent: *` / `Allow: /`;
+- the Search Console verification tag is written (it is only ever written when `site` is
+  levelupcontractor.com);
+- the build refuses to start unless `site` is `https://levelupcontractor.com`, so an indexable
+  build can never point its canonical URLs at the concept domain.
+
+Without the flag nothing changes: never set it for levelup.kikkey.com. (A sitemap is not built
+yet; add it, and a `Sitemap:` line in robots.txt, with the production build.)
 
 ## Wire size (per page)
 
@@ -95,7 +128,14 @@ sizes (the zone's on-the-fly compression is close to brotli-4 / gzip-6).
   signs everyone out.
 - Wrong codes are rate-limited: 10 failures per IP per 15 minutes.
 - The review UI loads only with `?review`, `?review=<code>` (signs in, then removes the code
-  from the address bar) or `#review`, or when the browser already holds a review token.
-  Normal visitors never download it.
-- Open threads: `SELECT * FROM comments WHERE resolved = 0 ORDER BY created_at`
-  (D1 query through the MCP).
+  from the address bar) or `#review`, or when the browser already holds a review token, on
+  every page. Normal visitors never download it.
+- Pages: a thread's `section` is the block id on the homepage (`top`, as every thread before
+  the multi-page site) and `<path>#<id>` on any other page (`/about-us/#top`), at most 200
+  characters; the worker refuses anything else (`400 Bad section`). The page's path comes from
+  its canonical link (the 404 page: `<html data-page="/404/">`). Each page shows its own pins;
+  the comments panel lists the other pages' threads below, as links (`<path>?review&thread=<id>`).
+  See `src/components/review/sections.ts`.
+- Open threads, grouped by page (D1 query through the MCP):
+  `SELECT CASE WHEN section LIKE '/%' THEN substr(section, 1, instr(section, '#') - 1) ELSE '/' END AS page, * FROM comments WHERE resolved = 0 AND parent_id IS NULL ORDER BY page, created_at`
+  (replies: `WHERE parent_id = '<thread id>'`).

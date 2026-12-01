@@ -20,6 +20,13 @@
  * 3. dist/_redirects: one explicit 301 per retired URL of routes.ts `redirects`, with and without
  *    the trailing slash (WordPress answered both). No catch-all rule ever: a pattern such as
  *    /:a/:b/ would also redirect real pages. A public/_redirects file is refused (one source).
+ *
+ * 4. Indexing, one build-time switch: LU_INDEX=1 (the production build). Off (the concept, by
+ *    default): every page must say <meta name="robots" content="noindex, nofollow"> (written by
+ *    src/data/seo.ts) and dist/_headers must keep `X-Robots-Tag: noindex, nofollow`, or the build
+ *    fails. On: the X-Robots-Tag line is dropped from dist/_headers, robots.txt loses its concept
+ *    note, and the homepage must say index; the build refuses to start unless `site` is
+ *    https://levelupcontractor.com (canonical, og:url and the JSON-LD are built on it).
  */
 import { readFile, writeFile, readdir, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -27,6 +34,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const TEXT = /\.(html|js|mjs|css|json|svg|xml|txt|webmanifest)$/;
+/** The indexing switch (the same test as src/data/seo.ts). */
+const INDEX = process.env.LU_INDEX === '1';
+const NOINDEX_HEADER = /^[ \t]*X-Robots-Tag:[ \t]*noindex[^\n]*(\n|$)/im;
 
 async function walk(dir) {
   const out = [];
@@ -46,6 +56,12 @@ export default function hosting() {
     hooks: {
       'astro:config:done': ({ config }) => {
         root = fileURLToPath(config.root);
+        const site = config.site ? new URL(config.site) : null;
+        if (INDEX && !(site && site.protocol === 'https:' && /^(www\.)?levelupcontractor\.com$/.test(site.hostname))) {
+          throw new Error(
+            `lu-hosting: LU_INDEX=1 makes every page indexable, but site is ${site ? site.href : 'not set'}: set site to https://levelupcontractor.com in astro.config.mjs first (canonical, og:url and the JSON-LD are built on it). The concept builds without LU_INDEX.`,
+          );
+        }
       },
       'astro:build:done': async ({ dir, logger }) => {
         const out = fileURLToPath(dir);
@@ -127,6 +143,24 @@ export default function hosting() {
         const built = routes.filter((r) => r.built).length;
         logger.info(`routes: ${built} of ${routes.length} kept URLs built; ${pages.size} page(s) in dist (+ 404.html)`);
         logger.info(`_redirects: ${rules} rules for ${redirects.length} retired URLs${pending.length ? `; ${new Set(pending).size} target(s) not built yet: ${[...new Set(pending)].join(', ')}` : ''}`);
+
+        // — 4. Indexing (LU_INDEX=1) —
+        const headersFile = path.join(out, '_headers');
+        const headers = existsSync(headersFile) ? await readFile(headersFile, 'utf8') : '';
+        const htmlFiles = (await walk(out)).filter((p) => p.endsWith('.html'));
+        if (INDEX) {
+          await writeFile(headersFile, headers.replace(NOINDEX_HEADER, ''));
+          await writeFile(path.join(out, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+          const home = await readFile(path.join(out, 'index.html'), 'utf8');
+          if (!/<meta name="robots" content="index, follow/.test(home)) throw new Error('lu-hosting: LU_INDEX=1 but the homepage is not index, follow (src/data/seo.ts)');
+          logger.warn('indexing: ON (LU_INDEX=1): pages say index, follow; X-Robots-Tag dropped from _headers. This build is for levelupcontractor.com only.');
+        } else {
+          if (!NOINDEX_HEADER.test(headers)) throw new Error('lu-hosting: dist/_headers has no `X-Robots-Tag: noindex` (public/_headers): the concept must stay out of search');
+          const open = [];
+          for (const f of htmlFiles) if (!(await readFile(f, 'utf8')).includes('<meta name="robots" content="noindex, nofollow">')) open.push(path.relative(out, f));
+          if (open.length) throw new Error(`lu-hosting: page(s) without <meta name="robots" content="noindex, nofollow"> (render them with layouts/Base.astro): ${open.join(', ')}`);
+          logger.info(`indexing: off (the concept): ${htmlFiles.length} page(s) noindex, nofollow + X-Robots-Tag in _headers. LU_INDEX=1 turns it on (deploy/README.md).`);
+        }
       },
     },
   };

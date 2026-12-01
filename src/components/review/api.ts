@@ -15,6 +15,8 @@ export interface ReviewComment {
   id: string;
   parent_id: string | null;
   author: string;
+  /** The block it is pinned to: its id on the homepage ("top"), "<path>#<id>" on any other page
+   *  ("/about-us/#top"); at most 200 characters (sections.ts, deploy/_worker.js). */
   section: string;
   /** Fractions (0..1) of the section's width and height; null on replies. */
   x: number | null;

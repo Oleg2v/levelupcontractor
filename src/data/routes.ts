@@ -26,8 +26,9 @@
  *     /home-remodeling-calabasas-ca/  title "#1 "; description "Top-rated custom design, expert
  *       builds & fast service. "
  *     /home-remodeling-sherman-oaks/  title "#1 "; description "Top-rated design & construction. "
- *   Post titles are their headlines and stay as published. The homepage still renders its concept
- *   title (index.astro) until the SEO head reads this map.
+ *   Post titles are their headlines and stay as published. The SEO head (src/data/seo.ts, through
+ *   Base.astro) renders these titles and descriptions on every page, the homepage included;
+ *   posts use their own `seo` fields from the blog collection.
  * - confirmed: false while the URL map leaves a decision open (url-map action "keep?": video,
  *   thankyou, the 18 location pages, the 11 category archives) or proposes a redirect ("301?").
  * - built: true when a page file renders this path. A static page file builds its own path
