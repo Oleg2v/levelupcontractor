@@ -88,12 +88,12 @@ const media: Record<Key, { img: ImageMetadata; alt: string; position: string }> 
   },
   adu: {
     img: adu,
-    alt: 'Grey stucco ADU with a black wall lantern and a window under the branches of an orange tree',
+    alt: 'Gray stucco ADU with a black wall lantern and a window under the branches of an orange tree',
     position: '50% 50%',
   },
   garage: {
     img: garage,
-    alt: 'View through an open door into a bright living area with a grey sofa, a bar stool at the counter and a glass door open to the outside',
+    alt: 'View through an open door into a bright living area with a gray sofa, a bar stool at the counter and a glass door open to the outside',
     position: '50% 50%',
   },
   addition: {

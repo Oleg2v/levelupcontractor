@@ -13,6 +13,7 @@ import kitchenBefore from '../../assets/photos/work/kitchen-before.jpg';
 import kitchenAfter from '../../assets/photos/work/kitchen-after.jpg';
 import before1978 from '../../assets/photos/site/services/kitchen-remodeling-los-angeles/1978-2-before.jpg';
 import after1977 from '../../assets/photos/site/gallery/kitchen-remodeling/1977-2-after.jpg';
+import band1968 from '../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg';
 import wide1819 from '../../assets/photos/site/gallery/kitchen-remodeling/1819-1-kitchen-remodeling.jpg';
 import half5430 from '../../assets/photos/site/gallery/kitchen-remodeling/5430-dsc0031.jpg';
 import half2341 from '../../assets/photos/site/gallery/kitchen-remodeling/2341-kitchen-gallery-12.jpg';
@@ -107,19 +108,22 @@ export const fill: ServiceFill = {
         fp: '50% 50%',
       },
     ],
-    count: 9,
+    count: 8,
   },
   // 07 Reviews: H2 r41 (r42 held), the two kitchen reviews (content.ts)
   reviews: { title: 41, lead: 42, names: ['Gena F.', 'Erna R.'] },
   // 08 FAQ: H2 r46; q3 and q5 held
   faq: { title: 46 },
-  // The contact band: preselect Kitchen, the photo m1977 (a 3:4 crop of its 1440-px height)
+  // The contact band: preselect Kitchen, the photo m1968 (design review: m1977 showed a
+  // magnet-covered fridge and a dish rack, which spec 1.14 crops out, and appeared three times on
+  // the sub-gallery). The band's 4:5 frame shows 852 px of its 1066-px height, centered on the
+  // range and hood; m1968 is on neither the Kitchens page nor twice on the sub-gallery.
   band: {
     photo: {
-      src: after1977,
-      alt: 'White shaker kitchen with glass-front upper cabinets, a peninsula under orange pendant lights and a wood dining table',
-      cropW: 1080,
-      fp: '38% 50%',
+      src: band1968,
+      alt: 'Kitchen with wood-grain lower cabinets, white upper cabinets, a white herringbone backsplash and a black range under a chimney hood, beside a white quartz island',
+      cropW: 852,
+      fp: '58% 50%',
     },
   },
 };

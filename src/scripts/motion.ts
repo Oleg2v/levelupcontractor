@@ -145,10 +145,10 @@ export function revealLines(el: HTMLElement) {
   if (el.dataset.revealed) return;
   el.dataset.revealed = '1';
   if (reducedMotion() || seen(el)) {
-    el.style.visibility = 'visible';
+    el.style.opacity = '1';
     return;
   }
-  const show = () => (el.style.visibility = 'visible');
+  const show = () => (el.style.opacity = '1');
   let tween: gsap.core.Tween | null = null;
   let entered = false;
   loadSplitText()

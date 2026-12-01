@@ -15,13 +15,17 @@
  *   JS) the frames stay hidden: nothing is lost, the rows say it all.
  * Garage conversions has no photo (Q1): the roof mark on an orange tile stands in.
  * Each row is a door (data-vt="deeper": the word and the frame morph into the service's cover)
- * when it leads to a service page; a row whose page is not built yet links to the hub (`href`).
+ * when it leads to a service page. A row whose page is not built yet (routes.ts href falls back to
+ * the page the index is on) is no link at all: a plain row with no arrow, no door and the default
+ * cursor, its thumbnail and preview kept; it turns into a link by itself once the page is built.
  * Motion: the row hairlines draw in with the first frame, one after another; hover / focus moves
- * the index colour, the word (+12 px) and the arrow (+8 px). First-screen CSS (index.css).
+ * the index colour, the word (+12 px) and the arrow (+8 px) of the linked rows. First-screen CSS
+ * (index.css).
  */
 import Img from '../Img.astro';
 import RoofMark from '../roof/RoofMark.astro';
 import type { ServiceIndexProps } from './service-index';
+import { isBuilt } from '../../layouts/links';
 import './index.css';
 
 export type Props = ServiceIndexProps;
@@ -33,21 +37,23 @@ const pad = (n: number) => String(n).padStart(2, '0');
   <ol class="sx__list" role="list" aria-labelledby="sx-title">
     {rows.map((r, i) => {
       const key = pad(i + 1);
-      const door = r.href !== current;
+      // a link only to a page that exists, never back to this one (routes.ts href's fallback)
+      const live = r.href !== (current ?? Astro.url.pathname) && (!r.href.startsWith('/') || r.href.includes('#') || isBuilt(r.href));
+      const Row = live ? 'a' : 'div';
       return (
         <li class="sx__item" style={`--i:${i}`}>
           <span class="sx__rule" aria-hidden="true"></span>
-          <a
-            class="sx__row"
-            href={r.href}
-            data-vt={door ? 'deeper' : undefined}
+          <Row
+            class:list={['sx__row', { 'sx__row--off': !live }]}
+            href={live ? r.href : undefined}
+            data-vt={live ? 'deeper' : undefined}
             data-preview-key={key}
-            data-cursor="Open"
-            aria-labelledby={`sx-w${key}`}
-            aria-describedby={`sx-b${key}`}
+            data-cursor={live ? 'Open' : undefined}
+            aria-labelledby={live ? `sx-w${key}` : undefined}
+            aria-describedby={live ? `sx-b${key}` : undefined}
           >
             <span class="sx__idx" aria-hidden="true">{key}</span>
-            <span class="sx__media" data-preview-img={key} data-vt-plate={door ? '' : undefined} aria-hidden="true">
+            <span class="sx__media" data-preview-img={key} data-vt-plate={live ? '' : undefined} aria-hidden="true">
               <span class="sx__win">
                 {r.thumb === 'roof' ? (
                   <span class="sx__tile"><RoofMark size={88} tone="ink-on-orange" draw="none" /></span>
@@ -65,10 +71,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
                 )}
               </span>
             </span>
-            <span class="sx__word" id={`sx-w${key}`} data-vt-word={door ? '' : undefined}>{r.word}</span>
+            <span class="sx__word" id={`sx-w${key}`} data-vt-word={live ? '' : undefined}>{r.word}</span>
             <span class="sx__blurb" id={`sx-b${key}`}>{r.blurb}</span>
-            <svg class="icon sx__go" aria-hidden="true"><use href="#i-arrow" /></svg>
-          </a>
+            {live && <svg class="icon sx__go" aria-hidden="true"><use href="#i-arrow" /></svg>}
+          </Row>
         </li>
       );
     })}

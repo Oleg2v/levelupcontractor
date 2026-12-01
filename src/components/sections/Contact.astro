@@ -97,7 +97,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
       {shot ? (
         <div class="frame ct__frame ct__frame--cap" data-ct-door="plain" style={capVars(shot.cropW)}>
           <div class="ct__parallax">
-            <Img src={shot.src} alt={shot.alt} cropW={shot.cropW} span="band" position={shot.fp ?? '50% 50%'} />
+            <Img src={shot.src} alt={shot.alt} cropW={shot.cropW} span="band" frame={0.8} position={shot.fp ?? '50% 50%'} />
           </div>
         </div>
       ) : (

@@ -264,8 +264,11 @@ export function initChrome() {
   });
 
   // — In-page anchor links: smooth scroll with the site curve (the menu and the panel close
-  //   first), then the block's heading takes focus when it can (a heading with tabindex="-1":
-  //   "Book a free consultation" lands on the contact band's H2, never on a field; spec 1.10) —
+  //   first), then the focus moves there too: to the block's heading when it can take it (a
+  //   heading with tabindex="-1": "Book a free consultation" lands on the contact band's H2,
+  //   never on a field; spec 1.10), else to the target itself, made focusable (tabindex="-1"):
+  //   "Skip to content" (#main) and "Back to top" (#top) move the focus, so the next Tab goes on
+  //   from there, not from the link (WCAG 2.4.1, 2.4.3) —
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented) return;
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
@@ -280,18 +283,20 @@ export function initChrome() {
     setPanel(false);
     const label = target.getAttribute('aria-labelledby');
     const heading = label ? document.getElementById(label.split(' ')[0]) : null;
-    // (a heading that has not been revealed yet is not focusable: try again until it is, for 3 s,
+    const to = heading?.hasAttribute('tabindex') ? heading : target;
+    if (!to.hasAttribute('tabindex') && !to.matches('a[href], button, input, select, textarea')) to.setAttribute('tabindex', '-1');
+    // (an element that cannot take the focus yet, e.g. not shown: try again until it can, for 3 s,
     // unless the reader has moved the focus meanwhile)
     const from = document.activeElement;
     const focus = (n = 0) => {
       const now = document.activeElement;
-      if (!heading || now === heading || (now !== from && now !== document.body)) return;
-      heading.focus({ preventScroll: true });
-      if (document.activeElement !== heading && n < 30) setTimeout(() => focus(n + 1), 100);
+      if (now === to || (now !== from && now !== document.body)) return;
+      to.focus({ preventScroll: true });
+      if (document.activeElement !== to && n < 30) setTimeout(() => focus(n + 1), 100);
     };
     setTimeout(() => {
       scrollToTarget(target, 0);
-      if (heading?.hasAttribute('tabindex')) focus();
+      focus();
     }, wasOpen ? 350 : 0);
     history.replaceState(null, '', id);
   });

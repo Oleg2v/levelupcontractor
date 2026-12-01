@@ -163,9 +163,39 @@ const cut = doc && max && items.length > max ? max : 0;
   .faq__head { margin-bottom: var(--stack-xl); }
   .faq__title { max-width: 9ch; }
 
-  /* "Still have a question?" lives in the sticky column on desktop; on phones the
-     contact section follows right away, so it would only repeat itself. */
-  .faq__more { display: none; }
+  /* "Still have a question?" lives in the sticky column on desktop. On the homepage's phones the
+     contact section follows right away, so it would only repeat itself there; on the inner pages
+     (doc frame) the turn and the article end come first, so phones show it under the head. */
+  .faq__more {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: var(--stack-l);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--c-line);
+    max-width: 22rem;
+  }
+  @media (max-width: 899px) {
+    .faq:not(.faq--doc) .faq__more { display: none; }
+  }
+  .faq__more-label { color: var(--c-ink-3); }
+  .faq__more-links { display: grid; gap: 0.15rem; }
+  .faq__more-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.5rem;
+    font-family: var(--f-heading);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--c-ink);
+  }
+  .faq__more-link .icon { width: 1.125rem; height: 1.125rem; flex: none; color: var(--c-terracotta); }
+  .faq__more-text {
+    padding-bottom: 0.15em;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease);
+  }
 
   /* — List — */
   .faq__list { position: relative; }
@@ -330,33 +360,6 @@ const cut = doc && max && items.length > max ? max : 0;
       font-size: 1.0625rem;
     }
 
-    .faq__more {
-      display: grid;
-      gap: 0.9rem;
-      margin-top: var(--stack-l);
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--c-line);
-      max-width: 22rem;
-    }
-    .faq__more-label { color: var(--c-ink-3); }
-    .faq__more-links { display: grid; gap: 0.15rem; }
-    .faq__more-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.75rem;
-      min-height: 2.5rem;
-      font-family: var(--f-heading);
-      font-size: 1rem;
-      font-weight: 500;
-      letter-spacing: -0.01em;
-      color: var(--c-ink);
-    }
-    .faq__more-link .icon { width: 1.125rem; height: 1.125rem; flex: none; color: var(--c-terracotta); }
-    .faq__more-text {
-      padding-bottom: 0.15em;
-      background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
-      transition: background-size var(--dur-ui) var(--ease);
-    }
   }
   @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
     .faq__more-link:hover .faq__more-text { background-size: 100% 1px; }

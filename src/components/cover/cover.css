@@ -58,6 +58,7 @@
 }
 .cover__h1--article {
   max-width: 22ch;
+  text-wrap: balance;
   font-size: var(--fs-article-title);
   font-weight: 600;
   line-height: 1.04;
@@ -179,6 +180,10 @@
 @media (max-width: 899px) {
   /* (the scroll parallax is a desktop effect; motion.ts sets it on every viewport) */
   .cover__img[data-parallax] { transform: none !important; }
+  /* About's print on phones: the cover starts under the nav (the screen's spare height falls under
+     the caption, not above the H1), and the mat spans the column with the print centered on it */
+  .cover--print.cover--h-screen { justify-content: flex-start; }
+  .cover__mat { display: flex; justify-content: center; }
   /* a peek cover ends close under its button: on a 412 × 823 phone, chapter 01's hairline is in
      the first screen */
   .cover--h-peek { padding-bottom: 0.5rem; }
@@ -218,7 +223,13 @@
   .cover__below { margin-top: 3.5rem; }
 
   .cover__frame { --fp: var(--fp-d); max-inline-size: var(--cap-d); }
-  .cover__mat { margin-inline-start: calc(-1 * var(--mat)); }
+  /* (an article's plate: one measure on every post, 800 px from col 4, within its cap: every
+     eligible photo is at least 1,600 px wide) */
+  .cover__frame--article { max-inline-size: min(var(--cap-d), 50rem); }
+  /* (the photo fills cols 9–12 and the mat lies around it, its outer edge on the container's: the
+     print shifts left by the mat, the caption with the photo's left edge) */
+  .cover__mat { margin-inline-start: calc(-2 * var(--mat)); }
+  .cover__caption { left: calc(-1 * var(--mat)); }
   .cover__frame--print { width: min(100cqi, var(--cap-d)); }
 
   /* Bleed: from col 7 to the viewport's right edge, from under the nav to the cover's foot;

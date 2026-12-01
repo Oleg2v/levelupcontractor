@@ -20,8 +20,11 @@
   background: var(--c-paper);
   box-shadow: inset 0 0 0 1px var(--c-line);
 }
-/* the homepage's contour drawing as texture: its strokes (7.5 % and 13 % alpha) mask an ink fill */
-.smap__tex {
+/* the homepage's contour drawing as texture: its strokes (7.5 % and 13 % alpha) mask an ink fill
+   (a pseudo-element: the labels' background stays the map's paper for contrast checkers, which
+   cannot see through a mask) */
+.smap__map::before {
+  content: '';
   position: absolute;
   inset: 0;
   background: var(--c-ink);
@@ -67,6 +70,20 @@
 }
 .smap__label b { font-weight: 600; color: var(--c-terracotta); }
 .smap__pin--office .smap__label { color: var(--c-ink); }
+/* phones: numbers on the map and in the list (names from 600 px) */
+.smap__no { display: none; font-variant-numeric: tabular-nums; }
+@media (max-width: 599px) {
+  .smap__pin .smap__name { display: none; }
+  .smap__no { display: inline; }
+  .smap__label .smap__no { color: var(--c-ink); }
+  .smap__area .smap__no {
+    min-width: 1.1rem;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--c-terracotta);
+  }
+}
 
 [data-m='l'] { --tx: calc(-100% - var(--g)); }
 [data-m='a'] { --tx: -50%; --ty: calc(-100% - var(--g)); }

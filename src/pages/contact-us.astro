@@ -60,11 +60,11 @@ if (!home) throw new Error('contact-us.astro: site.ts areas has no office area (
     page={PATH}
   />
 
-  <Chapter id="credentials" index="01" label="Credentials" theme="paper" sheet data-hide-sticky="">
+  <Chapter id="credentials" index="01" label="Credentials" theme="paper" sheet class="chapter--full" data-hide-sticky="">
     <ProofSheet title={credentialsTitle} rows={credentialRows} photo={yardSignPhoto} headingId="credentials-title" />
   </Chapter>
 
-  <Chapter id="service-area" index="02" label="Service area" title={fill.area.title} theme="limestone" sheet data-hide-sticky="">
+  <Chapter id="service-area" index="02" label="Service area" title={fill.area.title} theme="limestone" sheet class="chapter--full" data-hide-sticky="">
     <StaticMap areas={areas} office={{ lat: company.geo.lat, lng: company.geo.lng, area: home.name }} mapsHref={links.maps} />
   </Chapter>
 

@@ -26,7 +26,7 @@ const capW = Math.min(cropOf(p.before), cropOf(p.after));
 const ar = `${p.after.src.width} / ${p.after.src.height}`;
 const fp = (s: CompareShot) => `--fp-m:${s.fp};--fp-d:${s.fpD ?? s.fp}`;
 ---
-<div class="wk-compare wk-compare--frame" data-compare>
+<div class="wk-compare wk-compare--frame" data-compare style={capVars(capW)}>
   <div
     class="wk-stage wk-stage--fit"
     data-stage

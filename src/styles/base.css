@@ -41,6 +41,8 @@ p { text-wrap: pretty; }
 
 /* — Focus: visible, calm, on-brand — */
 :focus { outline: none; }
+/* (a skip target: focus moves into the page, not onto a ring around all of it) */
+:is(main, #top):focus-visible { outline: none; }
 :focus-visible {
   outline: 2px solid var(--c-terracotta);
   outline-offset: 3px;
@@ -266,7 +268,9 @@ p { text-wrap: pretty; }
      .reveal-off and keep their content exactly as it is. — */
 html.rv [data-reveal='fade'] { opacity: 0; transform: translateY(24px); }
 html.rv [data-reveal='image'] { clip-path: inset(100% 0 0 0); }
-html.rv [data-reveal='lines'] { visibility: hidden; }
+/* (lines: transparent, not hidden, so a heading waiting for its reveal stays in the
+   accessibility tree: heading lists and browse mode find every chapter title from the load) */
+html.rv [data-reveal='lines'] { opacity: 0; }
 .reveal-off [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) {
   html.rv [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; visibility: visible !important; }
@@ -314,6 +318,9 @@ html.vt-np [data-vt-target='plate'], html.vt-nw [data-vt-target='word'] { view-t
 ::view-transition-group(lu-nav), ::view-transition-group(lu-sticky), ::view-transition-group(lu-chips),
 ::view-transition-new(lu-nav) { animation: none; }
 ::view-transition-old(lu-nav) { display: none; }
+/* (topics on one side only, the list to an article and back: they leave or arrive with the page) */
+::view-transition-old(lu-chips):only-child { animation: vt-out-up 0.45s var(--ease) both; }
+::view-transition-new(lu-chips):only-child { animation: vt-in-up 0.8s var(--ease) 0.08s both; }
 ::view-transition-group(cover-word), ::view-transition-group(cover-plate) { animation-duration: 0.8s; animation-timing-function: var(--ease); }
 ::view-transition-group(cover-word) { animation-delay: 40ms; }
 ::view-transition-old(cover-plate), ::view-transition-new(cover-plate) { height: 100%; object-fit: cover; overflow: clip; }

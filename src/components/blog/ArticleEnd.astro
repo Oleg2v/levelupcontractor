@@ -4,8 +4,8 @@
  * band: the author, the related service and the related articles. A block of its own (#end).
  *
  * - Author: with the byline "Ray Kalini", his portrait (m1869) as a 1:1 crop at 96 px (radius 8,
- *   head and shoulders; decorative: his name is beside it), "Ray Kalini", "CEO & Founder"
- *   (site.ts) and his line from content.ts (`ray.since`). With another byline (Q4): the roof mark
+ *   head and shoulders; decorative: his name is beside it), "Ray Kalini", "CEO and Founder"
+ *   (their About page r3, the form About shows) and his line from content.ts (`ray.since`). With another byline (Q4): the roof mark
  *   tile, the byline, "CSLB #1053375 · Bonded & insured".
  * - Related service: the mapped series word with its 4:5 cover crop (120 px), a door to the
  *   service page (the hub while that page is not built: blog.ts serviceHref); unmapped: the hub,
@@ -19,7 +19,9 @@ import { company } from '../../data/site';
 import { ray } from '../../data/content';
 import { coverPortrait, type SeriesItem } from '../../data/series';
 import { dateOf, hubHref, isoOf, readOf, serviceHref, type Post } from '../../data/blog';
+import { bindShort } from './rules';
 import portrait from '../../assets/photos/site/about/1869-ceo-e1736529279683.jpg';
+import { getEntry } from 'astro:content';
 
 export interface Props {
   /** 'ray': the byline is Ray Kalini (his author block); null: another byline (Q4) */
@@ -31,6 +33,10 @@ export interface Props {
   related: Post[];
 }
 const { author = null, byline, service, related } = Astro.props;
+// Ray's title in the words of their About page (r3 "CEO and Founder"), as About shows it
+const about = await getEntry('pages', 'about-us');
+const r3 = about?.data.blocks[3];
+const rayTitle = r3 && 'text' in r3 && /founder/i.test(String(r3.text)) ? String(r3.text) : company.ownerTitle;
 const cover = service ? coverPortrait(service) : null;
 const svcHref = service ? serviceHref(service) : hubHref();
 const svcWord = service ? service.word : 'Services';
@@ -54,7 +60,7 @@ const PORTRAIT_CROP = 550;
         <p class="ae__name">{author === 'ray' ? ray.name : byline}</p>
         {author === 'ray' ? (
           <>
-            <p class="label ae__role">{company.ownerTitle}</p>
+            <p class="label ae__role">{rayTitle}</p>
             <p class="ae__line">{ray.since}</p>
           </>
         ) : (
@@ -85,7 +91,7 @@ const PORTRAIT_CROP = 550;
             <li class="ae__row">
               <a class="ae__row-link" href={p.path} data-vt="deeper" data-cursor="Read">
                 <time class="ae__date" datetime={isoOf(p)}>{dateOf(p)}</time>
-                <span class="ae__title" data-vt-word>{p.title}</span>
+                <span class="ae__title">{bindShort(p.title)}</span>
                 <span class="label ae__cat">{p.categories[0]}</span>
                 <span class="label ae__read">{readOf(p)}</span>
               </a>
@@ -146,7 +152,7 @@ const PORTRAIT_CROP = 550;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    row-gap: 0.5rem;
+    gap: 0.5rem 0.5em;
     padding: 1.2rem 0 1.3rem;
     color: inherit;
   }
@@ -165,7 +171,8 @@ const PORTRAIT_CROP = 550;
     white-space: nowrap;
     transition: color var(--dur-micro) var(--ease);
   }
-  .ae__cat::after { content: '·' / ''; margin-inline: 0.6em; color: var(--c-ink-3); }
+  /* (the separator opens the date, the same space on both sides; a wrapping date takes it along) */
+  .ae__date::before { content: '·' / ''; margin-right: 0.5em; }
   .ae__title { order: 3; flex: 1 0 100%; font-family: var(--f-heading); font-size: var(--fs-h4); font-weight: 500; line-height: 1.22; letter-spacing: -0.012em; text-wrap: pretty; }
   .ae__read { order: 4; flex: 1 0 100%; color: var(--c-ink-3); }
 
@@ -188,7 +195,7 @@ const PORTRAIT_CROP = 550;
     .ae__row, .ae__row-link { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
     .ae__row-link { grid-template-rows: auto 1fr; row-gap: 0.35rem; padding: 1.5rem 0 1.6rem; }
     .ae__date { grid-column: 1 / span 2; grid-row: 1; font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
-    .ae__cat::after { content: none; }
+    .ae__date::before { content: none; }
     .ae__title { grid-column: 3 / span 6; grid-row: 1 / span 2; }
     .ae__cat { grid-column: 9 / -1; grid-row: 1; }
     .ae__read { grid-column: 9 / -1; grid-row: 2; align-self: start; }

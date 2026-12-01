@@ -11,10 +11,11 @@
  * - Rows: one link per row. Desktop: the date (cols 1–2), the title (cols 3–6), the first category
  *   and "{n} min read" (cols 7–8); a 3:2 preview frame in cols 9–12 follows the hovered or focused
  *   row on fine pointers and shows the post's photo when it passes the featured rule's image test
- *   (otherwise it stays empty). Phones: "category · date", the title, "{n} min read". Each row is a
- *   door (data-vt="deeper"): its title becomes the article's H1 and the preview it shows (named by
- *   id from the link, data-vt-plate="<id>") the article's plate; the chrome names the preview only
- *   when it is visible, so on touch screens the title alone moves (spec 1.12).
+ *   (otherwise the last photo stays). The first row with a photo shows it from the start, so the
+ *   column is never empty. Phones: "category · date", the title, "{n} min read". Each row is a
+ *   door (data-vt="deeper"): the preview it shows (named by id from the link,
+ *   data-vt-plate="<id>") becomes the article's plate; the chrome names the preview only when it
+ *   is visible, so on touch screens the page simply moves (spec 1.12).
  *
  * The preview is the shared `preview` behavior (src/components/preview/preview.init.ts, track A)
  * on this markup: the root [data-init~=preview][data-preview], the rows [data-preview-key], the
@@ -23,7 +24,7 @@
  * image loads before anyone points at a row (and never on touch screens).
  */
 import Img from '../Img.astro';
-import { cropWidth } from './rules';
+import { bindShort, cropWidth } from './rules';
 import { dateOf, isoOf, listPhotoOf, readOf, type Post } from '../../data/blog';
 import './list.css';
 
@@ -51,7 +52,7 @@ const hasPreview = previews.length > 0 && Object.keys(import.meta.glob('../previ
             <span>{featured.categories[0]}</span><span class="pl-dot" aria-hidden="true">·</span><time datetime={isoOf(featured)}>{dateOf(featured)}</time>
           </p>
           <div class="pl-feat__body">
-            <h2 id="pl-feat-title" class="pl-feat__title" data-vt-word>{featured.title}</h2>
+            <h2 id="pl-feat-title" class="pl-feat__title">{bindShort(featured.title)}</h2>
             <p class="pl-feat__excerpt">{featured.excerpt}</p>
             <span class="pl-feat__more"><span class="pl-feat__more-text">Read the article</span><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></span>
           </div>
@@ -80,7 +81,7 @@ const hasPreview = previews.length > 0 && Object.keys(import.meta.glob('../previ
         <li class="pl-row">
           <a class="pl-row__link" href={p.path} data-vt="deeper" data-cursor="Read" data-preview-key={hasPreview ? key : undefined} data-vt-plate={hasPreview && photo ? `pl-pv-${key}` : undefined}>
             <time class="pl-row__date" datetime={isoOf(p)}>{dateOf(p)}</time>
-            <h2 class="pl-row__title" data-vt-word>{p.title}</h2>
+            <h2 class="pl-row__title">{bindShort(p.title)}</h2>
             <span class="label pl-row__cat">{p.categories[0]}</span>
             <span class="label pl-row__read">{readOf(p)}</span>
           </a>
@@ -90,8 +91,8 @@ const hasPreview = previews.length > 0 && Object.keys(import.meta.glob('../previ
     {hasPreview && (
       <div class="pl-preview" aria-hidden="true" data-preview-frame>
         <div class="pl-preview__window" data-preview-window>
-          {previews.map(({ key, photo }) => (
-            <div class="pl-preview__item" id={`pl-pv-${key}`} data-preview-for={key}>
+          {previews.map(({ key, photo }, i) => (
+            <div class:list={['pl-preview__item', { 'is-on': i === 0 }]} id={`pl-pv-${key}`} data-preview-for={key}>
               <Img
                 src={photo!.src}
                 alt=""

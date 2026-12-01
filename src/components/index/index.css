@@ -19,17 +19,21 @@
 }
 @keyframes sx-rule { from { transform: scaleX(0); } }
 
-/* — Touch: the thumbnail floats at the row's right, the word and blurb wrap round it — */
+/* — Touch: index | word over blurb | the thumbnail, which spans both rows, so the blurb keeps
+     one width — */
 .sx__row {
-  position: relative;
-  display: flow-root;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 5.5rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'idx word media' '. blurb media';
+  column-gap: 1rem;
+  align-items: start;
   min-height: 7.5rem;
-  padding: 1.1rem 0 1.2rem 2.25rem;
+  padding: 1.1rem 0 1.2rem;
 }
 .sx__idx {
-  position: absolute;
-  top: 1.45rem;
-  left: 0;
+  grid-area: idx;
+  margin-top: 0.4rem;
   font-family: var(--f-heading);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -39,10 +43,10 @@
 }
 .sx__media {
   position: relative;
-  float: right;
+  grid-area: media;
   width: 5.5rem;
   aspect-ratio: 4 / 5;
-  margin: 0.15rem 0 0.4rem 1rem;
+  margin-top: 0.15rem;
   overflow: clip;
   border-radius: var(--radius);
 }
@@ -53,6 +57,7 @@
 .sx__tile .roof { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
 .sx__word {
   display: block;
+  grid-area: word;
   font-family: var(--f-heading);
   font-size: 1.75rem;
   font-weight: 600;
@@ -62,6 +67,7 @@
 }
 .sx__blurb {
   display: block;
+  grid-area: blurb;
   margin-top: 0.55rem;
   font-size: 0.9375rem;
   line-height: 1.5;
@@ -74,15 +80,15 @@
 /* — Fine pointers: index | word / blurb | arrow; one preview follows the pointer — */
 @media (hover: hover) and (pointer: fine) {
   .sx__row {
-    position: static;
-    display: grid;
     grid-template-columns: 3rem minmax(0, 1fr) 2.5rem;
+    grid-template-rows: auto auto;
     grid-template-areas: 'idx word go' '. blurb go';
+    column-gap: 0;
     align-items: baseline;
     min-height: 0;
     padding: 1.3rem 0 1.4rem;
   }
-  .sx__idx { position: static; grid-area: idx; color: var(--c-ink-3); transition: color var(--dur-ui) var(--ease); }
+  .sx__idx { margin-top: 0; color: var(--c-ink-3); transition: color var(--dur-ui) var(--ease); }
   .sx__word { grid-area: word; font-size: 2rem; transition: transform var(--dur-ui) var(--ease); }
   .sx__blurb { grid-area: blurb; max-width: 38rem; }
   .sx__go {
@@ -93,15 +99,16 @@
     color: var(--c-ink-2);
     transition: transform var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
   }
-  .sx__row:is(:hover, :focus-visible) .sx__idx,
-  .sx__row:is(:hover, :focus-visible) .sx__go { color: var(--c-terracotta); }
-  .sx__row:is(:hover, :focus-visible) .sx__word { transform: translateX(12px); }
-  .sx__row:is(:hover, :focus-visible) .sx__go { transform: translateX(8px); }
+  /* (only the rows that are links answer the pointer) */
+  a.sx__row:is(:hover, :focus-visible) .sx__idx,
+  a.sx__row:is(:hover, :focus-visible) .sx__go { color: var(--c-terracotta); }
+  a.sx__row:is(:hover, :focus-visible) .sx__word { transform: translateX(12px); }
+  a.sx__row:is(:hover, :focus-visible) .sx__go { transform: translateX(8px); }
 
   /* the frames: hidden until the module runs; then stacked at one place (--px / --py, from the
      index's top-left), the active one wiping up over the previous one (two transforms: the window
      rises while the picture inside it holds still) */
-  .sx__media { display: none; float: none; margin: 0; border-radius: 0; }
+  .sx__media { display: none; margin: 0; border-radius: 0; }
   .sx.is-armed .sx__media {
     position: absolute;
     top: 0;

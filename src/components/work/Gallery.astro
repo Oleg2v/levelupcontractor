@@ -16,7 +16,8 @@
  *   by gallery.ts from data-collapse; the CSS hides the tiles marked data-x until it runs);
  * - `firstScreen`: the grid is in the first screen (its CSS, galleries/grid.css, is inline):
  *   tile 1 is the LCP (eager, fetchpriority high; preload it in the page head) and carries
- *   data-vt-target="plate" (the gallery hub's doorway lands on it); the first rows load eagerly;
+ *   data-vt-target="plate" (the gallery hub's doorway lands on it); the rest of the first rows
+ *   load lazily at low priority, behind it;
  * - each tile is a button (the lightbox, as on the homepage) that, without JS, opens its largest
  *   image: it submits the grid's empty GET form to that file (formaction), and gallery.ts
  *   cancels that once it runs; a tap made before the scripts run is replayed by the boot;
@@ -91,8 +92,10 @@ if (!home) {
     }),
   );
 }
-// (the first rows of a first-screen grid load eagerly: two at 4 columns hold up to 8 tiles)
-const eager = (i: number) => firstScreen && i < 4;
+// (a first-screen grid: tile 1, the LCP, loads eagerly with high priority; the other tiles of the
+// first rows lazily with low priority, so none shares the first bandwidth with the LCP photo)
+const eager = (i: number) => firstScreen && i === 0;
+const priority = (i: number): 'high' | 'low' | 'auto' => (firstScreen ? (i === 0 ? 'high' : i < 8 ? 'low' : 'auto') : 'auto');
 const formId = 'gx-full';
 ---
 {home ? (
@@ -211,9 +214,10 @@ const formId = 'gx-full';
             alt={t.alt}
             cropW={t.cropW}
             span={t.shape === 'W' ? 'tileW' : 'tileP'}
+            frame={t.shape === 'W' ? undefined : 0.8}
             position={t.fpTile}
             loading={eager(i) ? 'eager' : 'lazy'}
-            fetchpriority={firstScreen && i === 0 ? 'high' : 'auto'}
+            fetchpriority={priority(i)}
             draggable={false}
             class="gx-tile__pic"
           />

@@ -2,7 +2,9 @@
 /**
  * Breadcrumbs (design spec 1.6): above the H1 on service pages, sub-galleries, articles and
  * category pages, in the series vocabulary ('SERVICES / KITCHENS'). Links are doors of type `up`
- * (view transitions, spec 1.12); the current page is plain text with aria-current. Home is never
+ * (view transitions, spec 1.12); the current page is plain text with aria-current, and so is a
+ * step whose page is not built yet (`plain`, without aria-current). Each crumb keeps to one line
+ * and the "/" after it ends its line, so a wrapped trail never starts a line with "/". Home is never
  * shown (the logo is Home) but leads the JSON-LD BreadcrumbList: give Base the same trail
  * (cover.ts crumbTrail / seriesTrail). First-screen CSS (crumbs.css, not deferred).
  */
@@ -15,7 +17,7 @@ const { items } = Astro.props;
 <nav class="crumbs" aria-label="Breadcrumb">
   <ol role="list">
     {items.map((c) => (
-      <li>{c.href ? <a href={c.href} data-vt="up">{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>
+      <li>{c.href ? <a href={c.href} data-vt="up">{c.label}</a> : c.plain ? <span>{c.label}</span> : <span aria-current="page">{c.label}</span>}</li>
     ))}
   </ol>
 </nav>

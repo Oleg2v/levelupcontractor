@@ -275,7 +275,7 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
     background: var(--c-graphite-3);
   }
   .svc-panel__prev img { object-fit: cover; }
-  .svc-panel__tile { display: grid; place-items: center; width: 100%; height: 100%; background: var(--c-brand); }
+  .pvw > .svc-panel__tile { display: grid; place-items: center; width: 100%; height: 100%; background: var(--c-brand); }
   .svc-panel__tile svg { width: 46%; overflow: visible; }
   .svc-panel__tile path { fill: none; stroke: var(--c-ink); stroke-width: 22; }
   .svc-panel__foot {
@@ -396,6 +396,25 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
 @media (min-width: 600px) {
   .menu__sub { max-width: 34rem; }
   .menu__cta { justify-self: start; }
+}
+/* 900–1199 (tablets): two columns, the six items on the left; the seven services and the contact
+   details on the right; the overlay's button is the only orange one on screen (the bar's hides) */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .nav.is-open .nav__cta { visibility: hidden; }
+  .menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    column-gap: var(--gutter);
+  }
+  .menu__sub {
+    position: absolute;
+    top: calc(var(--nav-h) + env(safe-area-inset-top) + 1.75rem);
+    left: calc(50% + var(--gutter) / 2);
+    width: calc(50% - var(--gutter) * 1.5);
+    margin: 0;
+  }
+  .menu__foot { grid-column: 2; grid-row: 1; align-self: start; padding-top: calc(4 * 2.75rem + 3rem); }
 }
 @media (min-width: 1200px) { .menu { display: none; } }
 

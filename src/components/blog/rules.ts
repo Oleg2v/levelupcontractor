@@ -130,3 +130,9 @@ export const textOf = (html: string): string =>
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
+
+/** A title set for display: a one-letter word ("A", "a", "&") is bound to the word after it with
+ *  a no-break space, so it never ends a line ("…in Los Angeles: A / Complete Guide"). Display only:
+ *  JSON-LD, meta and the accessible text keep the title as written (a no-break space reads the
+ *  same). */
+export const bindShort = (title: string): string => title.replace(/(^|\s)([\p{L}\p{N}&])\s+(?=\S)/gu, '$1$2\u00a0');

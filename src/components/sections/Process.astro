@@ -19,6 +19,8 @@ import '../process/process-doc.css';
 import type { ImageMetadata } from 'astro';
 import Img from '../Img.astro';
 import Visual from '../process/Visual.astro';
+// (the kitchen visual's photo: its caps size the counter row under the frame)
+import kitchenPhoto from '../../assets/photos/process/kitchen.jpg';
 import { capVars } from '../image';
 import { process as homeSteps, testimonials, threeD } from '../../data/content';
 
@@ -93,7 +95,7 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
     </header>
     <div class="doc__wide pr-doc">
       {visual && (
-        <div class="pr-stage" data-pr-stage>
+        <div class:list={['pr-stage', kitchen ? 'pr-stage--kitchen' : 'pr-stage--photo']} data-pr-stage style={kitchen ? capVars(kitchenPhoto.width) : photo ? capVars(photo.cropW) : undefined}>
           {kitchen ? (
             <Visual capped />
           ) : photo && (

@@ -36,7 +36,7 @@ export type Span =
 const SPANS: Record<Span, readonly [number, string][]> = {
   bleed: [[900, '50vw'], [0, '100vw']],
   print: [[900, '448px'], [0, '298px']],
-  article: [[1200, 'min(996px, 69vw)'], [0, '100vw']],
+  article: [[900, '800px'], [0, '100vw']],
   text: [[1200, '608px'], [900, '66vw'], [0, 'calc(100vw - 40px)']],
   wide: [[1200, 'min(996px, 69vw)'], [900, '92vw'], [0, 'calc(100vw - 40px)']],
   half: [[1200, 'min(474px, 33vw)'], [900, '45vw'], [0, 'calc(100vw - 40px)']],
@@ -70,6 +70,46 @@ function cap(size: string, max: number): string {
   if (px) return `${Math.min(Number(px[1]), max)}px`;
   if (/^min\(/.test(size)) return `${size.slice(0, -1)}, ${max}px)`;
   return `min(${size}, ${max}px)`;
+}
+
+/**
+ * How much wider than its frame a photo is drawn when the frame crops it (object-fit: cover): a
+ * landscape photo in a portrait frame shows only a slice of its width, so the file must be wider
+ * than the frame by the ratio of the two (a 3:2 photo in a 4:5 frame: 1.875). 1 when the frame
+ * is as wide as the photo or wider (it then crops the height, not the width).
+ */
+export const frameFactor = (src: ImageMetadata, frame: number): number => Math.max(1, Math.round(((src.width / src.height) / frame) * 1000) / 1000);
+
+/** A `sizes` string with every size multiplied: `kd` for the conditions from 900 px, `km` for the
+ *  others (the frame's crop factor at each width, frameFactor). */
+export function scaleSizes(sizes: string, kd: number, km: number): string {
+  if (kd === 1 && km === 1) return sizes;
+  // (split at the commas between entries, not inside min() / calc())
+  const entries: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < sizes.length; i++) {
+    const c = sizes[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 0) {
+      entries.push(sizes.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  entries.push(sizes.slice(from).trim());
+  return entries
+    .map((e) => {
+      // "(min-width: 900px) min(26vw, 426px)" → the condition and the size
+      const m = /^(\((?:[^()]|\([^()]*\))*\)(?:\s+and\s+\((?:[^()]|\([^()]*\))*\))*)\s+(.+)$/.exec(e);
+      const cond = m ? m[1] : '';
+      const size = m ? m[2] : e;
+      const min = /min-width:\s*(\d+)px/.exec(cond);
+      const k = min && Number(min[1]) >= DESKTOP ? kd : km;
+      const scaled = k === 1 ? size : `calc(${size} * ${k})`;
+      return cond ? `${cond} ${scaled}` : scaled;
+    })
+    .join(', ');
 }
 
 /**

@@ -1,205 +1,85 @@
 ---
 /**
- * 404 — any URL that is not a page (or a retired URL in src/data/routes.ts). With a top-level
- * 404.html, Cloudflare Pages answers unknown paths with status 404 and this page, instead of
- * its single-page fallback (the homepage with status 200).
+ * 404 (design spec 3.10): any URL that is not a page (or a retired URL in src/data/routes.ts).
+ * With a top-level 404.html, Cloudflare Pages answers unknown paths with status 404 and this page,
+ * instead of its single-page fallback (the homepage with status 200). noindex.
  *
- * One screen on the graphite field: the brand's roof mark drawing itself in (CSS only), a short
- * line, the brand script's one accent, and the way back: their own menu labels, each to its page
- * once it is built (until then to the homepage section that stands in for it), plus the phone.
- * Everything is static and first-screen (inline CSS); it works the same without JS.
- * Served at any depth (/a/b/c), so every URL here is absolute.
- * Then the contact band (no index) and the footer (design spec 3.10): the chrome's "Book a free
- * consultation" lands on the band here as on every page.
+ * #top, limestone, nav dark: the Type cover with the label "Error 404", the H1 "Page not found"
+ * at --fs-cover with the orange stop, their "Go Back Home" (the /thankyou/ page's button) → / and
+ * the phone, and the roof mark (280 px, 160 on phones) drawing itself in on the first paint
+ * (1.2 s, CSS only) in cols 8–12. Under them the index, <nav aria-label="Pages">: the label
+ * "Services" over the seven series words, then Gallery · About · Blog · Contact, each to its page
+ * (the chrome's model: a page not built yet is reached through the one that stands in for it).
+ * Links are absolute: the page answers at any depth (/a/b/c). The H1 is the LCP. Then the contact
+ * band (no index) and the footer. Everything in #top is first-screen CSS; no JS needed.
  */
 import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
 import Contact from '../components/sections/Contact.astro';
 import Footer from '../components/sections/Footer.astro';
-import { company } from '../data/site';
-import { href, route } from '../data/routes';
+import { chromeModel } from '../layouts/links';
 
-const ways = [
-  { label: route('/').label, href: '/' },
-  { label: route('/our-services/').label, href: href('/our-services/', '/#services') },
-  { label: route('/gallery/').label, href: href('/gallery/', '/#work') },
-  { label: route('/contact-us/').label, href: href('/contact-us/', '/#contact') },
-];
-const roof = ['M0 80 L104 0 L208 80', 'M0 128 L104 48 L208 128', 'M0 176 L104 96 L208 176'];
+const m = chromeModel('/404.html');
+const pages = [m.gallery, m.about, ...(m.blog ? [m.blog] : []), m.contact];
 ---
-<Base fonts={['dm', 'glacial', 'script']} title="Page not found | Level Up Contractor" description="This page is not on levelupcontractor.com. Start again from the home page, our services, the gallery or the contact page.">
-  <section id="top" class="nf" data-theme="dark" data-nav-tone="light" aria-labelledby="nf-title">
-    <svg class="nf__art" viewBox="-8 -12 224 200" aria-hidden="true" focusable="false">
-      {roof.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}
-    </svg>
-
-    <div class="container nf__grid">
-      <div class="nf__copy">
-        <div class="nf__top">
-          <span class="nf__mark" aria-hidden="true">
-            <svg viewBox="-8 -12 224 200" focusable="false">
-              {roof.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}
-            </svg>
-          </span>
-          <p class="label nf__label">Error 404</p>
-        </div>
-        <h1 id="nf-title" class="display nf__title">Nothing <em>here.</em></h1>
-        <p class="nf__script">Let’s get you home.</p>
-        <p class="lead nf__lead">The link may be old or mistyped. Start again from one of these, or call us.</p>
-        <a class="nf__call" href={company.phoneHref}>
-          <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
-          <span>{company.phone}</span>
-        </a>
-      </div>
-
-      <nav class="nf__ways" aria-label="Back to the site">
-        <ul role="list">
-          {ways.map((w, i) => (
-            <li style={`--i:${i}`}>
-              <a href={w.href}>
-                <small aria-hidden="true">{String(i + 1).padStart(2, '0')}</small>
-                <span>{w.label}</span>
-                <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
-  </section>
+<Base
+  navTone="dark"
+  themeColor="#f8f5f4"
+  title="Page not found | Level Up Contractor"
+  description="This page is not on levelupcontractor.com. Start again from the home page, our services, the gallery or the contact page."
+>
+  <Cover variant="type" eyebrow="Error 404" h1="Page not found" h1Style="cover" actions="go-home+phone" aside="roof" roofDur={1.2} height="screen" class="nf-cover">
+    <nav slot="below" class="nf" aria-label="Pages">
+      <p class="label nf__label">Services</p>
+      <ul class="nf__words" role="list">
+        {m.series.map((s) => (
+          <li><a class="nf__w" href={s.href}>{s.label}</a></li>
+        ))}
+      </ul>
+      <ul class="nf__words nf__words--pages" role="list">
+        {pages.map((p) => (
+          <li><a class="nf__w" href={p.href}>{p.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </Cover>
   <Contact index={null} page="/404.html" />
   <Footer slot="footer" />
 </Base>
 
 <style>
-  .nf {
-    position: relative;
-    min-height: 100svh;
-    display: grid;
-    align-items: end;
-    padding-block: calc(var(--nav-h) + env(safe-area-inset-top) + 2.5rem) calc(2.75rem + env(safe-area-inset-bottom));
-    overflow: clip;
-    isolation: isolate;
-  }
-
-  /* The roof mark at full size, as line art behind everything: three thin orange chevrons that
-     draw themselves in once, one after another. */
-  .nf__art {
-    position: absolute;
-    z-index: -1;
-    right: -18%;
-    bottom: -10%;
-    width: max(44rem, 92%);
-    height: auto;
-    overflow: visible;
-    color: var(--c-brand);
-    opacity: 0.17;
-  }
-  .nf__art path,
-  .nf__mark path {
-    fill: none;
-    stroke: currentColor;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: nf-draw 2.4s var(--ease) forwards;
-    animation-delay: calc(0.25s + var(--i) * 0.14s);
-  }
-  /* (a thin line in the drawing's own units, about 1.25px at these sizes: a non-scaling stroke
-     would measure the draw-in dashes in screen pixels and break the pathLength="1" trick) */
-  .nf__art path { stroke-width: 0.32; stroke-linecap: square; }
-  @keyframes nf-draw { to { stroke-dashoffset: 0; } }
-
-  .nf__grid { display: grid; gap: var(--stack-l); }
-  .nf__copy { display: grid; justify-items: start; }
-  .nf__top { display: flex; align-items: center; gap: 0.85rem; margin-bottom: var(--stack-m); }
-  /* the small mark: ink chevrons on the orange tile, as on the services panel */
-  .nf__mark {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    aspect-ratio: 1;
-    border-radius: var(--radius);
-    background: var(--c-brand);
-    color: var(--c-ink);
-  }
-  .nf__mark svg { width: 58%; height: auto; overflow: visible; }
-  .nf__mark path { stroke-width: 22; stroke-linecap: butt; stroke-linejoin: miter; animation-duration: 1.2s; }
-  .nf__label { color: var(--c-on-dark-2); }
-  .nf__title { margin-left: -0.04em; animation: nf-rise var(--dur-hero) var(--ease) both; }
-  .nf__script {
-    font-family: var(--f-script);
-    font-size: clamp(2.25rem, 1.6rem + 2.6vw, 4rem);
-    line-height: 1.1;
-    color: var(--c-sand-warm);
-    margin-top: 0.15em;
-    animation: nf-rise var(--dur-hero) var(--ease) 0.08s both;
-  }
-  .nf__lead { max-width: 30rem; margin-top: var(--stack-m); color: var(--c-on-dark-2); }
-  @keyframes nf-rise { from { transform: translateY(0.18em); } }
-
-  .nf__call {
+  /* First-screen CSS (the index sits in the cover, #top). The words as the turn's "All services"
+     index sets them: DM Sans 500, a 44-px row each, an underline drawn on hover. */
+  .nf { padding-top: 1.75rem; border-top: 1px solid var(--c-line); }
+  .nf__label { color: var(--c-ink-2); }
+  .nf__words { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin-top: 0.35rem; }
+  .nf__words--pages { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--c-line); }
+  .nf__w {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    margin-top: var(--stack-s);
-    padding-block: 0.6rem;
+    min-height: 2.75rem;
     font-family: var(--f-heading);
     font-size: 1.0625rem;
     font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    letter-spacing: -0.01em;
+    color: var(--c-ink);
+    background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.75em) / 0% 1px no-repeat;
     transition: background-size var(--dur-ui) var(--ease);
   }
-  .nf__call .icon { color: var(--c-brand); }
+  .nf__words--pages .nf__w { color: var(--c-ink-2); }
   @media (hover: hover) and (pointer: fine) {
-    .nf__call:hover { background-size: 0% 1px; background-position: 100% 100%; }
+    .nf__w:hover { color: var(--c-ink); background-size: 100% 1px; }
   }
-
-  /* The way back: big rows like the menu's, a hairline between them */
-  .nf__ways ul { border-top: 1px solid var(--c-line-dark-strong); }
-  .nf__ways li { border-bottom: 1px solid var(--c-line-dark-strong); overflow: clip; }
-  .nf__ways a {
-    display: grid;
-    grid-template-columns: 2rem 1fr auto;
-    align-items: baseline;
-    gap: 0.75rem;
-    padding-block: 1rem;
-    font-family: var(--f-heading);
-    font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    animation: nf-in var(--dur-reveal) var(--ease) both;
-    animation-delay: calc(0.2s + var(--i) * 0.06s);
-  }
-  @keyframes nf-in { from { transform: translateY(40%); opacity: 0; } }
-  .nf__ways small {
-    font-size: var(--fs-micro);
-    font-weight: 600;
-    letter-spacing: var(--tracking-micro);
-    color: var(--c-brand);
-    font-variant-numeric: tabular-nums;
-  }
-  .nf__ways .icon {
-    align-self: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    transition: transform var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .nf__ways a:hover .icon { transform: translateX(0.35rem); color: var(--c-brand); }
-    .nf__ways a span { background: linear-gradient(currentColor, currentColor) 100% 100% / 0% 1px no-repeat; transition: background-size var(--dur-ui) var(--ease); }
-    .nf__ways a:hover span { background-size: 100% 1px; background-position: 0 100%; }
-  }
-
+  /* (phones too: the phone beside "Go Back Home", spec 3.10) */
+  :global(.nf-cover .cover__call) { display: inline-flex; flex: none; }
   @media (min-width: 900px) {
-    .nf { align-items: center; }
-    .nf__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--gutter); align-items: end; }
-    .nf__art { top: calc(var(--nav-h) + 1.5rem); right: -10%; bottom: auto; width: 62%; }
+    .nf { padding-top: 2rem; }
+    .nf__words { column-gap: 2.25rem; }
+    .nf__w { font-size: 1.25rem; letter-spacing: -0.015em; }
+    /* (the roof mark beside the H1, cols 8–12, vertically with the text) */
+    :global(.nf-cover .cover__aside--roof) { align-self: center; }
   }
-
   @media (prefers-reduced-motion: reduce) {
-    .nf__art path, .nf__mark path { animation: none; stroke-dashoffset: 0; }
-    .nf__title, .nf__script, .nf__ways a { animation: none; }
+    .nf__w { transition: none; }
   }
 </style>

@@ -119,6 +119,7 @@ const frameStyle = plate ? `${capVars(plate.cropW)};--fp-m:${plate.fpM};--fp-d:$
       {eyebrow && <p class="label cover__eyebrow cover__in" style="--i:0">{eyebrow}</p>}
       <h1
         id="cover-title"
+        tabindex="-1"
         class:list={[
           'cover__h1',
           `cover__h1--${h1Style}`,

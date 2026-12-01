@@ -54,6 +54,11 @@ export type Props = ChapterProps;
 
 const { id, index, label, title, theme, navTone, sheet = false, rail, lead, reviewName, class: cls, ...data } = Astro.props;
 const dark = theme === 'graphite';
+// When their H2 says what the label says ("Before and After" under "BEFORE & AFTER"), the label
+// row shows the index alone, as the articles' openers do: the homepage's labels never repeat
+// their heading.
+const words = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const restated = !!title && words(title) === words(label);
 ---
 <section
   {...data}
@@ -69,7 +74,7 @@ const dark = theme === 'graphite';
   <div class="container chapter__grid">
     <div class="chapter__head">
       <span class="chapter__rule" aria-hidden="true"></span>
-      <p class="label label--index chapter__label" data-index={index} aria-hidden={title ? 'true' : undefined}><span id={title ? undefined : `${id}-label`}>{label}</span></p>
+      <p class="label label--index chapter__label" data-index={index} aria-hidden={title ? 'true' : undefined}>{!restated && <span id={title ? undefined : `${id}-label`}>{label}</span>}</p>
       {title && <h2 id={`${id}-title`} class="chapter__title" tabindex="-1" data-reveal="lines">{title}</h2>}
       {lead && <p class="chapter__lead" data-reveal="fade" data-delay="0.1" set:html={lead} />}
     </div>

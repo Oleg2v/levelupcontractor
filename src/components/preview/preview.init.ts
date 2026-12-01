@@ -28,7 +28,10 @@
  *            done, 0.45 s)
  *   follow   --px / --py on the root: the picture's top left, in px from the root's top left
  *   rows     --y on the window: the active item's offsetTop (its <li>'s when it has one), kept
- *            inside the root; the consumer's CSS animates the move (translate, 0.45 s)
+ *            inside the root; the consumer's CSS animates the move (translate, 0.45 s). The
+ *            window never empties: the image marked .is-on in the markup is shown from the
+ *            start beside its own row (root .is-held, set at init), an item without a photo
+ *            leaves the last one where it is, and so does the pointer leaving the list
  */
 const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -142,10 +145,28 @@ export function init(root: HTMLElement) {
     const was = root.classList.contains('is-on');
     arm();
     root.classList.add('is-on');
-    show(item.dataset.previewKey ?? '');
+    const key = item.dataset.previewKey ?? '';
+    // rows: an item without a photo leaves the window as it is (it never empties)
+    if (mode === 'rows' && !images.has(key)) return was;
+    show(key);
     if (mode === 'rows') toRow(item);
     return was;
   };
+
+  // rows: the photo marked in the markup shows from the start, beside its own row (placed at
+  // once, without the move)
+  if (mode === 'rows' && on && frame) {
+    const key = on.dataset.previewImg ?? on.dataset.previewFor ?? '';
+    const item = root.querySelector<HTMLElement>(`[data-preview-key="${CSS.escape(key)}"]`);
+    if (item) {
+      current = key;
+      frame.style.transition = 'none';
+      toRow(item);
+      root.classList.add('is-held');
+      void frame.offsetWidth;
+      frame.style.transition = '';
+    }
+  }
 
   // pointer (mouse and pen)
   root.addEventListener('pointerover', (e) => {

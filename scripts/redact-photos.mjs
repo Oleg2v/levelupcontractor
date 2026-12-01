@@ -10,7 +10,8 @@
  *          office) and the QR code on the title blocks are blurred. The Level Up logos and the
  *          city's "Approved plans" stamp stay readable.
  *   m2501  yard sign in front of a finished house (About and Contact credentials): the house
- *          number is blurred.
+ *          number is blurred, and so is the sign's last line, "Roofing & Much More" (roofing is
+ *          unconfirmed, Q5).
  *   m1169  crew and van (About, Story print): the house number on the fascia behind the van
  *          (x 245–292, y 196–218) is cropped out of a 16:9 crop that starts right of it; the six
  *          crew members, the van's logo and its lettering stay. 976 × 549 (the source is 1274 ×
@@ -25,7 +26,7 @@
  * Output: JPEG, mozjpeg, quality 82, sRGB, no metadata (the settings of src/assets/photos/site,
  * docs/migration/media.md). Run `node scripts/placeholders.mjs` afterwards.
  *
- * Usage: node scripts/redact-photos.mjs [--preview <dir>]
+ * Usage: node scripts/redact-photos.mjs [--only <id>] [--preview <dir>]
  *   --preview <dir>  also write <id>-regions.png (the source with the regions outlined) and
  *                    <id>-redacted.png (the result) to <dir>, for checking by eye.
  */
@@ -40,6 +41,8 @@ const PHOTOS = path.join(ROOT, 'src/assets/photos');
 const OUT_DIR = path.join(PHOTOS, 'redacted');
 const args = process.argv.slice(2);
 const previewDir = args.includes('--preview') ? path.resolve(args[args.indexOf('--preview') + 1] || 'redact-preview') : null;
+// --only <id>: redo one photo (the others stay as committed)
+const only = args.includes('--only') ? Number(args[args.indexOf('--only') + 1]) : null;
 const JPEG = { quality: 82, mozjpeg: true };
 
 /**
@@ -70,9 +73,15 @@ const REDACTIONS = [
     id: 2501,
     src: 'site/gallery/general-remodeling/2501-room-addition-gallery-20.jpg',
     out: '2501-room-addition-gallery-20.jpg',
-    block: 6,
-    sigma: 3,
-    regions: [{ name: 'house number plaque', x: 1518, y: 298, w: 60, h: 40 }],
+    // (coarser than the permit set's: the sign's lettering is large and must not stay legible)
+    block: 10,
+    sigma: 4,
+    regions: [
+      { name: 'house number plaque', x: 1518, y: 298, w: 60, h: 40 },
+      // the sign's last line "Roofing & Much More": roofing is a claim Ray has not confirmed (Q5),
+      // so the photo must not make it (design review, Dec 2026); the line slants up ~6° to the right
+      { name: 'sign line "Roofing & Much More"', cx: 1052, cy: 890, w: 252, h: 30, angle: -5.6 },
+    ],
   },
   {
     id: 1169,
@@ -120,6 +129,7 @@ async function blurRegions(job, file) {
 fs.mkdirSync(OUT_DIR, { recursive: true });
 if (previewDir) fs.mkdirSync(previewDir, { recursive: true });
 for (const job of REDACTIONS) {
+  if (only && job.id !== only) continue;
   const file = path.join(PHOTOS, job.src);
   const result = job.crop ? sharp(file).rotate().toColourspace('srgb').extract(job.crop) : await blurRegions(job, file);
   const dest = path.join(OUT_DIR, job.out);

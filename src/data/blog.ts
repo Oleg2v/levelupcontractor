@@ -43,6 +43,12 @@ import {
   textOf,
 } from '../components/blog/rules';
 
+// (design review, Dec 2026: replacement photos for four articles, see PHOTO_FIX)
+import r2483 from '../assets/photos/site/gallery/general-remodeling/2483-room-addition-gallery-2-1.jpg';
+import r2504 from '../assets/photos/site/gallery/general-remodeling/2504-room-addition-gallery-23.jpg';
+import r2437 from '../assets/photos/site/gallery/backyard-remodeling/2437-backyard-gallery-33.jpg';
+import crop2548 from '../assets/photos/crops/2548-adu-gallery-8-3x2.jpg';
+
 export type BlogEntry = CollectionEntry<'blog'>;
 /** A post's data (the collection entry's `data`). */
 export type Post = BlogEntry['data'];
@@ -102,7 +108,7 @@ let loading: Promise<Blog> | null = null;
 export function blog(): Promise<Blog> {
   loading ??= (async () => {
     const entries = await getCollection('blog', (p) => !p.data.draft && !isHeldPage(p.data.path));
-    const posts = entries.map((e) => e.data).sort(byNewest);
+    const posts = entries.map((e) => withPhotoFix(e.data)).sort(byNewest);
     const featured = pickFeatured(posts);
     const list = listOrder(posts, featured);
     const pages = pageCount(list.length);
@@ -212,7 +218,10 @@ const ALTS: Record<number, string> = {
   2467: 'Tan stucco addition with a white-trimmed roof, a large window and white French doors onto a paver patio',
   2482: 'Front entry with vertical oak slat walls on both sides of a wide oak double door, behind concrete pavers set in turf',
   2546: 'Kitchen peninsula with a white quartz top and two light gray bar chairs, a stainless hood over the stove',
-  2548: 'Single-story gray stucco unit with two windows and a gray door with frosted glass bands, a block wall and a tree in front',
+  2437: 'Covered patio with a gray sectional around a wicker coffee table, a fireplace and a TV in a built-in wall, two wood ceiling fans, and a pool beyond the arch',
+  2483: 'Single-story house with white stucco over a black board-and-batten base, black-framed windows, an oak slat entry and a black garage, behind large concrete pavers set in turf',
+  2504: 'White shaker kitchen with glass-front upper cabinets to the ceiling, a white range hood, a gray brick-mosaic backsplash and a stainless range under a marble-look counter',
+  2548: 'Single-story gray stucco unit with two windows and a gray door with frosted glass bands, beside a tree',
   2551: 'White kitchenette with a peninsula, two upholstered bar chairs, a stainless hood and a black zigzag pendant light',
   7865: 'White shaker kitchen with two orange pendant lights over a marble-look counter and a black sink, a stainless fridge and range beyond',
   8338: 'Backyard with a curved pool, artificial turf and a black steel patio cover over an outdoor sofa, beside a white single-story house',
@@ -221,6 +230,8 @@ const ALTS: Record<number, string> = {
 /** Where a frame crops a photo (CSS object-position), phones and desktop: by media id. */
 const FOCUS: Record<number, [string, string]> = {
   2467: ['50% 15%', '50% 15%'], // the roofline and the French doors, the folding chairs cut lower
+  2483: ['50% 65%', '50% 65%'], // the house and the pavers, less sky
+  2504: ['50% 35%', '50% 35%'], // the cabinets and the hood, the range at the foot
   2546: ['50% 60%', '50% 60%'],
   7865: ['50% 55%', '50% 55%'],
   8338: ['50% 70%', '50% 70%'], // the pool and the patio cover, less sky
@@ -252,9 +263,37 @@ export function placed(p: CollectionPhoto): BlogPhoto | null {
   return { src, alt, width: src.width, height: src.height, wpId: p.wpId, replacement: !!p.replacement, fpM, fpD };
 }
 
+/**
+ * Design review (Dec 2026; spec 1.2 "never a weak photo", 1.14 crops without clutter): article
+ * photos replaced, re-cut or dropped, each new one a replacement (marked in ?review, never in the
+ * list's featured row or previews), and no two posts sharing a photo:
+ * - the kitchen-contractor post: m7865 (a magnet-covered fridge and a rice cooker mid-frame) →
+ *   m2504, a white shaker kitchen;
+ * - the home-value post: m1824 (shared with the patio post) → m2483, a remodeled ranch house;
+ * - the patio post: m1824 (an interior, no patio) → m2437, a covered patio;
+ * - the ADU ROI post: m2548 re-cut to 3:2 right of the block wall (the car edge, the leaning
+ *   mattress and the bin left out), 1,640 px wide (src/assets/photos/crops/);
+ * - the room-addition post: a Type cover ('type': no 3:2 frame of m2467 drops the folding chairs).
+ */
+const PHOTO_FIX: Record<string, { src: ImageMetadata; wpId: number } | 'type'> = {
+  'choosing-a-kitchen-remodel-contractor-in-los-angeles-what-you-need-to-know': { src: r2504, wpId: 2504 },
+  'how-to-increase-home-value-with-a-full-remodel-in-los-angeles': { src: r2483, wpId: 2483 },
+  'best-patio-remodeling-ideas-for-your-los-angeles-home': { src: r2437, wpId: 2437 },
+  'how-to-maximize-roi-with-an-adu-in-los-angeles': { src: crop2548, wpId: 2548 },
+  'is-a-room-addition-worth-it-in-los-angeles': 'type',
+};
+
+/** A post with its PHOTO_FIX applied (its featured photo swapped for the replacement). */
+function withPhotoFix(post: Post): Post {
+  const fix = PHOTO_FIX[post.slug];
+  if (!fix || fix === 'type') return post;
+  const featured = { ...post.featured, src: fix.src, width: fix.src.width, height: fix.src.height, wpId: fix.wpId, replacement: true } as CollectionPhoto;
+  return { ...post, featured };
+}
+
 /** The article's cover plate (spec 3.8): the featured photo when it is landscape, at least 1,600 px
  *  wide and not excluded (replacements allowed); else the article gets a Type cover. */
-export const plateOf = (post: Post): BlogPhoto | null => (plateable(post.featured) ? placed(post.featured) : null);
+export const plateOf = (post: Post): BlogPhoto | null => (PHOTO_FIX[post.slug] !== 'type' && plateable(post.featured) ? placed(post.featured) : null);
 
 /** The list's photo of a post (featured row, row preview): only when it passes the featured
  *  rule's image test (no replacements). */

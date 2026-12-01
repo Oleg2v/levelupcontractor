@@ -10,13 +10,16 @@
  *   large phones, tablets) two columns of 4:5 frames, where one full-width column would outgrow
  *   the crops' caps. The caps (spec 1.14) sit on the whole tile, so photo and label stay one width.
  * - Doors (spec 1.12): data-vt="deeper"; the photo carries data-vt-plate (it becomes the
- *   sub-gallery's tile 1, `cover-plate`), the word data-vt-word (its H1, `cover-word`). A tile
- *   whose sub-gallery is not built yet links to the hub with no doorway names (`door: false`).
- *   The custom cursor says "Open".
+ *   sub-gallery's tile 1, `cover-plate`). The word is not named: "Kitchens" is not the H1
+ *   "Kitchen Remodeling Gallery", and a morph between two different texts shows a ghost of the
+ *   old one; the H1 arrives with the page. The custom cursor says "Open". A tile whose sub-gallery is not built yet (routes.ts href falls
+ *   back to this page) is no link: photo, word and count as a plain tile, with no arrow, no door
+ *   and the default cursor; it becomes a door by itself once its sub-gallery is built.
  * - The photo is decorative inside the link (alt=""): the link's name is the word and the count.
  * - Loading (spec 3.4): tile 1 is the LCP (eager, fetchpriority high: preload it in the page
- *   head with the same srcset and sizes, see `hubTilePreload` in the hub page); tiles 2–3
- *   eager; the rest lazy.
+ *   head with the same srcset and sizes, see `hubTilePreload` in the hub page); the others are
+ *   lazy and low priority, so on phones (tile 2 under the fold edge) none of them shares the
+ *   first bandwidth with the LCP photo (Lighthouse mobile: LCP 3.1 → 2.0 s).
  */
 import type { ImageMetadata } from 'astro';
 import Img from '../Img.astro';
@@ -46,27 +49,32 @@ export interface Props {
 const { tiles } = Astro.props;
 ---
 <ul class="gi" role="list">
-  {tiles.map((t, i) => (
-    <li class="gi__item">
-      <a class="gi__tile" href={t.href} style={capVars(t.cropW)} data-vt={t.door === false ? undefined : 'deeper'} data-cursor="Open">
-        <span class="gi__frame" style={`--fp-m:${t.fpM ?? '50% 50%'}`} data-vt-plate={t.door === false ? undefined : ''}>
-          <Img
-            src={t.img}
-            alt=""
-            cropW={t.cropW}
-            span="hubTile"
-            loading={i < 3 ? 'eager' : 'lazy'}
-            fetchpriority={i === 0 ? 'high' : 'auto'}
-            position="var(--fp)"
-            draggable={false}
-            class="gi__pic"
-          />
-        </span>
-        <span class="gi__meta">
-          <span class="gi__word" data-vt-word={t.door === false ? undefined : ''}>{t.word}</span>
-          <span class="gi__count tnum">{t.count} photos<svg class="icon gi__go" aria-hidden="true"><use href="#i-arrow" /></svg></span>
-        </span>
-      </a>
-    </li>
-  ))}
+  {tiles.map((t, i) => {
+    // a link only to a sub-gallery that exists, never back to this page
+    const live = t.door !== false && t.href !== Astro.url.pathname;
+    const Tile = live ? 'a' : 'div';
+    return (
+      <li class="gi__item">
+        <Tile class:list={['gi__tile', { 'gi__tile--off': !live }]} href={live ? t.href : undefined} style={capVars(t.cropW)} data-vt={live ? 'deeper' : undefined} data-cursor={live ? 'Open' : undefined}>
+          <span class="gi__frame" style={`--fp-m:${t.fpM ?? '50% 50%'}`} data-vt-plate={live ? '' : undefined}>
+            <Img
+              src={t.img}
+              alt=""
+              cropW={t.cropW}
+              span="hubTile"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : 'low'}
+              position="var(--fp)"
+              draggable={false}
+              class="gi__pic"
+            />
+          </span>
+          <span class="gi__meta">
+            <span class="gi__word">{t.word}</span>
+            <span class="gi__count tnum">{t.count} photos{live && <svg class="icon gi__go" aria-hidden="true"><use href="#i-arrow" /></svg>}</span>
+          </span>
+        </Tile>
+      </li>
+    );
+  })}
 </ul>

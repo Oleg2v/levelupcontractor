@@ -62,8 +62,8 @@
   transition: transform var(--dur-micro) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
-  .gi__tile:hover .gi__go { transform: translateX(6px); }
-  .gi__tile:hover .gi__count { color: var(--c-ink-2); }
+  a.gi__tile:hover .gi__go { transform: translateX(6px); }
+  a.gi__tile:hover .gi__count { color: var(--c-ink-2); }
 }
 .gi__tile:focus-visible .gi__go { transform: translateX(6px); }
 

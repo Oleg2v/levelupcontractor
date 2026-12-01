@@ -35,7 +35,7 @@ import Contact from '../components/sections/Contact.astro';
 import Footer from '../components/sections/Footer.astro';
 import { serviceFacts, seriesTrail, type CoverPlate } from '../components/cover/cover';
 import { splitLead, type Row } from '../components/rows/rows';
-import type { TurnPlate, TurnSeriesItem } from '../components/turn/turn';
+import type { TurnNext, TurnPlate, TurnSeriesItem } from '../components/turn/turn';
 import type { ComparePair } from '../components/work/compare-types';
 import { testimonials } from '../data/content';
 import { href, route, staticPathsOf, type Route } from '../data/routes';
@@ -176,6 +176,10 @@ const processSlot = fill.process && {
   band: plain(fill.process.band),
 };
 const gallery = fill.gallery && service.gallery && route(service.gallery).built ? { ...fill.gallery, title: plain(fill.gallery.title), href: service.gallery } : null;
+// The Gallery chapter's three plates share one measure, the smallest their caps allow (the wide
+// plate's cap, or two halves at theirs and a 48-px gutter), so every edge lines up (spec 1.14:
+// a capped frame never sits beside a wider one)
+const gallerySet = gallery ? Math.floor(Math.min(gallery.wide.cropW / 2, 2 * Math.min(...gallery.halves.map((h) => h.cropW / 2)) + 48)) : 0;
 /** Plain text of this page's block, or of another page's (Bathrooms' reviews take About's H2). */
 const plainOf = async (ref: TextRef | { page: string; block: number } | undefined): Promise<string> => {
   if (ref === undefined || typeof ref === 'number' || !('page' in ref)) return plain(ref);
@@ -230,11 +234,16 @@ const ch = (id: string) => chapters.find((c) => c.id === id);
 // The cover's height (spec 1.2): "peek" when chapter 01 is Chapter + Prose alone, else a full screen
 const firstIsProse = chapters[0]?.id === 'overview';
 
-// — The turn: the next volume; a page not built yet is reached through the services hub —
+// — The turn: the next volume. While its page is not built, the turn never announces it: it is
+//   About's turn instead ("Next" → "Services.", the roof tile, no counter) and switches back to
+//   the next volume by itself once that page is built —
 const built = (s: SeriesItem) => route(s.path).built;
 const hub = href('/our-services/', '/#services');
 const next = nextInSeries(service.key);
 const nextPlate: TurnPlate | 'roof' = coverPortrait(next) ?? 'roof';
+const turn: { kind: 'service' | 'page'; next: TurnNext } = built(next)
+  ? { kind: 'service', next: { href: next.path, word: next.word, plate: nextPlate, index: next.index, total: seriesTotal } }
+  : { kind: 'page', next: { href: hub, word: 'Services', plate: 'roof', door: route('/our-services/').built } };
 const seriesIndex: TurnSeriesItem[] = series.map((s) => ({ word: s.word, href: s.path === path ? path : built(s) ? s.path : hub, current: s.path === path }));
 
 // — The contact band: the service's chip and photo —
@@ -303,9 +312,11 @@ const bandPhoto = fill.band?.photo;
 
   {ch('gallery') && gallery && (
     <Chapter id="gallery" index={ch('gallery')!.index} label="Gallery" title={gallery.title} theme="paper" sheet reviewName="Gallery">
-      <Plate src={gallery.wide.src} alt={gallery.wide.alt} cropW={gallery.wide.cropW} span="wide" ratio={gallery.wide.ratio} fp={gallery.wide.fp} fpD={gallery.wide.fpD} />
-      <div class="plates">
-        {gallery.halves.map((h) => <Plate src={h.src} alt={h.alt} cropW={h.cropW} span="half" ratio={h.ratio} fp={h.fp} fpD={h.fpD} />)}
+      <div class="plate-set" style={`max-inline-size:${gallerySet}px`}>
+        <Plate src={gallery.wide.src} alt={gallery.wide.alt} cropW={gallery.wide.cropW} span="wide" ratio={gallery.wide.ratio} fp={gallery.wide.fp} fpD={gallery.wide.fpD} />
+        <div class="plates">
+          {gallery.halves.map((h) => <Plate src={h.src} alt={h.alt} cropW={h.cropW} span="half" ratio={h.ratio} fp={h.fp} fpD={h.fpD} />)}
+        </div>
       </div>
       <p class="see-all"><a class="link" href={gallery.href} data-vt="deeper">See all {gallery.count} photos<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a></p>
     </Chapter>
@@ -317,19 +328,16 @@ const bandPhoto = fill.band?.photo;
     <Faq frame="doc" id="faq" index={ch('faq')!.index} label="FAQ" title={faq.title} lead={null} items={faqItems.map((f) => ({ q: f.q, a: f.a }))} max={faq.max} />
   )}
 
-  <Turn
-    kind="service"
-    next={{ href: built(next) ? next.path : hub, word: next.word, plate: nextPlate, index: next.index, total: seriesTotal, door: built(next) }}
-    series={seriesIndex}
-  />
+  <Turn kind={turn.kind} next={turn.next} series={seriesIndex} />
 
   <Contact index={null} preselect={service.chip} photo={bandPhoto} caption={service.word} page={path} />
   <Footer slot="footer" />
 </Base>
 
 <style>
-  /* Deferred: the Gallery chapter's link to the sub-gallery */
+  /* Deferred: the Gallery chapter's plates (one measure) and its link to the sub-gallery */
   @supports (--lu-later: 1) {
+  .plate-set { grid-column: wide; display: flex; flex-direction: column; gap: clamp(1.25rem, 0.9rem + 1.6vw, 3rem); min-width: 0; }
   .see-all { grid-column: wide; display: flex; margin-top: 0.25rem; }
   .see-all .link { font-family: var(--f-heading); font-size: 1rem; font-weight: 500; letter-spacing: -0.005em; }
   .see-all .icon { width: 1rem; height: 1rem; }

@@ -6,6 +6,18 @@
 @supports (--lu-later: 1) {
 /* — One pair, one frame: the "after" photo's ratio, capped by the sizing rule (spec 1.14) — */
 .wk-stack { display: grid; gap: clamp(2.5rem, 2rem + 2vw, 4rem); min-width: 0; }
+/* Pairs side by side: two frames on one row, their feet aligned, each with its hint under it. A
+   frame capped by its crop (the portrait slider) stops at its cap and the other takes the rest of
+   the row, so no frame sits beside an empty strip; a lone pair takes the row. In a chapter from
+   900 px; in the gallery hub's tab panels from 1200 px. (The frame carries its caps.) */
+@media (min-width: 900px) {
+  :where(.chapter__body) > .wk-stack { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: var(--gutter); }
+  :where(.chapter__body) > .wk-stack > .wk-compare--frame { flex: 1 1 calc(50% - var(--gutter)); max-inline-size: var(--cap-d); }
+}
+@media (min-width: 1200px) {
+  .wk-panel > .wk-stack { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: var(--gutter); }
+  .wk-panel > .wk-stack > .wk-compare--frame { flex: 1 1 calc(50% - var(--gutter)); max-inline-size: var(--cap-d); }
+}
 :where(.chapter__body) > .wk-stack { grid-column: wide; }
 .wk-compare.wk-compare--frame { display: block; min-width: 0; }
 .wk-stage.wk-stage--fit {
@@ -28,6 +40,15 @@ html.js .wk-panel:not(.is-active) { display: none; }
 /* without JS: every panel, one after another */
 html:not(.js) .wk-tabbed .wk-tabs-wrap { display: none; }
 html:not(.js) .wk-panel + .wk-panel { margin-top: clamp(2.5rem, 2rem + 2vw, 4rem); }
+/* phones: the tab row fades out over its last fifth, so a word cut at the edge reads as more to
+   scroll, not as clipped */
+@media (max-width: 899px) {
+  .wk-tabbed .wk-tabs {
+    scroll-padding-inline: var(--gutter) 4rem;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--gutter), #000 80%, transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--gutter), #000 80%, transparent);
+  }
+}
 
 @media (min-width: 900px) {
   .wk-stage.wk-stage--fit {
@@ -43,8 +64,8 @@ html:not(.js) .wk-panel + .wk-panel { margin-top: clamp(2.5rem, 2rem + 2vw, 4rem
   .wk-panels { grid-column: 6 / -1; margin-top: 0; }
 }
 @media (min-width: 1200px) {
-  /* in a chapter: the text-plus-margin width, cols 4–11 */
-  :where(.chapter__body) > .wk-stack .wk-compare--frame { max-width: calc((100% + var(--gutter)) * 8 / 9 - var(--gutter)); }
+  /* (the hub: the panels take cols 5–12, room for two frames side by side) */
+  .wk-tabbed .wk-panels { grid-column: 5 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wk-panel.is-entering { animation: none; }

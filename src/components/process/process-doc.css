@@ -118,6 +118,14 @@
   .pr--doc .pr-meta { height: 3.5rem; }
   .pr-doc__photo { --fp: var(--fp-d); max-inline-size: var(--cap-d); }
   .pr--doc .pv-frame { max-inline-size: calc(var(--cap-d) / 1.561 * 0.8); }
+  /* the counter row ends where the frame above it ends (the stage carries the frame's caps) */
+  .pr--doc .pr-stage--kitchen .pr-meta { max-inline-size: calc(var(--cap-d) / 1.561 * 0.8); }
+  .pr--doc .pr-stage--photo .pr-meta { max-inline-size: var(--cap-d); }
+  /* the opener's gap when no standfirst follows the H2 (spec 1.8: 32 + 24 px), else 24 px */
+  .pr--doc .pr-doc,
+  html.js .pr--doc.pr--visual .pr-doc { margin-top: 3.5rem; }
+  .pr--doc .doc__head:has(.doc__lead) + .pr-doc,
+  html.js .pr--doc.pr--visual .doc__head:has(.doc__lead) + .pr-doc { margin-top: 1.5rem; }
 
   @media (prefers-reduced-motion: no-preference) {
     html.js .pr--doc.pr--visual .pr-stage {

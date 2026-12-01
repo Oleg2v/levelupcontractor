@@ -32,10 +32,12 @@ export interface FactRowProps {
   cols?: 2 | 4;
 }
 
-/** A breadcrumb: a link, or the current page when it has no href. */
+/** A breadcrumb: a link, or the current page when it has no href. `plain`: a step whose page is
+ *  not built yet, set as text (no link, and not the current page). */
 export interface CrumbItem {
   label: string;
   href?: string;
+  plain?: boolean;
 }
 
 export interface CrumbsProps {
@@ -139,12 +141,21 @@ export const galleryFacts = (count: number, service: SeriesItem): FactCell[] => 
 
 // — Crumbs (spec 1.6) —
 /** A step of a trail: its label (series vocabulary) and its real path; `fallback` is where the
- *  crumb links while that page is not built yet (routes.ts href). */
+ *  crumb links while that page is not built yet (routes.ts href), or null to set it as plain text
+ *  meanwhile (a blog category: its page is the only right target). */
 export interface TrailStep {
   label: string;
   path: string;
-  fallback?: string;
+  fallback?: string | null;
 }
+
+const builtPath = (path: string): boolean => {
+  try {
+    return route(path).built;
+  } catch {
+    return false;
+  }
+};
 
 /** A trail from real paths: the visible crumbs (`current`, when given, is the last crumb: the page
  *  itself, not linked) and the same trail for Base `breadcrumbs`, home first, on the real paths
@@ -155,9 +166,16 @@ export function crumbTrail(
   steps: TrailStep[],
   current?: { label: string; path: string; visible?: boolean },
 ): { items: CrumbItem[]; seo: Crumb[] } {
+  const item = (s: TrailStep): CrumbItem =>
+    s.fallback === null ? (builtPath(s.path) ? { label: s.label, href: s.path } : { label: s.label, plain: true }) : { label: s.label, href: s.fallback ? href(s.path, s.fallback) : s.path };
   return {
-    items: [...steps.map((s) => ({ label: s.label, href: s.fallback ? href(s.path, s.fallback) : s.path })), ...(current && current.visible !== false ? [{ label: current.label }] : [])],
-    seo: [{ label: route('/').label, path: '/' }, ...steps.map((s) => ({ label: s.label, path: s.path })), ...(current ? [{ label: current.label, path: current.path }] : [])],
+    items: [...steps.map(item), ...(current && current.visible !== false ? [{ label: current.label }] : [])],
+    // (the JSON-LD names only pages that exist: a step not built yet is left out)
+    seo: [
+      { label: route('/').label, path: '/' },
+      ...steps.filter((s) => builtPath(s.path)).map((s) => ({ label: s.label, path: s.path })),
+      ...(current ? [{ label: current.label, path: current.path }] : []),
+    ],
   };
 }
 

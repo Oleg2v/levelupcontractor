@@ -52,7 +52,7 @@ const imgSpan: Span = span;
 <figure class:list={['plate', `plate--${span}`, { 'plate--mat': mat }, cls]} data-reveal={tier12 ? undefined : 'fade'}>
   <div class="plate__mat">
     <div class="plate__frame" style={style} data-reveal={tier12 ? 'image' : undefined}>
-      <Img src={src} alt={alt} cropW={cropW} span={imgSpan} position="var(--fp)" loading={eager ? 'eager' : 'lazy'} class="plate__pic" imgClass="plate__img" />
+      <Img src={src} alt={alt} cropW={cropW} span={imgSpan} frame={ratio === 'native' ? undefined : rw / rh} position="var(--fp)" loading={eager ? 'eager' : 'lazy'} class="plate__pic" imgClass="plate__img" />
     </div>
   </div>
 </figure>

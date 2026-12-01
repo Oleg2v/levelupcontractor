@@ -27,7 +27,8 @@ import Footer from '../components/sections/Footer.astro';
 import { galleryFacts, seriesTrail } from '../components/cover/cover';
 import { avifSrcset, sizesFor, widthsFor } from '../components/image';
 import { COLLAPSE, shapeOf, tileCropW } from '../components/galleries/pack';
-import { staticPathsOf, type Route } from '../data/routes';
+import { href, route as routeAt, staticPathsOf, type Route } from '../data/routes';
+import type { TurnNext } from '../components/turn/turn';
 import { coverPortrait } from '../data/series';
 import { bandPhoto, galleryHref, galleryOfPath, galleryPairs, galleryPhotos, nextGallery, onSite } from '../data/galleries';
 import '../components/galleries/frame.css';
@@ -66,10 +67,15 @@ let chapter = 1;
 const pairsIndex = pairs.length ? nn(++chapter) : '';
 const siteIndex = shots.length >= 2 ? nn(++chapter) : '';
 
-// The turn: the next gallery, its tile 1 as the plate (its service cover's 4:5 crop); while that
-// gallery is not built, the gallery hub stands in (no doorway names)
-const turn = nextGallery(g);
-const plate = coverPortrait(turn.next.service) ?? undefined;
+// The turn: the next gallery, its tile 1 as the plate (its service cover's 4:5 crop). While that
+// gallery is not built, the turn never announces it: "Next" → the gallery hub ("Gallery.", the
+// roof tile, no counter), switching back by itself once the next gallery is built.
+const nextG = nextGallery(g);
+const plate = coverPortrait(nextG.next.service) ?? undefined;
+const hubPath = '/gallery/';
+const turn: { kind: 'gallery' | 'page'; next: TurnNext } = nextG.next.built
+  ? { kind: 'gallery', next: { href: galleryHref(nextG.next), word: nextG.next.service.word, plate, index: nextG.index, total: nextG.total } }
+  : { kind: 'page', next: { href: href(hubPath, '/#work'), word: 'Gallery', plate: 'roof', door: routeAt(hubPath).built } };
 ---
 <Base navTone="dark" themeColor="#f8f5f4" fonts={['dm']} breadcrumbs={trail.seo}>
   <Fragment slot="head">
@@ -94,10 +100,7 @@ const plate = coverPortrait(turn.next.service) ?? undefined;
     </Chapter>
   )}
 
-  <Turn
-    kind="gallery"
-    next={{ href: galleryHref(turn.next), word: turn.next.service.word, plate, index: turn.index, total: turn.total, door: turn.next.built }}
-  />
+  <Turn kind={turn.kind} next={turn.next} />
 
   <Contact index={null} preselect={service.chip} photo={band} caption={service.word} page={route.path} />
   <Footer slot="footer" />

@@ -77,11 +77,11 @@ const whyRows = fill.why.rows.map((item) => {
     <ServiceIndex slot="aside" title={textOf(fill.cover.indexTitle)} rows={rows} current={PATH} />
   </Cover>
 
-  <Chapter id="how-we-work" index="01" label="How we work" title={fill.process.title} theme="sand" lead={escapeHtml(fill.process.lead)} sheet>
+  <Chapter id="how-we-work" index="01" label="How we work" title={fill.process.title} theme="sand" lead={escapeHtml(fill.process.lead)} sheet class="chapter--full">
     <Steps steps={process} note={threeD.about} link={fill.process.link} />
   </Chapter>
 
-  <Chapter id="why-us" index="02" label="Why us" title={fill.why.title} theme="paper" lead={escapeHtml(fill.why.lead)} sheet>
+  <Chapter id="why-us" index="02" label="Why us" title={fill.why.title} theme="paper" lead={escapeHtml(fill.why.lead)} sheet class="chapter--full">
     <Prose html={`<p>${escapeHtml(fill.why.intro)}</p>`} />
     <Rows items={whyRows} />
     <Prose html={`<p>${escapeHtml(fill.why.close)}</p>`} />

@@ -16,12 +16,16 @@
  * - with either of them the widths are the spec's [320 … 2000] (up to the source);
  * - `ph`: the dominant-colour placeholder as the image's background while it loads
  *   (--ph on the <picture>), from src/data/placeholders.json; on by default with cropW, a
- *   '#rrggbb' to set it, false for none.
+ *   '#rrggbb' to set it, false for none;
+ * - `frame`: the frame's aspect ratio (width ÷ height; [from 900 px, below] when it changes) when
+ *   the frame crops the photo's width (object-fit: cover: a landscape photo in a 4:5 frame):
+ *   `sizes` grows by the crop factor, so the file chosen is as sharp as the slice it shows.
+ *   (`sizes` and the caps still describe the frame.)
  * Without these props the output is exactly what it was (the homepage).
  */
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { type Span, capVars, placeholderOf, sizesFor, widthsFor, WIDTHS } from './image';
+import { type Span, capVars, frameFactor, placeholderOf, scaleSizes, sizesFor, widthsFor, WIDTHS } from './image';
 
 interface Props {
   src: ImageMetadata;
@@ -41,6 +45,8 @@ interface Props {
   span?: Span;
   /** Dominant-colour placeholder: default on with cropW; a '#rrggbb'; false for none */
   ph?: boolean | string;
+  /** The frame's aspect ratio when it crops the photo's width: a number, or [from 900 px, below] */
+  frame?: number | [number, number];
   [key: `data-${string}`]: string | undefined;
 }
 
@@ -59,11 +65,14 @@ const {
   cropW,
   span,
   ph,
+  frame,
   ...rest
 } = Astro.props;
 
 const ruled = cropW !== undefined || span !== undefined;
-const finalSizes = sizes ?? (span ? sizesFor(span, cropW) : '100vw');
+const [frameD, frameM] = frame === undefined ? [0, 0] : Array.isArray(frame) ? frame : [frame, frame];
+const baseSizes = sizes ?? (span ? sizesFor(span, cropW) : '100vw');
+const finalSizes = frame === undefined ? baseSizes : scaleSizes(baseSizes, frameFactor(src, frameD), frameFactor(src, frameM));
 const finalWidths = widthsFor(src, widths ?? (ruled ? WIDTHS : [480, 720, 960, 1280, 1600, 2000, 2560]));
 const color = typeof ph === 'string' ? ph : (ph ?? cropW !== undefined) ? placeholderOf(src) : undefined;
 const pictureStyle = [cropW ? capVars(cropW) : '', color ? `--ph:${color}` : ''].filter(Boolean).join(';') || undefined;

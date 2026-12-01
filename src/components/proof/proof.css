@@ -148,5 +148,10 @@
 @media (min-width: 900px) {
   .proof { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); column-gap: var(--gutter); }
   .proof__frame { max-inline-size: var(--cap-d); }
+  /* (a full-width chapter, a page without the contents rail: the rows in the text columns, the
+     photo in cols 9–12, on the chapter's own grid) */
+  :where(.chapter--full) .proof { grid-template-columns: subgrid; }
+  :where(.chapter--full) .proof__main { grid-column: text; }
+  :where(.chapter--full) .proof__photo { grid-column: margin; }
 }
 } /* @supports (--lu-later: 1) */

@@ -4,8 +4,10 @@
  * A 4:3 plate with the homepage's contour drawing (/area-contours.svg, used as a CSS mask in ink,
  * so it loads with the chapter, never in the first screen) as texture, an orange ring at the
  * office and an orange dot for each other area of site.ts, projected at build (map.ts); every label
- * placed clear of the others (all of them from 600 px; on phones the one that has no room is left
- * to the list). No MapLibre, no Google iframe, no request but the SVG. The map is decoration
+ * placed clear of the others. From 600 px each dot carries its area's name; on phones the valley's
+ * dots are too close for names, so each carries a small number, the same number as its area in
+ * the list under the map, and only "Office · West Hills" is written out. No MapLibre, no Google
+ * iframe, no request but the SVG. The map is decoration
  * (aria-hidden): the list beside it, "Areas we serve" (the homepage's label), says it in words,
  * with "Open in Google Maps". Desktop: map in the text column (cols 4–9 from 1200 px), list in
  * the margin; phones: map, then the list. Deferred CSS (map.css); no JS.
@@ -25,18 +27,22 @@ const pins = [
 ];
 const AR = 4 / 3;
 const pos = project(pins, AR);
-// label lengths in characters (the office label reads "Office · West Hills")
+// each area's number on phones (its place in the list; the office has none)
+const numbered = areas.filter((a) => !a.home).map((a) => a.name);
+const noOf = (name: string) => numbered.indexOf(name) + 1;
+// label lengths in characters (the office label reads "Office · West Hills"; on phones the others
+// are their number)
 const chars = pins.map((p) => (p.office ? `${OFFICE} · ${p.name}` : p.name).length);
+const charsM = pins.map((p, i) => (p.office ? chars[i] : String(noOf(p.name)).length));
 // average character width of the labels (11 px DM Sans 600, capitals, 0.08em tracking), with
 // a little room; phones at their narrowest map (350 px), the rest from 600 px viewports (≥ 520 px)
-const phone = placeLabels(pos, chars, 350, AR, 7.6);
+const phone = placeLabels(pos, charsM, 350, AR, 7.6);
 const wide = placeLabels(pos, chars, 520, AR, 7.6);
 const pct = (v: number) => `${v.toFixed(2)}%`;
 ---
 <div class="smap">
-  <div class="smap__map" aria-hidden="true">
-    {/* (the URL in a custom property: resolved by the browser, untouched by the CSS build) */}
-    <span class="smap__tex" style="--tex:url(/area-contours.svg)"></span>
+  {/* (the texture's URL in a custom property: resolved by the browser, untouched by the CSS build) */}
+  <div class="smap__map" aria-hidden="true" style="--tex:url(/area-contours.svg)">
     {pins.map((p, i) => (
       <span
         class:list={['smap__pin', { 'smap__pin--office': p.office }]}
@@ -45,7 +51,7 @@ const pct = (v: number) => `${v.toFixed(2)}%`;
         data-d={wide[i] ?? 'none'}
       >
         <i class="smap__dot"></i>
-        <span class="smap__label">{p.office ? <><b>{OFFICE}</b> · {p.name}</> : p.name}</span>
+        <span class="smap__label">{p.office ? <><b>{OFFICE}</b> · {p.name}</> : <><span class="smap__name">{p.name}</span><span class="smap__no">{noOf(p.name)}</span></>}</span>
       </span>
     ))}
   </div>
@@ -54,6 +60,7 @@ const pct = (v: number) => `${v.toFixed(2)}%`;
     <ul class="smap__list" role="list">
       {areas.map((a) => (
         <li class="smap__area">
+          {!a.home && <span class="smap__no" aria-hidden="true">{noOf(a.name)}</span>}
           {a.name}
           {a.home && <span class="smap__tag"><span class="sr-only">, </span>{OFFICE}</span>}
         </li>

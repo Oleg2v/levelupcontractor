@@ -3,7 +3,9 @@
  * The topic chips (design spec 3.7, 2.1): "All" and their non-empty categories with counts, in
  * their own names set in capitals (which evens out "Adu / Room Addition / Garage conversion"
  * without editing it), most posts first. Real links, 44 px tall; the current one carries
- * aria-current. A topic whose page is not built yet is a plain chip, never a dead link (href null).
+ * aria-current. A topic whose page is not built yet (href null) is no chip at all: a plain label
+ * in --c-ink-3 with no pill, no border and no hover, so nothing looks like a button that is not
+ * one; it becomes a chip by itself once its page is built.
  * Wraps from 900 px; on phones one native scroll-snap row with a fade at its right edge.
  * First-screen CSS (it lives in the list's #top). The nav keeps still in a page transition
  * (`.chips` is named lu-chips by the view-transition CSS, spec 1.12).
@@ -96,6 +98,9 @@ const { items } = Astro.props;
     transition: color var(--dur-micro) var(--ease);
   }
   .chip.is-current { background: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-ink); color: var(--c-paper); }
+  /* a topic without its page yet: a plain label, not a chip */
+  .chip--static { padding-inline: 0.55rem; box-shadow: none; color: var(--c-ink-3); }
+  .chip--static .chip__count { color: var(--c-ink-3); opacity: 0.75; }
   .chip.is-current .chip__count { color: var(--c-on-dark-2); }
   .chip:focus-visible { outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {

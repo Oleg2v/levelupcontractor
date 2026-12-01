@@ -37,22 +37,19 @@
 }
 .os__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-/* From 1200 px: one row across the wide zone, the photos equally tall (240 px at most) */
+/* From 1200 px: the prints at one height (240 px at 1200, 280 px from 1440) in rows across the
+   wide zone (five prints: three and two), so they read as prints, not as a strip of thumbnails */
 @media (min-width: 1200px) {
   .os {
+    flex-wrap: wrap;
     margin-inline: 0;
     padding-inline: 0;
     gap: 1.5rem;
     overflow: visible;
     scroll-snap-type: none;
   }
-  .os__print {
-    --mat: 1rem;
-    flex: var(--ar) 1 calc(2 * var(--mat));
-    min-width: 0;
-    max-width: calc(240px * var(--ar) + 2 * var(--mat));
-  }
-  .os__pic { width: 100%; height: auto; max-inline-size: var(--cap-d); }
+  .os__print { --mat: 1rem; }
+  .os__pic { height: clamp(15rem, 19.5vw, 17.5rem); max-inline-size: var(--cap-d); }
 }
 
 } /* @supports (--lu-later: 1) */

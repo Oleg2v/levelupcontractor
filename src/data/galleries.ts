@@ -112,8 +112,9 @@ interface GalleryDef {
 // prettier-ignore
 const DEFS: GalleryDef[] = [
   { key: 'kitchens', tab: 'Kitchen',
-    order: [1979, 1969, 1968, 1819, 5430, 1977, 2341, 4950, 1972],
-    out: [{ ids: [1971], why: 'profanity magnet, until retouched' }, { ids: [1970], why: 'lived-in clutter' }],
+    order: [1979, 1969, 1968, 1819, 5430, 2341, 4950, 1972],
+    out: [{ ids: [1971], why: 'profanity magnet, until retouched' }, { ids: [1970], why: 'lived-in clutter' },
+          { ids: [1977], why: 'the Before & after "after" already (design review: its fridge magnets, at most twice a page)' }],
     pairs: [{ home: 'kitchen' }, { before: 1978, after: 1977 }], onSite: [] },
   { key: 'bathrooms', tab: 'Bath',
     order: [4569, 2351, 4568, 2348, 2363, 2367, 2373, 2374, 2375, 2196, 1992, 4860, 4587, 2353, 2350, 2357, 2368, 2364, 2365, 2349, 2359, 2372, 124, 125], wide: [4569],
@@ -248,16 +249,28 @@ export async function hubPairs(): Promise<GalleryPair[]> {
 
 /** The contact band's photo on a service's pages (spec 4.0, "Band preselect · photo"), never the
  *  gallery's tile 1; Garage conversions and General remodeling keep the band's default door. */
-const BAND: Partial<Record<SeriesKey, number>> = { kitchens: 1977, bathrooms: 2374, adus: 2551, additions: 2056, backyards: 2441 };
+// (Kitchens: m1968, as on the Kitchens page, centered on its range and hood; design review)
+const BAND: Partial<Record<SeriesKey, { id: number; fp?: string; alt?: string }>> = {
+  kitchens: {
+    id: 1968,
+    fp: '58% 50%',
+    // (what the band's 4:5 window shows: the pendants stay outside it)
+    alt: 'Kitchen with wood-grain lower cabinets, white upper cabinets, a white herringbone backsplash and a black range under a chimney hood, beside a white quartz island',
+  },
+  bathrooms: { id: 2374 },
+  adus: { id: 2551 },
+  additions: { id: 2056 },
+  backyards: { id: 2441 },
+};
 
-/** The band photo of a sub-gallery's service, for sections/Contact.astro `photo` (its 3:4 frame
+/** The band photo of a sub-gallery's service, for sections/Contact.astro `photo` (its 4:5 frame
  *  shows `cropW` pixels of the width), or undefined for the default. */
 export async function bandPhoto(g: SubGallery): Promise<{ src: ImageMetadata; alt: string; cropW: number; fp: string } | undefined> {
-  const id = BAND[g.key];
-  if (!id) return undefined;
-  const p = await photo(id);
-  const w = p.src.width / p.src.height > 0.75 ? Math.floor(p.src.height * 0.75) : p.src.width;
-  return { src: p.src, alt: p.alt, cropW: w, fp: p.fp ?? '50% 50%' };
+  const band = BAND[g.key];
+  if (!band) return undefined;
+  const p = await photo(band.id);
+  const w = p.src.width / p.src.height > 0.8 ? Math.floor(p.src.height * 0.8) : p.src.width;
+  return { src: p.src, alt: band.alt ?? p.alt, cropW: w, fp: band.fp ?? p.fp ?? '50% 50%' };
 }
 
 /** A print of an "On site" strip. */

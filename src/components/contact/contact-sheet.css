@@ -226,7 +226,9 @@ html.js .cs-copy.is-done { box-shadow: inset 0 0 0 1px var(--c-brand); color: va
 @media (hover: hover) and (pointer: fine) {
   .cs-field__input:hover { border-bottom-color: var(--c-on-dark-2); }
 }
-.cs-field__err { min-height: 1.5rem; padding-top: 0.4rem; font-size: 0.8125rem; line-height: 1.3; color: var(--c-brand); }
+/* (room for one line of error under its field and a clear gap before the next label, reserved so
+   the form never jumps when a message appears; the band's spacing) */
+.cs-field__err { min-height: 2.25rem; padding-top: 0.4rem; font-size: 0.8125rem; line-height: 1.3; color: var(--c-brand); }
 .cs-field--msg { margin-top: 0.25rem; }
 
 /* the SMS consent: their text, a 20-px box (the whole text is its target) */

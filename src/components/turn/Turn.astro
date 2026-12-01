@@ -12,6 +12,9 @@
  * JS, everything stands drawn and in place. Hover / keyboard focus: the word rises whole, the
  * plate settles from 1.04 to 1 (reduced motion: an underline).
  *
+ * A door (spec 1.12): the plate and the word take the next cover's names. An article's title is
+ * not named: it wraps differently in the next H1, and a morph between two wrappings shows both.
+ *
  * Service pages put the "All services" index above it (`series`): the current word in --c-ink-3,
  * aria-current, not a link. The rail hides over the turn (data-rail="hide"). Deferred CSS.
  */
@@ -26,7 +29,8 @@ const { kind, next, series, id = 'next' } = Astro.props;
 const label = turnLabel(kind);
 const text = next.title ?? next.word;
 if (!text) throw new Error('Turn: the next page needs a word or a title');
-const name = `${label}: ${text}`;
+// (the accessible name in plain spaces: a title bound with no-break spaces for display)
+const name = `${label}: ${text.replace(/\u00a0/g, ' ')}`;
 const door = next.door !== false;
 const photo = next.plate && next.plate !== 'roof' ? next.plate : null;
 const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 50%'};--fp-d:${photo.fpD ?? photo.fpM ?? '50% 50%'}` : undefined;
@@ -65,7 +69,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
         <span class="turn__plate" aria-hidden="true">
           {photo ? (
             <span class="turn__window" style={frameStyle} data-vt-plate={door ? '' : undefined}>
-              <Img src={photo.src} alt="" cropW={photo.cropW} span="turn" position="var(--fp)" class="turn__pic" imgClass="turn__img" />
+              <Img src={photo.src} alt="" cropW={photo.cropW} span="turn" frame={[0.8, 1]} position="var(--fp)" class="turn__pic" imgClass="turn__img" />
             </span>
           ) : (
             <span class="turn__window turn__window--tile"><RoofMark size={120} sizeM={96} tone="ink-on-orange" draw="none" /></span>
@@ -74,7 +78,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
       )}
       <span class:list={['turn__word', { 'turn__word--title': !!next.title }]} aria-hidden="true">
         <span class="turn__cut">
-          <span class="turn__word-in" data-vt-word={door ? '' : undefined}>{text}{!next.title && <span class="stop">.</span>}</span>
+          <span class="turn__word-in" data-vt-word={door && !next.title ? '' : undefined}>{text}{!next.title && <span class="stop">.</span>}</span>
         </span>
       </span>
     </a>

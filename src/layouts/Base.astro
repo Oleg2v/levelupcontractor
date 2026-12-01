@@ -479,13 +479,13 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         {items.map((l, i) => (
           <li class="menu__item" style={`--i:${i}`}>
             <span class="menu__mask">
-              <a class:list={['menu__top', { 'is-active': l.active }]} href={l.href} aria-current={l.current ? 'page' : undefined} data-vt={door(l)}><small>{pad(i + 1)}</small><span data-vt-word={l.real ? '' : undefined}>{l.label}</span></a>
+              <a class:list={['menu__top', { 'is-active': l.active }]} href={l.href} aria-current={l.current ? 'page' : undefined} data-vt={door(l)}><small>{pad(i + 1)}</small><span>{l.label}</span></a>
             </span>
             {i === 0 && (
               <ul class="menu__sub" role="list">
                 {m.series.map((s, j) => (
                   <li style={`--i:${0.5 + j * 0.25}`}>
-                    <a href={s.href} aria-current={s.current ? 'page' : undefined} data-vt={door(s)}><span data-vt-word={s.real ? '' : undefined}>{s.label}</span></a>
+                    <a href={s.href} aria-current={s.current ? 'page' : undefined} data-vt={door(s)}><span>{s.label}</span></a>
                   </li>
                 ))}
               </ul>
@@ -502,7 +502,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
       </div>
     </div>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <slot name="footer" />

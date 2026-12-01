@@ -80,7 +80,7 @@ const SR: Record<'cslb' | 'yelp', string> = {
   </div>
   <figure class="proof__photo">
     <div class="proof__frame" style={`${capVars(photo.cropW)};--fp:${photo.fp ?? '50% 50%'}`}>
-      <Img src={photo.src} alt={photo.alt} cropW={photo.cropW} span="half" position="var(--fp)" class="proof__pic" imgClass="proof__img" />
+      <Img src={photo.src} alt={photo.alt} cropW={photo.cropW} span="half" frame={0.75} position="var(--fp)" class="proof__pic" imgClass="proof__img" />
     </div>
   </figure>
 </div>

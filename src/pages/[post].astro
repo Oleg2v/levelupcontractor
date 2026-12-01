@@ -33,13 +33,12 @@ import Contact from '../components/sections/Contact.astro';
 import Footer from '../components/sections/Footer.astro';
 import type { FontKey } from '../layouts/Base.astro';
 import { hero } from '../data/images';
-import { cropWidth, textOf } from '../components/blog/rules';
+import { bindShort, cropWidth, textOf } from '../components/blog/rules';
 // (the CTA band's frame: the document frame of the inner-page sections)
 import '../components/sections/doc.css';
 import {
   articleBody,
   blog,
-  categoryHref,
   categoryOf,
   dateOf,
   nextArticle,
@@ -64,10 +63,13 @@ const photo = plateOf(post);
 const plate: CoverPlate | undefined = photo ? { src: photo.src, alt: photo.alt, cropW: cropWidth(photo, 3 / 2), fpM: photo.fpM, fpD: photo.fpD } : undefined;
 
 const category = categoryOf(post.categories[0]);
+// (the category's own slashes would read as crumb levels: "ADU / ROOM ADDITION / GARAGE
+// CONVERSION" is set "ADU · ROOM ADDITION · GARAGE CONVERSION"; until its page is built the
+// category is plain text, and the JSON-LD leaves it out)
 const trail = crumbTrail(
   [
     { label: 'Blog', path: '/blog/', fallback: '/' },
-    { label: category.label, path: category.path, fallback: categoryHref(category.path) ?? '/blog/' },
+    { label: category.label.replace(/\s*\/\s*/g, ' · '), path: category.path, fallback: null },
   ],
   { label: post.title, path: post.path, visible: false },
 );
@@ -93,7 +95,7 @@ const og = ogImageOf(post) ?? service?.cover ?? hero.desktop;
   fonts={fonts}
 >
   {plate && <Fragment slot="head"><CoverPreload variant="plate" plate={plate} /></Fragment>}
-  <Cover variant={plate ? 'plate' : 'type'} crumbs={trail.items} h1={post.title} h1Style="article" meta={meta} plate={plate} data-review-name="Article cover" />
+  <Cover variant={plate ? 'plate' : 'type'} crumbs={trail.items} h1={bindShort(post.title)} h1Style="article" meta={meta} plate={plate} data-review-name="Article cover" />
   {contents && <Contents chapters={body.chapters} title="In this article" />}
   <article id="article" class="article cv" data-theme="limestone" data-nav-tone="dark" aria-labelledby="cover-title" data-review-name="Article">
     <div class="container article__grid">
@@ -119,7 +121,7 @@ const og = ogImageOf(post) ?? service?.cover ?? hero.desktop;
       kind="article"
       next={{
         href: next.path,
-        title: next.title,
+        title: bindShort(next.title),
         plate: nextPhoto ? { src: nextPhoto.src, cropW: cropWidth(nextPhoto, 4 / 5), fpM: nextPhoto.fpM, fpD: nextPhoto.fpD } : undefined,
       }}
     />
