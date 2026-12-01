@@ -748,6 +748,32 @@ html.lu-rv-commenting .lu-rv input { cursor: text; }
 .lu-rv-code:read-only { color: var(--rv-muted); }
 .lu-rv-signin__exit { margin: 14px 0 0 14px; align-self: flex-start; color: var(--rv-muted); }
 
+/* ——— Brand: their logo heads the cards, the studio credit sits at the foot ——— */
+.lu-rv-brand { display: block; flex: none; width: 132px; color: var(--rv-ink); }
+.lu-rv-brand > .logo { width: 100%; }
+.lu-rv-brand--s { width: 100px; margin: 2px 0 12px; }
+.lu-rv-head--brand { min-height: 68px; padding-top: 10px; }
+.lu-rv-head--brand .lu-rv-x { margin-left: auto; }
+.lu-rv-head--panel { align-items: flex-start; padding-top: 16px; }
+.lu-rv-signin__kicker { display: flex; padding: 10px 20px 0; }
+.lu-rv-credit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 16px 20px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rv-line);
+  font: 500 12px/1.2 var(--rv-font);
+  color: var(--rv-muted-2);
+  text-decoration: none;
+  transition: color var(--rv-micro) var(--rv-ease);
+}
+.lu-rv-credit:hover { color: var(--rv-ink); }
+.lu-rv-kk { display: block; width: auto; height: 13px; color: var(--rv-ink); }
+.lu-rv-kk-text { font-weight: 600; color: var(--rv-ink); }
+.lu-rv-panel__foot .lu-rv-credit { margin: 2px 0 0; padding-top: 4px; min-height: 40px; }
+
 @media (prefers-reduced-motion: reduce) {
   .lu-rv-pin__b,
   .lu-rv-pin.is-draft .lu-rv-pin__b::before,

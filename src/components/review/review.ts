@@ -30,7 +30,7 @@ import styles from './review.css?inline';
 import { ApiError, createApi, httpTransport, readToken } from './api';
 import type { Device, ReviewComment, Transport } from './api';
 import { HOME, keyOf, pageName, pagePath, parseKey, sectionAt, sectionEl, sectionName, sectionOf, sectionOrder } from './sections';
-import { ago, autosize, clamp01, fullTime, h, icon, initial, isTyping, submitForm, tone, trapTab } from './ui';
+import { ago, autosize, brandLogo, clamp01, credit, fullTime, h, icon, initial, isTyping, submitForm, tone, trapTab } from './ui';
 import { DUR, finePointer, isDesktop } from '../../scripts/motion';
 import { lockScroll, scrollToTarget } from '../../scripts/smooth';
 import { sectionsShown } from '../../scripts/sections-css';
@@ -839,11 +839,13 @@ function mount(transport: Transport, code: string | null, explicit: boolean, dee
     const content = h(
       'div',
       { class: 'lu-rv-signin' },
-      h('div', { class: 'lu-rv-head lu-rv-head--bare' }, h('p', { class: 'lu-rv-kicker' }, icon('comment', 'lu-rv-ico lu-rv-ico--s'), 'Review mode'), closeButton('Close')),
+      h('div', { class: 'lu-rv-head lu-rv-head--bare lu-rv-head--brand' }, brandLogo(), closeButton('Close')),
+      h('p', { class: 'lu-rv-kicker lu-rv-signin__kicker' }, icon('comment', 'lu-rv-ico lu-rv-ico--s'), 'Review mode'),
       h('h2', { class: 'lu-rv-signin__title', text: 'Enter your review code' }),
       h('p', { id: 'lu-rv-code-help', class: 'lu-rv-signin__sub', text: 'Use the 6-digit code from your review link to pin comments anywhere on this page.' }),
       form,
       h('button', { type: 'button', class: 'lu-rv-link lu-rv-signin__exit', onclick: () => destroy(true) }, 'Exit review mode'),
+      credit(),
     );
     openSurface({ name: 'signin', kind: 'dialog', label: 'Sign in to review', content, focus: () => input });
   }
@@ -1183,7 +1185,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean, dee
     const content = h(
       'div',
       { class: 'lu-rv-panel' },
-      h('div', { class: 'lu-rv-head' }, h('div', { class: 'lu-rv-head__text' }, h('h2', { class: 'lu-rv-title lu-rv-title--lg', text: 'Comments' }), sub), closeButton('Close comments')),
+      h('div', { class: 'lu-rv-head lu-rv-head--panel' }, h('div', { class: 'lu-rv-head__text' }, brandLogo('lu-rv-brand lu-rv-brand--s'), h('h2', { class: 'lu-rv-title lu-rv-title--lg', text: 'Comments' }), sub), closeButton('Close comments')),
       h('div', { class: 'lu-rv-tabs', role: 'group', 'aria-label': 'Filter threads' }, tabOpen, tabDone),
       body,
       h(
@@ -1197,6 +1199,7 @@ function mount(transport: Transport, code: string | null, explicit: boolean, dee
           h('p', { class: 'lu-rv-who__text' }, 'Signed in as ', h('b', { text: S.me || '…' })),
           h('button', { type: 'button', class: 'lu-rv-link lu-rv-signout', onclick: () => destroy(true) }, icon('signout', 'lu-rv-ico lu-rv-ico--s'), 'Sign out'),
         ),
+        credit(),
       ),
     );
     tabOpen.addEventListener('click', () => {

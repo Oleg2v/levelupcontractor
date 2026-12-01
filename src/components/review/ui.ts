@@ -125,3 +125,36 @@ export function submitForm(form: HTMLFormElement) {
 }
 
 export const clamp01 = (v: number): number => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+
+/**
+ * Their logo on the review cards: a clone of the page's own Level Up logo (two CSS masks of one
+ * cached SVG, src/components/Logo.astro), so the layer adds no bytes for it. Null on a page
+ * without one; h() skips null children.
+ */
+export function brandLogo(cls = 'lu-rv-brand'): HTMLElement | null {
+  const src = document.querySelector<HTMLElement>('.nav__logo .logo, .logo[role="img"]');
+  if (!src) return null;
+  const logo = src.cloneNode(true) as HTMLElement;
+  logo.className = 'logo';
+  for (const a of ['role', 'aria-label', 'id']) logo.removeAttribute(a);
+  return h('span', { class: cls, role: 'img', 'aria-label': 'Level Up Contractor Inc.' }, logo);
+}
+
+/**
+ * "Developed by kikkey°" at the foot of the review cards: the footer's own credit mark, cloned
+ * (its paths ride in every page already), with the plain domain when a page has no footer.
+ */
+export function credit(): HTMLAnchorElement {
+  const a = h(
+    'a',
+    { class: 'lu-rv-credit', href: 'https://kikkey.com', target: '_blank', rel: 'noopener', 'aria-label': 'Developed by kikkey.com (opens in a new tab)' },
+    h('span', { 'aria-hidden': 'true', text: 'Developed by' }),
+  );
+  const kk = document.querySelector('.ft__kk');
+  if (kk) {
+    const mark = kk.cloneNode(true) as SVGElement;
+    mark.setAttribute('class', 'lu-rv-kk');
+    a.append(mark);
+  } else a.append(h('span', { class: 'lu-rv-kk-text', 'aria-hidden': 'true', text: 'kikkey.com' }));
+  return a;
+}
