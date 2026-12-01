@@ -1,0 +1,19 @@
+---
+/**
+ * The featured photo's preload, for Base's head slot on page 1 of /blog/ (the photo is the page's
+ * LCP, spec 3.7 and 7): the same AVIF candidates and `sizes` (span "featured", capped by the crop)
+ * as PostList's <img>, so the browser fetches the one file it will paint, early and at high priority.
+ */
+import type { ImageMetadata } from 'astro';
+import { avifSrcset, sizesFor, widthsFor } from '../image';
+
+interface Props {
+  src: ImageMetadata;
+  /** The width in source pixels the 3:2 frame shows */
+  cropW: number;
+}
+const { src, cropW } = Astro.props;
+const srcset = await avifSrcset(src, widthsFor(src));
+const sizes = sizesFor('featured', cropW);
+---
+<link rel="preload" as="image" type="image/avif" imagesrcset={srcset} imagesizes={sizes} fetchpriority="high" />

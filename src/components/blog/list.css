@@ -1,0 +1,195 @@
+/* ==========================================================================
+   The blog list (design spec 3.7): the featured row, the rows and the
+   preview frame (PostList.astro). First-screen CSS: never wrapped (the list
+   lives in /blog/'s #top). Plain classes: Img renders the pictures.
+   ========================================================================== */
+.pl { min-width: 0; }
+.pl-dot { margin-inline: 0.15em; }
+
+/* — Featured: photo, then the text (phones); text cols 1–6 beside the photo cols 7–12 — */
+.pl-feat { margin-top: 2.25rem; }
+.pl-feat__link { display: grid; row-gap: 1.5rem; color: inherit; }
+.pl-feat__link:focus-visible { outline-offset: 6px; border-radius: var(--radius-l); }
+.pl-feat__photo { order: -1; min-width: 0; }
+.pl-feat__pic {
+  display: block;
+  aspect-ratio: 3 / 2;
+  max-inline-size: var(--cap-m);
+  overflow: clip;
+  border-radius: var(--radius-l);
+}
+.pl-feat__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-ui) var(--ease);
+}
+.pl-feat__text { display: flex; flex-direction: column; min-width: 0; }
+.pl-feat__labels { color: var(--c-ink-2); flex-wrap: wrap; gap: 0.45em; }
+.pl-feat__body { margin-top: 1rem; }
+.pl-feat__title {
+  max-width: 22ch;
+  font-family: var(--f-heading);
+  font-size: var(--fs-article-title);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.pl-feat__excerpt {
+  max-width: 34rem;
+  margin-top: 1.1rem;
+  font-size: var(--fs-lead);
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  color: var(--c-ink-2);
+  text-wrap: pretty;
+}
+.pl-feat__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.4rem;
+  font-family: var(--f-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.pl-feat__more-text {
+  padding-bottom: 0.15em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--dur-ui) var(--ease);
+}
+.pl-feat__more .icon { width: 1rem; height: 1rem; color: var(--c-terracotta); transition: transform var(--dur-micro) var(--ease); }
+
+/* — Rows: "category · date", the title, "{n} min read" (phones) — */
+.pl-rows-wrap { position: relative; margin-top: 3rem; }
+.pl-rows { border-bottom: 1px solid var(--c-line); }
+.pl-row { border-top: 1px solid var(--c-line); }
+.pl-row__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: 0.55rem;
+  padding: 1.25rem 0 1.35rem;
+  color: inherit;
+}
+.pl-row__link:focus-visible { outline-offset: -2px; border-radius: var(--radius); }
+/* (phones: "category · date" on one line, wrapping when a long category needs it) */
+.pl-row__cat { order: 1; color: var(--c-ink-2); }
+.pl-row__date {
+  order: 2;
+  font-family: var(--f-heading);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink-3);
+  white-space: nowrap;
+}
+/* (the separator ends the category, so a date that wraps starts its own line cleanly) */
+.pl-row__cat::after { content: '·' / ''; margin-inline: 0.6em; color: var(--c-ink-3); }
+.pl-row__title {
+  order: 3;
+  flex: 1 0 100%;
+  font-family: var(--f-heading);
+  font-size: var(--fs-h4);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+  transition: color var(--dur-micro) var(--ease);
+}
+.pl-row__read { order: 4; flex: 1 0 100%; color: var(--c-ink-3); }
+
+@media (hover: hover) and (pointer: fine) {
+  .pl-feat__link:hover .pl-feat__img { transform: scale(1.03); }
+  .pl-feat__link:hover .pl-feat__more-text { background-size: 0% 1px; background-position: 100% 100%; }
+  .pl-feat__link:hover .pl-feat__more .icon { transform: translateX(4px); }
+  .pl-row__link:hover .pl-row__date { color: var(--c-terracotta); }
+}
+
+/* — Desktop: the document grid (12 columns) — */
+@media (min-width: 900px) {
+  .pl-feat { margin-top: 3.5rem; }
+  .pl-feat__link {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: stretch;
+  }
+  .pl-feat__text { grid-column: 1 / span 6; justify-content: space-between; padding-block: 0.1rem 0.2rem; }
+  .pl-feat__photo { grid-column: 7 / -1; order: 0; }
+  .pl-feat__pic { max-inline-size: var(--cap-d); }
+  .pl-feat__body { margin-top: 2rem; }
+  .pl-feat__excerpt { margin-top: 1.5rem; }
+  .pl-feat__more { margin-top: 2rem; }
+
+  .pl-rows-wrap {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+    margin-top: 4.5rem;
+  }
+  .pl-rows { grid-column: 1 / span 8; display: grid; grid-template-columns: subgrid; }
+  .pl-row,
+  .pl-row__link { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+  .pl-row__link {
+    /* (the second row takes a long title's extra lines: "{n} min read" stays under the category) */
+    grid-template-rows: auto 1fr;
+    row-gap: 0.35rem;
+    padding: 1.6rem 0 1.7rem;
+  }
+  .pl-row__date {
+    grid-column: 1 / span 2;
+    grid-row: 1;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    transition: color var(--dur-micro) var(--ease);
+  }
+  .pl-row__cat::after { content: none; }
+  .pl-row__title { grid-column: 3 / span 4; grid-row: 1 / span 2; }
+  .pl-row__cat { grid-column: 7 / span 2; grid-row: 1; }
+  .pl-row__read { grid-column: 7 / span 2; grid-row: 2; align-self: start; }
+}
+
+/* — The preview frame (fine pointers): cols 9–12, 3:2, following the hovered or focused row
+     (preview.init.ts sets --y and .is-on); an image wipes up over the last one (a window and
+     its picture moving in opposite directions) — */
+.pl-preview { display: none; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .pl-preview {
+    display: block;
+    grid-column: 9 / -1;
+    grid-row: 1;
+    position: relative;
+    aspect-ratio: 3 / 2;
+    transform: translateY(var(--y, 0px));
+    transition: transform var(--dur-micro) var(--ease);
+    pointer-events: none;
+  }
+  .pl-preview__window { display: none; position: absolute; inset: 0; overflow: clip; border-radius: var(--radius-l); }
+  [data-preview].is-armed .pl-preview__window { display: block; }
+  .pl-preview__item { position: absolute; inset: 0; overflow: clip; transform: translateY(100%); transition: transform var(--dur-micro) var(--ease); }
+  .pl-preview__pic { display: block; width: 100%; height: 100%; transform: translateY(-100%); transition: transform var(--dur-micro) var(--ease); }
+  .pl-preview__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pl-preview__item.is-on { z-index: 1; transform: none; }
+  .pl-preview__item.is-on .pl-preview__pic { transform: none; }
+}
+
+/* — The list's fact row (ARTICLES · TOPICS · PAGE): three short cells, one row at every width
+     (FactRow sets 2 × 2 below a 34rem column, for its four-cell rows) — */
+.cover--blog .facts { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+.cover--blog .facts .fact { padding-left: 1rem; border: 0; }
+.cover--blog .facts .fact + .fact { border-left: 1px solid var(--c-line); }
+.cover--blog .facts .fact:first-child { padding-left: 0; }
+.cover--blog .facts .fact:last-child { padding-right: 0; }
+@media (max-width: 899px) {
+  .cover--blog .facts .fact { flex: none; min-width: 0; padding-right: 1rem; }
+  .cover--blog .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

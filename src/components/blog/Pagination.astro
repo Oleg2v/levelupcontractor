@@ -1,0 +1,119 @@
+---
+/**
+ * The pagination of a paged list (design spec 3.7, 2.1): desktop "← Previous 01 02 … 09 Next →",
+ * phones "← Previous 02 / 09 Next →"; the current page carries aria-current, every target is
+ * 44 px, the links are doors of type `next` (spec 1.12) to the real URLs (/blog/page/<n>/,
+ * /category/<slug>/page/<n>/). Only pages that are built are links (`built`: pages 1…built); the
+ * others are plain numbers, so the control never leads to a missing page. First-screen CSS.
+ */
+import { pad2 } from './rules';
+
+export interface Props {
+  /** This page (1-based) */
+  current: number;
+  /** Pages in the list */
+  total: number;
+  /** The list's first page: '/blog/' or '/category/<slug>/' */
+  base: string;
+  /** Pages built (1…built are links); default: all */
+  built?: number;
+}
+const { current, total, base, built = total } = Astro.props;
+const pathOf = (n: number) => (n === 1 ? base : `${base}page/${n}/`);
+const hrefOf = (n: number) => (n >= 1 && n <= Math.min(built, total) ? pathOf(n) : null);
+const prev = current > 1 ? hrefOf(current - 1) : null;
+const next = current < total ? hrefOf(current + 1) : null;
+const pages = Array.from({ length: total }, (_, i) => i + 1);
+---
+<nav class="pager" aria-label="Pagination">
+  <div class="pager__side">
+    {prev ? (
+      <a class="pager__step" href={prev} rel="prev" data-vt="next"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>Previous</a>
+    ) : (
+      <span class="pager__step is-off" aria-hidden="true"><svg class="icon"><use href="#i-arrow-left" /></svg>Previous</span>
+    )}
+  </div>
+  <ol class="pager__nums" role="list">
+    {pages.map((n) => {
+      const at = hrefOf(n);
+      return (
+        <li>
+          {n === current ? (
+            <a class="pager__num" href={pathOf(n)} aria-current="page" aria-label={`Page ${n}`}>{pad2(n)}</a>
+          ) : at ? (
+            <a class="pager__num" href={at} data-vt="next" aria-label={`Page ${n}`}>{pad2(n)}</a>
+          ) : (
+            <span class="pager__num is-off">{pad2(n)}</span>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+  <p class="pager__count">{pad2(current)} / {pad2(total)}</p>
+  <div class="pager__side pager__side--end">
+    {next ? (
+      <a class="pager__step" href={next} rel="next" data-vt="next">Next<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a>
+    ) : (
+      <span class="pager__step is-off" aria-hidden="true">Next<svg class="icon"><use href="#i-arrow" /></svg></span>
+    )}
+  </div>
+</nav>
+
+<style>
+  /* First-screen CSS (inline): the pagination closes the list's #top. */
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 1rem;
+    margin-top: 2rem;
+    font-family: var(--f-heading);
+  }
+  .pager__side--end { justify-self: end; }
+  .pager__step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--c-ink);
+  }
+  .pager__step .icon { width: 1rem; height: 1rem; color: var(--c-terracotta); transition: transform var(--dur-micro) var(--ease); }
+  .pager__step.is-off { color: rgb(11 11 11 / 0.32); }
+  .pager__step.is-off .icon { color: inherit; }
+  .pager__nums { display: none; }
+  .pager__count {
+    grid-column: 2;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-2);
+  }
+  .pager__num {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--radius);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-2);
+    transition: box-shadow var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+  }
+  .pager__num[aria-current] { background: var(--c-ink); color: var(--c-paper); }
+  .pager__num.is-off { color: rgb(11 11 11 / 0.32); }
+  @media (hover: hover) and (pointer: fine) {
+    a.pager__step:hover .icon { transform: translateX(3px); }
+    a.pager__step[rel='prev']:hover .icon { transform: translateX(-3px); }
+    a.pager__num:not([aria-current]):hover { box-shadow: inset 0 0 0 1px var(--c-line-strong); color: var(--c-ink); }
+  }
+  @media (min-width: 900px) {
+    /* (as wide as the rows: cols 1–8 of the list's grid) */
+    .pager { width: calc((100% - 11 * var(--gutter)) / 12 * 8 + 7 * var(--gutter)); margin-top: 2.5rem; }
+    .pager__nums { display: flex; gap: 0.25rem; grid-column: 2; }
+    .pager__count { display: none; }
+  }
+</style>

@@ -1,0 +1,205 @@
+---
+/**
+ * An article's end matter (design spec 3.8, 2.1), on paper, after the body, the FAQ and the CTA
+ * band: the author, the related service and the related articles. A block of its own (#end).
+ *
+ * - Author: with the byline "Ray Kalini", his portrait (m1869) as a 1:1 crop at 96 px (radius 8,
+ *   head and shoulders; decorative: his name is beside it), "Ray Kalini", "CEO & Founder"
+ *   (site.ts) and his line from content.ts (`ray.since`). With another byline (Q4): the roof mark
+ *   tile, the byline, "CSLB #1053375 · Bonded & insured".
+ * - Related service: the mapped series word with its 4:5 cover crop (120 px), a door to the
+ *   service page (the hub while that page is not built: blog.ts serviceHref); unmapped: the hub,
+ *   "Services.", with the roof mark tile (also Garage conversions, which has no photo, Q1).
+ * - Related articles: up to 3 rows in the list's row style (date, title, category, "{n} min read").
+ * Deferred CSS (the block joins once the stylesheet has applied: data-sheet).
+ */
+import Img from '../Img.astro';
+import RoofMark from '../roof/RoofMark.astro';
+import { company } from '../../data/site';
+import { ray } from '../../data/content';
+import { coverPortrait, type SeriesItem } from '../../data/series';
+import { dateOf, hubHref, isoOf, readOf, serviceHref, type Post } from '../../data/blog';
+import portrait from '../../assets/photos/site/about/1869-ceo-e1736529279683.jpg';
+
+export interface Props {
+  /** 'ray': the byline is Ray Kalini (his author block); null: another byline (Q4) */
+  author?: 'ray' | null;
+  /** The post's byline as shown */
+  byline: string;
+  /** The related service; undefined: the services hub */
+  service?: SeriesItem;
+  related: Post[];
+}
+const { author = null, byline, service, related } = Astro.props;
+const cover = service ? coverPortrait(service) : null;
+const svcHref = service ? serviceHref(service) : hubHref();
+const svcWord = service ? service.word : 'Services';
+// Ray's portrait, head and shoulders: a 550-px square of the 896 × 988 photo around his face,
+// shown by scaling the 1:1 frame's picture (the sizing caps count the crop: 550 px)
+const PORTRAIT_CROP = 550;
+---
+<section id="end" class="ae cv" data-sheet data-theme="paper" data-nav-tone="dark" data-review-name="Author and related">
+  <div class="container ae__grid">
+    <div class="ae__author">
+      {author === 'ray' ? (
+        <span class="ae__face">
+          <Img src={portrait} alt="" cropW={PORTRAIT_CROP} sizes="160px" position="50% 0%" class="ae__face-pic" imgClass="ae__face-img" />
+        </span>
+      ) : (
+        <span class="ae__tile"><RoofMark size={96} tone="ink-on-orange" draw="none" /></span>
+      )}
+      <div class="ae__who">
+        <p class="ae__name">{author === 'ray' ? ray.name : byline}</p>
+        {author === 'ray' ? (
+          <>
+            <p class="label ae__role">{company.ownerTitle}</p>
+            <p class="ae__line">{ray.since}</p>
+          </>
+        ) : (
+          <p class="label ae__role">{company.license} · Bonded & insured</p>
+        )}
+      </div>
+    </div>
+
+    <div class="ae__service">
+      <p class="label ae__label">Related service</p>
+      <a class="ae__svc" href={svcHref} data-vt="deeper" data-cursor="Open">
+        {cover ? (
+          <span class="ae__svc-frame">
+            <Img src={cover.src} alt="" cropW={cover.cropW} sizes="120px" position={cover.fpD} class="ae__svc-pic" imgClass="ae__svc-img" data-vt-plate="" />
+          </span>
+        ) : (
+          <span class="ae__svc-frame ae__svc-frame--tile"><RoofMark size={64} tone="ink-on-orange" draw="none" /></span>
+        )}
+        <span class="ae__svc-word" data-vt-word>{svcWord}<span class="stop" aria-hidden="true">.</span></span>
+      </a>
+    </div>
+
+    {related.length > 0 && (
+      <div class="ae__related">
+        <p class="label ae__label">Related articles</p>
+        <ol class="ae__rows" role="list">
+          {related.map((p) => (
+            <li class="ae__row">
+              <a class="ae__row-link" href={p.path} data-vt="deeper" data-cursor="Read">
+                <time class="ae__date" datetime={isoOf(p)}>{dateOf(p)}</time>
+                <span class="ae__title" data-vt-word>{p.title}</span>
+                <span class="label ae__cat">{p.categories[0]}</span>
+                <span class="label ae__read">{readOf(p)}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  @supports (--lu-later: 1) {
+  .ae { padding-block: clamp(4rem, 2.8rem + 5vw, 8rem); }
+  .ae__grid { display: grid; row-gap: 3.5rem; }
+  .ae__label { color: var(--c-ink-2); }
+
+  /* — Author — */
+  .ae__author { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
+  .ae__face,
+  .ae__tile { display: block; width: 4.5rem; aspect-ratio: 1; overflow: clip; border-radius: var(--radius-l); }
+  .ae__face { background: var(--c-bg); }
+  .ae__tile :global(.roof) { width: 100%; }
+  .ae__face :global(.ae__face-pic) { display: block; width: 100%; height: 100%; }
+  .ae__face :global(.ae__face-img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* head and shoulders: the 550-px square around his face (896 ÷ 550 = 1.63) */
+    transform: scale(1.63);
+    transform-origin: 48% 31%;
+  }
+  .ae__name { font-family: var(--f-heading); font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  .ae__role { margin-top: 0.45rem; color: var(--c-ink-2); }
+  .ae__line { max-width: 34rem; margin-top: 0.9rem; font-size: var(--fs-prose, 1.0625rem); line-height: 1.55; color: var(--c-ink-2); text-wrap: pretty; }
+
+  /* — Related service — */
+  .ae__svc { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem; margin-top: 1rem; color: inherit; }
+  .ae__svc-frame { display: block; flex: none; width: 7.5rem; aspect-ratio: 4 / 5; overflow: clip; border-radius: var(--radius-l); }
+  .ae__svc-frame--tile { display: grid; place-items: center; background: var(--c-brand); }
+  .ae__svc-frame :global(.ae__svc-pic) { display: block; width: 100%; height: 100%; }
+  .ae__svc-frame :global(.ae__svc-img) { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-ui) var(--ease); }
+  .ae__svc-word {
+    padding-bottom: 0.1rem;
+    font-family: var(--f-heading);
+    font-size: clamp(1.75rem, 1.35rem + 1.2vw, 2.375rem);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    transition: transform var(--dur-ui) var(--ease);
+  }
+
+  /* — Related articles (the list's row style) — */
+  .ae__rows { margin-top: 1rem; border-bottom: 1px solid var(--c-line); }
+  .ae__row { border-top: 1px solid var(--c-line); }
+  .ae__row-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 0.5rem;
+    padding: 1.2rem 0 1.3rem;
+    color: inherit;
+  }
+  .ae__row-link:focus-visible { outline-offset: -2px; }
+  /* (phones: "category · date" on one line, wrapping when a long category needs it) */
+  .ae__cat { order: 1; color: var(--c-ink-2); }
+  .ae__date {
+    order: 2;
+    font-family: var(--f-heading);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-3);
+    white-space: nowrap;
+    transition: color var(--dur-micro) var(--ease);
+  }
+  .ae__cat::after { content: '·' / ''; margin-inline: 0.6em; color: var(--c-ink-3); }
+  .ae__title { order: 3; flex: 1 0 100%; font-family: var(--f-heading); font-size: var(--fs-h4); font-weight: 500; line-height: 1.22; letter-spacing: -0.012em; text-wrap: pretty; }
+  .ae__read { order: 4; flex: 1 0 100%; color: var(--c-ink-3); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ae__svc:hover :global(.ae__svc-img) { transform: scale(1.04); }
+    .ae__svc:hover .ae__svc-word { transform: translateX(6px); }
+    .ae__row-link:hover .ae__date { color: var(--c-terracotta); }
+  }
+
+  @media (min-width: 900px) {
+    .ae__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: 5rem; }
+    .ae__author { grid-column: 1 / span 7; grid-template-columns: 6rem minmax(0, 1fr); column-gap: 1.75rem; }
+    .ae__face, .ae__tile { width: 6rem; }
+    .ae__name { font-size: 1.375rem; }
+    .ae__service { grid-column: 9 / -1; }
+    /* (the word under its picture: "Garage conversions." needs the column's width) */
+    .ae__svc { flex-direction: column; align-items: flex-start; gap: 1.1rem; }
+    .ae__related { grid-column: 1 / -1; }
+    .ae__rows { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
+    .ae__row, .ae__row-link { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+    .ae__row-link { grid-template-rows: auto 1fr; row-gap: 0.35rem; padding: 1.5rem 0 1.6rem; }
+    .ae__date { grid-column: 1 / span 2; grid-row: 1; font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .ae__cat::after { content: none; }
+    .ae__title { grid-column: 3 / span 6; grid-row: 1 / span 2; }
+    .ae__cat { grid-column: 9 / -1; grid-row: 1; }
+    .ae__read { grid-column: 9 / -1; grid-row: 2; align-self: start; }
+  }
+  @media (min-width: 1200px) {
+    /* (cols 1–3 belong to the contents rail) */
+    .ae__author { grid-column: 4 / span 6; }
+    .ae__service { grid-column: 10 / -1; }
+    .ae__related { grid-column: 4 / -1; }
+    .ae__rows { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+    .ae__date { grid-column: 1 / span 2; }
+    .ae__title { grid-column: 3 / span 4; }
+    .ae__cat, .ae__read { grid-column: 7 / -1; }
+  }
+  } /* @supports (--lu-later: 1) */
+</style>
