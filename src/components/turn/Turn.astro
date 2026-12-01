@@ -1,0 +1,245 @@
+---
+/**
+ * The Page Turn (design spec 1.9): each volume ends on the next one's cover lying under it. One
+ * link (label, plate and word) named "Next service: Bathrooms"; the word's lower 28 % is cut by
+ * the section's edge, and the plate sits in cols 9–12 (4:5; phones 1:1, full width).
+ *
+ * Topping out, as the section comes in (scroll-driven on the section's view timeline, entry 10 %
+ * → cover 45 %, linear, compositor-only): the hairline draws, the roof mark's chevrons draw in
+ * thirds (bottom first), the plate's window rises over its image (two transforms) and the word
+ * rises from 60 % to its 28 % cut. Without scroll-driven animations ./turn.init.ts plays the same
+ * values as 1.2-s transitions when a quarter of the section is in; with reduced motion, or without
+ * JS, everything stands drawn and in place. Hover / keyboard focus: the word rises whole, the
+ * plate settles from 1.04 to 1 (reduced motion: an underline).
+ *
+ * Service pages put the "All services" index above it (`series`): the current word in --c-ink-3,
+ * aria-current, not a link. The rail hides over the turn (data-rail="hide"). Deferred CSS.
+ */
+import Img from '../Img.astro';
+import RoofMark from '../roof/RoofMark.astro';
+import { capVars } from '../image';
+import { turnLabel, type TurnProps } from './turn';
+
+export type Props = TurnProps;
+const { kind, next, series, id = 'next' } = Astro.props;
+
+const label = turnLabel(kind);
+const text = next.title ?? next.word;
+if (!text) throw new Error('Turn: the next page needs a word or a title');
+const name = `${label}: ${text}`;
+const door = next.door !== false;
+const photo = next.plate && next.plate !== 'roof' ? next.plate : null;
+const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 50%'};--fp-d:${photo.fpD ?? photo.fpM ?? '50% 50%'}` : undefined;
+---
+<section
+  id={id}
+  class:list={['turn', 'cv', `turn--${kind}`, { 'turn--typo': !next.plate }]}
+  data-sheet
+  data-theme="limestone"
+  data-nav-tone="dark"
+  data-rail="hide"
+  data-review-name={label}
+  aria-label={label}
+  data-init="turn"
+>
+  <div class="container turn__in">
+    {series && series.length > 0 && (
+      <nav class="turn__series" aria-label="All services">
+        <p class="label turn__series-label" aria-hidden="true">All services</p>
+        <ul class="turn__words" role="list">
+          {series.map((s) => (
+            <li>{s.current ? <span class="turn__w is-current" aria-current="page">{s.word}</span> : <a class="turn__w" href={s.href}>{s.word}</a>}</li>
+          ))}
+        </ul>
+      </nav>
+    )}
+
+    <a class="turn__link" href={next.href} aria-label={name} data-cursor="Next" data-vt={door ? 'next' : undefined}>
+      <span class="turn__rule" aria-hidden="true"></span>
+      <span class="turn__head" aria-hidden="true">
+        <RoofMark size={40} sizeM={32} tone="line" draw="scroll" class="turn__roof" />
+        <span class="label turn__label">{label}</span>
+        {next.index && next.total && <span class="turn__count"><b>{next.index}</b> / {next.total}</span>}
+      </span>
+      {next.plate && (
+        <span class="turn__plate" aria-hidden="true">
+          {photo ? (
+            <span class="turn__window" style={frameStyle} data-vt-plate={door ? '' : undefined}>
+              <Img src={photo.src} alt="" cropW={photo.cropW} span="turn" position="var(--fp)" class="turn__pic" imgClass="turn__img" />
+            </span>
+          ) : (
+            <span class="turn__window turn__window--tile"><RoofMark size={120} sizeM={96} tone="ink-on-orange" draw="none" /></span>
+          )}
+        </span>
+      )}
+      <span class:list={['turn__word', { 'turn__word--title': !!next.title }]} aria-hidden="true">
+        <span class="turn__cut">
+          <span class="turn__word-in" data-vt-word={door ? '' : undefined}>{text}{!next.title && <span class="stop">.</span>}</span>
+        </span>
+      </span>
+    </a>
+  </div>
+</section>
+
+<style>
+  /* Deferred CSS (integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
+  .turn {
+    position: relative;
+    padding-top: var(--chapter-y, clamp(4rem, 2.8rem + 5vw, 8rem));
+    overflow: clip;
+    background: var(--c-bg);
+  }
+
+  /* — All services — */
+  .turn__series { margin-bottom: clamp(3rem, 2rem + 4vw, 6rem); }
+  .turn__series-label { color: var(--c-ink-2); }
+  .turn__words { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin-top: 0.5rem; }
+  .turn__w {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-family: var(--f-heading);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--c-ink);
+  }
+  a.turn__w {
+    background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.75em) / 0% 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a.turn__w:hover { background-size: 100% 1px; }
+  }
+  .turn__w.is-current { color: var(--c-ink-3); }
+
+  /* — The turn — */
+  .turn__link { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); color: var(--c-ink); }
+  .turn__link:focus-visible { outline: 2px solid var(--c-terracotta); outline-offset: -2px; border-radius: 0; }
+  .turn__rule { display: block; height: 1px; background: var(--c-line-strong); transform-origin: 0 50%; }
+  .turn__head { display: flex; align-items: center; gap: 0.875rem; margin-top: 1.25rem; }
+  .turn__label { color: var(--c-ink); }
+  .turn__count {
+    margin-left: auto;
+    font-family: var(--f-heading);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-3);
+  }
+  .turn__count b { font-weight: 600; color: var(--c-terracotta); }
+
+  .turn__plate { display: block; margin-top: 1.5rem; }
+  .turn__window {
+    --fp: var(--fp-m, 50% 50%);
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    max-inline-size: var(--cap-m, 100%);
+    overflow: clip;
+    border-radius: var(--radius-l);
+    background: var(--c-sand);
+  }
+  .turn__window--tile { display: flex; align-items: flex-end; aspect-ratio: auto; background: none; border-radius: 0; }
+  .turn__pic,
+  .turn__pic :global(img) { display: block; width: 100%; height: 100%; }
+  .turn__pic :global(img) { object-fit: cover; transform: scale(1.04); transition: transform var(--dur-ui) var(--ease); }
+
+  /* the word (or an article's title): the lower 28 % of its last line cut by the section's edge
+     (--cut: 28 % of one line, whatever the wrapping) */
+  .turn__word { display: block; margin-top: 1.25rem; container-type: inline-size; }
+  .turn__cut {
+    --cut: 0.252em; /* 0.28 × the 0.9 line */
+    display: block;
+    font-family: var(--f-heading);
+    font-size: var(--fs-cover, clamp(3.25rem, 15cqi, 7.5rem));
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    transform: translateY(var(--cut));
+  }
+  .turn__word-in {
+    display: block;
+    margin-left: -0.05em;
+    overflow-wrap: normal;
+    transition: transform var(--dur-ui) var(--ease);
+  }
+  .turn__word--title .turn__cut {
+    --cut: 0.291em; /* 0.28 × the 1.04 line */
+    font-size: var(--fs-article-title, clamp(2.125rem, 1.5rem + 2.6vw, 3.75rem));
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+  }
+  .turn__word--title .turn__word-in { max-width: 22ch; margin-left: 0; text-wrap: balance; }
+
+  @media (min-width: 900px) {
+    .turn__words { column-gap: 2.25rem; }
+    .turn__w { font-size: 1.25rem; letter-spacing: -0.015em; }
+    .turn__link { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
+    .turn__rule,
+    .turn__head { grid-column: 1 / -1; }
+    .turn__head { margin-top: 1.5rem; }
+    .turn__word { grid-column: 1 / span 8; grid-row: 3; align-self: end; margin-top: 0; }
+    .turn__plate { grid-column: 9 / -1; grid-row: 3; margin-top: 2.5rem; }
+    .turn__window { --fp: var(--fp-d, 50% 50%); aspect-ratio: 4 / 5; max-inline-size: var(--cap-d, 100%); }
+    .turn__window--tile { aspect-ratio: auto; }
+    .turn--typo .turn__word { grid-column: 1 / -1; margin-top: clamp(4rem, 2rem + 6vw, 8rem); }
+  }
+
+  /* Hover / keyboard focus: the word rises whole, the plate settles */
+  @media (hover: hover) and (pointer: fine) {
+    .turn__link:hover .turn__word-in { transform: translateY(calc(-1 * var(--cut))); }
+    .turn__link:hover .turn__pic :global(img) { transform: none; }
+  }
+  .turn__link:focus-visible .turn__word-in { transform: translateY(calc(-1 * var(--cut))); }
+  .turn__link:focus-visible .turn__pic :global(img) { transform: none; }
+
+  /* Topping out: scrubbed on the section's view timeline (linear: spec 1.13) */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .turn { view-timeline: --turn block; --roof-tl: --turn; --roof-range: entry 10% cover 45%; }
+      .turn__rule,
+      .turn__window,
+      .turn__pic,
+      .turn__cut {
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --turn;
+        animation-range: entry 10% cover 45%;
+      }
+      .turn__rule { animation-name: turn-rule; }
+      .turn__window { animation-name: turn-window; }
+      .turn__pic { animation-name: turn-pic; }
+      .turn__cut { animation-name: turn-word; }
+    }
+  }
+  @keyframes turn-rule { 0% { transform: scaleX(0); } 40%, 100% { transform: none; } }
+  @keyframes turn-window { 0%, 20% { transform: translateY(100%); } 90%, 100% { transform: none; } }
+  @keyframes turn-pic { 0%, 20% { transform: translateY(-100%); } 90%, 100% { transform: none; } }
+  /* (from 60 % of the last line to its 28 % cut) */
+  @keyframes turn-word { 0%, 30% { transform: translateY(calc(var(--cut) * 2.15)); } 100% { transform: translateY(var(--cut)); } }
+
+  /* The fallback (turn.init.ts, no scroll-driven animations): the same values as transitions */
+  .turn.is-armed .turn__rule,
+  .turn.is-armed .turn__window,
+  .turn.is-armed .turn__pic,
+  .turn.is-armed .turn__cut { transition: transform var(--dur-reveal) var(--ease); }
+  .turn.is-armed :global(.turn__roof path) { transition: stroke-dashoffset var(--dur-reveal) var(--ease) calc(var(--i) * 0.12s); }
+  .turn.is-armed:not(.is-in) .turn__rule { transform: scaleX(0); }
+  .turn.is-armed:not(.is-in) .turn__window { transform: translateY(100%); }
+  .turn.is-armed:not(.is-in) .turn__pic { transform: translateY(-100%); }
+  .turn.is-armed:not(.is-in) .turn__cut { transform: translateY(calc(var(--cut) * 2.15)); }
+  .turn.is-armed:not(.is-in) :global(.turn__roof path) { stroke-dashoffset: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .turn__word-in,
+    .turn__pic :global(img) { transition: none; }
+    .turn__link:hover .turn__word-in,
+    .turn__link:focus-visible .turn__word-in { transform: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.1em; }
+  }
+  } /* @supports (--lu-later: 1) */
+</style>

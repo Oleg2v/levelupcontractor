@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Compare, the inner-page layouts (design spec 2.2): "stack" (each pair its
+   own frame) and "tabs" with `tabs` (a panel of stacked pairs per tab). The
+   stage itself is work.css's. Deferred (integrations/css-split.mjs).
+   ========================================================================== */
+@supports (--lu-later: 1) {
+/* — One pair, one frame: the "after" photo's ratio, capped by the sizing rule (spec 1.14) — */
+.wk-stack { display: grid; gap: clamp(2.5rem, 2rem + 2vw, 4rem); min-width: 0; }
+:where(.chapter__body) > .wk-stack { grid-column: wide; }
+.wk-compare.wk-compare--frame { display: block; min-width: 0; }
+.wk-stage.wk-stage--fit {
+  margin-top: 0;
+  aspect-ratio: var(--ar);
+  height: auto;
+  min-height: 0;
+  /* (a tall frame never outgrows the screen: both layers crop alike, so a slider stays registered) */
+  max-height: calc(100svh - var(--nav-h) - 5rem);
+  max-inline-size: var(--cap-m);
+}
+.wk-compare--frame .wk-hint { justify-self: start; justify-content: flex-start; margin-top: 0.875rem; }
+
+/* — Tabs with panels (the gallery hub) — */
+.wk-tabbed { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.wk-panels { min-width: 0; margin-top: 1.5rem; }
+html.js .wk-panel:not(.is-active) { display: none; }
+.wk-panel.is-entering { animation: wk-panel-in var(--dur-ui) var(--ease) both; }
+@keyframes wk-panel-in { from { opacity: 0; transform: translateY(1.5rem); } }
+/* without JS: every panel, one after another */
+html:not(.js) .wk-tabbed .wk-tabs-wrap { display: none; }
+html:not(.js) .wk-panel + .wk-panel { margin-top: clamp(2.5rem, 2rem + 2vw, 4rem); }
+
+@media (min-width: 900px) {
+  .wk-stage.wk-stage--fit {
+    grid-column: auto;
+    grid-row: auto;
+    aspect-ratio: var(--ar);
+    height: auto;
+    min-height: 0;
+    max-inline-size: var(--cap-d);
+  }
+  .wk-tabbed { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; }
+  .wk-tabbed .wk-tabs-wrap { position: sticky; top: calc(var(--nav-h) + 2rem); }
+  .wk-panels { grid-column: 6 / -1; margin-top: 0; }
+}
+@media (min-width: 1200px) {
+  /* in a chapter: the text-plus-margin width, cols 4–11 */
+  :where(.chapter__body) > .wk-stack .wk-compare--frame { max-width: calc((100% + var(--gutter)) * 8 / 9 - var(--gutter)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wk-panel.is-entering { animation: none; }
+}
+} /* @supports (--lu-later: 1) */

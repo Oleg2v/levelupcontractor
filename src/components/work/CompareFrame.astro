@@ -1,0 +1,94 @@
+---
+/**
+ * One before/after pair in its own frame (Compare layout "stack", and the panels of layout "tabs"
+ * with `tabs`): the homepage stage, one slide, no tabs and no captions. The frame follows the
+ * "after" photo's ratio and never renders wider than the smaller photo's crop ÷ 2 from 900 px
+ * (÷ 3 below): both photos fill it (the slider's layers; a pip's swap). Labels "Before" /
+ * "After" only. Under it the homepage hint ("Drag the line to compare" / "Tap|Click the small
+ * photo to swap"). Behavior: ./compare.ts (each frame is its own [data-compare] root).
+ * Styles: ./work.css (the stage) and ./compare.css (the frame). No <style> here: this file must
+ * not scope the homepage's markup.
+ */
+import Img from '../Img.astro';
+import { capVars } from '../image';
+import type { ComparePair, CompareShot } from './compare-types';
+
+interface Props {
+  pair: ComparePair;
+  /** The slider's accessible name: "Compare before and after: {name}" */
+  name: string;
+}
+const { pair: p, name } = Astro.props;
+const slider = p.mode === 'slider';
+const cropOf = (s: CompareShot) => s.cropW ?? s.src.width;
+// (both photos fill the frame at some point: the smaller crop caps it)
+const capW = Math.min(cropOf(p.before), cropOf(p.after));
+const ar = `${p.after.src.width} / ${p.after.src.height}`;
+const fp = (s: CompareShot) => `--fp-m:${s.fp};--fp-d:${s.fpD ?? s.fp}`;
+---
+<div class="wk-compare wk-compare--frame" data-compare>
+  <div
+    class="wk-stage wk-stage--fit"
+    data-stage
+    data-mode={p.mode}
+    data-cursor={slider ? 'Drag' : undefined}
+    data-pre
+    style={`--p:50;--ar:${ar};${capVars(capW)}`}
+  >
+    <div class:list={['wk-slide', `wk-slide--${p.mode}`, 'is-active']} data-slide="0" data-mode={p.mode} data-title={name}>
+      <div class="wk-slide__inner" data-slide-inner>
+        {slider ? (
+          <Fragment>
+            <div class="wk-layer wk-layer--after" style={fp(p.after)}>
+              <Img src={p.after.src} alt={p.after.alt} cropW={cropOf(p.after)} span="wide" position="var(--fp)" draggable={false} />
+              <span class="wk-tag wk-tag--after" aria-hidden="true">After</span>
+            </div>
+            <div class="wk-layer wk-layer--before" style={fp(p.before)}>
+              <Img src={p.before.src} alt={p.before.alt} cropW={cropOf(p.before)} span="wide" position="var(--fp)" draggable={false} />
+              <span class="wk-tag wk-tag--before" aria-hidden="true">Before</span>
+            </div>
+          </Fragment>
+        ) : (
+          <Fragment>
+            <div class="wk-layer wk-pip is-main" data-pip="after" style={fp(p.after)}>
+              <Img src={p.after.src} alt={p.after.alt} cropW={cropOf(p.after)} span="wide" position="var(--fp)" draggable={false} />
+              <span class="wk-tag" aria-hidden="true">After</span>
+            </div>
+            <div class="wk-layer wk-pip is-inset" data-pip="before" style={fp(p.before)}>
+              <Img src={p.before.src} alt={p.before.alt} cropW={cropOf(p.before)} span="wide" position="var(--fp)" draggable={false} />
+              <span class="wk-tag" aria-hidden="true">Before</span>
+            </div>
+          </Fragment>
+        )}
+      </div>
+    </div>
+
+    <div class="wk-divider" data-divider>
+      <div
+        class="wk-handle"
+        role="slider"
+        tabindex="0"
+        aria-label={`Compare before and after: ${name}`}
+        aria-orientation="horizontal"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="50"
+        aria-valuetext="50% before, 50% after"
+        data-handle
+      >
+        <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
+      </div>
+    </div>
+
+    <button class="wk-swap" type="button" data-swap data-cursor="Swap" aria-label="Show the before photo large" hidden>
+      <span class="wk-swap__icon" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+    </button>
+  </div>
+
+  <p class="wk-hint" data-hint data-mode={p.mode}>
+    <svg class="icon wk-hint__icon wk-hint__icon--drag" aria-hidden="true"><use href="#i-drag" /></svg>
+    <svg class="icon wk-hint__icon wk-hint__icon--swap" aria-hidden="true"><use href="#i-expand" /></svg>
+    <span class="wk-hint__slider">Drag the line to compare</span>
+    <span class="wk-hint__pip"><span class="wk-hint__touch">Tap</span><span class="wk-hint__fine">Click</span> the small photo to swap</span>
+  </p>
+</div>

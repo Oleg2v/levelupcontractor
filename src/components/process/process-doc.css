@@ -1,0 +1,134 @@
+/* ==========================================================================
+   Process, the inner-page frame (design spec 2.2, 3.3; Process.astro with a
+   title): a sand chapter on the document frame. Numbered steps (rows: a
+   terracotta index, their title, their text) in cols 4–8 at 1440 beside a
+   sticky 4:5 visual in cols 9–12 with the 01 / 05 counter and its bars; on
+   phones the visual is a sticky StepFrame (46svh, under the nav) and the steps
+   scroll under it. Without a visual: the steps alone, in the text column.
+   The homepage rules (process.css) still apply underneath: everything here is
+   scoped to .pr--doc. Deferred (integrations/css-split.mjs).
+   ========================================================================== */
+@supports (--lu-later: 1) {
+.pr--doc {
+  --pv-h: 46svh;
+  --meta-h: 3.25rem;
+  --frame-top: calc(var(--nav-h) + 8px);
+}
+.pr--doc .pr-doc { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; margin-top: 2rem; }
+.pr--doc .pr-stage { grid-column: 1 / -1; margin-inline: 0; padding-top: 0; background: none; }
+.pr--doc .pr-steps { grid-column: 1 / -1; border-bottom: 1px solid var(--c-line-strong); }
+.pr--doc:not(.pr--visual) .pr-steps { max-width: var(--measure-prose, 38rem); }
+
+/* The visual, at rest (no JS, reduced motion): a 4:5 plate */
+.pr--doc .pv-frame { height: auto; aspect-ratio: 4 / 5; border-radius: var(--radius-l); }
+.pr-doc__photo {
+  --fp: var(--fp-m);
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-inline-size: var(--cap-m);
+  margin: 0;
+  overflow: clip;
+  border-radius: var(--radius-l);
+  background: var(--c-paper);
+}
+.pr-doc__pic,
+.pr-doc__pic img { display: block; width: 100%; height: 100%; }
+.pr-doc__pic img { object-fit: cover; }
+
+/* Steps as rows */
+.pr--doc .pr-step { position: relative; padding-block: 1.5rem 1.875rem; border-top: 1px solid var(--c-line-strong); }
+.pr--doc .pr-step:first-child { border-top: 1px solid var(--c-line-strong); }
+.pr--doc .pr-step__inner { display: grid; grid-template-columns: 3rem minmax(0, 1fr); justify-items: start; }
+.pr--doc .pr-step__num {
+  grid-row: 1 / span 2;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: calc(var(--fs-prose-h3, 1.375rem) * 1.2);
+  letter-spacing: 0.04em;
+}
+.pr--doc .pr-step__title {
+  grid-column: 2;
+  margin-top: 0;
+  font-family: var(--f-heading);
+  font-size: var(--fs-prose-h3, 1.375rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.pr--doc .pr-step__text {
+  grid-column: 2;
+  max-width: 32rem;
+  margin-top: 0.5rem;
+  font-size: var(--fs-prose, 1.0625rem);
+  line-height: var(--lh-prose, 1.65);
+  color: var(--c-ink-2);
+}
+.pr-doc__coda {
+  grid-column: 1 / -1;
+  max-width: 34rem;
+  margin-top: 1.75rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--c-brand);
+  font-size: var(--fs-prose, 1.0625rem);
+  line-height: var(--lh-prose, 1.65);
+  color: var(--c-ink-2);
+}
+
+/* The story, phones: the StepFrame sticks under the nav; the steps scroll under it. The stage
+   sticks at the top of the screen with the nav's height (and 8 px) of sand above the frame, so
+   nothing scrolls by above it, and nothing is covered before it sticks. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .pr--doc.pr--visual .pr-doc { margin-top: 0; }
+  html.js .pr--doc.pr--visual .pr-stage {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: var(--frame-top) var(--gutter) 0;
+    background: var(--c-sand);
+  }
+  html.js .pr--doc.pr--visual .pv-frame,
+  html.js .pr--doc.pr--visual .pr-doc__photo { height: var(--pv-h); aspect-ratio: auto; max-inline-size: none; }
+  html.js .pr--doc .pr-meta { display: flex; padding-inline: 0; }
+  html.js .pr--doc .pr-step { border-top: 1px solid var(--c-line-strong); padding-block: 1.5rem 1.875rem; }
+  html.js .pr--doc.pr--visual .pr-step { min-height: calc(100svh - var(--frame-top) - var(--pv-h) - var(--meta-h)); }
+  html.js .pr--doc.pr--visual .pr-step:last-child { min-height: calc(100svh - var(--frame-top) - var(--pv-h) - var(--meta-h) + 4rem); }
+  html.js .pr--doc:not(.pr--visual) .pr-step { min-height: 0; }
+}
+
+/* Desktop (and phones held sideways: the same query as process.ts SPLIT): steps beside the
+   sticky visual */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 560px) and (orientation: landscape) {
+  .pr--doc .pr-doc { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
+  .pr--doc .pr-stage { grid-column: 8 / -1; grid-row: 1; container-type: inline-size; }
+  .pr--doc.pr--visual .pr-steps { grid-column: 1 / 7; grid-row: 1; padding-right: 0; }
+  .pr--doc:not(.pr--visual) .pr-steps { grid-column: 1 / -1; }
+  .pr--doc .pr-step__text { font-size: var(--fs-prose, 1.0625rem); line-height: var(--lh-prose, 1.65); max-width: 32rem; }
+  .pr--doc .pr-step__title { margin-top: 0; }
+  .pr--doc .pr-meta { height: 3.5rem; }
+  .pr-doc__photo { --fp: var(--fp-d); max-inline-size: var(--cap-d); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html.js .pr--doc.pr--visual .pr-stage {
+      top: calc(var(--nav-h) + 2.5rem);
+      height: auto;
+      display: block;
+      background: none;
+    }
+    html.js .pr--doc.pr--visual .pr-stage::before { content: none; }
+    html.js .pr--doc.pr--visual .pv-frame,
+    html.js .pr--doc.pr--visual .pr-doc__photo { height: auto; aspect-ratio: 4 / 5; }
+    html.js .pr--doc.pr--visual .pr-doc__photo { max-inline-size: var(--cap-d); }
+    html.js .pr--doc .pr-step { display: block; min-height: 0; padding-block: 2rem 2.25rem; }
+    html.js .pr--doc.pr--visual .pr-step { min-height: 46vh; }
+    html.js .pr--doc.pr--visual .pr-step:last-child { min-height: 52vh; }
+    html.js .pr--doc .pr-steps { padding-bottom: 0; }
+  }
+}
+@media (min-width: 1200px) {
+  /* (the wide zone is cols 4–12: steps in cols 4–8, the visual in cols 9–12) */
+  .pr--doc .pr-doc { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .pr--doc .pr-stage { grid-column: 6 / -1; }
+  .pr--doc.pr--visual .pr-steps { grid-column: 1 / 6; }
+}
+} /* @supports (--lu-later: 1) */

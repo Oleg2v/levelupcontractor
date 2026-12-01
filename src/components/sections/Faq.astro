@@ -1,33 +1,91 @@
 ---
 /**
- * 08 FAQ — straight answers, verbatim from their site (content.ts `faqs`; the FAQPage
- * JSON-LD in index.astro is built from the same array).
+ * FAQ — straight answers, verbatim from their site. Two frames (design spec 2.2):
+ *
+ * - frame="home" (default; the homepage's 08 FAQ, unchanged): content.ts `faqs`, its own head
+ *   ("Questions, answered" and the lead), sticky on the left (cols 1–5) from 900 px beside the
+ *   questions (cols 7–12, 6–12 wide).
+ * - frame="doc" (inner pages: service pages, articles): a chapter of the document frame. The
+ *   hairline across, then the head (the label row, their H2, "Still have a question?" with the
+ *   phone and the email; sticky) in cols 4–6 and the questions in cols 7–12 from 1200 px; on
+ *   phones the head, then the list. `max`: the first `max` questions, then "Show all {N}
+ *   questions" (a button revealing the rest; without JS all are shown). Answers are inline HTML
+ *   (an article's carry links).
  *
  * Accordion (WAI-ARIA APG pattern): <h3><button aria-expanded aria-controls> + role=region
  * panels. One answer open at a time; the first starts open. Height animates with CSS grid
- * rows 0fr → 1fr on the site curve; the brand-orange plus turns into a minus on an orange box. Arrow keys / Home / End
- * move between questions. Without JS every answer is simply open.
- *
- * Phones: head, then the list. Desktop: head + a "still have a question" note stay
- * sticky on the left (cols 1–5) while the questions run on the right (cols 7–12, 6–12 wide).
+ * rows 0fr → 1fr on the site curve; the brand-orange plus turns into a minus on an orange box.
+ * Arrow keys / Home / End move between questions. Without JS every answer is simply open.
+ * The page passes the items it shows to Base `faq` (FAQPage JSON-LD).
  * Behavior: ../closing/faq.ts.
  */
 import { faqs } from '../../data/content';
 import { company } from '../../data/site';
+import './doc.css';
 
+export interface FaqProps {
+  /** The questions shown (default: the homepage's, content.ts `faqs`); in the doc frame the
+   *  answers are inline HTML */
+  items?: readonly { q: string; a: string }[];
+  /** The section id (default 'faq'); the H2 is `{id}-title`, the items `{id}-{n}-q` / `-a` */
+  id?: string;
+  /** The chapter number ('08') */
+  index?: string;
+  /** The chapter label (default 'FAQ') */
+  label?: string;
+  /** Their H2 ('Frequently Asked Questions'); default: the homepage's "Questions, answered" */
+  title?: string;
+  /** The lead under the H2; null for none (default: the homepage's) */
+  lead?: string | null;
+  frame?: 'home' | 'doc';
+  /** doc: show this many, then "Show all {N} questions" */
+  max?: number;
+}
+export type Props = FaqProps;
+
+const HOME_LEAD = 'Straight answers to the questions we hear most often.';
+const { items = faqs, id = 'faq', index = '08', label = 'FAQ', title, lead: leadProp, frame = 'home', max } = Astro.props;
+const doc = frame === 'doc';
+const lead = leadProp === undefined ? HOME_LEAD : leadProp;
+if (doc && !title) throw new Error('Faq: the doc frame needs their H2 (title)');
 const pad = (n: number) => String(n).padStart(2, '0');
-const last = faqs.length - 1;
-const lead = 'Straight answers to the questions we hear most often.';
+const last = items.length - 1;
+// (doc, max: the questions from `cut` on wait behind "Show all {N} questions")
+const cut = doc && max && items.length > max ? max : 0;
 ---
-<section id="faq" class="section faq cv" data-sheet data-nav-tone="dark" aria-labelledby="faq-title" data-faq>
-  <div class="container grid-12 faq__grid">
-    <header class="section-head faq__head">
-      <p class="label label--index" data-index="08">FAQ</p>
-      <h2 id="faq-title" class="h2 faq__title" data-reveal="lines">Questions, <em>answered</em></h2>
-      {/* SplitText names the element it splits with aria-label, which a <p> may not carry:
-          screen readers get the plain copy, the animated one is presentational. */}
-      <p class="sr-only">{lead}</p>
-      <p class="lead muted measure faq__lead" data-reveal="lines" data-delay="0.1" aria-hidden="true">{lead}</p>
+<section
+  id={id}
+  class={doc ? 'doc faq faq--doc cv' : 'section faq cv'}
+  data-sheet
+  data-theme={doc ? 'limestone' : undefined}
+  data-nav-tone="dark"
+  aria-labelledby={`${id}-title`}
+  data-review-name={doc ? label : undefined}
+  data-faq
+>
+  <div class={doc ? 'container doc__grid faq__grid' : 'container grid-12 faq__grid'}>
+    {doc && <span class="doc__rule faq__top" aria-hidden="true"></span>}
+    <header class={doc ? 'faq__head' : 'section-head faq__head'}>
+      {doc ? (
+        <p class="label label--index doc__label" data-index={index} aria-hidden="true">{label}</p>
+      ) : (
+        <p class="label label--index" data-index={index}>{label}</p>
+      )}
+      {doc ? (
+        <h2 id={`${id}-title`} class="doc__title faq__title" tabindex="-1" data-reveal="lines">{title}</h2>
+      ) : (
+        <h2 id={`${id}-title`} class="h2 faq__title" data-reveal="lines">{title ?? <Fragment>Questions, <em>answered</em></Fragment>}</h2>
+      )}
+      {lead && (doc ? (
+        <p class="doc__lead faq__lead" data-reveal="fade" data-delay="0.1" set:html={lead} />
+      ) : (
+        <Fragment>
+          {/* SplitText names the element it splits with aria-label, which a <p> may not carry:
+              screen readers get the plain copy, the animated one is presentational. */}
+          <p class="sr-only">{lead}</p>
+          <p class="lead muted measure faq__lead" data-reveal="lines" data-delay="0.1" aria-hidden="true">{lead}</p>
+        </Fragment>
+      ))}
 
       <div class="faq__more" data-reveal="fade" data-delay="0.2">
         <p class="label faq__more-label">Still have a question?</p>
@@ -49,19 +107,19 @@ const lead = 'Straight answers to the questions we hear most often.';
     </header>
 
     <div class="faq__list" data-faq-list>
-      {faqs.map((f, i) => {
-        const id = `faq-${i + 1}`;
+      {items.map((f, i) => {
+        const fid = `${id}-${i + 1}`;
         const open = i === 0;
         return (
-          <div class="faq__item" data-faq-item data-open={open ? '' : undefined}>
+          <div class="faq__item" data-faq-item data-open={open ? '' : undefined} data-faq-extra={cut && i >= cut ? '' : undefined} data-faq-cut={cut && i === cut - 1 ? '' : undefined}>
             <span class="faq__rule" aria-hidden="true" data-faq-rule />
             <h3 class="faq__q">
               <button
                 class="faq__btn"
                 type="button"
-                id={`${id}-q`}
+                id={`${fid}-q`}
                 aria-expanded={open ? 'true' : 'false'}
-                aria-controls={`${id}-a`}
+                aria-controls={`${fid}-a`}
                 data-faq-btn
               >
                 <span class="faq__idx" aria-hidden="true">{pad(i + 1)}</span>
@@ -69,15 +127,20 @@ const lead = 'Straight answers to the questions we hear most often.';
                 <span class="faq__icon" aria-hidden="true"><i></i><i></i></span>
               </button>
             </h3>
-            <div class="faq__panel" id={`${id}-a`} role="region" aria-labelledby={`${id}-q`} data-faq-panel>
+            <div class="faq__panel" id={`${fid}-a`} role="region" aria-labelledby={`${fid}-q`} data-faq-panel>
               <div class="faq__clip">
-                <p class="faq__a">{f.a}</p>
+                {doc ? <p class="faq__a" set:html={f.a} /> : <p class="faq__a">{f.a}</p>}
               </div>
             </div>
             {i === last && <span class="faq__rule faq__rule--end" aria-hidden="true" data-faq-rule />}
           </div>
         );
       })}
+      {cut > 0 && (
+        <div class="faq__all">
+          <button class="btn btn--ghost faq__all-btn" type="button" data-faq-all>Show all {items.length} questions</button>
+        </div>
+      )}
     </div>
   </div>
 </section>
@@ -308,5 +371,35 @@ const lead = 'Straight answers to the questions we hear most often.';
   }
   :global(.reveal-off) .faq__item { opacity: 1 !important; transform: none !important; }
   :global(.reveal-off) .faq__rule { transform: none !important; }
+
+  /* — The inner-page frame (frame="doc"): a chapter on the document frame (sections/doc.css) — */
+  .faq--doc .faq__top { grid-column: 1 / -1; }
+  .faq--doc .faq__head { margin-bottom: 2rem; }
+  .faq--doc .faq__title { max-width: 20ch; }
+  /* "Show all {N} questions": the rest wait behind the button (all shown without JS) */
+  :global(html.js) .faq__list:not(.is-all) [data-faq-extra] { display: none; }
+  :global(html.js) .faq__list:not(.is-all) [data-faq-cut]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--c-line-strong);
+  }
+  .faq__all { margin-top: 1.5rem; }
+  .faq__all-btn { width: 100%; }
+  :global(html:not(.js)) .faq__all,
+  .faq__list.is-all .faq__all { display: none; }
+  @media (min-width: 900px) {
+    .faq--doc .faq__head { margin-bottom: 0; }
+    /* (head and questions side by side: the hairline across both is the first question's rule) */
+    .faq--doc .faq__item:first-child > .faq__rule:first-child { display: none; }
+    .faq__all-btn { width: auto; }
+  }
+  @media (min-width: 1200px) {
+    .faq--doc .faq__top { grid-column: 4 / -1; }
+    .faq--doc .faq__head { grid-column: 4 / span 3; }
+    .faq--doc .faq__list { grid-column: 7 / -1; }
+    .faq--doc .faq__more { max-width: none; }
+  }
   } /* @supports (--lu-later: 1) */
 </style>

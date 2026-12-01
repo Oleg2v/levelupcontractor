@@ -77,6 +77,22 @@ export function initFaq(root: HTMLElement) {
     refreshLater();
   };
 
+  // — "Show all {N} questions" (frame doc, max): the rest join the list as they are (no entrance:
+  //   the reader asked for them), and focus moves to the first of them —
+  const list = root.querySelector<HTMLElement>('[data-faq-list]');
+  root.querySelector<HTMLButtonElement>('[data-faq-all]')?.addEventListener('click', () => {
+    if (!list) return;
+    list.classList.add('is-all');
+    const extra = items.filter((item) => item.hasAttribute('data-faq-extra'));
+    gsap.set(extra, { opacity: 1, y: 0 });
+    gsap.set(
+      extra.flatMap((el) => Array.from(el.querySelectorAll('[data-faq-rule]'))),
+      { scaleX: 1 },
+    );
+    if (extra[0]) btns[items.indexOf(extra[0])]?.focus();
+    refreshLater();
+  });
+
   btns.forEach((btn, i) => {
     btn.addEventListener('click', () => toggle(i));
     btn.addEventListener('keydown', (e) => {

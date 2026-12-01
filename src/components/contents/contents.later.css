@@ -1,0 +1,359 @@
+/* ==========================================================================
+   The contents, "the Ruler" (design spec 1.7, 6 rows 14–19): everything but
+   the first-screen rule in contents.css. Deferred (integrations/css-split.mjs).
+   Behavior: contents.init.ts (.is-ready, .is-shown, .is-up, .is-timed,
+   data-tone, aria-current, .is-done / .is-now).
+   - Without JS: a real table of contents after the cover, two columns from
+     900 px.
+   - Desktop (≥ 1200): a fixed rail in cols 1–3: the odometer numeral, the
+     "Contents" label, one row per chapter with its roof glyph (three chevrons
+     drawing in, in thirds, on the chapter's view timeline), the text link to
+     the band. It fades in once chapter 01 reaches the reading line and out
+     over the cover, the 3D studio, the turn, the band and the footer.
+   - Below 1200: a 36-px chapter bar under the nav (slides in once the cover
+     has left), thinning to a 3-px segmented line while the nav is hidden; a
+     tap opens the list as a bottom sheet (<dialog>).
+   ========================================================================== */
+@supports (--lu-later: 1) {
+
+/* — Rows, wherever the list is (rail, sheet, the no-JS list) — */
+.contents__list ol { padding: 0; list-style: none; }
+.contents__list li a {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 0.875rem;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 2.25rem;
+  font-family: var(--f-heading);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--c-ink-2);
+  transition: color var(--dur-micro) var(--ease);
+}
+.contents__idx {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink-3);
+  transition: color var(--dur-micro) var(--ease);
+}
+.contents__lbl {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.contents__roof { width: 0.875rem; height: 0.75rem; overflow: visible; color: var(--c-ink); }
+.contents__roof .contents__track { opacity: 0.2; }
+.contents__list a[aria-current] { color: var(--c-ink); }
+.contents__list a[aria-current] .contents__idx,
+.contents__list a[aria-current] .contents__roof { color: var(--c-terracotta); }
+.contents__list a.is-done { color: var(--c-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .contents__list li a:hover { color: var(--c-ink); }
+  .contents__list li a:hover .contents__idx { color: var(--c-terracotta); }
+}
+.contents__foot { margin-top: 1.5rem; font-family: var(--f-heading); font-size: 0.9375rem; font-weight: 500; }
+.contents__foot .icon { width: 1rem; height: 1rem; }
+
+/* — Without JS: a table of contents after the cover — */
+html:not(.js) .contents {
+  display: block;
+  width: 100%;
+  max-width: var(--max-w);
+  margin-inline: auto;
+  padding: 2.5rem var(--gutter) 0;
+}
+html:not(.js) .contents__numeral { display: none; }
+html:not(.js) .contents__list ol { margin-top: 1rem; border-top: 1px solid var(--c-line); }
+html:not(.js) .contents__list li { break-inside: avoid; border-bottom: 1px solid var(--c-line); }
+html:not(.js) .contents__list li a { min-height: 2.75rem; }
+html:not(.js) .contents__roof { display: none; }
+@media (min-width: 900px) {
+  html:not(.js) .contents__list ol { columns: 2; column-gap: var(--gutter); }
+}
+
+/* — With JS: the drawing chevrons (one view timeline per chapter, --tl, set by contents.init.ts),
+     undrawn until their chapter is read; where scroll timelines are missing, or with reduced
+     motion, the states alone: done = drawn ink, current = drawn terracotta — */
+.contents.is-ready .contents__roof .contents__draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.contents.is-ready .contents__list a.is-done .contents__draw,
+.contents.is-ready .contents__list a.is-now .contents__draw { stroke-dashoffset: 0; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .contents.is-timed .contents__roof .contents__draw {
+      animation: contents-third-0 linear both;
+      animation-timeline: var(--tl);
+      animation-range: cover 30vh cover calc(100% - 30vh);
+    }
+    .contents.is-timed .contents__roof .contents__draw:nth-child(5) { animation-name: contents-third-1; }
+    .contents.is-timed .contents__roof .contents__draw:nth-child(6) { animation-name: contents-third-2; }
+    .contents.is-timed .contents__segs i::after {
+      animation: contents-fill linear both;
+      animation-timeline: var(--tl);
+      animation-range: cover 30vh cover calc(100% - 30vh);
+    }
+  }
+}
+@keyframes contents-third-0 { 0% { stroke-dashoffset: 1; } 33.3%, 100% { stroke-dashoffset: 0; } }
+@keyframes contents-third-1 { 0%, 33.3% { stroke-dashoffset: 1; } 66.6%, 100% { stroke-dashoffset: 0; } }
+@keyframes contents-third-2 { 0%, 66.6% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+@keyframes contents-fill { from { transform: scaleX(0); } to { transform: none; } }
+
+/* The odometer numeral: the old number rolls up and out, the new one in from below (reversed when
+   reading back up) */
+.contents__numeral {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-family: var(--f-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink-3);
+}
+.contents__roll {
+  display: inline-grid;
+  overflow: clip;
+  font-size: var(--fs-numeral, 4rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  color: var(--c-ink);
+}
+.contents__digit { grid-area: 1 / 1; }
+.contents__digit.is-in { animation: contents-in var(--dur-micro) var(--ease) both; }
+.contents__digit.is-out { animation: contents-out var(--dur-micro) var(--ease) both; }
+.contents__roll.is-back .contents__digit.is-in { animation-name: contents-in-back; }
+.contents__roll.is-back .contents__digit.is-out { animation-name: contents-out-back; }
+@keyframes contents-in { from { transform: translateY(100%); } }
+@keyframes contents-out { to { transform: translateY(-100%); } }
+@keyframes contents-in-back { from { transform: translateY(-100%); } }
+@keyframes contents-out-back { to { transform: translateY(100%); } }
+
+/* — Desktop: the rail — */
+@media (min-width: 1200px) {
+  html.js .contents.is-ready {
+    --c-rise: 1.5rem;
+    --c-up: 0px;
+    top: calc(var(--nav-h) + env(safe-area-inset-top) + 2.5rem);
+    left: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
+    width: calc((min(100%, var(--max-w)) - 13 * var(--gutter)) / 12 * 3 + 2 * var(--gutter));
+    max-height: calc(100svh - var(--nav-h) - 5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    transform: translateY(calc(var(--c-rise) + var(--c-up)));
+    transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease);
+  }
+  html.js .contents.is-ready::-webkit-scrollbar { display: none; }
+  html.js .contents.is-ready.is-shown,
+  html.js .contents.is-ready:focus-within { --c-rise: 0px; opacity: 1; pointer-events: auto; }
+  html.js .contents.is-ready.is-up { --c-up: calc(-1 * var(--nav-h)); }
+  /* (reached by keyboard where it would stay hidden, over the cover: on its own limestone) */
+  html.js .contents.is-ready:focus-within:not(.is-shown) { background: var(--c-bg); box-shadow: 0 0 0 1.25rem var(--c-bg); }
+  .contents.is-ready .contents__bar,
+  .contents.is-ready .contents__sheet { display: none; }
+  .contents.is-ready .contents__list { display: flex; flex-direction: column; align-items: flex-start; }
+  .contents.is-ready .contents__numeral { order: -1; }
+  .contents.is-ready .contents__title { margin-top: 1rem; color: var(--c-ink-2); }
+  .contents.is-ready .contents__list ol { align-self: stretch; margin-top: 1rem; }
+  .contents.is-ready[data-tone='dark'] { color: var(--c-on-dark); }
+  .contents.is-ready[data-tone='dark'] .contents__roll,
+  .contents.is-ready[data-tone='dark'] .contents__list a[aria-current],
+  .contents.is-ready[data-tone='dark'] .contents__list a.is-done,
+  .contents.is-ready[data-tone='dark'] .contents__roof { color: var(--c-on-dark); }
+  .contents.is-ready[data-tone='dark'] .contents__list li a,
+  .contents.is-ready[data-tone='dark'] .contents__title { color: var(--c-on-dark-2); }
+}
+
+/* — Below 1200: the chapter bar and its bottom sheet — */
+@media (max-width: 1199px) {
+  html.js .contents.is-ready {
+    top: calc(var(--nav-h) + env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    opacity: 1;
+    pointer-events: none;
+  }
+  /* (the list lives in the sheet while it is open) */
+  html.js .contents.is-ready > .contents__list { display: none; }
+  .contents.is-ready .contents__bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: var(--bar-h);
+    padding: 0 calc(var(--gutter) + 1.75rem) 3px var(--gutter);
+    background: rgb(248 245 244 / 0.92);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
+    box-shadow: inset 0 -1px 0 var(--c-line);
+    color: var(--c-ink);
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-100%);
+    transition:
+      transform var(--dur-ui) var(--ease),
+      opacity var(--dur-ui) var(--ease),
+      background-color var(--dur-micro) var(--ease),
+      box-shadow var(--dur-micro) var(--ease);
+  }
+  .contents.is-ready.is-shown .contents__bar,
+  .contents.is-ready .contents__bar:focus-visible { pointer-events: auto; opacity: 1; transform: none; }
+  .contents__bar:focus-visible { outline-offset: -3px; }
+  /* the chevron that opens the sheet */
+  .contents.is-ready .contents__bar::after {
+    content: '';
+    position: absolute;
+    right: calc(var(--gutter) + 0.25rem);
+    top: calc(50% - 2px);
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 1.25px solid currentColor;
+    border-bottom: 1.25px solid currentColor;
+    transform: translateY(-50%) rotate(45deg);
+    transition: transform var(--dur-micro) var(--ease), opacity var(--dur-micro) var(--ease);
+  }
+  .contents__bar[aria-expanded='true']::after { transform: translateY(-15%) rotate(-135deg); }
+  .contents__now {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    min-width: 0;
+    font-family: var(--f-heading);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: opacity var(--dur-micro) var(--ease);
+  }
+  .contents__now b { font-weight: 600; color: var(--c-terracotta); }
+  .contents__now span { margin-left: 0.6rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.875rem; font-weight: 500; letter-spacing: -0.005em; }
+  .contents__now small { font-size: inherit; color: var(--c-ink-3); }
+
+  /* the segmented line: one segment per chapter, filled in orange as the chapter is read, a roof
+     tick at its start (done ink, current terracotta, ahead faint) */
+  .contents.is-ready .contents__segs {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 0;
+    display: flex;
+    gap: 2px;
+    height: 3px;
+  }
+  .contents__segs i { position: relative; flex: 1; background: rgb(11 11 11 / 0.14); }
+  .contents__segs i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--c-brand);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+  .contents__segs i.is-done::after,
+  .contents__segs i.is-now::after { transform: none; }
+  .contents__segs i::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 2px);
+    width: 6px;
+    height: 5px;
+    background: rgb(11 11 11 / 0.28);
+    clip-path: polygon(0 100%, 50% 0, 100% 100%, 76% 100%, 50% 38%, 24% 100%);
+    transition: opacity var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
+  }
+  .contents__segs i.is-done::before { background: var(--c-ink); }
+  .contents__segs i.is-now::before { background: var(--c-terracotta); }
+
+  /* reading down (the nav hidden): only the 3-px line stays, at the top */
+  .contents.is-ready.is-up.is-shown .contents__bar {
+    transform: translateY(calc(-1 * (var(--nav-h) + var(--bar-h)) + 3px));
+    background-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition:
+      transform var(--dur-micro) var(--ease),
+      opacity var(--dur-ui) var(--ease),
+      background-color var(--dur-micro) var(--ease),
+      box-shadow var(--dur-micro) var(--ease);
+  }
+  .contents.is-up .contents__now,
+  .contents.is-up .contents__bar::after,
+  .contents.is-up .contents__segs i::before { opacity: 0; }
+
+  /* over a dark block: graphite with light text */
+  .contents.is-ready[data-tone='dark'] .contents__bar { background-color: rgb(11 11 11 / 0.82); color: var(--c-on-dark); box-shadow: inset 0 -1px 0 var(--c-line-dark); }
+  .contents.is-ready[data-tone='dark'] .contents__now b { color: var(--c-brand); }
+  .contents.is-ready[data-tone='dark'] .contents__now small { color: var(--c-on-dark-2); }
+  .contents.is-ready[data-tone='dark'] .contents__segs i { background: rgb(245 245 243 / 0.22); }
+  .contents.is-ready[data-tone='dark'] .contents__segs i.is-done::before { background: var(--c-on-dark); }
+
+  /* — The sheet: the same list, moved into a bottom sheet — */
+  .contents__sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 70svh;
+    margin: 0;
+    padding: 1.75rem var(--gutter) calc(1.25rem + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    background: var(--c-bg);
+    color: var(--c-ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* (the bar's container lets taps through to the page; the sheet takes them) */
+    pointer-events: auto;
+    transform: translateY(100%);
+    transition: transform var(--dur-ui) var(--ease);
+  }
+  .contents__sheet[open] { transform: none; }
+  .contents__sheet.is-closing { transform: translateY(100%); transition-duration: var(--dur-micro); }
+  .contents__sheet.is-dragging { transition: none; }
+  @starting-style { .contents__sheet[open] { transform: translateY(100%); } }
+  .contents__sheet::backdrop { background: rgb(11 11 11 / 0.45); opacity: 0; transition: opacity var(--dur-ui) var(--ease); }
+  .contents__sheet[open]::backdrop { opacity: 1; }
+  .contents__sheet.is-closing::backdrop { opacity: 0; transition-duration: var(--dur-micro); }
+  @starting-style { .contents__sheet[open]::backdrop { opacity: 0; } }
+  /* the grip: a downward swipe closes the sheet */
+  .contents__sheet::before {
+    content: '';
+    position: absolute;
+    top: 0.625rem;
+    left: 50%;
+    width: 2.25rem;
+    height: 4px;
+    margin-left: -1.125rem;
+    border-radius: 2px;
+    background: var(--c-line-strong);
+  }
+  .contents__sheet .contents__list { display: block; }
+  .contents__sheet .contents__numeral { display: none; }
+  .contents__sheet .contents__title { color: var(--c-ink-2); }
+  .contents__sheet ol { margin-top: 0.75rem; border-top: 1px solid var(--c-line); }
+  .contents__sheet li { border-bottom: 1px solid var(--c-line); overflow: clip; }
+  .contents__sheet li a { min-height: 3rem; font-size: 1.0625rem; grid-template-columns: 2.25rem minmax(0, 1fr) 0.875rem; }
+  .contents__sheet[open] li a { animation: contents-rise var(--dur-ui) var(--ease) both; animation-delay: calc(var(--n, 0) * 0.04s); }
+  .contents__sheet .contents__foot { margin-top: 1.25rem; min-height: 2.75rem; }
+  @keyframes contents-rise { from { transform: translateY(110%); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contents__digit.is-in,
+  .contents__digit.is-out,
+  .contents__sheet[open] li a { animation: none; }
+  .contents__digit.is-out { display: none; }
+}
+} /* @supports (--lu-later: 1) */

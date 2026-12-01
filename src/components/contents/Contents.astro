@@ -14,6 +14,8 @@
 import type { ContentsProps } from './contents';
 import '../../styles/tokens-inner.css';
 import './contents.css';
+// (the rail, the bar, the sheet and the no-JS list: deferred; contents.init.ts drives them)
+import './contents.later.css';
 
 export type Props = ContentsProps;
 const { chapters, title } = Astro.props;
