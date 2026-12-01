@@ -92,7 +92,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/blog/featured/4839-living-room.jpg",
-      "alt": "Lighting and Color Upgrades That Transform Los Angeles Interiors, photo 1 of 1",
+      "alt": "Lighting and Color Upgrades That Transform Los Angeles Interiors, photo 1 of 2",
       "altSource": "generated",
       "width": 1600,
       "height": 1066,
@@ -298,6 +298,15 @@
       "html": "Small tweaks during this phase ensure your Los Angeles home is both functional and visually appealing."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+      "alt": "Lighting and Color Upgrades That Transform Los Angeles Interiors, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1968
+    },
+    {
       "type": "h2",
       "id": "why-work-with-level-up-contractor",
       "html": "Why Work with Level Up Contractor"
@@ -338,14 +347,5 @@
     "href": "/contact-us/"
   },
   "draft": false,
-  "edits": [
-    {
-      "where": "body[40]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/kitchen-1.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    }
-  ]
+  "edits": []
 }

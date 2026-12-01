@@ -230,6 +230,15 @@
       "html": "When you work with Level Up Contractor, we help you source premium, durable materials that bring warmth to your kitchen while maintaining lasting beauty and performance."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/5429-dsc0009.jpg",
+      "alt": "2026 Kitchen Remodeling Trends: Top 5 Ideas for Modern LA Homes, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1200,
+      "wpId": 5429
+    },
+    {
       "type": "h2",
       "id": "bonus-trend-3d-design-visualization-before-construction",
       "html": "Bonus Trend: 3D Design Visualization Before Construction"
@@ -372,8 +381,8 @@
     }
   ],
   "faqRange": [
-    44,
-    52
+    45,
+    53
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -404,14 +413,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[32]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/11/DSC0009-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

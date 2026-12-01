@@ -185,6 +185,15 @@
       "html": "Minimalism doesn’t mean cold or impersonal. Through textures, curated decor, and personalized layouts, we help you create a home that reflects your style—without the excess. From reclaimed wood to curated art or heirloom pieces, each design element is intentional."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4778-20240919-164110.jpg",
+      "alt": "Minimalist Design Ideas for Full Home Remodels in Los Angeles, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4778
+    },
+    {
       "type": "h2",
       "id": "why-choose-minimalism-for-your-la-home-remodel",
       "html": "Why Choose Minimalism for Your LA Home Remodel?"
@@ -262,8 +271,8 @@
     }
   ],
   "faqRange": [
-    24,
-    34
+    25,
+    35
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -278,14 +287,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[23]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/20240919_164110-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

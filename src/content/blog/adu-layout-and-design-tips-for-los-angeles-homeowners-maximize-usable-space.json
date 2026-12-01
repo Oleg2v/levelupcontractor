@@ -90,6 +90,15 @@
       "html": "At <a href=\"/\"><strong>Level Up Contractor</strong></a>, we specialize in creating ADUs that combine efficiency, comfort, and style. In this guide, we’ll explore smart layouts and design strategies that make the most of every square foot in your Los Angeles ADU, from open-concept living to innovative storage solutions."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/featured/4924-los-angeles-adu-level-up-contractor.jpg",
+      "alt": "ADU Layout and Design Tips for Los Angeles Homeowners: Maximize Usable Space, photo 1 of 2",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4924
+    },
+    {
       "type": "h2",
       "id": "why-smart-adu-design-matters-in-los-angeles",
       "html": "Why Smart ADU Design Matters in Los Angeles"
@@ -376,14 +385,6 @@
       "after": "<strong>California Title 24 energy standards</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/09/los-angeles—adu-level-up-contractor-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

@@ -86,6 +86,15 @@
       "html": "At <a href=\"/\"><strong>Level Up Contractor</strong></a>, we’ve helped Los Angeles homeowners avoid costly pitfalls and enjoy smooth, stress-free renovations from start to finish. Here’s what you need to know before starting your next remodel."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4867-los-angeles-home-remodeling-level-up-general-remodeling-copy.jpg",
+      "alt": "Avoid These Costly Remodeling Mistakes Every Los Angeles Homeowner Should Know, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1016,
+      "wpId": 4867
+    },
+    {
       "type": "h2",
       "id": "mistake-1-starting-without-a-clear-plan",
       "html": "Mistake #1: Starting Without a Clear Plan"
@@ -253,6 +262,15 @@
       "html": "💡 We design remodels that fit your lifestyle now and appeal to buyers later."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4863-los-angeles-home-remodeling-level-up-general-remodeling.jpg",
+      "alt": "Avoid These Costly Remodeling Mistakes Every Los Angeles Homeowner Should Know, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1009,
+      "wpId": 4863
+    },
+    {
       "type": "h2",
       "id": "frequently-asked-questions",
       "html": "Frequently Asked Questions"
@@ -334,27 +352,10 @@
     }
   ],
   "faqRange": [
-    36,
-    46
+    38,
+    48
   ],
   "cta": null,
   "draft": false,
-  "edits": [
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/los-angeles-home-remodeling-level-up-general-remodeling-copy-scaled.png",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[37]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/los-angeles-home-remodeling-level-up-general-remodeling.png",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    }
-  ]
+  "edits": []
 }

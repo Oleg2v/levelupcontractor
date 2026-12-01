@@ -89,6 +89,15 @@
       "html": "At <a href=\"/\"><strong>Level Up Contractor</strong></a>, we understand the unique demands of LA kitchens and help homeowners create stylish, functional, and code-compliant spaces that reflect both personal taste and modern living needs."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4949-los-angeles-kitchen-level-up-contractor-1.jpg",
+      "alt": "Kitchen Remodeling in Los Angeles: Trends, Layouts, and Timeless Design Tips, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1350,
+      "height": 1800,
+      "wpId": 4949
+    },
+    {
       "type": "h2",
       "id": "why-remodel-your-kitchen-in-los-angeles",
       "html": "Why Remodel Your Kitchen in Los Angeles?"
@@ -217,6 +226,15 @@
     {
       "type": "p",
       "html": "Hiring a licensed contractor — like <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, who is familiar with LA building codes — can save you from costly mistakes and delays."
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/featured/7865-choosing-a-kitchen-remodel-contractor-in-los-angeles-what-yo.jpg",
+      "alt": "Kitchen Remodeling in Los Angeles: Trends, Layouts, and Timeless Design Tips, photo 2 of 2",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 7865
     },
     {
       "type": "h2",
@@ -349,8 +367,8 @@
     }
   ],
   "faqRange": [
-    36,
-    46
+    38,
+    48
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -373,22 +391,6 @@
       "after": "<strong>Title 24</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[3]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/09/los-angeles-kitchen-level-up-contractor-1-scaled.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[29]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/09/los-angeles-kitchen-level-up-contractor-scaled.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

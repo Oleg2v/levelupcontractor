@@ -179,6 +179,15 @@
       "html": "If you plan to stay in your home for the next five to ten years or longer, investing in a full remodel can significantly improve both daily living and long-term property value. Rather than adapting to a home designed for a previous generation, a remodel allows the space to evolve with your current lifestyle."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/6979-whatsapp-image-2024-07-27-at-12-50-05-pm-2.jpg",
+      "alt": "7 Signs Your Los Angeles Home Needs a Full Remodel, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 6979
+    },
+    {
       "type": "h2",
       "id": "the-bottom-line",
       "html": "The Bottom Line"
@@ -221,14 +230,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[26]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2026/03/WhatsApp-Image-2024-07-27-at-12.50.05-PM-2.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

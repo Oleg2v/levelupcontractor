@@ -352,6 +352,15 @@
       "html": "Tip: This step protects your investment and ensures long-term satisfaction with your remodel. Level Up Contractor provides a thorough walkthrough to make sure your home is perfect before you move back in."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/5067-screenshot-2023-07-28-at-9-07-59-pm.jpg",
+      "alt": "Whole-Home Remodel Mistakes Los Angeles Homeowners Should Avoid, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1015,
+      "wpId": 5067
+    },
+    {
       "type": "h2",
       "id": "why-work-with-level-up-contractor",
       "html": "Why Work with Level Up Contractor?"
@@ -416,14 +425,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[53]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/10/Screenshot-2023-07-28-at-9.07.59-PM.png",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

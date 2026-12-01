@@ -80,6 +80,15 @@
       "html": "At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we help LA homeowners navigate the complexities of building ADUs—from concept to completion. Here’s everything you should consider before starting your ADU project in Los Angeles."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/2554-adu-gallery-15.jpg",
+      "alt": "What to Know Before Building an ADU in Los Angeles, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2554
+    },
+    {
       "type": "h2",
       "id": "1-know-the-types-of-adus",
       "html": "1. Know the Types of ADUs"
@@ -214,6 +223,15 @@
       ]
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/2551-adu-gallery-11.jpg",
+      "alt": "What to Know Before Building an ADU in Los Angeles, photo 2 of 2",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2551
+    },
+    {
       "type": "h2",
       "id": "faqs-about-building-adus-in-los-angeles",
       "html": "FAQs About Building ADUs in Los Angeles"
@@ -298,8 +316,8 @@
     }
   ],
   "faqRange": [
-    25,
-    37
+    27,
+    39
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -314,22 +332,6 @@
       "after": "",
       "rule": "2",
       "note": "price range"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/LevelUp-49-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[26]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/LevelUp-44-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

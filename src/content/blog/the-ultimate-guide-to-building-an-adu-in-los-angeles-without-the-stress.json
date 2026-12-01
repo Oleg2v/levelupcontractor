@@ -80,6 +80,15 @@
       "html": "This comprehensive guide breaks down everything you need to know about building an ADU in Los Angeles smoothly and successfully, helping you avoid common pitfalls and make informed decisions every step of the way. At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we specialize in guiding homeowners through the entire ADU process—from initial concept to final construction—to ensure your project meets all local requirements and exceeds your expectations."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+      "alt": "The Ultimate Guide to Building an ADU in Los Angeles Without the Stress, photo 1 of 2",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4785
+    },
+    {
       "type": "h2",
       "id": "what-is-an-adu-and-why-build-one-in-la",
       "html": "What is an ADU and Why Build One in LA?"
@@ -186,6 +195,15 @@
       ]
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/2548-adu-gallery-8.jpg",
+      "alt": "The Ultimate Guide to Building an ADU in Los Angeles Without the Stress, photo 2 of 2",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2548
+    },
+    {
       "type": "h2",
       "id": "common-challenges-and-how-to-avoid-them",
       "html": "Common Challenges and How to Avoid Them"
@@ -285,8 +303,8 @@
     }
   ],
   "faqRange": [
-    25,
-    35
+    27,
+    37
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -317,22 +335,6 @@
       "after": "<strong>California Title 24</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/09/los-angeles-adu-level-up-contractor-1-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[21]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/09/los-angeles-adu-level-up-contractor-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

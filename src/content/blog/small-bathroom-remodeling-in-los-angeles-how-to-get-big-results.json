@@ -80,6 +80,15 @@
       "html": "At <a href=\"/\"><strong>Level Up Contractor</strong></a>, we specialize in helping LA homeowners transform small bathrooms into stylish and functional spaces. Below are practical tips and strategies to make the most of your bathroom remodel, no matter how limited the square footage."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4587-bathroom-1-1.jpg",
+      "alt": "Small Bathroom Remodeling in Los Angeles: How to Get Big Results, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4587
+    },
+    {
       "type": "h2",
       "id": "optimize-the-layout",
       "html": "Optimize the Layout"
@@ -289,7 +298,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/gallery/bathroom-remodeling/2361-bathroom-gallery-14.jpg",
-      "alt": "Small Bathroom Remodeling in Los Angeles: How to Get Big Results, photo 1 of 1",
+      "alt": "Small Bathroom Remodeling in Los Angeles: How to Get Big Results, photo 2 of 2",
       "altSource": "generated",
       "width": 1039,
       "height": 584,
@@ -334,14 +343,6 @@
       "after": "<strong>code compliance</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/Bathroom-1.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

@@ -94,7 +94,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg",
-      "alt": "Los Angeles Home Construction FAQ 2026: Everything Homeowners Should Know Before Remodeling, photo 1 of 1",
+      "alt": "Los Angeles Home Construction FAQ 2026: Everything Homeowners Should Know Before Remodeling, photo 1 of 2",
       "altSource": "generated",
       "width": 800,
       "height": 533,
@@ -297,6 +297,15 @@
       "html": "<a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a> prevents these mistakes with full-service management, code-compliant construction, and constant communication, ensuring projects are delivered on time and within budget."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4587-bathroom-1-1.jpg",
+      "alt": "Los Angeles Home Construction FAQ 2026: Everything Homeowners Should Know Before Remodeling, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4587
+    },
+    {
       "type": "h2",
       "id": "final-thoughts",
       "html": "Final Thoughts"
@@ -351,14 +360,6 @@
       "after": "<strong>Title 24 compliance</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[41]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/Bathroom-1.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

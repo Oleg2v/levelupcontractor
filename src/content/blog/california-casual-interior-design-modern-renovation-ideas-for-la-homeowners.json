@@ -356,6 +356,15 @@
       "html": "Our team specializes in modern, natural, and high-end renovations that align perfectly with LA’s design culture."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg",
+      "alt": "California Casual Interior Design: Modern Renovation Ideas for LA Homeowners, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4860
+    },
+    {
       "type": "h2",
       "id": "final-thoughts",
       "html": "Final Thoughts"
@@ -406,14 +415,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[48]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/Bathroom-2.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

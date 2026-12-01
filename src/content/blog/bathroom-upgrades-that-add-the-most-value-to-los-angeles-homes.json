@@ -419,6 +419,15 @@
       "html": "Level Up Contractor uses premium waterproofing systems to ensure your bathroom remodel lasts for decades."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/5465-screenshot-2025-11-25-at-3-07-10-am-1.jpg",
+      "alt": "Bathroom Upgrades That Add the Most Value to Los Angeles Homes, photo 1 of 1",
+      "altSource": "generated",
+      "width": 766,
+      "height": 1364,
+      "wpId": 5465
+    },
+    {
       "type": "h2",
       "id": "how-level-up-contractor-maximizes-your-bathroom-remodel-roi",
       "html": "How Level Up Contractor Maximizes Your Bathroom Remodel ROI"
@@ -497,14 +506,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[59]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/11/Screenshot-2025-11-25-at-3.07.10-AM-1.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

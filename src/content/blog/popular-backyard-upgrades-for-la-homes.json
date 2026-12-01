@@ -95,6 +95,15 @@
       "html": "At <strong>Level Up Contractor</strong>, we specialize in creating backyard makeovers that combine style, functionality, and long-term investment potential. Whether you’re looking for a peaceful retreat, a family-friendly space, or an area for entertaining, the right design can transform your outdoor living experience."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4900-los-angeles-backyard-remodeling-level-up-contractor.jpg",
+      "alt": "Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4900
+    },
+    {
       "type": "h2",
       "id": "why-backyard-makeovers-matter",
       "html": "Why Backyard Makeovers Matter"
@@ -202,7 +211,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/gallery/backyard-remodeling/4217-26.jpg",
-      "alt": "Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles, photo 1 of 1",
+      "alt": "Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles, photo 2 of 2",
       "altSource": "generated",
       "width": 2400,
       "height": 1800,
@@ -308,14 +317,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/09/los-angeles—backyard-remodeling-level-up-contractor-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

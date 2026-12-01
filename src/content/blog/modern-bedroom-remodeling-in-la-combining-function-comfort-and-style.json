@@ -90,6 +90,15 @@
       "html": "At <a href=\"/\"><strong>Level Up Contractor</strong></a>, we help homeowners across LA County design and remodel bedrooms that combine style with practicality, ensuring your personal sanctuary is both beautiful and functional."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/room-addition/2497-room-addition-gallery-16.jpg",
+      "alt": "Modern Bedroom Remodeling in LA: Combining Function, Comfort, and Style, photo 1 of 2",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2497
+    },
+    {
       "type": "h2",
       "id": "why-remodel-your-bedroom",
       "html": "Why Remodel Your Bedroom?"
@@ -280,6 +289,15 @@
       "html": "These features create a bedroom that is both functional and aligned with modern lifestyle needs."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/featured/5044-whatsapp-image-2024-07-27-at-12-50-00-pm-2.jpg",
+      "alt": "Modern Bedroom Remodeling in LA: Combining Function, Comfort, and Style, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 5044
+    },
+    {
       "type": "h2",
       "id": "how-level-up-contractor-supports-la-homeowners",
       "html": "How Level Up Contractor Supports LA Homeowners"
@@ -341,22 +359,6 @@
       "after": "<strong>Title 24 compliance</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2024/11/bed_room-4.webp",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[39]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2024/11/bed_room-2.webp",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

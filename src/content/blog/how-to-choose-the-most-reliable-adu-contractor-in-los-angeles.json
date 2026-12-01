@@ -80,6 +80,15 @@
       "html": "At <a href=\"/\"><strong>Level Up Contractor</strong></a>, we specialize in ADU construction and conversions across Los Angeles County, helping homeowners navigate permits, design, and construction with confidence. Here’s a guide to selecting the most reliable ADU contractor for your project."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/2548-adu-gallery-8.jpg",
+      "alt": "How to Choose the Most Reliable ADU Contractor in Los Angeles, photo 1 of 1",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2548
+    },
+    {
       "type": "h2",
       "id": "why-hiring-the-right-adu-contractor-matters",
       "html": "Why Hiring the Right ADU Contractor Matters"
@@ -309,14 +318,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/09/los-angeles-adu-level-up-contractor-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }
