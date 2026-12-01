@@ -1,0 +1,100 @@
+{
+  "slug": "blog",
+  "path": "/blog/",
+  "title": "Blog",
+  "h1": "Blog",
+  "seo": {
+    "title": "Remodeling Blog | LA Home Tips & Contractor Insights",
+    "description": "Expert advice on kitchen/bathroom remodeling, ADU construction, backyard ideas and home additions from Level Up Contractor serving Los Angeles, CA"
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+    "alt": "Blog page header photo",
+    "altSource": "generated",
+    "width": 2400,
+    "height": 1600,
+    "wpId": 4785,
+    "replacement": true
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Blog",
+      "section": 1
+    },
+    {
+      "type": "loop",
+      "source": "blog",
+      "ui": "post-card",
+      "section": 2
+    },
+    {
+      "type": "form",
+      "provider": "wordpress-search",
+      "submitText": "Search",
+      "fields": [
+        {
+          "label": "Search...",
+          "type": "search",
+          "required": false
+        }
+      ],
+      "ui": "sidebar",
+      "section": 3
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Categories",
+      "ui": "sidebar",
+      "section": 3
+    },
+    {
+      "type": "loop",
+      "source": "blog",
+      "ui": "categories",
+      "section": 3
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Related Post",
+      "ui": "sidebar",
+      "section": 3
+    },
+    {
+      "type": "loop",
+      "source": "blog",
+      "ui": "newest",
+      "section": 3
+    }
+  ],
+  "ctas": [],
+  "edits": [
+    {
+      "where": "hero",
+      "kind": "replace-image",
+      "before": "media 983",
+      "after": "media 4785",
+      "rule": "media",
+      "note": "replacement, pending Ray: original header 983 (Blog-bg) is a stock-looking manor; 4785 is a full-size project photo the live site uses on the ADU page, in two galleries and as a blog featured image"
+    },
+    {
+      "where": "blocks[42].submitTo",
+      "kind": "note",
+      "before": "https://levelupcontractor.com (GET ?s=)",
+      "after": "",
+      "rule": "1",
+      "note": "the sidebar search box sent queries to WordPress search; the new site needs its own search"
+    },
+    {
+      "where": "blocks",
+      "kind": "note",
+      "before": "post cards, pagination, category list and the \"Related Post\" list",
+      "after": "",
+      "rule": "1",
+      "note": "generated from the blog collection at build time, so they are not stored as text"
+    }
+  ]
+}

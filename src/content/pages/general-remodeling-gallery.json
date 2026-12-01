@@ -1,0 +1,461 @@
+{
+  "slug": "general-remodeling-gallery",
+  "path": "/general-remodeling-gallery/",
+  "title": "General Remodeling Gallery",
+  "h1": "General Remodeling Gallery",
+  "seo": {
+    "title": "General Remodeling Photo Gallery | Los Angeles Transformations",
+    "description": "Gallery of full home general remodeling projects in Los Angeles: interior updates, layout changes, solar installations and complete renovations by Level Up Contractor."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+    "alt": "kitchen remodel la",
+    "altSource": "wordpress",
+    "width": 1600,
+    "height": 1066,
+    "wpId": 1968
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "General Remodeling Gallery",
+      "section": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "General Remodeling Gallery",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "source": "photos",
+      "layout": "masonry",
+      "linkTo": "file",
+      "section": 2
+    }
+  ],
+  "ctas": [],
+  "photos": [
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2097-general-remodeling-after-2.jpg",
+      "alt": "general contractors los angeles",
+      "altSource": "wordpress",
+      "width": 948,
+      "height": 572,
+      "wpId": 2097,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2510-room-addition-gallery-29.jpg",
+      "alt": "General remodeling project, photo 2 of 38",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2510,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2509-room-addition-gallery-28.jpg",
+      "alt": "General remodeling project, photo 3 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2509,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2508-room-addition-gallery-27.jpg",
+      "alt": "General remodeling project, photo 4 of 38",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2508,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2507-room-addition-gallery-26.jpg",
+      "alt": "General remodeling project, photo 5 of 38",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2507,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2506-room-addition-gallery-25.jpg",
+      "alt": "General remodeling project, photo 6 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2506,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2505-room-addition-gallery-24.jpg",
+      "alt": "General remodeling project, photo 7 of 38",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2505,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2504-room-addition-gallery-23.jpg",
+      "alt": "General remodeling project, photo 8 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2504,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2503-room-addition-gallery-22.jpg",
+      "alt": "General remodeling project, photo 9 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2503,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2502-room-addition-gallery-21.jpg",
+      "alt": "General remodeling project, photo 10 of 38",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2502,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2501-room-addition-gallery-20.jpg",
+      "alt": "general contractor los angeles",
+      "altSource": "wordpress",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2501,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+      "alt": "General remodeling project, photo 12 of 38",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4785,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2499-room-addition-gallery-18.jpg",
+      "alt": "General remodeling project, photo 13 of 38",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2499,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2095-general-remodeling-after-1.jpg",
+      "alt": "General remodeling project, photo 14 of 38",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 2095,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2497-room-addition-gallery-16.jpg",
+      "alt": "General remodeling project, photo 15 of 38",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2497,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2496-room-addition-gallery-15.jpg",
+      "alt": "General remodeling project, photo 16 of 38",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2496,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2494-room-addition-gallery-13-1.jpg",
+      "alt": "general contractor los angeles",
+      "altSource": "wordpress",
+      "width": 800,
+      "height": 533,
+      "wpId": 2494,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2492-room-addition-gallery-11-1.jpg",
+      "alt": "General remodeling project, photo 18 of 38",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2492,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg",
+      "alt": "General remodeling project, photo 19 of 38",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2491,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/1824-5-general-remodeling.jpg",
+      "alt": "General remodeling project, photo 20 of 38",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1824,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2489-room-addition-gallery-8-1.jpg",
+      "alt": "general contractor los angeles ca",
+      "altSource": "wordpress",
+      "width": 800,
+      "height": 533,
+      "wpId": 2489,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2488-room-addition-gallery-7-1.jpg",
+      "alt": "General remodeling project, photo 22 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2488,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2487-room-addition-gallery-6-1.jpg",
+      "alt": "General remodeling project, photo 23 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2487,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2486-room-addition-gallery-5-1.jpg",
+      "alt": "General remodeling project, photo 24 of 38",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 2486,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2485-room-addition-gallery-4-1.jpg",
+      "alt": "general contractor los angeles",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2485,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2484-room-addition-gallery-3-1.jpg",
+      "alt": "General remodeling project, photo 26 of 38",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2484,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2483-room-addition-gallery-2-1.jpg",
+      "alt": "general contractor in los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2483,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2482-room-addition-gallery-1-1.jpg",
+      "alt": "los angeles general contractors",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2482,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2474-room-addition-gallery-14.jpg",
+      "alt": "room additions los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2474,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2470-room-addition-gallery-10.jpg",
+      "alt": "room addition los angeles",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2470,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2469-room-addition-gallery-9.jpg",
+      "alt": "General remodeling project, photo 31 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2469,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2468-room-addition-gallery-8.jpg",
+      "alt": "General remodeling project, photo 32 of 38",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2468,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2467-room-addition-gallery-7.jpg",
+      "alt": "General remodeling project, photo 33 of 38",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 2467,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2466-room-addition-gallery-6.jpg",
+      "alt": "General remodeling project, photo 34 of 38",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2466,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2465-room-addition-gallery-5.jpg",
+      "alt": "General remodeling project, photo 35 of 38",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2465,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2464-room-addition-gallery-4.jpg",
+      "alt": "General remodeling project, photo 36 of 38",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2464,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2463-room-addition-gallery-3.jpg",
+      "alt": "General remodeling project, photo 37 of 38",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2463,
+      "categories": [
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2462-room-addition-gallery-2.jpg",
+      "alt": "General remodeling project, photo 38 of 38",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2462,
+      "categories": [
+        "General Remodeling"
+      ]
+    }
+  ],
+  "edits": []
+}

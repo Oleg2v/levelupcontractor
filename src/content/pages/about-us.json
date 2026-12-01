@@ -1,0 +1,351 @@
+{
+  "slug": "about-us",
+  "path": "/about-us/",
+  "title": "About Us",
+  "h1": "About Us",
+  "seo": {
+    "title": "About Level Up Contractor | Family-Owned LA Remodeling Experts",
+    "description": "Meet Ray Kalini and our team at Level Up Contractor — 10+ years transforming LA homes with 3D designs, dedicated project managers and craftsmanship across Los Angeles."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/about/1169-about-1.jpg",
+    "alt": "Home Remodeling Los Angeles",
+    "altSource": "wordpress",
+    "width": 1274,
+    "height": 717,
+    "wpId": 1169
+  },
+  "backgrounds": [
+    {
+      "section": 5,
+      "image": {
+        "src": "../../assets/photos/site/about/121-composite-deck-1.jpg",
+        "alt": "Home Remodeling Los Angeles",
+        "altSource": "wordpress",
+        "width": 1920,
+        "height": 1080,
+        "wpId": 121
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "About Us",
+      "section": 1
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/about/1869-ceo-e1736529279683.jpg",
+      "alt": "Ray Kalini, CEO and Founder",
+      "altSource": "generated",
+      "width": 896,
+      "height": 988,
+      "wpId": 1869,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Ray Kalini",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "CEO and Founder",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "About Us",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "At Level Up Contractor, we specialize in transforming homes and building dreams. Our expert team offers a wide range of services, including home remodeling, room additions, ADU (Accessory Dwelling Units), and backyard renovations, as well as kitchen and bathroom makeovers. We are passionate about delivering exceptional results that elevate your living space to new heights.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor founder, Ray Kalini, brings over a decade of experience to the table, blending his construction expertise with a deep love for design. At Level Up, we believe that every home is unique, and we work closely with our clients to ensure their vision becomes a reality.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "From the first consultation to the final touches, we guide you through every step of the process. We offer 3D design renderings to help you visualize your project and make informed decisions. With a dedicated project manager as your single point of contact, we ensure smooth communication and a hassle-free experience throughout the entire journey.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Whether you’re looking to update your home’s interiors, expand with an addition, or create an outdoor oasis with a new pool or patio, we’ve got you covered. We provide craftsmanship, reliable service, and a commitment to exceeding expectations. Our goal is not just to meet your needs but to go above and beyond, making your dream home a reality.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We pride ourselves on working with trusted partners. With a focus on customer satisfaction, we’re dedicated to transforming your house into a space you’ll love to live in. Whether it’s installing energy-efficient solar panels, reconfiguring layouts, or building custom ADUs, Level Up Contractor is here to help.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Serving areas such as the San Fernando Valley, Santa Clarita, and beyond, we bring our expertise to homeowners across Los Angeles County. Contact us today to start building the home of your dreams!",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "/contact-us/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/about/2137-pic-1.jpg",
+      "alt": "About Us, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1080,
+      "height": 1076,
+      "wpId": 2137,
+      "section": 4
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/about/2138-pic-2.jpg",
+      "alt": "About Us, photo 2 of 2",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 2138,
+      "section": 4
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Client satisfaction is the key to success!",
+      "section": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "At Level Up, client satisfaction is at the heart of everything we do. We believe that successful home remodeling goes beyond simply completing a project; it’s about delivering a space that you love, one that aligns with your unique vision. From the initial consultation to the final touches, our dedicated team is committed to providing personalized service, transparent communication, and exceptional craftsmanship. Your satisfaction is our top priority, and we’re here to ensure the remodeling experience is as smooth, enjoyable, and rewarding as possible.",
+      "section": 4
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "From Ray Kalini, Founder",
+      "ui": "tab",
+      "group": "tabs:7cbd21fa",
+      "slide": 1,
+      "section": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "With over a decade of hands-on construction experience, I founded Level Up Contractor with one goal in mind: to elevate the industry and deliver results that exceed expectations. My passion for design and commitment to quality drives me to treat every project like my own home. I’m personally invested in your vision, and I take pride in creating spaces that bring joy and functionality to your everyday life. Let’s bring your dream home to life together—I’m here every step of the way.",
+      "ui": "tab-panel",
+      "group": "tabs:7cbd21fa",
+      "slide": 1,
+      "section": 4
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Feeding America",
+      "ui": "tab",
+      "group": "tabs:7cbd21fa",
+      "slide": 2,
+      "section": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "At Level Up Contractor, we believe in giving back to the community. That’s why a percentage of every completed project goes to support Feeding America, helping provide meals to the millions of Americans facing hunger. We’re proud to contribute to this cause and make a meaningful impact, and we want our clients to know that when you choose us, you’re part of something bigger. Together, we’re making a difference in the lives of those who need it most. Thank you for helping us give back!",
+      "ui": "tab-panel",
+      "group": "tabs:7cbd21fa",
+      "slide": 2,
+      "section": 4
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "St. Jude Children’s Research Hospital",
+      "ui": "tab",
+      "group": "tabs:7cbd21fa",
+      "slide": 3,
+      "section": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "At Level Up Contractor, we’re not just about transforming homes—we’re also passionate about making a positive impact in the world. That’s why we donate a percentage of every completed project to St. Jude Children’s Research Hospital, supporting their groundbreaking work in the fight against childhood cancer and other life-threatening diseases. When you work with us, you’re helping us contribute to a cause that changes lives. Together, we can make a difference for these children and their families. Thank you for being a part of this mission!",
+      "ui": "tab-panel",
+      "group": "tabs:7cbd21fa",
+      "slide": 3,
+      "section": 4
+    },
+    {
+      "type": "button",
+      "text": "Contact Us",
+      "href": "/contact-us/",
+      "section": 4
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Words From Our Valued Customers",
+      "section": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Building Trust, One Project at a Time.",
+      "section": 5
+    },
+    {
+      "type": "quote",
+      "text": "“After checking different contractors, our friend recommended Level Up Contractor. Ray showed up and listen to all our concerns and requests. He was friendly, honest, and explained the process. We were amazed when at the next meeting he showed up with an amazing 3D design of our kitchen that we loved. And after the detailed scope of work, there was no doubt that we will hire him to do our project. Thank you for a great job and for being professional. We will recommend you to our friends and relatives as well.”",
+      "cite": "Gena F.",
+      "stars": 5,
+      "ui": "carousel",
+      "group": "carousel:21c54f8",
+      "slide": 1,
+      "section": 5
+    },
+    {
+      "type": "quote",
+      "text": "“We did a total bathroom demo and remodel. Level Up was professional and did an excellent job. There was a lot of attention paid to the detail of each part of the project. The work was completed on our timeframe and we are very happy with the results.”",
+      "cite": "Susan R.",
+      "stars": 5,
+      "image": {
+        "src": "../../assets/photos/site/gallery/adu/2551-adu-gallery-11.jpg",
+        "alt": "Photo shown with the review by Susan R.",
+        "altSource": "generated",
+        "width": 2400,
+        "height": 1600,
+        "wpId": 2551
+      },
+      "ui": "carousel",
+      "group": "carousel:21c54f8",
+      "slide": 2,
+      "section": 5
+    },
+    {
+      "type": "quote",
+      "text": "“My friends recommended me Ray’s crew to design and remodel my old bathroom, my main concern was the cost. When I met Ray he explained me everything I had questions for. After negotiating (cause I was on budget) we found acceptable for both of us compensation. Long story short, they basically did what they promised (along the process we stopped and corrected some minors), but anyway it’s normal for this kind of hassle. By the end the guys cleaned everything and even did some extra work for me. If you’re looking for a professional crew for your project look no further Level Up Constructor”",
+      "cite": "Aleksei D.",
+      "stars": 5,
+      "image": {
+        "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+        "alt": "Photo shown with the review by Aleksei D.",
+        "altSource": "generated",
+        "width": 2400,
+        "height": 1600,
+        "wpId": 4785
+      },
+      "ui": "carousel",
+      "group": "carousel:21c54f8",
+      "slide": 3,
+      "section": 5
+    },
+    {
+      "type": "quote",
+      "text": "“My husband and I decided to go with Level Up Contractor to do our kitchen remodel, after meeting with several contractors. I want to thank Ray, the owner, for staying super supportive and helpful each step of the way. We love our brand new kitchen and would not have asked for a better turnout. I highly recommend this company!!”",
+      "cite": "Erna R.",
+      "stars": 5,
+      "ui": "carousel",
+      "group": "carousel:21c54f8",
+      "slide": 4,
+      "section": 5
+    }
+  ],
+  "ctas": [
+    {
+      "label": "Book A Free Consultation",
+      "target": "/contact-us/"
+    },
+    {
+      "label": "Contact Us",
+      "target": "/contact-us/"
+    }
+  ],
+  "edits": [
+    {
+      "where": "hiddenOnAllDevices",
+      "kind": "drop-hidden",
+      "before": "34 block(s) hidden on all devices in WordPress",
+      "after": "",
+      "rule": "7",
+      "note": "never shown to visitors; not migrated"
+    },
+    {
+      "where": "blocks[2].links",
+      "kind": "drop-link",
+      "before": "tel:561-962-2319",
+      "after": "",
+      "rule": "6",
+      "note": "Ray Kalini heading linked to tel:561-962-2319, a personal number; only (855) 665-0708 may be used"
+    },
+    {
+      "where": "blocks[4]",
+      "kind": "drop-image",
+      "before": "image https://levelupcontractor.com/wp-content/uploads/2024/11/dot-img.webp",
+      "after": "",
+      "rule": "media",
+      "note": "dot-pattern template decoration (dot-img.webp), not a photo"
+    },
+    {
+      "where": "blocks[9].text",
+      "kind": "delete-words",
+      "before": "top-quality ",
+      "after": "",
+      "rule": "3",
+      "note": "superlative about the company (\"top-quality\")"
+    },
+    {
+      "where": "blocks[10].text",
+      "kind": "delete-words",
+      "before": "using only the best materials and ",
+      "after": "",
+      "rule": "3",
+      "note": "superlative about the company (\"only the best materials\")"
+    },
+    {
+      "where": "blocks[10].text",
+      "kind": "delete-words",
+      "before": " to ensure the highest quality in every project",
+      "after": "",
+      "rule": "3",
+      "note": "superlative about the company (\"the highest quality\")"
+    },
+    {
+      "where": "seo.description",
+      "kind": "delete-words",
+      "before": "top-quality ",
+      "after": "",
+      "rule": "3",
+      "note": "superlative about the company (\"top-quality\")"
+    },
+    {
+      "where": "blocks[26].image",
+      "kind": "drop-image",
+      "before": "media 983",
+      "after": "",
+      "rule": "media",
+      "note": "stock-looking review photo removed; the review stays (no replacement: not a hero)"
+    },
+    {
+      "where": "blocks[29].image",
+      "kind": "drop-image",
+      "before": "media 961",
+      "after": "",
+      "rule": "media",
+      "note": "stock-looking review photo removed; the review stays (no replacement: not a hero)"
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "2 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    }
+  ]
+}

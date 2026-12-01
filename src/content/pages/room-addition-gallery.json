@@ -1,0 +1,194 @@
+{
+  "slug": "room-addition-gallery",
+  "path": "/room-addition-gallery/",
+  "title": "Room Addition Gallery",
+  "h1": "Room Addition Gallery",
+  "seo": {
+    "title": "Room Addition Gallery Los Angeles | Master Suites & Offices",
+    "description": "Photo showcase of custom room additions in Los Angeles: family rooms, master suites, home offices, second-story expansions by Level Up Contractor."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/room-addition/2497-room-addition-gallery-16.jpg",
+    "alt": "Room Addition Gallery page header photo",
+    "altSource": "generated",
+    "width": 800,
+    "height": 533,
+    "wpId": 2497
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Room Addition Gallery",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "source": "photos",
+      "layout": "masonry",
+      "linkTo": "file",
+      "section": 2
+    }
+  ],
+  "ctas": [],
+  "photos": [
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2461-room-addition-gallery-1.jpg",
+      "alt": "room additions los angeles",
+      "altSource": "wordpress",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2461,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2462-room-addition-gallery-2.jpg",
+      "alt": "Room addition project, photo 2 of 12",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2462,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2463-room-addition-gallery-3.jpg",
+      "alt": "Room addition project, photo 3 of 12",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2463,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2464-room-addition-gallery-4.jpg",
+      "alt": "Room addition project, photo 4 of 12",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2464,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2057-room-addition-before-2.jpg",
+      "alt": "room addition contractors in los angeles",
+      "altSource": "wordpress",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2057,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2465-room-addition-gallery-5.jpg",
+      "alt": "Room addition project, photo 6 of 12",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2465,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2470-room-addition-gallery-10.jpg",
+      "alt": "room addition los angeles",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2470,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2469-room-addition-gallery-9.jpg",
+      "alt": "Room addition project, photo 8 of 12",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2469,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2468-room-addition-gallery-8.jpg",
+      "alt": "Room addition project, photo 9 of 12",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2468,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2467-room-addition-gallery-7.jpg",
+      "alt": "Room addition project, photo 10 of 12",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 2467,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2466-room-addition-gallery-6.jpg",
+      "alt": "Room addition project, photo 11 of 12",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2466,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2056-room-addition-after-2.jpg",
+      "alt": "room addition contractor los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2056,
+      "categories": [
+        "Room Addition"
+      ]
+    }
+  ],
+  "edits": [
+    {
+      "where": "blocks[1].images[4].alt",
+      "kind": "delete-words",
+      "before": "best room addition contractors in los angeles",
+      "after": "room addition contractors in los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    },
+    {
+      "where": "blocks[1].images[6]",
+      "kind": "drop-duplicate",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2025/01/room_addition_gallery-1.webp",
+      "after": "",
+      "rule": "media",
+      "note": "re-upload of the same photo as images[0] (kept once, largest original; categories merged)"
+    },
+    {
+      "where": "h1",
+      "kind": "note",
+      "before": "no H1 on the live page (the hero title is plain text)",
+      "after": "Room Addition Gallery",
+      "rule": "5",
+      "note": "the WordPress page title is used as the H1 (same words as the hero title)"
+    }
+  ]
+}
