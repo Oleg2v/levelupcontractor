@@ -1,15 +1,18 @@
 ---
 /**
  * The Page Turn (design spec 1.9): each volume ends on the next one's cover lying under it. One
- * link (label, plate and word) named "Next service: Bathrooms"; the word's lower 28 % is cut by
- * the section's edge, and the plate sits in cols 9–12 (4:5; phones 1:1, full width).
+ * link (label, plate and word) named "Next service: Bathrooms"; the word rests whole on the
+ * section's edge (it used to be cut by it, 28 % of its line, which read as the contact band
+ * running over the text, above all on phones, where no hover lifts it), and the plate sits in
+ * cols 9–12 (4:5; phones 1:1, full width).
  *
  * Topping out, as the section comes in (scroll-driven on the section's view timeline, entry 10 %
- * → cover 45 %, linear, compositor-only): the hairline draws, the roof mark's chevrons draw in
+ * → entry 100 %, so it is done when the section's edge reaches the bottom of the screen and the
+ * word never rests cut; linear, compositor-only): the hairline draws, the roof mark's chevrons draw in
  * thirds (bottom first), the plate's window rises over its image (two transforms) and the word
- * rises from 60 % to its 28 % cut. Without scroll-driven animations ./turn.init.ts plays the same
+ * rises from below the edge (60 % of its line hidden) into place. Without scroll-driven animations ./turn.init.ts plays the same
  * values as 1.2-s transitions when a quarter of the section is in; with reduced motion, or without
- * JS, everything stands drawn and in place. Hover / keyboard focus: the word rises whole, the
+ * JS, everything stands drawn and in place. Hover / keyboard focus: the word lifts a little, the
  * plate settles from 1.04 to 1 (reduced motion: an underline).
  *
  * A door (spec 1.12): the plate and the word take the next cover's names. An article's title is
@@ -154,18 +157,20 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
   .turn__pic :global(img) { display: block; width: 100%; height: 100%; }
   .turn__pic :global(img) { object-fit: cover; transform: scale(1.04); transition: transform var(--dur-ui) var(--ease); }
 
-  /* the word (or an article's title): the lower 28 % of its last line cut by the section's edge
-     (--cut: 28 % of one line, whatever the wrapping) */
+  /* the word (or an article's title) rests whole on the section's edge: the padding keeps its
+     descenders and stop clear of the edge, which clips (.turn overflow) only while it rises
+     (--rise: from 60 % of its last line hidden, whatever the wrapping) */
   .turn__word { display: block; margin-top: 1.25rem; container-type: inline-size; }
   .turn__cut {
-    --cut: 0.252em; /* 0.28 × the 0.9 line */
+    --pad: 0.16em;
+    --rise: calc(0.9em * 0.6 + var(--pad));
     display: block;
+    padding-bottom: var(--pad);
     font-family: var(--f-heading);
     font-size: var(--fs-cover, clamp(3.25rem, 15cqi, 7.5rem));
     font-weight: 700;
     line-height: 0.9;
     letter-spacing: -0.045em;
-    transform: translateY(var(--cut));
   }
   .turn__word-in {
     display: block;
@@ -174,7 +179,8 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
     transition: transform var(--dur-ui) var(--ease);
   }
   .turn__word--title .turn__cut {
-    --cut: 0.291em; /* 0.28 × the 1.04 line */
+    --pad: 0.12em;
+    --rise: calc(1.04em * 0.6 + var(--pad));
     font-size: var(--fs-article-title, clamp(2.125rem, 1.5rem + 2.6vw, 3.75rem));
     font-weight: 600;
     line-height: 1.04;
@@ -197,18 +203,18 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
     .turn--typo .turn__word { grid-column: 1 / -1; margin-top: clamp(4rem, 2rem + 6vw, 8rem); }
   }
 
-  /* Hover / keyboard focus: the word rises whole, the plate settles */
+  /* Hover / keyboard focus: the word lifts, the plate settles */
   @media (hover: hover) and (pointer: fine) {
-    .turn__link:hover .turn__word-in { transform: translateY(calc(-1 * var(--cut))); }
+    .turn__link:hover .turn__word-in { transform: translateY(-0.06em); }
     .turn__link:hover .turn__pic :global(img) { transform: none; }
   }
-  .turn__link:focus-visible .turn__word-in { transform: translateY(calc(-1 * var(--cut))); }
+  .turn__link:focus-visible .turn__word-in { transform: translateY(-0.06em); }
   .turn__link:focus-visible .turn__pic :global(img) { transform: none; }
 
   /* Topping out: scrubbed on the section's view timeline (linear: spec 1.13) */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      .turn { view-timeline: --turn block; --roof-tl: --turn; --roof-range: entry 10% cover 45%; }
+      .turn { view-timeline: --turn block; --roof-tl: --turn; --roof-range: entry 10% entry 100%; }
       .turn__rule,
       .turn__window,
       .turn__pic,
@@ -217,7 +223,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
         animation-timing-function: linear;
         animation-fill-mode: both;
         animation-timeline: --turn;
-        animation-range: entry 10% cover 45%;
+        animation-range: entry 10% entry 100%;
       }
       .turn__rule { animation-name: turn-rule; }
       .turn__window { animation-name: turn-window; }
@@ -228,8 +234,8 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
   @keyframes turn-rule { 0% { transform: scaleX(0); } 40%, 100% { transform: none; } }
   @keyframes turn-window { 0%, 20% { transform: translateY(100%); } 90%, 100% { transform: none; } }
   @keyframes turn-pic { 0%, 20% { transform: translateY(-100%); } 90%, 100% { transform: none; } }
-  /* (from 60 % of the last line to its 28 % cut) */
-  @keyframes turn-word { 0%, 30% { transform: translateY(calc(var(--cut) * 2.15)); } 100% { transform: translateY(var(--cut)); } }
+  /* (from 60 % of the last line hidden below the edge to whole) */
+  @keyframes turn-word { 0%, 30% { transform: translateY(var(--rise)); } 100% { transform: none; } }
 
   /* The fallback (turn.init.ts, no scroll-driven animations): the same values as transitions */
   .turn.is-armed .turn__rule,
@@ -240,7 +246,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
   .turn.is-armed:not(.is-in) .turn__rule { transform: scaleX(0); }
   .turn.is-armed:not(.is-in) .turn__window { transform: translateY(100%); }
   .turn.is-armed:not(.is-in) .turn__pic { transform: translateY(-100%); }
-  .turn.is-armed:not(.is-in) .turn__cut { transform: translateY(calc(var(--cut) * 2.15)); }
+  .turn.is-armed:not(.is-in) .turn__cut { transform: translateY(var(--rise)); }
   .turn.is-armed:not(.is-in) :global(.turn__roof path) { stroke-dashoffset: 1; }
 
   @media (prefers-reduced-motion: reduce) {
