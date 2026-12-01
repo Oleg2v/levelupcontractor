@@ -1,0 +1,292 @@
+{
+  "slug": "our-services",
+  "path": "/our-services/",
+  "title": "Our Services",
+  "h1": "Our Construction Services",
+  "seo": {
+    "title": "Construction Services Los Angeles | Home Remodeling Company",
+    "description": "Discover our comprehensive construction services in Los Angeles. We use 3D designs, handle permits and deliver functional spaces with minimal disruption."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/services/our-services/126-block-wall-1.jpg",
+    "alt": "Home Remodeling Los Angeles",
+    "altSource": "wordpress",
+    "width": 1920,
+    "height": 1080,
+    "wpId": 126
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Our Construction Services",
+      "section": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Our Services",
+      "ui": "display-heading",
+      "section": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "We Offer Full Range of Construction Services in Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor offers construction services in LA, including kitchen and bathroom remodels, backyard upgrades, room additions, ADUs and full general remodeling. From 3D designs to permits and final touches, we create spaces that fit your life.",
+      "ui": "display-heading",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1819-1-kitchen-remodeling.jpg",
+      "alt": "kitchen remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1819,
+      "link": "/kitchen-remodeling-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Kitchen Remodeling",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We believe the kitchen is the heart of the home. Our team will help you create a space that works better for your daily life, with practical solutions using 3D designs to bring your vision to life before we start.",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Learn More",
+      "href": "/kitchen-remodeling-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg",
+      "alt": "Bathroom remodeling project photo",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4860,
+      "link": "/bathroom-remodeling-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Bathroom Remodeling",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Your bathroom should be a space that feels right for you. We focus on making it more functional, updated, and comfortable, with careful attention to every detail.",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Learn More",
+      "href": "/bathroom-remodeling-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2037-3-backyard-1.jpg",
+      "alt": "garage conversion contractor los angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1080,
+      "wpId": 2037,
+      "link": "/backyard-remodeling/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Backyard Remodeling",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Your backyard should feel like your personal escape with endless possibilities. With our expertise, we’ll design and build a space that works for your family, enhances your home’s beauty and functionality, and adds lasting value.",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Learn More",
+      "href": "/backyard-remodeling/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/services/our-services/1822-4-1-room-addition.jpg",
+      "alt": "Room addition project photo",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 1822,
+      "link": "/room-addition-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Room Addition",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Sometimes you need more space to make your home work better for you. Whether it’s a growing family or a new need, we’ll create a room that blends seamlessly with your home, fits your lifestyle, and increases your home’s value.",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Learn More",
+      "href": "/room-addition-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/adu/1823-4-2-adu.jpg",
+      "alt": "ADU project photo",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1486,
+      "wpId": 1823,
+      "link": "/adu-contractor-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "ADU",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We specialize in creating ADUs that make the most of your property. Whether it’s for extra living space or rental income, we manage everything—from designing blueprints to securing permits and completing the final touches—ensuring a smooth, hassle-free experience.",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Learn More",
+      "href": "/adu-contractor-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/general-remodeling/1824-5-general-remodeling.jpg",
+      "alt": "General remodeling project photo",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1824,
+      "link": "/general-contractor-los-angeles/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "General Remodeling",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "From updating a single room to a full home transformation, we handle every detail with care and precision, making your home feel new while minimizing disruptions to your daily routine and stress.",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Learn More",
+      "href": "/general-contractor-los-angeles/",
+      "section": 2
+    }
+  ],
+  "ctas": [
+    {
+      "label": "Learn More",
+      "target": "/kitchen-remodeling-los-angeles/"
+    },
+    {
+      "label": "Learn More",
+      "target": "/bathroom-remodeling-los-angeles/"
+    },
+    {
+      "label": "Learn More",
+      "target": "/backyard-remodeling/"
+    },
+    {
+      "label": "Learn More",
+      "target": "/room-addition-los-angeles/"
+    },
+    {
+      "label": "Learn More",
+      "target": "/adu-contractor-los-angeles/"
+    },
+    {
+      "label": "Learn More",
+      "target": "/general-contractor-los-angeles/"
+    }
+  ],
+  "edits": [
+    {
+      "where": "blocks[0].text",
+      "kind": "fix-typo",
+      "before": "Our Construction services",
+      "after": "Our Construction Services",
+      "rule": "5",
+      "note": "capitalization (title case)"
+    },
+    {
+      "where": "blocks[2].text",
+      "kind": "fix-typo",
+      "before": "Consrtuction",
+      "after": "Construction",
+      "rule": "5",
+      "note": "misspelling"
+    },
+    {
+      "where": "blocks[2].text",
+      "kind": "fix-typo",
+      "before": "in los Angeles",
+      "after": "in Los Angeles",
+      "rule": "5",
+      "note": "capitalization"
+    },
+    {
+      "where": "blocks[3].text",
+      "kind": "delete-words",
+      "before": "offers top construction",
+      "after": "offers construction",
+      "rule": "3",
+      "note": "ranking word \"top\""
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "12 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    }
+  ]
+}

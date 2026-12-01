@@ -1,0 +1,172 @@
+{
+  "slug": "terms-and-conditions",
+  "path": "/terms-and-conditions/",
+  "title": "Terms and Conditions",
+  "h1": "Terms and Conditions",
+  "seo": {
+    "title": "Terms & Conditions | Level Up Contractor Services",
+    "description": "Review our Terms of Service for Level Up Contractor: site usage, privacy, SMS messaging, arbitration, liability disclaimer and California jurisdiction details."
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Terms and Conditions",
+      "section": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Terms and Conditions",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "SMS Terms & Conditions SMS Consent Communication:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The information obtained as part of the SMS consent process will not be shared with third parties for marketing purposes.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Types of SMS Communications:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "If you have consented to receive text messages from Level Up Contractor INC, you may receive messages related to the following:\nFollow-up messages\nPromotions or offers",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Message Frequency:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Message frequency may vary depending on the type of communication. For example, you may receive up to 10 SMS messages per week related to your project, appointments and promotions.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Potential Fees for SMS Messaging:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Please note that standard message and data rates may apply, depending on your carrier’s pricing plan. These fees may vary if the message is sent domestically or internationally.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Opt-In Method:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "You may opt-in to receive SMS messages from Level Up Contractor INC in the following ways:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "By filling out an online form",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "You must be 18 years of age or older to use this SMS service.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Opt-Out Method:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "You can opt-out of receiving SMS messages at any time. To do so, simply reply “STOP” to any SMS message you receive. Alternatively, you can contact us directly to request removal from our messaging list.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Help:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "If you are experiencing any issues, you can reply with the keyword HELP. Or, you can get help directly from us at info@levelupcontractor.com or (855) 665-0708.",
+      "links": [
+        {
+          "text": "info@levelupcontractor.com",
+          "href": "mailto:info@levelupcontractor.com"
+        },
+        {
+          "text": "(855) 665-0708",
+          "href": "tel:+18556650708"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Additional Options:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "If you do not wish to receive SMS messages, you can choose not to check the SMS consent box on our forms.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Standard Messaging Disclosures:",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Message and data rates may apply.\nYou can opt out at any time by texting “STOP.”\nFor assistance, text “HELP” or visit our Privacy Policy and Terms and Conditions pages.\nMessage frequency may vary.\nCarriers are not liable for delayed or undelivered messages.",
+      "links": [
+        {
+          "text": "Privacy Policy",
+          "href": "/privacy-policy/"
+        },
+        {
+          "text": "Terms and Conditions",
+          "href": "/terms-and-conditions/"
+        }
+      ],
+      "section": 2
+    }
+  ],
+  "ctas": [],
+  "edits": [
+    {
+      "where": "hiddenOnAllDevices",
+      "kind": "drop-hidden",
+      "before": "27 block(s) hidden on all devices in WordPress",
+      "after": "",
+      "rule": "7",
+      "note": "never shown to visitors; not migrated"
+    },
+    {
+      "where": "blocks[5].text",
+      "kind": "fix-space",
+      "before": "Level Up Contractor INC ,",
+      "after": "Level Up Contractor INC,",
+      "rule": "5",
+      "note": "space before the comma"
+    }
+  ]
+}

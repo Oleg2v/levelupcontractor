@@ -1,0 +1,653 @@
+{
+  "slug": "room-addition-los-angeles",
+  "path": "/room-addition-los-angeles/",
+  "title": "Room Addition",
+  "h1": "Expert Room Addition Contractors in Los Angeles",
+  "seo": {
+    "title": "Room Addition Los Angeles Experts | Level Up Contractor",
+    "description": "Room Addition Los Angeles by Level Up Contractor. Custom home additions, expert builders, and quality construction. Get your free estimate today!"
+  },
+  "hero": {
+    "src": "../../assets/photos/site/services/adu-contractor-los-angeles/923-living-room-1-1.jpg",
+    "alt": "Room Addition page header photo",
+    "altSource": "generated",
+    "width": 800,
+    "height": 536,
+    "wpId": 923
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Expert Room Addition Contractors in Los Angeles",
+      "section": 1
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 1
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "All Services",
+        "Kitchen Remodeling",
+        "Bathroom Remodeling",
+        "Backyard Remodeling",
+        "Room Addition",
+        "General Remodeling",
+        "ADU"
+      ],
+      "links": [
+        {
+          "text": "All Services",
+          "href": "/our-services/"
+        },
+        {
+          "text": "Kitchen Remodeling",
+          "href": "/kitchen-remodeling-los-angeles/"
+        },
+        {
+          "text": "Bathroom Remodeling",
+          "href": "/bathroom-remodeling-los-angeles/"
+        },
+        {
+          "text": "Backyard Remodeling",
+          "href": "/backyard-remodeling/"
+        },
+        {
+          "text": "Room Addition",
+          "href": "/room-addition-los-angeles/"
+        },
+        {
+          "text": "General Remodeling",
+          "href": "/general-contractor-los-angeles/"
+        },
+        {
+          "text": "ADU",
+          "href": "/adu-contractor-los-angeles/"
+        }
+      ],
+      "ui": "link-list",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "At Level Up Contractor, we specialize in custom room addition services as licensed contractors in Los Angeles. From a kitchen room addition to custom constructed second story expansion, we help your dream come to life both efficiently and professionally.",
+      "links": [
+        {
+          "text": "Level Up Contractor",
+          "href": "/"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Our Core Benefits:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Licensed & Insured: Everything is fully licensed and insured with the whole process of your room addition.",
+        "Custom Designs: Our room addition designs are tailored to your lifestyle and preferences.",
+        "Expert Knowledge of Local Permits: We’re familiar with Los Angeles building codes and permitting from years of experience, making your project fully compliant.",
+        "Transparent Pricing: We offer clear and transparent estimates, so you know upfront exactly what your investment will be; no hidden costs.",
+        "Eco-Friendly Materials: The materials we use are sustainable and compliant with California’s environmental regulations, helping you build a greener home."
+      ],
+      "section": 2
+    },
+    {
+      "type": "video",
+      "provider": "youtube",
+      "src": "https://www.youtube.com/watch?v=Vgm_8lvmVVs&t=73s",
+      "youtubeId": "Vgm_8lvmVVs",
+      "start": 73,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Our Room Addition Services",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor have all types of Room Addition Services to improve the setting of your property in Los Angeles. From a room addition to a ground-up build, we are your trusted partner for any type of expansion.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Family Room Additions Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Los Angeles Family Room Addition: Adding More Floor Plan Area Whether you’re seeking a space for movie nights or kids’ playroom, we’ll design a family-friendly zone that harmonizes with your house.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Process:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Design & Permits: Prepare fully customized designs based on your requirements, and full code compliance with Los Angeles building codes.",
+        "Build: We schedule the expert contractors and manage every part of construction.",
+        "Completion: After build completion goes through a complete inspection to ensure all meets your expectations."
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Los Angeles Kitchen Room Addition",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "A kitchen room addition Los Angeles offers you more than just additional square footage for your cooking space; it also increases your storage options and appliances. Allow Level Up Contractor to build your dream kitchen.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Process:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Design & Planning: From kitchen designing, We understand the space & decor to give equal importance as per needs.",
+        "Permitting & Approvals: We take care of all required Los Angeles permits and approvals.",
+        "Construction: For our team who will construct your kitchen with diligence and attention to detail."
+      ],
+      "links": [
+        {
+          "text": "kitchen",
+          "href": "https://en.wikipedia.org/wiki/Kitchen",
+          "occurrence": 1
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Custom Second Story Room Additions",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "A second-story room addition in Los Angeles is ideal when you need additional space but want to keep your outdoor living area. Grow up with an additional bedroom, office or living area.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Process:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Design & Planning: Our architects draft structural design plans which complement your existing home architecture.",
+        "Permitting: We take care of the entire permitting process, making sure that all Los Angeles building codes are satisfied."
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Construction: Our adept crew builds your new second-story addition.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Our previous project before and after pictures.",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/room-addition/2461-room-addition-gallery-1.jpg",
+          "alt": "room additions los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2461,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/services/our-services/1822-4-1-room-addition.jpg",
+          "alt": "room addition los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1800,
+          "wpId": 1822,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/room-addition/2057-room-addition-before-2.jpg",
+          "alt": "room addition contractors in los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2057,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/room-addition/2056-room-addition-after-2.jpg",
+          "alt": "room addition contractor los angeles",
+          "altSource": "wordpress",
+          "width": 2016,
+          "height": 1512,
+          "wpId": 2056,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Our Room Addition Process",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Here at Level Up Contractor, we will walk you through all the steps to make your room addition project go smoothly. Here’s our simple, effective process:",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Free Consultation & Site Assessment",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 1,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Starting with a free site assessment and consultation to make sure we understand your needs.",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 1,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Tailored Design & City Permitting",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 2,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We design on your behalf and pull any required permits from the city.",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 2,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "No Surprise Room Addition Cost",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 3,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We offer an open and honest proposal that allows you to budget accordingly.",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 3,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Expert Craftsmanship",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 4,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Builders work speedily while delivering quality craftsmanship.",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 4,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Final Walk Through & Warranty",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 5,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "After the project is done, we go through with the final walkthrough and then we provide warranty on our work.",
+      "ui": "accordion",
+      "group": "accordion:60aef1c",
+      "slide": 5,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Cost Guide for Room Additions in Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Understanding the room addition cost in Los Angeles is essential for planning. Costs can vary depending on the size and scope of the project.",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "rows": [
+        [
+          "Addition Type",
+          "Key Features"
+        ],
+        [
+          "Family Room Addition",
+          "Open layouts, LA zoning compliant"
+        ],
+        [
+          "Kitchen Expansion",
+          "Includes appliances, ventilation focus"
+        ],
+        [
+          "Second-Story Addition",
+          "Structural engineering included"
+        ],
+        [
+          "Sunroom Addition",
+          "Natural light, energy-efficient"
+        ]
+      ],
+      "items": [
+        "Addition Type | Key Features",
+        "Family Room Addition | Open layouts, LA zoning compliant",
+        "Kitchen Expansion | Includes appliances, ventilation focus",
+        "Second-Story Addition | Structural engineering included",
+        "Sunroom Addition | Natural light, energy-efficient"
+      ],
+      "ui": "table",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Explore The Gallery",
+      "href": "/room-addition-gallery/",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "layout": "grid",
+      "link": "/room-addition-gallery/",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2474-room-addition-gallery-14.jpg",
+          "alt": "room additions los angeles",
+          "altSource": "wordpress",
+          "width": 2016,
+          "height": 1512,
+          "wpId": 2474,
+          "link": "/room-addition-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/room-addition/2057-room-addition-before-2.jpg",
+          "alt": "room addition contractors in los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2057,
+          "link": "/room-addition-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/services/our-services/1822-4-1-room-addition.jpg",
+          "alt": "room addition los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1800,
+          "wpId": 1822,
+          "link": "/room-addition-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/room-addition/2056-room-addition-after-2.jpg",
+          "alt": "room addition contractor los angeles",
+          "altSource": "wordpress",
+          "width": 2016,
+          "height": 1512,
+          "wpId": 2056,
+          "link": "/room-addition-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/room-addition/2461-room-addition-gallery-1.jpg",
+          "alt": "room additions los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2461,
+          "link": "/room-addition-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/room-addition/2470-room-addition-gallery-10.jpg",
+          "alt": "room addition los angeles",
+          "altSource": "wordpress",
+          "width": 1512,
+          "height": 2016,
+          "wpId": 2470,
+          "link": "/room-addition-gallery/"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Frequently Asked Questions",
+      "section": 2
+    },
+    {
+      "type": "faq",
+      "ui": "accordion",
+      "section": 2
+    }
+  ],
+  "faq": [
+    {
+      "q": "How Much Is a Room Addition Los Angeles Building Cost?",
+      "a": "Cost of Room Additions Varying Withhold off Type and Additions Used Materials Contact Level Up Contractor for a tailored quote"
+    },
+    {
+      "q": "Do your room addition contractors have license in LA?",
+      "a": "Yes, all of our contractors in Los Angeles are fully licensed and insured."
+    },
+    {
+      "q": "What are the different types of room additions that you offer?",
+      "a": "From kitchen, family room, sunroom & second-story additions to custom designs."
+    },
+    {
+      "q": "How long does it take to build a room addition in Los Angeles?",
+      "a": "However, a usual room addition can take anywhere from 8 to 16 weeks based on project size."
+    },
+    {
+      "q": "What types of room additions do you specialize in?",
+      "a": "We specialize in a wide variety of room additions, including family rooms, home offices, master suites, guest rooms, and in-law suites, all customized to fit your needs and preferences."
+    },
+    {
+      "q": "Do you handle the entire process?",
+      "a": "Yes, from initial consultation and design to obtaining permits, demolition, and final walkthrough, we manage the whole process."
+    },
+    {
+      "q": "Can my new room match the style of my existing home?",
+      "a": "Absolutely! We ensure that the new addition complements your home’s existing style, ensuring it blends seamlessly and feels like a natural extension."
+    },
+    {
+      "q": "Will I need to move out during construction?",
+      "a": "In most cases, you can stay in your home while we work. We always aim to minimize disruption to your daily life."
+    },
+    {
+      "q": "Can I customize the design of my new room?",
+      "a": "Yes, your new room will be fully customized to meet your needs and vision, from layout to finishes."
+    },
+    {
+      "q": "Do you handle permits and inspections?",
+      "a": "Yes, we take care of all the necessary permits and inspections required by local authorities to ensure everything is done to code."
+    },
+    {
+      "q": "Will the new room affect the rest of my home’s structure?",
+      "a": "Our team ensures that the new addition is integrated seamlessly into your home’s existing structure, maintaining the integrity and safety of the entire property."
+    },
+    {
+      "q": "What flooring options are available for my new room?",
+      "a": "We offer a variety of flooring options and will match the new flooring to your existing floors or create a completely new style to suit your preferences."
+    },
+    {
+      "q": "Will the room addition increase the value of my home?",
+      "a": "Yes, a room addition can significantly increase the value of your home. Not only does it add functional space, but it also improves your home’s appeal to future buyers, which can make it more competitive in the market."
+    },
+    {
+      "q": "Benefits of a Room Addition:",
+      "a": "Increases usable living space\nEnhances home value and resale potential\nAdds convenience for growing families or home-based businesses\nCustomized design to fit your unique lifestyle needs"
+    }
+  ],
+  "ctas": [
+    {
+      "label": "Book A Free Consultation",
+      "target": "#consultation"
+    }
+  ],
+  "edits": [
+    {
+      "where": "hiddenOnAllDevices",
+      "kind": "drop-hidden",
+      "before": "2 block(s) hidden on all devices in WordPress",
+      "after": "",
+      "rule": "7",
+      "note": "never shown to visitors; not migrated"
+    },
+    {
+      "where": "blocks[10].text",
+      "kind": "fix-typo",
+      "before": "level up contractor have",
+      "after": "Level Up Contractor have",
+      "rule": "5",
+      "note": "company name capitalization"
+    },
+    {
+      "where": "blocks[40].text",
+      "kind": "delete-sentence",
+      "before": "Below is an approximate cost breakdown:",
+      "after": "",
+      "rule": "2",
+      "note": "introduced the deleted price column"
+    },
+    {
+      "where": "blocks[41].rows[*][1]",
+      "kind": "delete-column",
+      "before": "Starting Cost (per sq ft) | $250–$400 | $300–$500 | $350–$600 | $200–$350",
+      "after": "",
+      "rule": "2",
+      "note": "the \"Starting Cost (per sq ft)\" column (all prices)"
+    },
+    {
+      "where": "blocks[45].text",
+      "kind": "fix-typo",
+      "before": "Frequently Asked Question",
+      "after": "Frequently Asked Questions",
+      "rule": "5",
+      "note": "heading lists several questions; singular \"Question\" is a typo"
+    },
+    {
+      "where": "blocks[2]",
+      "kind": "drop-cta",
+      "before": "Room Addition Cost Estimator Tool for Calculating Your Price",
+      "after": "",
+      "rule": "2",
+      "note": "cost-calculator button (https://levelupcontractor.com/cost-estimate-room-addition/)"
+    },
+    {
+      "where": "blocks[26].images[0].alt",
+      "kind": "delete-words",
+      "before": "best room addition contractors in los angeles",
+      "after": "room addition contractors in los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    },
+    {
+      "where": "blocks[43].images[1].alt",
+      "kind": "delete-words",
+      "before": "best room addition contractors in los angeles",
+      "after": "room addition contractors in los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "16 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    },
+    {
+      "where": "links",
+      "kind": "popup-target",
+      "before": "3 button(s) opening WordPress popup 2225 (consultation form)",
+      "after": "#consultation",
+      "rule": "5",
+      "note": "the target names the consultation form instead of an Elementor popup action"
+    }
+  ]
+}

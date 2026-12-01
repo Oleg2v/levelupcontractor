@@ -1,0 +1,582 @@
+{
+  "slug": "backyard-remodeling",
+  "path": "/backyard-remodeling/",
+  "title": "Backyard Remodeling",
+  "h1": "Trusted Backyard Remodeling Experts in Los Angeles",
+  "seo": {
+    "title": "Backyard Remodeling Los Angeles | Free Quote | Level Up",
+    "description": "Backyard remodeling Los Angeles by Level Up Contractor. Custom patios, decks & designs with expert craftsmanship. Get your free quote today!"
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/backyard-remodeling/929-backyard-3.jpg",
+    "alt": "Backyard Remodeling page header photo",
+    "altSource": "generated",
+    "width": 1280,
+    "height": 720,
+    "wpId": 929
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Trusted Backyard Remodeling Experts in Los Angeles",
+      "section": 1
+    },
+    {
+      "type": "button",
+      "text": "Get a Free Quote",
+      "href": "#consultation",
+      "section": 1
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "All Services",
+        "Kitchen Remodeling",
+        "Bathroom Remodeling",
+        "Backyard Remodeling",
+        "Room Addition",
+        "General Remodeling",
+        "ADU"
+      ],
+      "links": [
+        {
+          "text": "All Services",
+          "href": "/our-services/"
+        },
+        {
+          "text": "Kitchen Remodeling",
+          "href": "/kitchen-remodeling-los-angeles/"
+        },
+        {
+          "text": "Bathroom Remodeling",
+          "href": "/bathroom-remodeling-los-angeles/"
+        },
+        {
+          "text": "Backyard Remodeling",
+          "href": "/backyard-remodeling/"
+        },
+        {
+          "text": "Room Addition",
+          "href": "/room-addition-los-angeles/"
+        },
+        {
+          "text": "General Remodeling",
+          "href": "/general-contractor-los-angeles/"
+        },
+        {
+          "text": "ADU",
+          "href": "/adu-contractor-los-angeles/"
+        }
+      ],
+      "ui": "link-list",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Get a Free Quote",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why Level Up Contractor for your Backyard Remodel?",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Expertise You Can Trust: Your skilled backyard remodeling contractors at the organization are well-educated and knowledgeable in delivering your project.",
+        "Affordable & Transparent Pricing: Our pricing is convenient, and we give clear, upfront estimates without any hidden fees. Nothing hidden, simply great service at a fair price.",
+        "Sustainable Practices: We can implement eco-friendly and sustainable landscaping practices, such as xeriscaping and drought-tolerant designs, that conserve water and lessen the overall environmental impact.",
+        "Full-Service Solutions: Our backyard remodeling services range from hardscaping to outdoor kitchens. Whether it’s a patio remodel, deck installation, or adding a custom fire pit, we can help!",
+        "Timely and Reliable: We pride ourselves on accelerated turnarounds, which guarantees that the project is finished as planned, without compromising quality. We aim to deliver in a punctual manner."
+      ],
+      "links": [
+        {
+          "text": "xeriscaping",
+          "href": "https://en.wikipedia.org/wiki/Xeriscaping"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "video",
+      "provider": "youtube",
+      "src": "https://youtu.be/iSw2djQVVd8",
+      "youtubeId": "iSw2djQVVd8",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Our Backyard Remodeling Services in Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Hardscaping and Landscaping",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Hardscaping Los Angeles:"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Enhance your outdoor oasis with hardscaping professionals who deliver completion patios, walkways, retaining walls, and decorative features. Our experienced team uses various materials, including concrete and pavers to design stylish hardscapes that not only suit your home’s architecture but also give your backyard an attractive appearance.",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Landscaping Design and Xeriscaping LA:"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Looking for an eco-friendly solution? We offer xeriscaping and native plant gardens to help you save water while adding low-maintenance sustainable landscaping. For further information, contact us to create a landscaping design that will give you your outdoors with natural beauty.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Outdoor Living Spaces",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Luxury Outdoor Kitchens in Los Angeles"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Dreaming of a kitchen outdoors? We specialize in designing and building outdoor kitchens that come fully equipped with everything from countertops to state-of-the-art pizza ovens at Level Up Contractor. Like all our BBQ designs, it will keep your outdoor kitchen functional and stylish whether you are throwing a party or preparing food for your family and friends.",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Deck Builder Los Angeles and Patio Remodel"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Transform your patio or deck and enjoy the outdoors. Whether desired for cozy retreat or entertaining purpose, we can provide them in all sorts of designs and materials to suit your space. Whether it be a modern deck, classic stone patio, or something in between we have solutions to take your backyard decor up a notch and increase its usability.",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Beverly Hills Luxury Hardscape Design:"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We have luxury hardscape and patio designs to match your personal style.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Eco-Friendly & Sustainable Backyard Solutions",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Drought-Tolerant Landscape Design Contractors:"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We design drought-tolerant. Who says you can’t have that beautiful, lush garden? We create beautiful and sustainable landscapes, from low-water plants to water-efficient irrigation systems.",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Installation of Permeable Pavers for Driveways & Patios:"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We install permeable pavers, which let water pass through to reduce runoff and aid in stormwater management. It’s not only an environmentally friendly option but also adds to the visual appeal of your driveway, patio or pathway.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Our previous project before and after pictures.",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/2008-backyard-before-1.jpg",
+          "alt": "backyard remodeling los angeles ca",
+          "altSource": "wordpress",
+          "width": 1277,
+          "height": 669,
+          "wpId": 2008,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/2009-backyard-after-1.jpg",
+          "alt": "backyard remodeling los angeles ca",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2009,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/services/backyard-remodeling/2010-backyard-before-2.jpg",
+          "alt": "backyard remodel los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2010,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/2011-backyard-after-2.jpg",
+          "alt": "backyard remodel los angeles",
+          "altSource": "wordpress",
+          "width": 1200,
+          "height": 1600,
+          "wpId": 2011,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Privacy & Structure",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Modern Horizontal Cedar Fence Installation:"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Add contemporary style and privacy to your backyard with our horizontal cedar fence installation. This type of fence gives your outdoor area a clean and modern look, while still maintaining privacy and security.",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Southern California Motorized Louvered Pergola Builders:"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Motorized pergola can upgrade your outdoor enjoyment. We can install pergolas with adjustable louvers so you are able to enjoy your backyard even more by controlling just how much sunlight or shade you would like.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The Level Up Contractor Process",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Consultation and Design Phase:",
+      "ui": "accordion",
+      "group": "accordion:e580c86",
+      "slide": 1,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "At Level Up Contractor, we communicate with you and collaborate closely with our designers right from the start. Whether adding a custom swimming pool, luxury patio, or built-in outdoor kitchen is your priority, we’ll work closely with you to create an area that suits your tastes and lifestyle.",
+      "ui": "accordion",
+      "group": "accordion:e580c86",
+      "slide": 1,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Execution and Project Management:",
+      "ui": "accordion",
+      "group": "accordion:e580c86",
+      "slide": 2,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Once the design is approved, our contractors (who are licensed and experienced) will begin work. We handle all of the details on your backyard remodel, including permits, materials ordering and subcontracting. Our project management method guarantees your backyard remodel is delivered on schedule and within the budget.",
+      "ui": "accordion",
+      "group": "accordion:e580c86",
+      "slide": 2,
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Get a Free Quote",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Explore The Gallery",
+      "href": "/backyard-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "layout": "grid",
+      "link": "/backyard-remodeling-gallery/",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/2037-3-backyard-1.jpg",
+          "alt": "garage conversion contractor los angeles",
+          "altSource": "wordpress",
+          "width": 1920,
+          "height": 1080,
+          "wpId": 2037,
+          "link": "/backyard-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/2011-backyard-after-2.jpg",
+          "alt": "backyard remodel los angeles",
+          "altSource": "wordpress",
+          "width": 1200,
+          "height": 1600,
+          "wpId": 2011,
+          "link": "/backyard-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/2009-backyard-after-1.jpg",
+          "alt": "backyard remodeling los angeles ca",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2009,
+          "link": "/backyard-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/2008-backyard-before-1.jpg",
+          "alt": "backyard remodeling los angeles ca",
+          "altSource": "wordpress",
+          "width": 1277,
+          "height": 669,
+          "wpId": 2008,
+          "link": "/backyard-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/backyard-remodeling/938-backyard-4.jpg",
+          "alt": "garage conversion los angeles",
+          "altSource": "wordpress",
+          "width": 1280,
+          "height": 720,
+          "wpId": 938,
+          "link": "/backyard-remodeling-gallery/"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Get a Free Quote",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Frequently Asked Questions",
+      "section": 2
+    },
+    {
+      "type": "faq",
+      "ui": "accordion",
+      "section": 2
+    }
+  ],
+  "faq": [
+    {
+      "q": "How much does it cost to remodel a backyard in Los Angeles?",
+      "a": "Prices are based on project size and complexity."
+    },
+    {
+      "q": "How long does a backyard renovation take?",
+      "a": "The time that it takes for a project to be created depends on the size and complexity. Smaller projects may take a few weeks; larger remodels, several months; expect timelines during the consultation."
+    },
+    {
+      "q": "Will I need permits for my backyard remodel?",
+      "a": "Some projects require permits for pools, decks or structures. We take care of all the necessary paperwork to guarantee your remodel meets local building codes."
+    },
+    {
+      "q": "Do you provide environmentally friendly landscaping options?",
+      "a": "Yes, we offer solutions in xeriscaping and drought-resistant designs if you are looking for gorgeous desert designs and water-conscious outdoor spaces."
+    },
+    {
+      "q": "Will I have control over the materials in my remodel?",
+      "a": "Absolutely! You’ll dictate everything from natural stone to customized finishes to make sure your remodel is exactly how you want it and affordable."
+    }
+  ],
+  "ctas": [
+    {
+      "label": "Get a Free Quote",
+      "target": "#consultation"
+    }
+  ],
+  "edits": [
+    {
+      "where": "hiddenOnAllDevices",
+      "kind": "drop-hidden",
+      "before": "5 block(s) hidden on all devices in WordPress",
+      "after": "",
+      "rule": "7",
+      "note": "never shown to visitors; not migrated"
+    },
+    {
+      "where": "blocks[4].text",
+      "kind": "delete-sentence",
+      "before": "Level Up Contractor is a trusted leader in backyard remodeling in Los Angeles, CA.",
+      "after": "",
+      "rule": "3",
+      "note": "ranking claim (\"leader\"); its homepage link goes with it"
+    },
+    {
+      "where": "blocks[4].text",
+      "kind": "delete-sentence",
+      "before": "Whether you’re interested in adding a patio to the back of your house, designing and installing a custom pool, or creating an outdoor living space, our professional and licensed team has decades of experience bringing projects to reality.",
+      "after": "",
+      "rule": "6",
+      "note": "\"decades of experience\" contradicts \"since 2011\""
+    },
+    {
+      "where": "blocks[4].text",
+      "kind": "delete-sentence",
+      "before": "Specializing in quality, craftsmanship, and customer satisfaction, Level Up Contractor is the perfect option for all your Los Angeles backyard remodeling.",
+      "after": "",
+      "rule": "3",
+      "note": "superlative claim (\"the perfect option\"); the paragraph is now empty and is removed"
+    },
+    {
+      "where": "blocks[5].text",
+      "kind": "fix-typo",
+      "before": "Why level up contractor",
+      "after": "Why Level Up Contractor",
+      "rule": "5",
+      "note": "company name capitalization"
+    },
+    {
+      "where": "blocks[18].text",
+      "kind": "fix-typo",
+      "before": "increase it’s usability",
+      "after": "increase its usability",
+      "rule": "5",
+      "note": "\"it’s\" for \"its\""
+    },
+    {
+      "where": "blocks[20].text",
+      "kind": "delete-words",
+      "before": "If you are a homeowner looking for the best, we have",
+      "after": "We have",
+      "rule": "3",
+      "note": "implied ranking claim (\"looking for the best, we have\"); first letter capitalized"
+    },
+    {
+      "where": "blocks[20].text",
+      "kind": "delete-sentence",
+      "before": "Here at Pool & Patio Designs, we use the highest quality materials, exquisite features and unique designs that make our outdoor spaces not just beautiful but truly breathtaking.",
+      "after": "",
+      "rule": "4",
+      "note": "names another company (\"Pool & Patio Designs\")"
+    },
+    {
+      "where": "blocks[44].items[0].a",
+      "kind": "delete-sentence",
+      "before": "Basic landscaping begins at a few thousand dollars, while larger endeavors such as custom pools or outdoor kitchens will range from $10,000 to $50,000 or more.",
+      "after": "",
+      "rule": "2",
+      "note": "prices"
+    },
+    {
+      "where": "blocks[44].items[2].a",
+      "kind": "fix-typo",
+      "before": "guarantee you remodel",
+      "after": "guarantee your remodel",
+      "rule": "5",
+      "note": "\"you\" for \"your\""
+    },
+    {
+      "where": "blocks[43].text",
+      "kind": "fix-typo",
+      "before": "Frequently Asked Question",
+      "after": "Frequently Asked Questions",
+      "rule": "5",
+      "note": "heading lists several questions; singular \"Question\" is a typo"
+    },
+    {
+      "where": "blocks[41].images[4]",
+      "kind": "drop-image",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2024/10/backyard-pool.webp",
+      "after": "",
+      "rule": "media",
+      "note": "image excluded (see media.md)"
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "14 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    },
+    {
+      "where": "links",
+      "kind": "popup-target",
+      "before": "4 button(s) opening WordPress popup 2225 (consultation form)",
+      "after": "#consultation",
+      "rule": "5",
+      "note": "the target names the consultation form instead of an Elementor popup action"
+    }
+  ]
+}

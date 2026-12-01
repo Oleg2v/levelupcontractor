@@ -1,0 +1,2128 @@
+{
+  "slug": "gallery",
+  "path": "/gallery/",
+  "title": "Gallery",
+  "h1": "Gallery",
+  "seo": {
+    "title": "Remodeling Gallery Los Angeles | Kitchen, ADU, Backyard Photos",
+    "description": "Complete project gallery from Level Up Contractor: before & after photos of kitchen remodels, bathroom updates, ADU builds, backyard transformations, room additions across Los Angeles."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/backyard-remodeling/2009-backyard-after-1.jpg",
+    "alt": "backyard remodeling los angeles ca",
+    "altSource": "wordpress",
+    "width": 2000,
+    "height": 1500,
+    "wpId": 2009
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Gallery",
+      "section": 1
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+      "alt": "kitchen remodel la",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1968,
+      "link": "/kitchen-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Kitchen Remodeling",
+      "href": "/kitchen-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "View Gallery",
+      "href": "/kitchen-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg",
+      "alt": "Bathroom remodeling gallery cover photo",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4860,
+      "replacement": true,
+      "link": "/bathroom-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Bathroom Remodeling",
+      "href": "/bathroom-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "View Gallery",
+      "href": "/bathroom-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/939-backyard-5.jpg",
+      "alt": "Backyard remodeling gallery cover photo",
+      "altSource": "generated",
+      "width": 1280,
+      "height": 720,
+      "wpId": 939,
+      "link": "/backyard-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Backyard Remodeling",
+      "href": "/backyard-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "View Gallery",
+      "href": "/backyard-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/room-addition/2497-room-addition-gallery-16.jpg",
+      "alt": "Room addition gallery cover photo",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2497,
+      "link": "/room-addition-gallery/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Room Addition",
+      "href": "/room-addition-gallery/",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "View Gallery",
+      "href": "/room-addition-gallery/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/general-remodeling/1824-5-general-remodeling.jpg",
+      "alt": "General remodeling gallery cover photo",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1824,
+      "link": "/general-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "General Remodeling",
+      "href": "/general-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "View Gallery",
+      "href": "/general-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "image",
+      "src": "../../assets/photos/site/gallery/adu/2544-adu-gallery-4.jpg",
+      "alt": "ADU gallery cover photo",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2544,
+      "link": "/adu-gallery/",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "ADU",
+      "href": "/adu-gallery/",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "View Gallery",
+      "href": "/adu-gallery/",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "source": "photos",
+      "layout": "grid",
+      "linkTo": "file",
+      "filters": [
+        "Kitchen Remodeling",
+        "Bathroom Remodeling",
+        "Backyard Remodeling",
+        "Room Addition",
+        "General Remodeling",
+        "ADU"
+      ],
+      "section": 3
+    }
+  ],
+  "ctas": [
+    {
+      "label": "View Gallery",
+      "target": "/kitchen-remodeling-gallery/"
+    },
+    {
+      "label": "View Gallery",
+      "target": "/bathroom-remodeling-gallery/"
+    },
+    {
+      "label": "View Gallery",
+      "target": "/backyard-remodeling-gallery/"
+    },
+    {
+      "label": "View Gallery",
+      "target": "/room-addition-gallery/"
+    },
+    {
+      "label": "View Gallery",
+      "target": "/general-remodeling-gallery/"
+    },
+    {
+      "label": "View Gallery",
+      "target": "/adu-gallery/"
+    }
+  ],
+  "photos": [
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1979-1-after.jpg",
+      "alt": "kitchen remodeling contractors los angeles",
+      "altSource": "wordpress",
+      "width": 1800,
+      "height": 2400,
+      "wpId": 1979,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1977-2-after.jpg",
+      "alt": "kitchen remodeling contractors in los angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1440,
+      "wpId": 1977,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1972-1-6.jpg",
+      "alt": "kitchen renovation los angeles",
+      "altSource": "wordpress",
+      "width": 1700,
+      "height": 962,
+      "wpId": 1972,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1971-dsc0061.jpg",
+      "alt": "kitchen remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1280,
+      "wpId": 1971,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1970-20231221-100422.jpg",
+      "alt": "Kitchen remodeling project, photo 5 of 13",
+      "altSource": "generated",
+      "width": 1920,
+      "height": 1440,
+      "wpId": 1970,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1969-whatsapp-image-2025-01-08-at-3-23.jpg",
+      "alt": "Kitchen remodeling project, photo 6 of 13",
+      "altSource": "generated",
+      "width": 1920,
+      "height": 1440,
+      "wpId": 1969,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+      "alt": "kitchen remodel la",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1968,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/5430-dsc0031.jpg",
+      "alt": "Kitchen remodeling project, photo 8 of 13",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 5430,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1819-1-kitchen-remodeling.jpg",
+      "alt": "kitchen remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1819,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/2341-kitchen-gallery-12.jpg",
+      "alt": "Kitchen remodeling project, photo 10 of 13",
+      "altSource": "generated",
+      "width": 2070,
+      "height": 1166,
+      "wpId": 2341,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/2342-kitchen-gallery-13.jpg",
+      "alt": "Kitchen remodeling project, photo 11 of 13",
+      "altSource": "generated",
+      "width": 2070,
+      "height": 1163,
+      "wpId": 2342,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/2340-kitchen-gallery-11.jpg",
+      "alt": "Kitchen remodeling project, photo 12 of 13",
+      "altSource": "generated",
+      "width": 1702,
+      "height": 962,
+      "wpId": 2340,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2504-room-addition-gallery-23.jpg",
+      "alt": "Kitchen remodeling project, photo 13 of 13",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2504,
+      "categories": [
+        "Kitchen Remodeling",
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2375-bathroom-gallery-28.jpg",
+      "alt": "Bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2375,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2374-bathroom-gallery-27.jpg",
+      "alt": "la bathroom remodel",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2374,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2373-bathroom-gallery-26.jpg",
+      "alt": "bathroom remodeling contractor los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2373,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2372-bathroom-gallery-25.jpg",
+      "alt": "bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2372,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2371-bathroom-gallery-24.jpg",
+      "alt": "bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2371,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg",
+      "alt": "bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4860,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4587-bathroom-1-1.jpg",
+      "alt": "Bathroom remodeling project, photo 7 of 32",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4587,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2368-bathroom-gallery-21.jpg",
+      "alt": "Bathroom remodeling project, photo 8 of 32",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2368,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2367-bathroom-gallery-20.jpg",
+      "alt": "Bathroom remodeling project, photo 9 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2367,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2366-bathroom-gallery-19.jpg",
+      "alt": "Bathroom remodeling project, photo 10 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2366,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2365-bathroom-gallery-18.jpg",
+      "alt": "Bathroom remodeling project, photo 11 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2365,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2364-bathroom-gallery-17.jpg",
+      "alt": "Bathroom remodeling project, photo 12 of 32",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2364,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2363-bathroom-gallery-16.jpg",
+      "alt": "Bathroom remodeling project, photo 13 of 32",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2363,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2362-bathroom-gallery-15.jpg",
+      "alt": "Bathroom remodeling project, photo 14 of 32",
+      "altSource": "generated",
+      "width": 853,
+      "height": 477,
+      "wpId": 2362,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2361-bathroom-gallery-14.jpg",
+      "alt": "Bathroom remodeling project, photo 15 of 32",
+      "altSource": "generated",
+      "width": 1039,
+      "height": 584,
+      "wpId": 2361,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2360-bathroom-gallery-13.jpg",
+      "alt": "Bathroom remodeling project, photo 16 of 32",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2360,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2359-bathroom-gallery-12.jpg",
+      "alt": "Bathroom remodeling project, photo 17 of 32",
+      "altSource": "generated",
+      "width": 2304,
+      "height": 1728,
+      "wpId": 2359,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2358-bathroom-gallery-11.jpg",
+      "alt": "Bathroom remodeling project, photo 18 of 32",
+      "altSource": "generated",
+      "width": 1038,
+      "height": 584,
+      "wpId": 2358,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2357-bathroom-gallery-10.jpg",
+      "alt": "Bathroom remodeling project, photo 19 of 32",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2357,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2356-bathroom-gallery-9.jpg",
+      "alt": "Bathroom remodeling project, photo 20 of 32",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2356,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2355-bathroom-gallery-8.jpg",
+      "alt": "Bathroom remodeling project, photo 21 of 32",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2355,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2354-bathroom-gallery-7.jpg",
+      "alt": "Bathroom remodeling project, photo 22 of 32",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2354,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2353-bathroom-gallery-6.jpg",
+      "alt": "Bathroom remodeling project, photo 23 of 32",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2353,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4568-dsc0413.jpg",
+      "alt": "Bathroom remodeling project, photo 24 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4568,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2351-bathroom-gallery-4.jpg",
+      "alt": "Bathroom remodeling project, photo 25 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2351,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2350-bathroom-gallery-3.jpg",
+      "alt": "Bathroom remodeling project, photo 26 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2350,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2349-bathroom-gallery-2.jpg",
+      "alt": "Bathroom remodeling project, photo 27 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2349,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2348-bathroom-gallery-1.jpg",
+      "alt": "Bathroom remodeling project, photo 28 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2348,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/850-bathroom-10.jpg",
+      "alt": "Bathroom remodeling project, photo 29 of 32",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 850,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/767-bathroom-2.jpg",
+      "alt": "Bathroom remodeling project, photo 30 of 32",
+      "altSource": "generated",
+      "width": 800,
+      "height": 600,
+      "wpId": 767,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/125-bathroom-1.jpg",
+      "alt": "Home Remodeling Los Angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1080,
+      "wpId": 125,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/124-bathroom.jpg",
+      "alt": "Home Remodeling Los Angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1080,
+      "wpId": 124,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/929-backyard-3.jpg",
+      "alt": "Backyard remodeling project, photo 1 of 52",
+      "altSource": "generated",
+      "width": 1280,
+      "height": 720,
+      "wpId": 929,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/936-backyard-1.jpg",
+      "alt": "Backyard remodeling project, photo 2 of 52",
+      "altSource": "generated",
+      "width": 1280,
+      "height": 720,
+      "wpId": 936,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/937-backyard-2.jpg",
+      "alt": "Backyard remodeling project, photo 3 of 52",
+      "altSource": "generated",
+      "width": 1280,
+      "height": 720,
+      "wpId": 937,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/938-backyard-4.jpg",
+      "alt": "garage conversion los angeles",
+      "altSource": "wordpress",
+      "width": 1280,
+      "height": 720,
+      "wpId": 938,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/939-backyard-5.jpg",
+      "alt": "Backyard remodeling project, photo 5 of 52",
+      "altSource": "generated",
+      "width": 1280,
+      "height": 720,
+      "wpId": 939,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/1821-3-backyard.jpg",
+      "alt": "Backyard remodeling project, photo 6 of 52",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 1821,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2009-backyard-after-1.jpg",
+      "alt": "backyard remodeling los angeles ca",
+      "altSource": "wordpress",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2009,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2011-backyard-after-2.jpg",
+      "alt": "backyard remodel los angeles",
+      "altSource": "wordpress",
+      "width": 1200,
+      "height": 1600,
+      "wpId": 2011,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2037-3-backyard-1.jpg",
+      "alt": "garage conversion contractor los angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1080,
+      "wpId": 2037,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2405-backyard-gallery-1.jpg",
+      "alt": "Backyard remodeling project, photo 10 of 52",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2405,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2406-backyard-gallery-2.jpg",
+      "alt": "Backyard remodeling project, photo 11 of 52",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2406,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2407-backyard-gallery-3.jpg",
+      "alt": "Backyard remodeling project, photo 12 of 52",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2407,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2408-backyard-gallery-4.jpg",
+      "alt": "Backyard remodeling project, photo 13 of 52",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2408,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2409-backyard-gallery-5.jpg",
+      "alt": "Backyard remodeling project, photo 14 of 52",
+      "altSource": "generated",
+      "width": 2120,
+      "height": 1416,
+      "wpId": 2409,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2410-backyard-gallery-6.jpg",
+      "alt": "Backyard remodeling project, photo 15 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2410,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2411-backyard-gallery-7.jpg",
+      "alt": "Backyard remodeling project, photo 16 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2411,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2412-backyard-gallery-8.jpg",
+      "alt": "Backyard remodeling project, photo 17 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2412,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2413-backyard-gallery-9.jpg",
+      "alt": "Backyard remodeling project, photo 18 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2413,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2414-backyard-gallery-10.jpg",
+      "alt": "Backyard remodeling project, photo 19 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2414,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2415-backyard-gallery-11.jpg",
+      "alt": "Backyard remodeling project, photo 20 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2415,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2417-backyard-gallery-13.jpg",
+      "alt": "Backyard remodeling project, photo 21 of 52",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2417,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2418-backyard-gallery-14.jpg",
+      "alt": "Backyard remodeling project, photo 22 of 52",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2418,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2419-backyard-gallery-15.jpg",
+      "alt": "Backyard remodeling project, photo 23 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1126,
+      "wpId": 2419,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2420-backyard-gallery-16.jpg",
+      "alt": "Backyard remodeling project, photo 24 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2420,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2421-backyard-gallery-17.jpg",
+      "alt": "Backyard remodeling project, photo 25 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2421,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2422-backyard-gallery-18.jpg",
+      "alt": "Backyard remodeling project, photo 26 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2422,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2423-backyard-gallery-19.jpg",
+      "alt": "Backyard remodeling project, photo 27 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2423,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2424-backyard-gallery-20.jpg",
+      "alt": "Backyard remodeling project, photo 28 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2424,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2425-backyard-gallery-21.jpg",
+      "alt": "Backyard remodeling project, photo 29 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2425,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2426-backyard-gallery-22.jpg",
+      "alt": "Backyard remodeling project, photo 30 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2426,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2427-backyard-gallery-23.jpg",
+      "alt": "Backyard remodeling project, photo 31 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2427,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2428-backyard-gallery-24.jpg",
+      "alt": "Backyard remodeling project, photo 32 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2428,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2429-backyard-gallery-25.jpg",
+      "alt": "Backyard remodeling project, photo 33 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2429,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2430-backyard-gallery-26.jpg",
+      "alt": "Backyard remodeling project, photo 34 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2430,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2431-backyard-gallery-27.jpg",
+      "alt": "Backyard remodeling project, photo 35 of 52",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2431,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/4217-26.jpg",
+      "alt": "Backyard remodeling project, photo 36 of 52",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 4217,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2433-backyard-gallery-29.jpg",
+      "alt": "Backyard remodeling project, photo 37 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2433,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2434-backyard-gallery-30.jpg",
+      "alt": "Backyard remodeling project, photo 38 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2434,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2435-backyard-gallery-31.jpg",
+      "alt": "Backyard remodeling project, photo 39 of 52",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2435,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2436-backyard-gallery-32.jpg",
+      "alt": "Backyard remodeling project, photo 40 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2436,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2437-backyard-gallery-33.jpg",
+      "alt": "Backyard remodeling project, photo 41 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2437,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2438-backyard-gallery-34.jpg",
+      "alt": "Backyard remodeling project, photo 42 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2438,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2439-backyard-gallery-35.jpg",
+      "alt": "Backyard remodeling project, photo 43 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2439,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2440-backyard-gallery-36.jpg",
+      "alt": "Backyard remodeling project, photo 44 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2440,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2441-backyard-gallery-37.jpg",
+      "alt": "Backyard remodeling project, photo 45 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2441,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2442-backyard-gallery-38.jpg",
+      "alt": "Backyard remodeling project, photo 46 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2442,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2443-backyard-gallery-39.jpg",
+      "alt": "Backyard remodeling project, photo 47 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2443,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2444-backyard-gallery-40.jpg",
+      "alt": "Backyard remodeling project, photo 48 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2444,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2445-backyard-gallery-41.jpg",
+      "alt": "Backyard remodeling project, photo 49 of 52",
+      "altSource": "generated",
+      "width": 320,
+      "height": 240,
+      "wpId": 2445,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2446-backyard-gallery-42.jpg",
+      "alt": "Backyard remodeling project, photo 50 of 52",
+      "altSource": "generated",
+      "width": 600,
+      "height": 800,
+      "wpId": 2446,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2447-backyard-gallery-43.jpg",
+      "alt": "Backyard remodeling project, photo 51 of 52",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2447,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/backyard-remodeling/2448-backyard-gallery-44.jpg",
+      "alt": "Backyard remodeling project, photo 52 of 52",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2448,
+      "categories": [
+        "Backyard Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2056-room-addition-after-2.jpg",
+      "alt": "room addition contractor los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2056,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2461-room-addition-gallery-1.jpg",
+      "alt": "Room addition project, photo 2 of 43",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2461,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2462-room-addition-gallery-2.jpg",
+      "alt": "Room addition project, photo 3 of 43",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2462,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2463-room-addition-gallery-3.jpg",
+      "alt": "Room addition project, photo 4 of 43",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2463,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2464-room-addition-gallery-4.jpg",
+      "alt": "Room addition project, photo 5 of 43",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2464,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2465-room-addition-gallery-5.jpg",
+      "alt": "Room addition project, photo 6 of 43",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2465,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2466-room-addition-gallery-6.jpg",
+      "alt": "Room addition project, photo 7 of 43",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2466,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2467-room-addition-gallery-7.jpg",
+      "alt": "Room addition project, photo 8 of 43",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 2467,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2468-room-addition-gallery-8.jpg",
+      "alt": "Room addition project, photo 9 of 43",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2468,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2469-room-addition-gallery-9.jpg",
+      "alt": "Room addition project, photo 10 of 43",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2469,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2470-room-addition-gallery-10.jpg",
+      "alt": "room addition los angeles",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2470,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2471-room-addition-gallery-11.jpg",
+      "alt": "Room addition project, photo 12 of 43",
+      "altSource": "generated",
+      "width": 235,
+      "height": 418,
+      "wpId": 2471,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2472-room-addition-gallery-12.jpg",
+      "alt": "Room addition project, photo 13 of 43",
+      "altSource": "generated",
+      "width": 236,
+      "height": 418,
+      "wpId": 2472,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2473-room-addition-gallery-13.jpg",
+      "alt": "Room addition project, photo 14 of 43",
+      "altSource": "generated",
+      "width": 235,
+      "height": 419,
+      "wpId": 2473,
+      "categories": [
+        "Room Addition"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2474-room-addition-gallery-14.jpg",
+      "alt": "room additions los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2474,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2482-room-addition-gallery-1-1.jpg",
+      "alt": "los angeles general contractors",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2482,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2483-room-addition-gallery-2-1.jpg",
+      "alt": "general contractor in los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2483,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2484-room-addition-gallery-3-1.jpg",
+      "alt": "Room addition project, photo 18 of 43",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2484,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2485-room-addition-gallery-4-1.jpg",
+      "alt": "general contractor los angeles",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2485,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2486-room-addition-gallery-5-1.jpg",
+      "alt": "Room addition project, photo 20 of 43",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 2486,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2487-room-addition-gallery-6-1.jpg",
+      "alt": "Room addition project, photo 21 of 43",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2487,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2488-room-addition-gallery-7-1.jpg",
+      "alt": "Room addition project, photo 22 of 43",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2488,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2489-room-addition-gallery-8-1.jpg",
+      "alt": "general contractor los angeles ca",
+      "altSource": "wordpress",
+      "width": 800,
+      "height": 533,
+      "wpId": 2489,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/1824-5-general-remodeling.jpg",
+      "alt": "Room addition project, photo 24 of 43",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1824,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg",
+      "alt": "Room addition project, photo 25 of 43",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2491,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2492-room-addition-gallery-11-1.jpg",
+      "alt": "Room addition project, photo 26 of 43",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2492,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2493-room-addition-gallery-12-1.jpg",
+      "alt": "Room addition project, photo 27 of 43",
+      "altSource": "generated",
+      "width": 233,
+      "height": 415,
+      "wpId": 2493,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2494-room-addition-gallery-13-1.jpg",
+      "alt": "general contractor los angeles",
+      "altSource": "wordpress",
+      "width": 800,
+      "height": 533,
+      "wpId": 2494,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2495-room-addition-gallery-14-1.jpg",
+      "alt": "Room addition project, photo 29 of 43",
+      "altSource": "generated",
+      "width": 234,
+      "height": 417,
+      "wpId": 2495,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2496-room-addition-gallery-15.jpg",
+      "alt": "Room addition project, photo 30 of 43",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2496,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/room-addition/2497-room-addition-gallery-16.jpg",
+      "alt": "Room addition project, photo 31 of 43",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2497,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2095-general-remodeling-after-1.jpg",
+      "alt": "Room addition project, photo 32 of 43",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 2095,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2499-room-addition-gallery-18.jpg",
+      "alt": "Room addition project, photo 33 of 43",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2499,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+      "alt": "Room addition project, photo 34 of 43",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4785,
+      "categories": [
+        "Room Addition",
+        "General Remodeling",
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2501-room-addition-gallery-20.jpg",
+      "alt": "general contractor los angeles",
+      "altSource": "wordpress",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2501,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2502-room-addition-gallery-21.jpg",
+      "alt": "Room addition project, photo 36 of 43",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2502,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2503-room-addition-gallery-22.jpg",
+      "alt": "Room addition project, photo 37 of 43",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2503,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2505-room-addition-gallery-24.jpg",
+      "alt": "Room addition project, photo 38 of 43",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2505,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2506-room-addition-gallery-25.jpg",
+      "alt": "Room addition project, photo 39 of 43",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2506,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2507-room-addition-gallery-26.jpg",
+      "alt": "Room addition project, photo 40 of 43",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2507,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2508-room-addition-gallery-27.jpg",
+      "alt": "Room addition project, photo 41 of 43",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2508,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2509-room-addition-gallery-28.jpg",
+      "alt": "Room addition project, photo 42 of 43",
+      "altSource": "generated",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2509,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/general-remodeling/2510-room-addition-gallery-29.jpg",
+      "alt": "Room addition project, photo 43 of 43",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2510,
+      "categories": [
+        "Room Addition",
+        "General Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2076-adu-after-1.jpg",
+      "alt": "ADU project, photo 1 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2076,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2542-adu-gallery-2.jpg",
+      "alt": "ADU project, photo 2 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2542,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2543-adu-gallery-3.jpg",
+      "alt": "ADU project, photo 3 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2543,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2544-adu-gallery-4.jpg",
+      "alt": "ADU project, photo 4 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2544,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2545-adu-gallery-5.jpg",
+      "alt": "ADU project, photo 5 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2545,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2546-adu-gallery-6.jpg",
+      "alt": "ADU project, photo 6 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2546,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2547-adu-gallery-7.jpg",
+      "alt": "ADU project, photo 7 of 22",
+      "altSource": "generated",
+      "width": 1312,
+      "height": 875,
+      "wpId": 2547,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2548-adu-gallery-8.jpg",
+      "alt": "adu contractors los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2548,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/1823-4-2-adu.jpg",
+      "alt": "adu contractors los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1486,
+      "wpId": 1823,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2550-adu-gallery-10.jpg",
+      "alt": "adu contractors in los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1601,
+      "wpId": 2550,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2551-adu-gallery-11.jpg",
+      "alt": "Home Remodeling Los Angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2551,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2553-adu-gallery-13.jpg",
+      "alt": "adu contractors los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2553,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2554-adu-gallery-15.jpg",
+      "alt": "ADU project, photo 13 of 22",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2554,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2555-adu-gallery-16.jpg",
+      "alt": "ADU project, photo 14 of 22",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2555,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2556-adu-gallery-17.jpg",
+      "alt": "ADU project, photo 15 of 22",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2556,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2557-adu-gallery-18.jpg",
+      "alt": "ADU project, photo 16 of 22",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2557,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2558-adu-gallery-19.jpg",
+      "alt": "ADU project, photo 17 of 22",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2558,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2559-adu-gallery-20.jpg",
+      "alt": "ADU project, photo 18 of 22",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2559,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2560-adu-gallery-21.jpg",
+      "alt": "ADU project, photo 19 of 22",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2560,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2561-adu-gallery-22.jpg",
+      "alt": "ADU project, photo 20 of 22",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2561,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2562-adu-gallery-23.jpg",
+      "alt": "ADU project, photo 21 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2562,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2563-adu-gallery-24.jpg",
+      "alt": "ADU project, photo 22 of 22",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2563,
+      "categories": [
+        "ADU"
+      ]
+    }
+  ],
+  "filters": [
+    "Kitchen Remodeling",
+    "Bathroom Remodeling",
+    "Backyard Remodeling",
+    "Room Addition",
+    "General Remodeling",
+    "ADU"
+  ],
+  "edits": [
+    {
+      "where": "blocks[4]",
+      "kind": "replace-image",
+      "before": "media 367",
+      "after": "media 4860",
+      "rule": "media",
+      "note": "replacement, pending Ray: card photo 367 (bathroom.webp, 300x200) is stock-looking; 4860 is the bathroom photo the live site uses on its Our Services \"Bathroom Remodeling\" card"
+    },
+    {
+      "where": "blocks[19].images[1].alt",
+      "kind": "delete-words",
+      "before": "best kitchen remodeling contractors in los angeles",
+      "after": "kitchen remodeling contractors in los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    },
+    {
+      "where": "blocks[19].images[42]",
+      "kind": "drop-duplicate",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2024/11/bathroom-7.webp",
+      "after": "",
+      "rule": "media",
+      "note": "re-upload of the same photo as images[19] (kept once, largest original; categories merged)"
+    },
+    {
+      "where": "blocks[19].images[44]",
+      "kind": "drop-image",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2024/10/bathroom.webp",
+      "after": "",
+      "rule": "media",
+      "note": "image excluded (see media.md)"
+    },
+    {
+      "where": "blocks[19].images[47]",
+      "kind": "drop-image",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2024/10/backyard-pool.webp",
+      "after": "",
+      "rule": "media",
+      "note": "image excluded (see media.md)"
+    },
+    {
+      "where": "blocks[19].images[68]",
+      "kind": "drop-duplicate",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2025/01/backyard-gallery-12.webp",
+      "after": "",
+      "rule": "media",
+      "note": "re-upload of the same photo as images[53] (kept once, largest original; categories merged)"
+    },
+    {
+      "where": "blocks[19].images[138]",
+      "kind": "drop-duplicate",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2025/01/room_addition_gallery-23.webp",
+      "after": "",
+      "rule": "media",
+      "note": "re-upload of the same photo as images[12] (kept once, largest original; categories merged)"
+    },
+    {
+      "where": "blocks[19].images[152].alt",
+      "kind": "delete-words",
+      "before": "top adu contractors los angeles",
+      "after": "adu contractors los angeles",
+      "rule": "3",
+      "note": "ranking word \"top\" in the alt text"
+    },
+    {
+      "where": "blocks[19].images[153].alt",
+      "kind": "delete-words",
+      "before": "best adu contractors los angeles",
+      "after": "adu contractors los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    },
+    {
+      "where": "blocks[19].images[156]",
+      "kind": "drop-duplicate",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2025/01/adu_gallery-12-scaled.webp",
+      "after": "",
+      "rule": "media",
+      "note": "re-upload of the same photo as images[134] (kept once, largest original; categories merged)"
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "18 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    }
+  ]
+}

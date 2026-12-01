@@ -1,0 +1,567 @@
+{
+  "slug": "adu-contractor-los-angeles",
+  "path": "/adu-contractor-los-angeles/",
+  "title": "ADU",
+  "h1": "ADU Contractor Los Angeles | ADU Builders & Construction",
+  "seo": {
+    "title": "ADU Contractor Los Angeles | Level Up Contractor",
+    "description": "Level Up Contractor is your trusted ADU contractor Los Angeles homeowners rely on for design, permits & build. Start your ADU today."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/services/adu-contractor-los-angeles/923-living-room-1-1.jpg",
+    "alt": "ADU page header photo",
+    "altSource": "generated",
+    "width": 800,
+    "height": 536,
+    "wpId": 923
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "ADU Contractor Los Angeles | ADU Builders & Construction",
+      "section": 1
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 1
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "All Services",
+        "Kitchen Remodeling",
+        "Bathroom Remodeling",
+        "Backyard Remodeling",
+        "Room Addition",
+        "General Remodeling",
+        "ADU"
+      ],
+      "links": [
+        {
+          "text": "All Services",
+          "href": "/our-services/"
+        },
+        {
+          "text": "Kitchen Remodeling",
+          "href": "/kitchen-remodeling-los-angeles/"
+        },
+        {
+          "text": "Bathroom Remodeling",
+          "href": "/bathroom-remodeling-los-angeles/"
+        },
+        {
+          "text": "Backyard Remodeling",
+          "href": "/backyard-remodeling/"
+        },
+        {
+          "text": "Room Addition",
+          "href": "/room-addition-los-angeles/"
+        },
+        {
+          "text": "General Remodeling",
+          "href": "/general-contractor-los-angeles/"
+        },
+        {
+          "text": "ADU",
+          "href": "/adu-contractor-los-angeles/"
+        }
+      ],
+      "ui": "link-list",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor is a trusted ADU contractor in Los Angeles, specializing in expert construction, garage conversions, and backyard units tailored to homeowners in LA. With a keen eye on code, every project we take on is guaranteed to be functional, aesthetic and valuable for your property.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why Choose Level Up as Your ADU Contractor in Los Angeles?",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor stands out for its exceptional craftsmanship and thorough understanding of the city’s regulations. We specialize in high-quality, fully compliant Accessory Dwelling Units (ADUs), and with years of experience navigating LA’s permitting processes, we manage everything from initial design through to final inspection.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Whether your goal is to add rental income, expand your living space or create a custom home office, Level Up remodeling Contractor team will be there with you every step of the way to ensure a seamless and stress-free process. Affordable pricing, timely project completion and straightforward pricing- there are no hidden fees with us; we just deliver hunts with results that you expect 10 out of 10 times.",
+      "section": 2
+    },
+    {
+      "type": "video",
+      "provider": "youtube",
+      "src": "https://www.youtube.com/watch?v=SxCofXe_Qww",
+      "youtubeId": "SxCofXe_Qww",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "ADU Services We Offer In Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We provide services as an ADU contractor for projects of all types and sizes. Our solutions include:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Garage Conversions: We have experience converting garage into a modern, functional ADU, that include kitchens, and bathrooms areas in compliance with city ordinances to maximize the small LA spaces.",
+        "Detached Backyard ADUs: Prefab or custom-built, we create ADUs that take advantage of your property’s backyard while complying with all zoning and setback laws.",
+        "Junior ADUs (JADUs): These less than 500 sq ft conversions make a case for the budget homeowner who wants to avoid red tape and functionality.",
+        "Full Design-Build Projects: Our method consists of high-quality, durable materials that are compatible with LA’s climate. We also embed energy-efficient solutions, smart home features, and sustainable design elements upon request to increase your home’s efficiency and comfort."
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "ADU Costs and Timelines in Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "At Level Up Contractor, we offer competitive pricing for ADU construction based on the type of unit and project complexity. Here is an overview of timelines for 2026:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "rows": [
+        [
+          "ADU Type",
+          "Size Range",
+          "Typical Timeline"
+        ],
+        [
+          "Garage Conversion",
+          "400-600 sq ft",
+          "3-5 months"
+        ],
+        [
+          "Detached ADU",
+          "600-1,000 sq ft",
+          "6-9 months"
+        ],
+        [
+          "Junior ADU (JADU)",
+          "Up to 500 sq ft",
+          "2-4 months"
+        ]
+      ],
+      "items": [
+        "ADU Type | Size Range | Typical Timeline",
+        "Garage Conversion | 400-600 sq ft | 3-5 months",
+        "Detached ADU | 600-1,000 sq ft | 6-9 months",
+        "Junior ADU (JADU) | Up to 500 sq ft | 2-4 months"
+      ],
+      "ui": "table",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "To discuss customizations, luxury upgrades, or eco-friendly options, get in touch for a free consultation and tailored quote.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Before and after.",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/adu/2562-adu-gallery-23.jpg",
+          "alt": "adu contractor los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2562,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/adu/2076-adu-after-1.jpg",
+          "alt": "adu contractor los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2076,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/services/adu-contractor-los-angeles/2079-adu-before-2.jpg",
+          "alt": "adu contractors los angeles",
+          "altSource": "wordpress",
+          "width": 2016,
+          "height": 1512,
+          "wpId": 2079,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/adu/1823-4-2-adu.jpg",
+          "alt": "adu contractors los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1486,
+          "wpId": 1823,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Navigating ADU Regulations and Permitting in Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "When it comes to building an ADU, Los Angeles has something called zoning and permitting regulations. Level Up Contractor does all the work for you, obtaining permits and adhering to the latest laws. Current laws permit units up to 1,200 sq ft with relaxed parking, setback and height requirements, plus incentives for affordable housing projects.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We are highly qualified to assist you in expediting permits and approvals with the LA Department of Building and Safety (LADBS), helping save time and drastically reducing stress. Site surveys, inspections, and every aspect of this process is conducted with utmost care to ensure your ADU is compliant with every code in place, including the most recent 2026 changes relating to fire safety exit routes, seismic standards and utility safing.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Neighborhood Expertise Across Los Angeles",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor has clients throughout all of Los Angeles, and has deep local knowledge about zoning, regulations and design preferences in each area:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Silver Lake & Echo Park: Focused on compact JADUs and original conversions for hillside homes.",
+        "Culver City & Playa Vista: Features detached ADUs that harmonize with the tech-oriented community.",
+        "Highland Park & Venice Beach: Creating Next-Gen Backyard Housing for Los Angeles’ Makers",
+        "West Hollywood & Beyond: Customized services for any lot size and property type throughout the city."
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "No matter how far you are, our experts understand all local zoning laws and provide solutions to fit the unique character of your neighborhood.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Explore The Gallery",
+      "href": "/adu-gallery/",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "layout": "grid",
+      "link": "/adu-gallery/",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/adu/2548-adu-gallery-8.jpg",
+          "alt": "adu contractors los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1600,
+          "wpId": 2548,
+          "link": "/adu-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/adu/2550-adu-gallery-10.jpg",
+          "alt": "adu contractors in los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1601,
+          "wpId": 2550,
+          "link": "/adu-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/adu/1823-4-2-adu.jpg",
+          "alt": "adu contractors los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1486,
+          "wpId": 1823,
+          "link": "/adu-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+          "alt": "adu contractor los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1600,
+          "wpId": 4785,
+          "link": "/adu-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/adu/2553-adu-gallery-13.jpg",
+          "alt": "adu contractors los angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1600,
+          "wpId": 2553,
+          "link": "/adu-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/adu/2551-adu-gallery-11.jpg",
+          "alt": "Home Remodeling Los Angeles",
+          "altSource": "wordpress",
+          "width": 2400,
+          "height": 1600,
+          "wpId": 2551,
+          "link": "/adu-gallery/"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Frequently Asked Questions",
+      "section": 2
+    },
+    {
+      "type": "faq",
+      "ui": "accordion",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Start Leveling Up Now",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Want to make your ADU design a reality? Level Up Contractor provides free consultations, site visits, and custom quotes to help you decide your best course for your ADU project. Call us, (855) 665-0708 info@levelupcontractor.com",
+      "links": [
+        {
+          "text": "ADU",
+          "href": "https://en.wikipedia.org/wiki/Secondary_suite",
+          "occurrence": 1
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "or via our quick contact form below. Together we can kick your Los Angeles property into high gear with a fully customized ADU tailored perfectly to your needs.",
+      "links": [
+        {
+          "text": "contact form",
+          "href": "/contact-us/"
+        }
+      ],
+      "section": 2
+    }
+  ],
+  "faq": [
+    {
+      "q": "How long does it take to construct an ADU in Los Angeles?",
+      "a": "The timeline can vary based on factors such as type of ADU and permitting process; it takes, on average, 2–9 months to complete an ADU. The Level Up Contractor process usually saves 20% of project time."
+    },
+    {
+      "q": "Do I need a permit for an ADU in Los Angeles?",
+      "a": "All ADUs require a permit. Level Up Contractor takes care of all the paperwork and deals directly with LADBS for quick approval. With expertise, it can take 4 to 8 weeks to get the permit approved."
+    },
+    {
+      "q": "Can I rent out my ADU?",
+      "a": "Absolutely! LA regulations permit short- and long-term rentals with few limitations, so ADUs are an excellent source of passive income."
+    },
+    {
+      "q": "What is the return on investment (ROI) on an ADU in Los Angeles?",
+      "a": "On average, homeowners experience a 10–20% increase in property value."
+    }
+  ],
+  "ctas": [
+    {
+      "label": "Book A Free Consultation",
+      "target": "#consultation"
+    }
+  ],
+  "edits": [
+    {
+      "where": "hiddenOnAllDevices",
+      "kind": "drop-hidden",
+      "before": "2 block(s) hidden on all devices in WordPress",
+      "after": "",
+      "rule": "7",
+      "note": "never shown to visitors; not migrated"
+    },
+    {
+      "where": "blocks[0].text",
+      "kind": "delete-words",
+      "before": "Best ADU Builders",
+      "after": "ADU Builders",
+      "rule": "3",
+      "note": "ranking word \"Best\" in the H1"
+    },
+    {
+      "where": "blocks[7].text",
+      "kind": "delete-words",
+      "before": "As a leading ADU contractor in Los Angeles, ",
+      "after": "",
+      "rule": "3",
+      "note": "ranking word \"leading\"; the phrase cannot stand without it"
+    },
+    {
+      "where": "blocks[7].text",
+      "kind": "fix-typo",
+      "before": "Level Up contractor stands out",
+      "after": "Level Up Contractor stands out",
+      "rule": "5",
+      "note": "company name capitalization"
+    },
+    {
+      "where": "blocks[11].text",
+      "kind": "fix-typo",
+      "before": "sizes Our solutions",
+      "after": "sizes. Our solutions",
+      "rule": "5",
+      "note": "missing period"
+    },
+    {
+      "where": "blocks[12].items[3]",
+      "kind": "fix-space",
+      "before": "Projects:Our method",
+      "after": "Projects: Our method",
+      "rule": "5",
+      "note": "missing space"
+    },
+    {
+      "where": "blocks[14].text",
+      "kind": "delete-words",
+      "before": "overview of costs and timelines",
+      "after": "overview of timelines",
+      "rule": "2",
+      "note": "the table no longer lists costs"
+    },
+    {
+      "where": "blocks[15].rows[*][2]",
+      "kind": "delete-column",
+      "before": "Estimated Cost Range | $150,000 – $250,000 | $250,000 – $450,000 | $100,000 – $180,000",
+      "after": "",
+      "rule": "2",
+      "note": "the \"Estimated Cost Range\" column (all prices)"
+    },
+    {
+      "where": "blocks[16].text",
+      "kind": "delete-sentence",
+      "before": "These costs include labor, materials, permits, and basic finishes.",
+      "after": "",
+      "rule": "2",
+      "note": "refers to the deleted cost column"
+    },
+    {
+      "where": "blocks[21].text",
+      "kind": "fix-typo",
+      "before": "Level Up Contructor",
+      "after": "Level Up Contractor",
+      "rule": "5",
+      "note": "misspelled company name"
+    },
+    {
+      "where": "blocks[26].text",
+      "kind": "fix-spelling",
+      "before": "neighbourhood",
+      "after": "neighborhood",
+      "rule": "5",
+      "note": "British to American spelling"
+    },
+    {
+      "where": "blocks[31].items[3].a",
+      "kind": "delete-words",
+      "before": " plus rental income potential of $2,500+ monthly",
+      "after": "",
+      "rule": "2",
+      "note": "rent figure"
+    },
+    {
+      "where": "blocks[30].text",
+      "kind": "fix-typo",
+      "before": "Frequently Asked Question",
+      "after": "Frequently Asked Questions",
+      "rule": "5",
+      "note": "heading lists several questions; singular \"Question\" is a typo"
+    },
+    {
+      "where": "blocks[2]",
+      "kind": "drop-cta",
+      "before": "ADU Cost Estimator Tool for Calculating Your Price",
+      "after": "",
+      "rule": "2",
+      "note": "cost-calculator button (https://levelupcontractor.com/cost-estimate-adu/)"
+    },
+    {
+      "where": "blocks[28].images[0].alt",
+      "kind": "delete-words",
+      "before": "top adu contractors los angeles",
+      "after": "adu contractors los angeles",
+      "rule": "3",
+      "note": "ranking word \"top\" in the alt text"
+    },
+    {
+      "where": "blocks[28].images[2].alt",
+      "kind": "delete-words",
+      "before": "best adu contractors los angeles",
+      "after": "adu contractors los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "16 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    },
+    {
+      "where": "links",
+      "kind": "popup-target",
+      "before": "3 button(s) opening WordPress popup 2225 (consultation form)",
+      "after": "#consultation",
+      "rule": "5",
+      "note": "the target names the consultation form instead of an Elementor popup action"
+    }
+  ]
+}

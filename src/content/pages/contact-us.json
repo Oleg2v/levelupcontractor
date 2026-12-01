@@ -1,0 +1,244 @@
+{
+  "slug": "contact-us",
+  "path": "/contact-us/",
+  "title": "Contact Us",
+  "h1": "Contact us!",
+  "seo": {
+    "title": "Contact Level Up Contractor | Free Consultation Los Angeles",
+    "description": "Contact our Los Angeles remodeling experts for free 24-hour consultations. Call (855) 665-0708, email info@levelupcontractor.com or fill out the form — get your fixed-price estimate today!"
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/general-remodeling/2097-general-remodeling-after-2.jpg",
+    "alt": "general contractors los angeles",
+    "altSource": "wordpress",
+    "width": 948,
+    "height": 572,
+    "wpId": 2097
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Contact us!",
+      "section": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Reach Our Expert Team",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Get in Touch with Us",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We’d love to hear from you! Whether you have a question about our services or need assistance with a project, our team is ready to help. Please fill out the form below, and we’ll get back to you as soon as possible. For time-sensitive inquiries, feel free to use the contact details provided for a quicker response.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Phone",
+      "href": "tel:8556650708",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "(855) 665-0708",
+      "links": [
+        {
+          "text": "(855) 665-0708",
+          "href": "tel:8556650708"
+        }
+      ],
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Email",
+      "href": "mailto:info@levelupcontractor.com",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "info@levelupcontractor.com",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Address",
+      "href": "https://www.google.com/maps/place/6700+Fallbrook+Ave+%23224b,+West+Hills,+CA+91307,+USA/@34.1923771,-118.6254963,599m/data=!3m2!1e3!4b1!4m6!3m5!1s0x80c29c3387eaafdb:0x5fd302348945ed66!8m2!3d34.1923727!4d-118.6229214!16s%2Fg%2F11y98wcqlt?authuser=0&entry=ttu&g_ep=EgoyMDI1MDEwNy4wIKXMDSoASAFQAw%3D%3D",
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "6700 Fallbrook Avenue #224b, West Hills, CA",
+      "links": [
+        {
+          "text": "6700 Fallbrook Avenue #224b, West Hills, CA",
+          "href": "https://www.google.com/maps/place/6700+Fallbrook+Ave+%23224b,+West+Hills,+CA+91307,+USA/@34.1923771,-118.6254963,599m/data=!3m2!1e3!4b1!4m6!3m5!1s0x80c29c3387eaafdb:0x5fd302348945ed66!8m2!3d34.1923727!4d-118.6229214!16s%2Fg%2F11y98wcqlt?authuser=0&entry=ttu&g_ep=EgoyMDI1MDEwNy4wIKXMDSoASAFQAw%3D%3D"
+        }
+      ],
+      "ui": "icon-box",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Facebook",
+        "Instagram",
+        "Youtube",
+        "Tiktok",
+        "Yelp",
+        "Houzz",
+        "Google"
+      ],
+      "links": [
+        {
+          "text": "Facebook",
+          "href": "https://www.facebook.com/levelupcontractor"
+        },
+        {
+          "text": "Instagram",
+          "href": "https://www.instagram.com/levelupcontractor/"
+        },
+        {
+          "text": "Youtube",
+          "href": "https://www.youtube.com/@levelupcontractorinc938"
+        },
+        {
+          "text": "Tiktok",
+          "href": "https://www.tiktok.com/@level_up_contractor"
+        },
+        {
+          "text": "Yelp",
+          "href": "https://www.yelp.com/biz/level-up-contractor-west-hills-3?osq=levelupcontractor"
+        },
+        {
+          "text": "Houzz",
+          "href": "https://www.houzz.com/professionals/general-contractors/level-up-contractor-inc-pfvwus-pf~62173538"
+        },
+        {
+          "text": "Google",
+          "href": "https://www.google.com/search?q=level+up+contractor&sca_esv=0c91b65d89a0a21b&rlz=1C1UEAD_enUS927US927&ei=L5l9Z-zyNd6KkPIPnpWV8Ag&ved=0ahUKEwisxsvVw-SKAxVeBUQIHZ5KBY4Q4dUDCBA&uact=5&oq=level+up+contractor&gs_lp=Egxnd3Mtd2l6LXNlcnAiE2xldmVsIHVwIGNvbnRyYWN0b3IyExAuGIAEGEMYxwEYigUYjgUYrwEyBRAAGIAEMgYQABgWGB4yBhAAGBYYHjIGEAAYFhgeMgYQABgWGB4yBhAAGBYYHjIGEAAYFhgeMgYQABgWGB4yBhAAGBYYHjIiEC4YgAQYQxjHARiKBRiOBRivARiXBRjcBBjeBBjgBNgBAUiYBFDaAljaAnABeAGQAQCYAVigAViqAQExuAEDyAEA-AEBmAICoAJjwgIKEAAYsAMY1gQYR5gDAIgGAZAGBLoGBggBEAEYFJIHATKgB_UI&sclient=gws-wiz-serp"
+        }
+      ],
+      "ui": "social-icons",
+      "section": 2
+    },
+    {
+      "type": "form",
+      "provider": "zoho-forms",
+      "formName": "WebsiteMainContactUsForm",
+      "submitTo": "https://forms.zohopublic.com/levelupcontractorinc/form/WebsiteMainContactUsForm/formperma/uV_I5o8rRDLz-zp4mvPiV1hiNQddZys7z9RzhHz4kpE",
+      "submitText": "Submit",
+      "hiddenFields": [
+        {
+          "label": "Lead Source",
+          "value": "Website - Main Contact Us Form"
+        },
+        {
+          "label": "Lead Status",
+          "value": "NEW1"
+        }
+      ],
+      "fields": [
+        {
+          "label": "First Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "label": "Last Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "label": "Phone",
+          "type": "tel",
+          "required": false
+        },
+        {
+          "label": "Email",
+          "type": "email",
+          "required": false
+        },
+        {
+          "label": "Describe Your Project Here...",
+          "type": "textarea",
+          "required": false
+        },
+        {
+          "label": "Terms and Conditions",
+          "type": "checkbox",
+          "required": false,
+          "text": "By checking this box, you agree to receive SMS messages from Level Up Contractor Inc. related to customer care and marketing. Message frequency may vary. Message and data rates may apply. Reply STOP at any time to opt out or HELP for assistance. I acknowledge that I agree to the Terms & Conditions and have read the Privacy Policy.",
+          "links": [
+            {
+              "text": "Terms & Conditions",
+              "href": "/terms-and-conditions/"
+            },
+            {
+              "text": "Privacy Policy",
+              "href": "/privacy-policy/"
+            }
+          ]
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "embed",
+      "kind": "google-maps",
+      "src": "https://maps.google.com/maps?q=6700%20Fallbrook%20Avenue%20%23224b%2C%20West%20Hills%2C%20CA&t=m&z=15&output=embed&iwloc=near",
+      "title": "6700 Fallbrook Avenue #224b, West Hills, CA",
+      "section": 3
+    }
+  ],
+  "ctas": [],
+  "edits": [
+    {
+      "where": "blocks[7].links",
+      "kind": "drop-link",
+      "before": "tel:info@levelupcontractor.com",
+      "after": "",
+      "rule": "5",
+      "note": "malformed link \"tel:info@levelupcontractor.com\"; the \"Email\" heading keeps its mailto: link"
+    },
+    {
+      "where": "blocks[11].fields[5].text",
+      "kind": "fix-space",
+      "before": "assistance.I acknowledge",
+      "after": "assistance. I acknowledge",
+      "rule": "5",
+      "note": "missing space"
+    },
+    {
+      "where": "blocks[11].fields[5].text",
+      "kind": "fix-space",
+      "before": "Privacy Policy .",
+      "after": "Privacy Policy.",
+      "rule": "5",
+      "note": "space before the period"
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "2 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    }
+  ]
+}

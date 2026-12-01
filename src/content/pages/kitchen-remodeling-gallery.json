@@ -1,0 +1,162 @@
+{
+  "slug": "kitchen-remodeling-gallery",
+  "path": "/kitchen-remodeling-gallery/",
+  "title": "Kitchen Remodeling Gallery",
+  "h1": "Kitchen Remodeling Gallery",
+  "seo": {
+    "title": "Kitchen Remodeling Gallery Los Angeles | Before & After",
+    "description": "Stunning kitchen remodel photo gallery Los Angeles: custom cabinets, countertops, appliances, islands and full gut renovations by Level Up Contractor."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+    "alt": "kitchen remodel la",
+    "altSource": "wordpress",
+    "width": 1600,
+    "height": 1066,
+    "wpId": 1968
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Kitchen Remodeling Gallery",
+      "section": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Kitchen Remodeling Gallery",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "source": "photos",
+      "layout": "masonry",
+      "linkTo": "file",
+      "section": 2
+    }
+  ],
+  "ctas": [],
+  "photos": [
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/4950-los-angeles-kitchen-level-up-contractor.jpg",
+      "alt": "Kitchen remodeling project, photo 1 of 10",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 4950,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1977-2-after.jpg",
+      "alt": "kitchen remodeling contractors in los angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1440,
+      "wpId": 1977,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1972-1-6.jpg",
+      "alt": "kitchen renovation los angeles",
+      "altSource": "wordpress",
+      "width": 1700,
+      "height": 962,
+      "wpId": 1972,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1969-whatsapp-image-2025-01-08-at-3-23.jpg",
+      "alt": "Kitchen remodeling project, photo 4 of 10",
+      "altSource": "generated",
+      "width": 1920,
+      "height": 1440,
+      "wpId": 1969,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1979-1-after.jpg",
+      "alt": "kitchen remodeling contractors los angeles",
+      "altSource": "wordpress",
+      "width": 1800,
+      "height": 2400,
+      "wpId": 1979,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1971-dsc0061.jpg",
+      "alt": "kitchen remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1280,
+      "wpId": 1971,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1970-20231221-100422.jpg",
+      "alt": "Kitchen remodeling project, photo 7 of 10",
+      "altSource": "generated",
+      "width": 1920,
+      "height": 1440,
+      "wpId": 1970,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+      "alt": "kitchen remodel la",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1968,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/5430-dsc0031.jpg",
+      "alt": "Kitchen remodeling project, photo 9 of 10",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 5430,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/kitchen-remodeling/1819-1-kitchen-remodeling.jpg",
+      "alt": "kitchen remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1819,
+      "categories": [
+        "Kitchen Remodeling"
+      ]
+    }
+  ],
+  "edits": [
+    {
+      "where": "blocks[2].images[1].alt",
+      "kind": "delete-words",
+      "before": "best kitchen remodeling contractors in los angeles",
+      "after": "kitchen remodeling contractors in los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    }
+  ]
+}

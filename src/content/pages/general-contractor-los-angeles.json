@@ -1,0 +1,616 @@
+{
+  "slug": "general-contractor-los-angeles",
+  "path": "/general-contractor-los-angeles/",
+  "title": "General Remodeling",
+  "h1": "General Contractors in Los Angeles, CA | Level Up Contractor",
+  "seo": {
+    "title": "General Contractor Los Angeles | Free Quote Today",
+    "description": "Level Up Contractor delivers expert work, fast service, and free quotes. Call today!"
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+    "alt": "General Remodeling page header photo",
+    "altSource": "generated",
+    "width": 2400,
+    "height": 1600,
+    "wpId": 4785
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "General Contractors in Los Angeles, CA | Level Up Contractor",
+      "section": 1
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 1
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "All Services",
+        "Kitchen Remodeling",
+        "Bathroom Remodeling",
+        "Backyard Remodeling",
+        "Room Addition",
+        "General Remodeling",
+        "ADU"
+      ],
+      "links": [
+        {
+          "text": "All Services",
+          "href": "/our-services/"
+        },
+        {
+          "text": "Kitchen Remodeling",
+          "href": "/kitchen-remodeling-los-angeles/"
+        },
+        {
+          "text": "Bathroom Remodeling",
+          "href": "/bathroom-remodeling-los-angeles/"
+        },
+        {
+          "text": "Backyard Remodeling",
+          "href": "/backyard-remodeling/"
+        },
+        {
+          "text": "Room Addition",
+          "href": "/room-addition-los-angeles/"
+        },
+        {
+          "text": "General Remodeling",
+          "href": "/general-contractor-los-angeles/"
+        },
+        {
+          "text": "ADU",
+          "href": "/adu-contractor-los-angeles/"
+        }
+      ],
+      "ui": "link-list",
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor specializes in remodeling, renovations and new constructions for homeowners and businesses across LA County. Our experienced team Level Up Contractor is capable of completing everything from a new modern kitchen renovation, room addition, commercial tenant improvements and complete build outs.",
+      "links": [
+        {
+          "text": "Level Up Contractor",
+          "href": "/",
+          "occurrence": 1
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Known as a general contractor Los Angeles property owners trust because we offer valuable services from an expert team that knows how to get things done. Hollywood to Long Beach, clients choose us because we keep to a schedule, communicate with clarity, and build with heart. Level Up Contractor if you are looking for a general contractor near me Los Angeles, Receive FREE estimate easy and stress free process.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why Choose Level Up Contractor",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Level Up Contractor boasts more than 10 years of hands-on experience in the industry and is known among Los Angeles general contractors for service you can depend on and work with unwavering consistency. We are not just builders, we are problem-solvers who know LA’s building codes, permitting process and construction standards like the back of our hand.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We are a wise option for clients looking for general contractors Los Angeles CA, as our team has experience with residential and commercial work. Honest pricing, transparent project schedules, clean job sites and meticulous attention to detail on every phase of the construction process are what we pride ourselves of. When Los Angeles people type general contractors near me, they need a company that anyone can rely on. And that is precisely what we seek to deliver.",
+      "section": 2
+    },
+    {
+      "type": "video",
+      "provider": "youtube",
+      "src": "https://www.youtube.com/watch?v=BYyjSGqeG1A&t=223s",
+      "youtubeId": "BYyjSGqeG1A",
+      "start": 223,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why Choose Level Up Contractor",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Being a full-service general contractor in Los Angeles, we handle every aspect of your project so that you can avoid having to juggle several crews by yourself.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Residential Remodeling",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "As one of the home remodeling contractors Los Angeles homeowners often reach out to for stylish updates that provide increased comfort and functionality, we are proud to be able to offer such a high level of quality throughout our work. Our residential services include:",
+      "links": [
+        {
+          "text": "home remodeling contractors Los Angeles",
+          "href": "/"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Kitchen remodeling with custom layouts, islands, cabinets, and modern appliances",
+        "Bathroom renovations with upgraded showers, tile, vanities, and luxury finishes",
+        "Room additions and living space expansions",
+        "Interior and exterior renovations",
+        "Flooring, painting, and finish work"
+      ],
+      "links": [
+        {
+          "text": "Kitchen remodeling",
+          "href": "/kitchen-remodeling-los-angeles/"
+        },
+        {
+          "text": "Bathroom renovations",
+          "href": "/bathroom-remodeling-los-angeles/"
+        },
+        {
+          "text": "Room additions",
+          "href": "/room-addition-los-angeles/"
+        },
+        {
+          "text": "painting",
+          "href": "https://en.wikipedia.org/wiki/Painting"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Whether you’re making over a single room or doing a full home renovation, our team creates results that are tailored to your lifestyle and budget.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Commercial Construction",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "These business owners also use Level Up Contractor for their commercial renovations and expansions. We build beautiful, sustainable spaces that support operations and customer experience. Our commercial services include:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Office build-outs and workspace remodeling",
+        "Retail renovation and storefront improvements",
+        "Tenant improvements",
+        "Interior reconfigurations and upgrades",
+        "Light commercial construction projects"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We can help eliminate delays and keep your job moving forward when you require specialized general contractors in Los Angeles CA for a business project.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Specialized Trade Work",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Our capabilities include:",
+      "section": 2
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "Concrete foundations, slabs, walkways, and driveways",
+        "Roofing solutions built for Southern California conditions",
+        "Structural improvements and site work",
+        "Repair services for urgent construction issues"
+      ],
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Each project is constructed using the materials chosen for durability in the Southern California climate.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Before and After.",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/services/general-contractor-los-angeles/2096-general-remodeling-before-1.jpg",
+          "alt": "general contractor los angeles",
+          "altSource": "wordpress",
+          "width": 1024,
+          "height": 683,
+          "wpId": 2096,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2095-general-remodeling-after-1.jpg",
+          "alt": "general contractor los angeles",
+          "altSource": "wordpress",
+          "width": 1600,
+          "height": 1066,
+          "wpId": 2095,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "ui": "before-after",
+      "images": [
+        {
+          "src": "../../assets/photos/site/services/general-contractor-los-angeles/2098-general-remodeling-before-2.jpg",
+          "alt": "general contractors los angeles",
+          "altSource": "wordpress",
+          "width": 960,
+          "height": 720,
+          "wpId": 2098,
+          "label": "Before"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2097-general-remodeling-after-2.jpg",
+          "alt": "general contractors los angeles",
+          "altSource": "wordpress",
+          "width": 948,
+          "height": 572,
+          "wpId": 2097,
+          "label": "After"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Local Knowledge That Matters",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "This is where hiring local general contractors Los Angeles property owners trust can help significantly. Our team is sensitive to the different needs of LA County neighborhoods from luxury remodels in Beverly Hills, historic updates in Hollywood and family additions in Pasadena. We also serve Downtown LA, Long Beach, and the surrounding communities.",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Because we understand local regulations and know the permit requirements, we help avoid unnecessary delays for clients and keep projects moving efficiently. Check the local experience among the General Contractors Los Angeles CA in comparison, if you happen to compare several right now.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Our Process",
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Our process to work with a general contractor Los Angeles team is simple and phased:",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Free Consultation",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 1,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We come to your property, understand your goal, and review the scope of work.",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 1,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Detailed Estimate",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 2,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We provide a comprehensive quote that suits your budget and project requirements.",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 2,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Planning and Permitting",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 3,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We take care of documentation, scheduling and city approvals when needed.",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 3,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Construction Phase",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 4,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Our team oversees daily progress, communication and quality control.",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 4,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "Final Walkthrough",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 5,
+      "section": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "We walk you through the completed work, ensuring that everything agreed upon is delivered as expected.",
+      "ui": "accordion",
+      "group": "accordion:dd333a8",
+      "slide": 5,
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Such a process is one of the reasons clients refer us to others looking for a general contractor near me Los Angeles.",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Explore The Gallery",
+      "href": "/general-remodeling-gallery/",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "layout": "grid",
+      "link": "/general-remodeling-gallery/",
+      "images": [
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2482-room-addition-gallery-1-1.jpg",
+          "alt": "los angeles general contractors",
+          "altSource": "wordpress",
+          "width": 2016,
+          "height": 1512,
+          "wpId": 2482,
+          "link": "/general-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2483-room-addition-gallery-2-1.jpg",
+          "alt": "general contractor in los angeles",
+          "altSource": "wordpress",
+          "width": 2016,
+          "height": 1512,
+          "wpId": 2483,
+          "link": "/general-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2489-room-addition-gallery-8-1.jpg",
+          "alt": "general contractor los angeles ca",
+          "altSource": "wordpress",
+          "width": 800,
+          "height": 533,
+          "wpId": 2489,
+          "link": "/general-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2501-room-addition-gallery-20.jpg",
+          "alt": "general contractor los angeles",
+          "altSource": "wordpress",
+          "width": 2000,
+          "height": 1500,
+          "wpId": 2501,
+          "link": "/general-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2485-room-addition-gallery-4-1.jpg",
+          "alt": "general contractor los angeles",
+          "altSource": "wordpress",
+          "width": 1512,
+          "height": 2016,
+          "wpId": 2485,
+          "link": "/general-remodeling-gallery/"
+        },
+        {
+          "src": "../../assets/photos/site/gallery/general-remodeling/2494-room-addition-gallery-13-1.jpg",
+          "alt": "general contractor los angeles",
+          "altSource": "wordpress",
+          "width": 800,
+          "height": 533,
+          "wpId": 2494,
+          "link": "/general-remodeling-gallery/"
+        }
+      ],
+      "section": 2
+    },
+    {
+      "type": "button",
+      "text": "Book A Free Consultation",
+      "href": "#consultation",
+      "section": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Frequently Asked Questions",
+      "section": 2
+    },
+    {
+      "type": "faq",
+      "ui": "accordion",
+      "section": 2
+    }
+  ],
+  "faq": [
+    {
+      "q": "How much do Los Angeles General Contractors charge?",
+      "a": "Cost is funneled down by project type, size, materials and scope. We offer complimentary estimates to give you clarity on your options."
+    },
+    {
+      "q": "Are you licensed and bonded?",
+      "a": "And the answer is yes, they are licensed and bonded providing customers with assurance and security during the building process."
+    },
+    {
+      "q": "How long will a remodeling project take?",
+      "a": "Timelines vary based on the scale and complexity of the work. Smaller remodels can take a few weeks, while additions and larger renovations can take much longer."
+    },
+    {
+      "q": "Do you handle permits?",
+      "a": "Yes. We will handle the permit process and obtain necessary approvals as experienced general contractors in Los Angeles."
+    }
+  ],
+  "ctas": [
+    {
+      "label": "Book A Free Consultation",
+      "target": "#consultation"
+    }
+  ],
+  "edits": [
+    {
+      "where": "hiddenOnAllDevices",
+      "kind": "drop-hidden",
+      "before": "2 block(s) hidden on all devices in WordPress",
+      "after": "",
+      "rule": "7",
+      "note": "never shown to visitors; not migrated"
+    },
+    {
+      "where": "seo.title",
+      "kind": "delete-words",
+      "before": "#1 General",
+      "after": "General",
+      "rule": "3",
+      "note": "ranking claim \"#1\""
+    },
+    {
+      "where": "seo.description",
+      "kind": "delete-sentence",
+      "before": "Looking for the best general contractor in Los Angeles? ",
+      "after": "",
+      "rule": "3",
+      "note": "implied ranking claim (\"the best general contractor\", answered with the company name)"
+    },
+    {
+      "where": "blocks[8].text",
+      "kind": "fix-space",
+      "before": "We are awise option",
+      "after": "We are a wise option",
+      "rule": "5",
+      "note": "missing space"
+    },
+    {
+      "where": "blocks[14].links",
+      "kind": "remap-link",
+      "before": "https://levelupcontractor.com/kitchen-remodeling/",
+      "after": "/kitchen-remodeling-los-angeles/",
+      "rule": "5",
+      "note": "/kitchen-remodeling/ redirects to the kitchen gallery; it now points at the kitchen service page"
+    },
+    {
+      "where": "blocks[14].links",
+      "kind": "remap-link",
+      "before": "https://levelupcontractor.com/bathroom-remodeling/",
+      "after": "/bathroom-remodeling-los-angeles/",
+      "rule": "5",
+      "note": "/bathroom-remodeling/ redirects to the bathroom gallery; it now points at the bathroom service page"
+    },
+    {
+      "where": "blocks[21].text",
+      "kind": "delete-sentence",
+      "before": "Apart from general construction, we take pride in offering specialized skills that make us a trusted general engineering contractor Los Angeles clients can rely on.",
+      "after": "",
+      "rule": "6",
+      "note": "\"general engineering contractor\" is CSLB class A; the license is class B (General Building)"
+    },
+    {
+      "where": "blocks[23].text",
+      "kind": "delete-words",
+      "before": "highest quality ",
+      "after": "",
+      "rule": "3",
+      "note": "superlative about the company (\"highest quality\")"
+    },
+    {
+      "where": "blocks[46].text",
+      "kind": "fix-typo",
+      "before": "Frequently Asked Question",
+      "after": "Frequently Asked Questions",
+      "rule": "5",
+      "note": "heading lists several questions; singular \"Question\" is a typo"
+    },
+    {
+      "where": "links",
+      "kind": "root-relative-links",
+      "before": "18 own-site link(s) as https://levelupcontractor.com/…",
+      "after": "/… (root-relative, trailing slash)",
+      "rule": "5",
+      "note": "own-site links made root-relative"
+    },
+    {
+      "where": "links",
+      "kind": "popup-target",
+      "before": "3 button(s) opening WordPress popup 2225 (consultation form)",
+      "after": "#consultation",
+      "rule": "5",
+      "note": "the target names the consultation form instead of an Elementor popup action"
+    }
+  ]
+}

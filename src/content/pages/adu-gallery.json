@@ -1,0 +1,313 @@
+{
+  "slug": "adu-gallery",
+  "path": "/adu-gallery/",
+  "title": "ADU Gallery",
+  "h1": "ADU Gallery",
+  "seo": {
+    "title": "ADU Photo Gallery Los Angeles | Detached & Garage Conversions",
+    "description": "Before & after ADU construction photos: detached units, attached ADUs, garage conversions in Los Angeles by Level Up Contractor — see rental-ready spaces."
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+    "alt": "kitchen remodel la",
+    "altSource": "wordpress",
+    "width": 1600,
+    "height": 1066,
+    "wpId": 1968
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "ADU Gallery",
+      "section": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "ADU Gallery",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "source": "photos",
+      "layout": "masonry",
+      "linkTo": "file",
+      "section": 2
+    }
+  ],
+  "ctas": [],
+  "photos": [
+    {
+      "src": "../../assets/photos/site/gallery/adu/2076-adu-after-1.jpg",
+      "alt": "ADU project, photo 1 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2076,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+      "alt": "adu contractor los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4785,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2560-adu-gallery-21.jpg",
+      "alt": "ADU project, photo 3 of 23",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2560,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2559-adu-gallery-20.jpg",
+      "alt": "ADU project, photo 4 of 23",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2559,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2558-adu-gallery-19.jpg",
+      "alt": "ADU project, photo 5 of 23",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2558,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2557-adu-gallery-18.jpg",
+      "alt": "ADU project, photo 6 of 23",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2557,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2556-adu-gallery-17.jpg",
+      "alt": "ADU project, photo 7 of 23",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2556,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2555-adu-gallery-16.jpg",
+      "alt": "ADU project, photo 8 of 23",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2555,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2554-adu-gallery-15.jpg",
+      "alt": "ADU project, photo 9 of 23",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2554,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2553-adu-gallery-13.jpg",
+      "alt": "adu contractors los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2553,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2563-adu-gallery-24.jpg",
+      "alt": "ADU project, photo 11 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2563,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2562-adu-gallery-23.jpg",
+      "alt": "ADU project, photo 12 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2562,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2561-adu-gallery-22.jpg",
+      "alt": "ADU project, photo 13 of 23",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2561,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2551-adu-gallery-11.jpg",
+      "alt": "Home Remodeling Los Angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2551,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2550-adu-gallery-10.jpg",
+      "alt": "adu contractors in los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1601,
+      "wpId": 2550,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/1823-4-2-adu.jpg",
+      "alt": "adu contractors los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1486,
+      "wpId": 1823,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2548-adu-gallery-8.jpg",
+      "alt": "adu contractors los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2548,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2547-adu-gallery-7.jpg",
+      "alt": "ADU project, photo 18 of 23",
+      "altSource": "generated",
+      "width": 1312,
+      "height": 875,
+      "wpId": 2547,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2546-adu-gallery-6.jpg",
+      "alt": "ADU project, photo 19 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2546,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2545-adu-gallery-5.jpg",
+      "alt": "ADU project, photo 20 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2545,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2544-adu-gallery-4.jpg",
+      "alt": "ADU project, photo 21 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2544,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2543-adu-gallery-3.jpg",
+      "alt": "ADU project, photo 22 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2543,
+      "categories": [
+        "ADU"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/adu/2542-adu-gallery-2.jpg",
+      "alt": "ADU project, photo 23 of 23",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2542,
+      "categories": [
+        "ADU"
+      ]
+    }
+  ],
+  "edits": [
+    {
+      "where": "blocks[2].images[15].alt",
+      "kind": "delete-words",
+      "before": "best adu contractors los angeles",
+      "after": "adu contractors los angeles",
+      "rule": "3",
+      "note": "ranking word \"best\" in the alt text"
+    },
+    {
+      "where": "blocks[2].images[16].alt",
+      "kind": "delete-words",
+      "before": "top adu contractors los angeles",
+      "after": "adu contractors los angeles",
+      "rule": "3",
+      "note": "ranking word \"top\" in the alt text"
+    }
+  ]
+}

@@ -1,0 +1,451 @@
+{
+  "slug": "bathroom-remodeling-gallery",
+  "path": "/bathroom-remodeling-gallery/",
+  "title": "Bathroom Remodeling Gallery",
+  "h1": "Bathroom Remodeling Gallery",
+  "seo": {
+    "title": "Bathroom Remodeling Photo Gallery | Modern LA Transformations",
+    "description": "Before & after bathroom remodeling photos Los Angeles: luxury showers, vanities, tiling, custom designs by Level Up Contractor — see the difference!"
+  },
+  "hero": {
+    "src": "../../assets/photos/site/gallery/bathroom-remodeling/124-bathroom.jpg",
+    "alt": "Home Remodeling Los Angeles",
+    "altSource": "wordpress",
+    "width": 1920,
+    "height": 1080,
+    "wpId": 124,
+    "replacement": true
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Bathroom Remodeling Gallery",
+      "section": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Bathroom Remodeling Gallery",
+      "section": 2
+    },
+    {
+      "type": "gallery",
+      "source": "photos",
+      "layout": "masonry",
+      "linkTo": "file",
+      "section": 2
+    }
+  ],
+  "ctas": [],
+  "photos": [
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2375-bathroom-gallery-28.jpg",
+      "alt": "Bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2375,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2374-bathroom-gallery-27.jpg",
+      "alt": "la bathroom remodel",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2374,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2373-bathroom-gallery-26.jpg",
+      "alt": "bathroom remodeling contractor los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2373,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2372-bathroom-gallery-25.jpg",
+      "alt": "bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 2016,
+      "height": 1512,
+      "wpId": 2372,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2371-bathroom-gallery-24.jpg",
+      "alt": "bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2371,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg",
+      "alt": "bathroom remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4860,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4587-bathroom-1-1.jpg",
+      "alt": "Bathroom remodeling project, photo 7 of 34",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4587,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2368-bathroom-gallery-21.jpg",
+      "alt": "Bathroom remodeling project, photo 8 of 34",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2368,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2367-bathroom-gallery-20.jpg",
+      "alt": "Bathroom remodeling project, photo 9 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2367,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2366-bathroom-gallery-19.jpg",
+      "alt": "Bathroom remodeling project, photo 10 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2366,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2365-bathroom-gallery-18.jpg",
+      "alt": "Bathroom remodeling project, photo 11 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2365,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2364-bathroom-gallery-17.jpg",
+      "alt": "Bathroom remodeling project, photo 12 of 34",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2364,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2363-bathroom-gallery-16.jpg",
+      "alt": "Bathroom remodeling project, photo 13 of 34",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 2400,
+      "wpId": 2363,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2362-bathroom-gallery-15.jpg",
+      "alt": "Bathroom remodeling project, photo 14 of 34",
+      "altSource": "generated",
+      "width": 853,
+      "height": 477,
+      "wpId": 2362,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2361-bathroom-gallery-14.jpg",
+      "alt": "Bathroom remodeling project, photo 15 of 34",
+      "altSource": "generated",
+      "width": 1039,
+      "height": 584,
+      "wpId": 2361,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2360-bathroom-gallery-13.jpg",
+      "alt": "Bathroom remodeling project, photo 16 of 34",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2360,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2359-bathroom-gallery-12.jpg",
+      "alt": "Bathroom remodeling project, photo 17 of 34",
+      "altSource": "generated",
+      "width": 2304,
+      "height": 1728,
+      "wpId": 2359,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2358-bathroom-gallery-11.jpg",
+      "alt": "Bathroom remodeling project, photo 18 of 34",
+      "altSource": "generated",
+      "width": 1038,
+      "height": 584,
+      "wpId": 2358,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2357-bathroom-gallery-10.jpg",
+      "alt": "Bathroom remodeling project, photo 19 of 34",
+      "altSource": "generated",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2357,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2356-bathroom-gallery-9.jpg",
+      "alt": "Bathroom remodeling project, photo 20 of 34",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2356,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2355-bathroom-gallery-8.jpg",
+      "alt": "Bathroom remodeling project, photo 21 of 34",
+      "altSource": "generated",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 2355,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2354-bathroom-gallery-7.jpg",
+      "alt": "Bathroom remodeling project, photo 22 of 34",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2354,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2353-bathroom-gallery-6.jpg",
+      "alt": "Bathroom remodeling project, photo 23 of 34",
+      "altSource": "generated",
+      "width": 2000,
+      "height": 1500,
+      "wpId": 2353,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4568-dsc0413.jpg",
+      "alt": "Bathroom remodeling project, photo 24 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4568,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2351-bathroom-gallery-4.jpg",
+      "alt": "Bathroom remodeling project, photo 25 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2351,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2350-bathroom-gallery-3.jpg",
+      "alt": "Bathroom remodeling project, photo 26 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2350,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2349-bathroom-gallery-2.jpg",
+      "alt": "Bathroom remodeling project, photo 27 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2349,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2348-bathroom-gallery-1.jpg",
+      "alt": "Bathroom remodeling project, photo 28 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 2348,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/2196-bathroom-after-2.jpg",
+      "alt": "los angeles bathroom renovation",
+      "altSource": "wordpress",
+      "width": 1512,
+      "height": 2016,
+      "wpId": 2196,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/1992-bathroom-after-1.jpg",
+      "alt": "bath remodel los angeles",
+      "altSource": "wordpress",
+      "width": 1500,
+      "height": 2000,
+      "wpId": 1992,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/850-bathroom-10.jpg",
+      "alt": "Bathroom remodeling project, photo 31 of 34",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 850,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/767-bathroom-2.jpg",
+      "alt": "Bathroom remodeling project, photo 32 of 34",
+      "altSource": "generated",
+      "width": 800,
+      "height": 600,
+      "wpId": 767,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/125-bathroom-1.jpg",
+      "alt": "Home Remodeling Los Angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1080,
+      "wpId": 125,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    },
+    {
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/124-bathroom.jpg",
+      "alt": "Home Remodeling Los Angeles",
+      "altSource": "wordpress",
+      "width": 1920,
+      "height": 1080,
+      "wpId": 124,
+      "categories": [
+        "Bathroom Remodeling"
+      ]
+    }
+  ],
+  "edits": [
+    {
+      "where": "hero",
+      "kind": "replace-image",
+      "before": "media 367",
+      "after": "media 124",
+      "rule": "media",
+      "note": "replacement, pending Ray: original hero 367 (bathroom.webp, 300x200) is stock-looking; 124 is the bathroom service page hero"
+    },
+    {
+      "where": "blocks[2].images[30]",
+      "kind": "drop-duplicate",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2025/01/2-Bathroom-remodeling.webp",
+      "after": "",
+      "rule": "media",
+      "note": "re-upload of the same photo as images[5] (kept once, largest original; categories merged)"
+    },
+    {
+      "where": "blocks[2].images[32]",
+      "kind": "drop-duplicate",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2024/11/bathroom-7.webp",
+      "after": "",
+      "rule": "media",
+      "note": "re-upload of the same photo as images[6] (kept once, largest original; categories merged)"
+    },
+    {
+      "where": "blocks[2].images[34]",
+      "kind": "drop-image",
+      "before": "https://levelupcontractor.com/wp-content/uploads/2024/10/bathroom.webp",
+      "after": "",
+      "rule": "media",
+      "note": "image excluded (see media.md)"
+    }
+  ]
+}
