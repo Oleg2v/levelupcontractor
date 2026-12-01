@@ -6,16 +6,96 @@
  * The lightbox opens the large widths (1280w and up) of each tile's own AVIF/WebP srcset
  * (lightbox.ts reads them from the tile's <source>s); nothing big is requested until a photo
  * is opened. Behavior: ./gallery.ts.
+ *
+ * Without props: the homepage's curated set with its filter chips (markup unchanged).
+ * With `items` (the sub-galleries, design spec 2.2, 3.5, 5.3):
+ * - `filters={null}`: no chips; no captions, no tags (their alt texts describe what is visible);
+ * - `pack`: the build packer orders and shapes the tiles so that every row closes flush at 4 and
+ *   at 2 columns, in one order (galleries/pack.ts); without it, tiles keep their order and shape;
+ * - `collapse`: phones show that many tiles, then "Show all {N} photos" (the one constant, read
+ *   by gallery.ts from data-collapse; the CSS hides the tiles marked data-x until it runs);
+ * - `firstScreen`: the grid is in the first screen (its CSS, galleries/grid.css, is inline):
+ *   tile 1 is the LCP (eager, fetchpriority high; preload it in the page head) and carries
+ *   data-vt-target="plate" (the gallery hub's doorway lands on it); the first rows load eagerly;
+ * - each tile is a button (the lightbox, as on the homepage) that, without JS, opens its largest
+ *   image: it submits the grid's empty GET form to that file (formaction), and gallery.ts
+ *   cancels that once it runs; a tap made before the scripts run is replayed by the boot;
+ * - the lightbox has no markup here: gallery.ts builds it (its CSS is in the deferred
+ *   work.css, which the page imports), so the first-screen block carries no deferred classes.
+ * Every tile's image carries cropW for the sizing rule (spec 1.14): the width the tile shows,
+ * at the narrowest frame (galleries/pack.ts tileCropW).
  */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Img from '../Img.astro';
+import { widthsFor } from '../image';
 import { gallery, filters, catLabel } from './data';
+import { COLLAPSE, pack as packTiles, shapeOf, tileCropW, type Shape } from '../galleries/pack';
 
+/** A photo of a sub-gallery grid. */
+export interface GalleryItem {
+  src: ImageMetadata;
+  /** What is visible (spec 1.14) */
+  alt: string;
+  /** object-position in its tile (default 50% 50%) */
+  fp?: string;
+  /** object-position when a landscape is shown as a 4:5 tall tile (default: fp) */
+  fpP?: string;
+  /** A landscape that never becomes a tall tile */
+  keepWide?: boolean;
+}
+
+interface Props {
+  /** The photos, in curated order; omitted: the homepage's set */
+  items?: GalleryItem[];
+  /** null: no filter chips (the sub-galleries) */
+  filters?: null;
+  /** Phones: tiles shown before "Show all {N} photos" */
+  collapse?: number;
+  /** Order and shape the tiles so that every row closes flush (build packer) */
+  pack?: boolean;
+  /** The grid is in the first screen: tile 1 is the LCP and the doorway target */
+  firstScreen?: boolean;
+}
+
+const { items: given, collapse = COLLAPSE, pack = false, firstScreen = false } = Astro.props;
+const home = given === undefined;
+
+// ——— The homepage ———
 const items = gallery;
 
 const counts: Record<string, number> = { all: gallery.length };
 for (const g of gallery) counts[g.cat] = (counts[g.cat] || 0) + 1;
 const shown = filters.filter((f) => counts[f.id]);
+
+// ——— The sub-galleries ———
+type Tile = GalleryItem & { shape: Shape; fpTile: string; cropW: number; full: string };
+let tiles: Tile[] = [];
+if (!home) {
+  const list = given ?? [];
+  // (tile 1 keeps its place and its shape: the hub's doorway lands on it)
+  const placed = pack
+    ? packTiles(list.map((it, i) => ({ ...it, w: it.src.width, h: it.src.height, pin: i === 0, keepWide: it.keepWide || i === 0 })), { collapse })
+    : list.map((it, i) => ({ item: { ...it, w: it.src.width, h: it.src.height }, shape: shapeOf(it.src.width, it.src.height), demoted: false, from: i }));
+  tiles = await Promise.all(
+    placed.map(async ({ item, shape, demoted }) => {
+      // its largest image (no JS): the biggest WebP of the tile's own srcset, so no extra file
+      const big = await getImage({ src: item.src, widths: widthsFor(item.src), format: 'webp', quality: 62 });
+      return {
+        ...item,
+        shape,
+        fpTile: (demoted ? item.fpP : undefined) ?? item.fp ?? '50% 50%',
+        cropW: tileCropW(item.src.width, item.src.height, shape),
+        full: big.srcSet.values.at(-1)?.url ?? big.src,
+      };
+    }),
+  );
+}
+// (the first rows of a first-screen grid load eagerly: two at 4 columns hold up to 8 tiles)
+const eager = (i: number) => firstScreen && i < 4;
+const formId = 'gx-full';
 ---
+{home ? (
 <div class="wk-gallery" data-gallery>
   <div class="wk-ghead">
     <h3 class="h3 wk-ghead__title" data-reveal="lines">Selected work</h3>
@@ -107,3 +187,47 @@ const shown = filters.filter((f) => counts[f.id]);
     </div>
   </div>
 </div>
+) : (
+<div class="gx" data-gallery data-collapse={collapse}>
+  <form id={formId} method="get" hidden></form>
+  <p class="sr-only" aria-live="polite" data-gstatus></p>
+  <ul class="gx-grid" role="list" data-grid>
+    {tiles.map((t, i) => (
+      <li class:list={['gx-tile', `gx-tile--${t.shape}`]} data-tile data-x={i >= collapse ? '' : undefined}>
+        <button
+          class="gx-tile__btn"
+          type="submit"
+          form={formId}
+          formaction={t.full}
+          aria-haspopup="dialog"
+          data-cursor="View"
+          data-w={t.src.width}
+          data-h={t.src.height}
+          data-fp={t.fpTile}
+          data-vt-target={firstScreen && i === 0 ? 'plate' : undefined}
+        >
+          <Img
+            src={t.src}
+            alt={t.alt}
+            cropW={t.cropW}
+            span={t.shape === 'W' ? 'tileW' : 'tileP'}
+            position={t.fpTile}
+            loading={eager(i) ? 'eager' : 'lazy'}
+            fetchpriority={firstScreen && i === 0 ? 'high' : 'auto'}
+            draggable={false}
+            class="gx-tile__pic"
+          />
+        </button>
+      </li>
+    ))}
+  </ul>
+  {tiles.length > collapse && (
+    <div class="gx-more" data-more hidden>
+      <button class="btn btn--ghost gx-more__btn" type="button" data-more-btn>
+        <span class="btn__label">Show all {tiles.length} photos</span>
+        <svg class="icon btn__icon" aria-hidden="true"><use href="#i-plus" /></svg>
+      </button>
+    </div>
+  )}
+</div>
+)}

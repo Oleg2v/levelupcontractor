@@ -1,26 +1,103 @@
 ---
 /**
- * STUB (phase 0): the sub-gallery template belongs to track C (design spec 3.5, 5), which
- * replaces this file. It builds one entry, the first sub-gallery of the URL map, as a minimal
- * valid page: the Short cover with its crumbs and their H1 (the fact row waits for the curated
- * count of src/data/galleries.ts). It proves that a root-level [subgallery] route builds and
- * coexists with [service] and [post].
+ * The sub-gallery template (design spec 3.5, 5): the full archive of one service.
+ *
+ * #top limestone: the Short cover (crumbs GALLERY / {WORD}, their H1 at chapter size, the fact
+ * row PHOTOS · SERVICE → · LICENSE · YELP beside it from 900 px) → 01 Photos, paper: the packed
+ * grid, in the first screen (its CSS inline: galleries/grid.css; tile 1 is the LCP, preloaded
+ * here, and the doorway target of the hub's tile) → Before & after, limestone (the service's
+ * pairs, stacked; not on Room additions or General) → On site, limestone (ADUs) → the turn,
+ * "Next gallery" → the contact band (the service's chip and band photo) → footer.
+ * Chapters are numbered after empty ones are dropped. No contents rail, no button in the cover
+ * (the nav and the sticky bar carry it).
+ *
+ * This review round builds Kitchens only (src/data/galleries.ts BUILT); the template serves all
+ * six once their photos are described there.
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Cover from '../components/cover/Cover.astro';
-import { seriesTrail } from '../components/cover/cover';
+import Chapter from '../components/chapter/Chapter.astro';
+import Gallery from '../components/work/Gallery.astro';
+import Compare from '../components/work/Compare.astro';
+import OnSite from '../components/onsite/OnSite.astro';
+import Turn from '../components/turn/Turn.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import { galleryFacts, seriesTrail } from '../components/cover/cover';
+import { avifSrcset, sizesFor, widthsFor } from '../components/image';
+import { COLLAPSE, shapeOf, tileCropW } from '../components/galleries/pack';
 import { staticPathsOf, type Route } from '../data/routes';
-import { seriesOfGallery } from '../data/series';
+import { coverPortrait } from '../data/series';
+import { BUILT, bandPhoto, galleryHref, galleryOfPath, galleryPairs, galleryPhotos, nextGallery, onSite } from '../data/galleries';
+import '../components/galleries/frame.css';
+import '../components/galleries/grid.css';
+// (the lightbox's styles, deferred; the Compare's too)
+import '../components/work/work.css';
 
-export const getStaticPaths = () => staticPathsOf('subgallery').slice(0, 1);
+export const getStaticPaths = () => staticPathsOf('subgallery').filter((p) => BUILT.includes(p.props.route.path));
 
 const { route } = Astro.props as { route: Route };
-const service = seriesOfGallery(route.path);
+const g = galleryOfPath(route.path);
 const page = await getEntry('pages', route.path.slice(1, -1));
-if (!service || !page) throw new Error(`[subgallery] stub: no sub-gallery page for ${route.path}`);
+if (!g || !page) throw new Error(`[subgallery]: no sub-gallery for ${route.path}`);
+const { service } = g;
+
+// Their H1; room-addition-gallery.json has none, so its first H2 is promoted (spec 3.5, 8).
+const firstHeading = page.data.blocks.find((b) => b.type === 'heading');
+const h1 = page.data.h1 || (firstHeading && 'text' in firstHeading ? String(firstHeading.text) : '');
+if (!h1) throw new Error(`[subgallery]: ${route.path} has no heading to use as its H1`);
+
+const photos = await galleryPhotos(g);
+const pairs = await galleryPairs(g);
+const shots = await onSite(g);
+const band = await bandPhoto(g);
 const trail = seriesTrail(service, 'gallery');
+
+// Tile 1 (the LCP): the very AVIF candidates and sizes its <img> uses (it keeps its place and shape)
+const first = photos[0];
+const firstShape = shapeOf(first.src.width, first.src.height);
+const firstCrop = tileCropW(first.src.width, first.src.height, firstShape);
+const preload = { srcset: await avifSrcset(first.src, widthsFor(first.src)), sizes: sizesFor(firstShape === 'W' ? 'tileW' : 'tileP', firstCrop) };
+
+// Chapters after the grid, numbered once the empty ones are gone
+const nn = (n: number) => String(n).padStart(2, '0');
+let chapter = 1;
+const pairsIndex = pairs.length ? nn(++chapter) : '';
+const siteIndex = shots.length >= 2 ? nn(++chapter) : '';
+
+// The turn: the next gallery, its tile 1 as the plate (its service cover's 4:5 crop)
+const turn = nextGallery(g);
+const plate = coverPortrait(turn.next.service);
 ---
-<Base navTone="dark" themeColor="#f8f5f4" breadcrumbs={trail.seo}>
-  <Cover variant="short" crumbs={trail.items} h1={page.data.h1} h1Style="chapter" />
+<Base navTone="dark" themeColor="#f8f5f4" fonts={['dm']} breadcrumbs={trail.seo}>
+  <Fragment slot="head">
+    <link rel="preload" as="image" type="image/avif" imagesrcset={preload.srcset} imagesizes={preload.sizes} fetchpriority="high" />
+  </Fragment>
+
+  <Cover variant="short" crumbs={trail.items} h1={h1} h1Style="chapter" facts={galleryFacts(g.count, service)} />
+
+  <Chapter id="photos" index="01" label="Photos" theme="paper" class="chapter--full" reviewName="Photos">
+    <Gallery items={photos} filters={null} collapse={COLLAPSE} pack firstScreen />
+  </Chapter>
+
+  {pairsIndex && (
+    <Chapter id="before-after" index={pairsIndex} label="Before & after" theme="limestone" sheet class="chapter--full" reviewName="Before & after">
+      <Compare pairs={pairs} layout="stack" showText={false} />
+    </Chapter>
+  )}
+
+  {siteIndex && (
+    <Chapter id="on-site" index={siteIndex} label="On site" theme="limestone" sheet class="chapter--full" reviewName="On site">
+      <OnSite shots={shots} />
+    </Chapter>
+  )}
+
+  <Turn
+    kind="gallery"
+    next={{ href: galleryHref(turn.next), word: turn.next.service.word, plate, index: turn.index, total: turn.total }}
+  />
+
+  <Contact index={null} preselect={service.chip} photo={band} caption={service.word} page={route.path} />
+  <Footer slot="footer" />
 </Base>

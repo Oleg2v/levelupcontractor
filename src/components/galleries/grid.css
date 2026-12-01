@@ -1,0 +1,65 @@
+/* ==========================================================================
+   The sub-gallery grid (design spec 3.5, 5.3): work/Gallery.astro with items.
+   First-screen CSS: never wrapped (the grid and its LCP tile paint with the
+   first frame). The lightbox's styles stay deferred (work.css).
+   2 columns on phones, 4 from 700 px; every row is one 4:5 column high, a W
+   tile spans 2 columns (about 1.65:1). The build packer orders the tiles so
+   rows close flush at both column counts without any re-flow.
+   ========================================================================== */
+.gx { container-type: inline-size; }
+.gx-grid {
+  --cols: 2;
+  --gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: calc((100cqi - (var(--cols) - 1) * var(--gap)) / var(--cols) * 1.25);
+  gap: var(--gap);
+}
+.gx-tile { position: relative; min-width: 0; }
+.gx-tile[hidden] { display: none; }
+.gx-tile--W { grid-column: span 2; }
+
+.gx-tile__btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--c-sand);
+  /* the custom cursor says "View" on fine pointers */
+}
+.gx-tile__pic,
+.gx-tile__pic img { display: block; width: 100%; height: 100%; }
+.gx-tile__pic img { object-fit: cover; -webkit-user-drag: none; }
+.gx-tile__btn:focus-visible { outline-offset: 3px; }
+/* a hairline keyline over the photo: white walls and white cabinets keep their edge on paper */
+.gx-tile__btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(11 11 11 / 0.06);
+  pointer-events: none;
+}
+
+/* "Show all {N} photos" (phones, more than `collapse` photos). With JS, the collapsed state is
+   there from the first paint (the tiles after it carry data-x), exactly as gallery.ts sets it
+   up, so its setup never changes the page's height. Without JS every photo shows. */
+.gx-more { display: flex; justify-content: center; margin-top: 1.25rem; }
+.gx-more[hidden] { display: none; }
+.gx-more__btn { width: 100%; }
+@media (max-width: 699px) {
+  html.js .gx:not([data-ready]) .gx-tile[data-x] { display: none; }
+  html.js .gx:not([data-ready]) .gx-more[hidden] { display: flex; }
+}
+
+@media (min-width: 700px) {
+  .gx-grid { --cols: 4; --gap: 1rem; }
+}
+@media (min-width: 900px) {
+  .gx-grid { --gap: 1.25rem; }
+}
+@media (min-width: 1200px) {
+  .gx-grid { --gap: 1.5rem; }
+}
