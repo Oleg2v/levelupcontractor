@@ -1,12 +1,40 @@
 ---
-/** Level Up logo from the sprite. Wordmark follows currentColor; the house mark stays brand orange. */
+/**
+ * The Level Up logo, drawn as two CSS masks of one cached SVG (src/assets/brand/logo-mask.svg: the
+ * house mark above, the wordmark below), so its 7.5 KB of path data is fetched once for the whole
+ * site instead of riding in every page's HTML (design spec 7: the offset that keeps the homepage
+ * under 40 KB with the new menu). The mark stays brand orange; the wordmark follows currentColor,
+ * so the bar's tone switching still recolors it; the thin rule under the wordmark is their lighter
+ * orange. Until the SVG arrives (a first visit) the masks hide both: never a colored box.
+ */
 interface Props { class?: string; title?: string }
 const { class: cls = '', title = 'Level Up Contractor Inc.' } = Astro.props;
 ---
-<svg class={`logo ${cls}`} viewBox="0 0 2186 638" role="img" aria-label={title}>
-  <use href="#lu-mark" />
-  <use href="#lu-word" />
-</svg>
+<span class={`logo ${cls}`} role="img" aria-label={title}></span>
 <style>
-  .logo { display: block; width: 100%; height: auto; overflow: visible; }
+  .logo {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2186 / 638;
+    /* the rule under the wordmark (x 874–2178, y 420–435 of the 2186 × 638 drawing) */
+    background: linear-gradient(#fb8429, #fb8429) 99.08% 67.41% / 59.65% 2.35% no-repeat;
+  }
+  .logo::before,
+  .logo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    -webkit-mask: url('../assets/brand/logo-mask.svg') 0 0 / 100% 200% no-repeat;
+    mask: url('../assets/brand/logo-mask.svg') 0 0 / 100% 200% no-repeat;
+  }
+  .logo::before { background: var(--c-brand); }
+  .logo::after {
+    background: currentColor;
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+  }
+  @media (forced-colors: active) {
+    .logo::before, .logo::after { background: CanvasText; forced-color-adjust: none; }
+  }
 </style>

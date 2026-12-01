@@ -9,32 +9,23 @@
  * their logo; "Up" in brand orange), then the legal line, the concept credit and
  * back-to-top.
  *
- * Services point to the matching block on this page (ADU + garage → the 3D studio).
+ * The links (design spec 1.11) are the menu's, identical on every page (src/layouts/links.ts):
+ * Services = the seven series words → the service pages; Company = Services, Design your ADU,
+ * Gallery, About, Blog, Contact; a page that is not built yet is replaced by its fallback (a
+ * homepage section; Blog and the legal pages are left out until built). Links to pages are doors
+ * of type "up" (spec 1.12). The logo leads home (on the homepage: back to the top).
  * Social links open in a new tab. Bottom padding respects the iPhone home indicator.
  * Behavior: ../closing/footer.ts.
  */
 import Logo from '../Logo.astro';
 import { company } from '../../data/site';
 import { links } from '../../data/content';
+import { chromeModel, type ChromeLink } from '../../layouts/links';
 
-const services = [
-  { label: 'Kitchens', href: '#services' },
-  { label: 'Bathrooms', href: '#services' },
-  { label: 'ADUs', href: '#design-your-adu' },
-  { label: 'Garage conversions', href: '#design-your-adu' },
-  { label: 'Room additions', href: '#services' },
-  { label: 'Backyards', href: '#services' },
-  { label: 'Whole-home remodels', href: '#services' },
-];
-const pages = [
-  { label: 'Services', href: '#services' },
-  { label: 'Design your ADU', href: '#design-your-adu' },
-  { label: 'Our work', href: '#work' },
-  { label: 'Process', href: '#process' },
-  { label: 'Meet Ray', href: '#ray' },
-  { label: 'Reviews', href: '#reviews' },
-  { label: 'FAQ', href: '#faq' },
-];
+const m = chromeModel(Astro.url.pathname);
+const services: ChromeLink[] = m.series;
+const pages: ChromeLink[] = [m.services, m.adu, m.gallery, m.about, ...(m.blog ? [m.blog] : []), m.contact];
+const door = (l: ChromeLink) => (l.href.startsWith('/') && !l.href.startsWith('/#') ? 'up' : undefined);
 const social = [
   { label: 'Instagram', href: links.instagram },
   { label: 'Facebook', href: links.facebook },
@@ -48,7 +39,11 @@ const year = 2026;
 <footer class="ft cv" data-sheet data-theme="dark" data-nav-tone="light" data-hide-sticky data-ft>
   <div class="container ft__inner">
     <div class="ft__top">
-      <a class="ft__logo" href="#top"><Logo title="Level Up Contractor Inc. — back to top" /></a>
+      {m.home ? (
+        <a class="ft__logo" href="#top"><Logo title="Level Up Contractor Inc. — back to top" /></a>
+      ) : (
+        <a class="ft__logo" href="/" data-vt="up"><Logo title="Level Up Contractor Inc. — home" /></a>
+      )}
       <div class="ft__say">
         <p class="ft__motto">Your vision, <em>our expertise.</em></p>
         <p class="ft__tag">From kitchen and bathroom remodels to custom ADUs and backyard transformations.</p>
@@ -60,13 +55,13 @@ const year = 2026;
         <div class="ft__col">
           <p class="ft__h" id="ft-services">Services</p>
           <ul class="ft__list" role="list" aria-labelledby="ft-services">
-            {services.map((l) => <li><a class="ft__a" href={l.href}><span>{l.label}</span></a></li>)}
+            {services.map((l) => <li><a class="ft__a" href={l.href} aria-current={l.current ? 'page' : undefined} data-vt={door(l)}><span>{l.label}</span></a></li>)}
           </ul>
         </div>
         <div class="ft__col">
           <p class="ft__h" id="ft-company">Company</p>
           <ul class="ft__list" role="list" aria-labelledby="ft-company">
-            {pages.map((l) => <li><a class="ft__a" href={l.href}><span>{l.label}</span></a></li>)}
+            {pages.map((l) => <li><a class="ft__a" href={l.href} aria-current={l.current ? 'page' : undefined} data-vt={door(l)}><span>{l.label}</span></a></li>)}
           </ul>
         </div>
       </nav>
@@ -106,6 +101,11 @@ const year = 2026;
     <div class="ft__legal">
       <p class="ft__copy">
         <span>© {year} {company.legalName}</span><span class="ft__dot" aria-hidden="true">·</span><span>{company.license} (B, General Building)</span><span class="ft__dot" aria-hidden="true">·</span><span>Bonded &amp; insured</span>
+        {m.legal.map((l) => (
+          <>
+            <span class="ft__dot" aria-hidden="true">·</span><a class="ft__legal-a" href={l.href} aria-current={l.current ? 'page' : undefined} data-vt="up">{l.label}</a>
+          </>
+        ))}
       </p>
       <div class="ft__meta">
         <a class="ft__credit" href="https://kikkey.com" target="_blank" rel="noopener" aria-label="Designed &amp; developed by kikkey.com (opens in a new tab)">

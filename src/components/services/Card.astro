@@ -3,17 +3,20 @@
  * One service card: photo (4:5 window, drifting a little against the movement), index,
  * serif title (the stretched link), their one-liner, published figures where they exist,
  * and a visual CTA line. The whole card is a single link target.
+ * A link to its service page is a door (design spec 1.12): data-vt="deeper", and, to the page
+ * itself, the photo and the title become the page's cover photo and word (`named`).
  */
 import Img from '../Img.astro';
 import type { ServiceCard } from './data';
 
 interface Props {
-  card: ServiceCard;
+  card: ServiceCard & { named?: boolean };
 }
 const { card: c } = Astro.props;
+const photoId = c.named ? `sv-ph-${c.key}` : undefined;
 ---
-<li class="sv-card" data-sv-card data-cursor={c.external ? 'View' : 'Design'}>
-  <div class="sv-card__media frame" data-sv-media>
+<li class="sv-card" data-sv-card data-cursor={c.href.startsWith('#') ? 'Design' : 'View'}>
+  <div class="sv-card__media frame" data-sv-media id={photoId}>
     <div class="sv-card__plx" data-sv-plx>
       <Img
         src={c.img}
@@ -34,7 +37,9 @@ const { card: c } = Astro.props;
         href={c.href}
         target={c.external ? '_blank' : undefined}
         rel={c.external ? 'noopener' : undefined}
-      ><span class="sv-card__mask"><span data-sv-title>{c.title}</span></span><span class="sr-only">, {c.srHint}</span></a>
+        data-vt={c.door ? 'deeper' : undefined}
+        data-vt-plate={photoId}
+      ><span class="sv-card__mask"><span data-sv-title data-vt-word={c.named ? '' : undefined}>{c.title}</span></span>{c.srHint && <span class="sr-only">, {c.srHint}</span>}</a>
     </h3>
     <p class="sv-card__text" data-sv-fade>{c.text}</p>
 

@@ -4,10 +4,14 @@ import '../styles/base.css';
 import '../styles/chrome.css';
 // (deferred: below-the-fold faces and the cursor, on every page; see the file)
 import '../styles/later.css';
+import '../components/preview/preview.css';
+import { getImage } from 'astro:assets';
 import Sprite from '../components/Sprite.astro';
 import Logo from '../components/Logo.astro';
-import { company, nav } from '../data/site';
+import { company } from '../data/site';
 import { seoFor, type SeoProps } from '../data/seo';
+import { coverPortrait } from '../data/series';
+import { chromeModel, type ChromeLink } from './links';
 // The first screen's faces, preloaded. They are content-hashed files in /_a/ (cached for a year,
 // a new name whenever a file changes): the CSS url() in tokens.css and these imports resolve to
 // the same file, so each preload is the very request the CSS makes.
@@ -56,11 +60,27 @@ const preloads = (['dm', 'glacial', 'glacial-700', 'script'] as const).filter((f
 // written only where there is no canonical link to read it from: the 404 page answers at any
 // address.)
 const head = await seoFor(Astro.url.pathname, Astro.site, Astro.props);
-// The chrome's section links (#services, #contact…) point into the homepage. On any other page
-// they lead to the homepage's section (/#contact), and the logo leads home. (Interim: the menu
-// and footer models replace this.)
-const isHome = Astro.url.pathname === '/';
-const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${href}`);
+// The menu model (design spec 1.5; ./links.ts): the same links on every page, the homepage
+// included; a page that is not built yet is replaced by its fallback (a homepage section).
+const m = chromeModel(Astro.url.pathname);
+const isHome = m.home;
+// the top-level items, in menu order (Blog only once /blog/ is built)
+const items: ChromeLink[] = [m.services, m.adu, m.gallery, m.about, ...(m.blog ? [m.blog] : []), m.contact];
+const pad = (n: number) => String(n).padStart(2, '0');
+// A link to another page is a door (spec 1.12): data-vt gives the transition's type
+const door = (l: ChromeLink) => (l.href.startsWith('/') && !l.href.startsWith('/#') ? 'deeper' : undefined);
+// The services panel's preview (desktop): each service's 4:5 cover crop, one decorative image per
+// service, stacked; nothing loads before the panel first opens (display: none until then).
+const previews = await Promise.all(
+  m.series.map(async (s) => {
+    const p = coverPortrait(s.item);
+    if (!p) return null;
+    const img = await getImage({ src: p.src, width: 480, widths: [480, 720], sizes: '300px', format: 'avif', quality: 62 });
+    return { src: img.src, srcset: img.srcSet.attribute, position: p.fpD };
+  }),
+);
+// the preview shown first: the current service, else the first
+const shown = Math.max(0, m.series.findIndex((s) => s.current));
 ---
 <!doctype html>
 <html lang="en" class={hasContents ? 'has-contents' : undefined} data-page={head.canonical ? undefined : head.path}>
@@ -327,6 +347,52 @@ const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${hre
           d.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(function () { requestAnimationFrame(paint); }); }, { once: true });
         }
         setTimeout(paint, 4000); // a tab opened in the background does not paint until it is shown
+
+        // Doorways (design spec 1.12): native cross-document view transitions (opted in by CSS,
+        // base.css; off with reduced motion; browsers without them just navigate). The last link
+        // with data-vt clicked is the door. As this page is left through it, the page's own cover
+        // names are cleared (a name used twice would cancel the transition), and the door's photo
+        // and word take the names the next page's cover carries, each only when it is in view and
+        // visible; its type (deeper, next, up) and what it named are passed on to the next page,
+        // which plays the type and keeps only those names on its cover (whatever the door did not
+        // bring moves with the page). Back / Forward is a plain crossfade (type back, no names).
+        var door, named = [];
+        d.addEventListener('click', function (e) { door = e.target && e.target.closest && e.target.closest('a[data-vt]'); }, true);
+        w.addEventListener('pageswap', function (e) {
+          var t = e.viewTransition, a = e.activation, to = a && a.entry, k = door, y, got = '';
+          if (!t || !to) return;
+          d.querySelectorAll('[data-vt-target]').forEach(function (n) { n.style.viewTransitionName = 'none'; });
+          y = a.navigationType == 'traverse' ? 'back' : k && k.href == to.url && k.getAttribute('data-vt');
+          if (!y) return;
+          if (y != 'back') ['plate', 'word'].forEach(function (p) {
+            // [data-vt-plate="<id>"] on the link names an element elsewhere (a preview), else a
+            // [data-vt-plate] / [data-vt-word] inside it
+            var id = k.getAttribute('data-vt-' + p), n = id ? d.getElementById(id) : k.querySelector('[data-vt-' + p + ']'), r = n && n.getBoundingClientRect();
+            if (r && r.width && r.bottom > 0 && r.top < innerHeight && (!n.checkVisibility || n.checkVisibility({ visibilityProperty: true, opacityProperty: true }))) {
+              n.style.viewTransitionName = 'cover-' + p;
+              named.push(n);
+              got += p[0];
+            }
+          });
+          try { sessionStorage.setItem('lu-vt', [y, got, to.url].join('\n')); } catch (x) {}
+          if (t.types) t.types.add(y);
+        });
+        w.addEventListener('pagereveal', function (e) {
+          var t = e.viewTransition, s = [], n = w.navigation, y, got = '';
+          // (a page back from the back/forward cache: the door it was left through is a door again)
+          named.splice(0).forEach(function (el) { el.style.viewTransitionName = ''; });
+          try { s = (sessionStorage.getItem('lu-vt') || '').split('\n'); sessionStorage.removeItem('lu-vt'); } catch (x) {}
+          if (!t) return;
+          y = n && n.activation && n.activation.navigationType == 'traverse' ? 'back' : s[2] == location.href && s[0];
+          if (y && y != 'back') got = s[1];
+          if (y && t.types) t.types.add(y);
+          // the cover keeps the names the door brought (base.css: .vt-np, .vt-nw clear the others);
+          // the morph is its only motion: its first-frame animations stay off on this page (taking
+          // them back once it ends would replay them)
+          h.classList.add('vt-in');
+          if (got.indexOf('p') < 0) h.classList.add('vt-np');
+          if (got.indexOf('w') < 0) h.classList.add('vt-nw');
+        });
       })();
     </script>
     {/* One JSON-LD graph (src/data/seo.ts). (Cloudflare never obfuscates addresses in the head or
@@ -337,14 +403,26 @@ const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${hre
     <a class="skip-link" href="#main">Skip to content</a>
     <Sprite />
 
+    {/* The bar (design spec 1.5). From 1200 px: the links, Services with its panel's chevron, and
+        the button. 900–1199: logo, button, call, Menu. Phones: logo, call, Menu. */}
     <header class="nav" data-tone={navTone}>
       <div class="container nav__bar">
-        <a class="nav__logo" href={isHome ? '#top' : '/'} aria-label={isHome ? 'Level Up Contractor — back to top' : 'Level Up Contractor — home'}><Logo /></a>
+        <a class="nav__logo" href={isHome ? '#top' : '/'} aria-label={isHome ? 'Level Up Contractor — back to top' : 'Level Up Contractor — home'} data-vt={isHome ? undefined : 'up'}><Logo /></a>
         <nav class="nav__links" aria-label="Primary">
-          {nav.slice(0, 5).map((l) => <a class="link-quiet" href={link(l.href)}>{l.label}</a>)}
+          {items.map((l, i) => {
+            const a = (
+              <a href={l.href} class:list={{ 'is-active': l.active }} aria-current={l.current ? 'page' : undefined} data-vt={door(l)}>{l.label}</a>
+            );
+            return i === 0 ? (
+              <div class="nav__svc">
+                {a}
+                <button class="nav__chev" type="button" aria-expanded="false" aria-controls="svc-panel" aria-label="Services menu" data-svc-toggle></button>
+              </div>
+            ) : a;
+          })}
         </nav>
         <div class="nav__actions">
-          <a class="btn btn--sm btn--accent nav__cta" href={link('#contact')} data-magnetic><span class="btn__label">Book a free consultation</span></a>
+          <a class="btn btn--sm btn--accent nav__cta" href="#contact" data-magnetic><span class="btn__label">Book a free consultation</span></a>
           <a class="nav__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
             <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
           </a>
@@ -355,14 +433,68 @@ const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${hre
       </div>
     </header>
 
-    <div class="menu" id="menu" data-theme="dark" inert>
+    {/* The services panel (desktop, from 1200 px): a disclosure under the bar, never inert. Without
+        the scripts (and before they run) it opens on hover and keyboard focus (chrome.css); with
+        them, on hover intent and on the chevron (chrome.ts). Each service is a door: its preview
+        becomes the cover photo and its word the cover word (spec 1.12). */}
+    <div class="svc-panel" id="svc-panel" data-theme="dark">
+      <div class="svc-panel__sheet">
+        <div class="container svc-panel__grid" data-preview="static">
+          <ul class="svc-panel__list" role="list">
+            {m.series.map((s, i) => (
+              <li style={`--i:${i}`}>
+                <a href={s.href} aria-current={s.current ? 'page' : undefined} data-vt={door(s)} data-vt-plate={s.real && previews[i] ? `svp-${s.item.key}` : undefined} data-preview-key={s.item.key}>
+                  <span class="svc-panel__idx">{s.item.index}</span><span class="svc-panel__w" data-vt-word={s.real ? '' : undefined}>{s.item.word}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div class="svc-panel__prev" aria-hidden="true" data-preview-frame>
+            {m.series.map((s, i) => {
+              const p = previews[i];
+              return (
+                <span class:list={['pvw', { 'is-on': i === shown }]} data-preview-img={s.item.key}>
+                  {p ? (
+                    <img id={`svp-${s.item.key}`} src={p.src} srcset={p.srcset} sizes="300px" width="480" height="600" alt="" loading="lazy" decoding="async" style={`object-position:${p.position}`} />
+                  ) : (
+                    <span class="svc-panel__tile"><svg viewBox="-8 -12 224 200" focusable="false"><path d="M0 176 104 96 208 176M0 128 104 48 208 128M0 80 104 0 208 80" /></svg></span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <div class="svc-panel__foot">
+            <a class="svc-panel__more" href={m.services.href} data-vt={door(m.services)}><span>All services</span><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a>
+            <a class="svc-panel__more" href={m.adu.href}><span>Design your ADU in 3D</span><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a>
+            <a class="svc-panel__tel tnum" href={company.phoneHref}>{company.phone}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* The phone/tablet overlay (under 1200 px): the same items, numbered; under 01 Services the
+        seven services, always visible. Each item is a door with its word only. */}
+    <div class="menu" id="menu" data-theme="dark" data-lenis-prevent inert>
       <ul class="menu__list" role="list">
-        {nav.map((l, i) => (
-          <li class="menu__item"><a href={link(l.href)}><small>{String(i + 1).padStart(2, '0')}</small>{l.label}</a></li>
+        {items.map((l, i) => (
+          <li class="menu__item" style={`--i:${i}`}>
+            <span class="menu__mask">
+              <a class:list={['menu__top', { 'is-active': l.active }]} href={l.href} aria-current={l.current ? 'page' : undefined} data-vt={door(l)}><small>{pad(i + 1)}</small><span data-vt-word={l.real ? '' : undefined}>{l.label}</span></a>
+            </span>
+            {i === 0 && (
+              <ul class="menu__sub" role="list">
+                {m.series.map((s, j) => (
+                  <li style={`--i:${0.5 + j * 0.25}`}>
+                    <a href={s.href} aria-current={s.current ? 'page' : undefined} data-vt={door(s)}><span data-vt-word={s.real ? '' : undefined}>{s.label}</span></a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
         ))}
       </ul>
       <div class="menu__foot">
-        <a class="btn btn--accent menu__cta" href={link('#contact')}><span class="btn__label">Book a free consultation</span></a>
+        <a class="btn btn--accent menu__cta" href="#contact"><span class="btn__label">Book a free consultation</span></a>
         <a href={company.phoneHref}>{company.phone}</a>
         <!--email_off--><a href={`mailto:${company.email}`}>{company.email}</a><!--/email_off-->
         <span>{company.address.street}, {company.address.city}, {company.address.region} {company.address.postalCode}</span>
@@ -379,7 +511,7 @@ const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${hre
       <a class="sticky-cta__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
         <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
       </a>
-      <a class="btn btn--accent" href={link('#contact')}><span class="btn__label">Book a free consultation</span></a>
+      <a class="btn btn--accent" href="#contact"><span class="btn__label">Book a free consultation</span></a>
     </div>
 
     <div class="grain" aria-hidden="true"></div>

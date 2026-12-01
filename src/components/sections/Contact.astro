@@ -15,14 +15,55 @@
  * Phones: head → photo → form → details, everything one thumb-column wide.
  * Desktop: head (cols 1–8) beside the photo (cols 10–12); form (cols 1–7) beside the
  * details (cols 9/10–12). Behavior: ../closing/contact.ts.
+ *
+ * On every page but /contact-us/ (design spec 1.10), unchanged in look, fields and copy, with:
+ * - index: the label's number, '09' on the homepage; null elsewhere ("Contact", no number);
+ *   default by page;
+ * - preselect: the page's project chip, checked (a service's chip, series.ts);
+ * - photo, caption: the service's photo (a 4:5 frame; cropW = the width in source pixels it
+ *   shows, so the frame is capped at cropW ÷ 2 from 900 px and ÷ 3 below, spec 1.14) and its
+ *   series word; default the open door and "General remodeling". Off the homepage the photo
+ *   opens without the parallax and the zoom (spec 1.14: parallax only on cover plates);
+ * - page: the page's path, a hidden field (attribution; nothing is sent on the concept).
+ * Success (homepage too): after the thank-you, a rail of their five published steps
+ * (content.ts process): 01 Consultation done (its segment fills, a roof draws over "01"),
+ * 02 Design & Planning next, with its text; 03–05 as titles. Focus goes to the thank-you heading.
  */
+import type { ImageMetadata } from 'astro';
 import Img from '../Img.astro';
 import { company } from '../../data/site';
-import { links } from '../../data/content';
+import { links, process } from '../../data/content';
+import type { Chip } from '../../data/series';
+import { capVars } from '../image';
 import door from '../../assets/photos/contact/open-door-living.jpg';
 
-const types = ['Kitchen', 'Bath', 'ADU', 'Garage conversion', 'Addition', 'Backyard', 'Whole home'];
+/** The band's photo on a page (a 4:5 frame). */
+export interface BandPhoto {
+  src: ImageMetadata;
+  /** What is visible (spec 1.14) */
+  alt: string;
+  /** The width in source pixels the frame shows (the sizing caps) */
+  cropW: number;
+  /** Focal point (object-position) */
+  fp?: string;
+}
+interface Props {
+  index?: string | null;
+  preselect?: Chip;
+  photo?: BandPhoto;
+  caption?: string;
+  page?: string;
+}
+
+const home = Astro.url.pathname === '/';
+const { index = home ? '09' : null, preselect, photo, caption, page = Astro.url.pathname } = Astro.props;
+const types: Chip[] = ['Kitchen', 'Bath', 'ADU', 'Garage conversion', 'Addition', 'Backyard', 'Whole home'];
 const lead = 'Tell us about your home and what you have in mind. We’ll get back to you as soon as possible.';
+const DOOR_ALT = 'View through an open front door into a bright living room with light oak floors, an entry console with a round mirror and a black sliding door to the patio';
+// off the homepage the photo follows the sizing rule (the door: 853 px wide, the whole frame)
+const shot: BandPhoto | null = home ? null : (photo ?? { src: door, alt: DOOR_ALT, cropW: door.width, fp: '40% 50%' });
+const label = caption ?? (photo ? undefined : 'General remodeling');
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 <section
   id="contact"
@@ -37,8 +78,9 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   <span class="ct__bar" aria-hidden="true" data-ct-bar></span>
   <div class="container grid-12 ct__grid">
     <header class="ct__head">
-      <p class="label label--index ct__label" data-index="09">Contact</p>
-      <h2 id="contact-title" class="ct__title" data-reveal="lines">Book a free<br /> <em>consultation</em></h2>
+      {index ? <p class="label label--index ct__label" data-index={index}>Contact</p> : <p class="label ct__label">Contact</p>}
+      {/* (focused when a "Book a free consultation" lands here: never a field) */}
+      <h2 id="contact-title" class="ct__title" data-reveal="lines" tabindex="-1">Book a free<br /> <em>consultation</em></h2>
       {/* Their published slogan: the screen's one script line (DREAM / BUILD keep the
           brand's capitals, set in DM Sans so the caps stay legible). */}
       <p class="script ct__slogan" data-reveal="fade" data-delay="0.1">
@@ -52,22 +94,31 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     </header>
 
     <figure class="ct__figure">
-      <div class="frame ct__frame" data-ct-door>
-        <div class="ct__parallax" data-parallax="5">
-          <Img
-            src={door}
-            alt="View through an open front door into a bright living room with light oak floors, an entry console with a round mirror and a black sliding door to the patio"
-            sizes="(min-width: 1200px) 26vw, (min-width: 900px) 30vw, 72vw"
-            widths={[480, 640, 853]}
-            position="40% 50%"
-          />
+      {shot ? (
+        <div class="frame ct__frame ct__frame--cap" data-ct-door="plain" style={capVars(shot.cropW)}>
+          <div class="ct__parallax">
+            <Img src={shot.src} alt={shot.alt} cropW={shot.cropW} span="band" position={shot.fp ?? '50% 50%'} />
+          </div>
         </div>
-      </div>
-      <figcaption class="label ct__cap">General remodeling</figcaption>
+      ) : (
+        <div class="frame ct__frame" data-ct-door>
+          <div class="ct__parallax" data-parallax="5">
+            <Img
+              src={door}
+              alt={DOOR_ALT}
+              sizes="(min-width: 1200px) 26vw, (min-width: 900px) 30vw, 72vw"
+              widths={[480, 640, 853]}
+              position="40% 50%"
+            />
+          </div>
+        </div>
+      )}
+      {label && <figcaption class="label ct__cap">{label}</figcaption>}
     </figure>
 
     <div class="ct__formwrap" data-ct-wrap>
       <form class="ct-form" action="#contact" method="get" novalidate data-ct-form>
+        <input type="hidden" name="page" value={page} />
         <div class="ct-form__fields">
           <div class="ct-field ct-field--name">
             <label class="ct-field__label" for="ct-name">Name</label>
@@ -138,7 +189,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
           <div class="ct-types__chips">
             {types.map((t) => (
               <label class="ct-chip">
-                <input type="checkbox" name="project" value={t} aria-describedby="ct-types-err" />
+                <input type="checkbox" name="project" value={t} checked={t === preselect} aria-describedby="ct-types-err" />
                 <span class="ct-chip__face">
                   <span class="ct-chip__mark" aria-hidden="true"></span>
                   {t}
@@ -173,16 +224,35 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
             <span class="ct-form__progress" aria-hidden="true"></span>
           </button>
         </div>
-        <p class="sr-only" role="status" data-ct-status></p>
       </form>
+      {/* (outside the form: it still speaks once the form has made way for the thank-you) */}
+      <p class="sr-only" role="status" data-ct-status></p>
 
-      <div class="ct-done" data-ct-done hidden tabindex="-1" aria-labelledby="ct-done-title">
+      <div class="ct-done" data-ct-done hidden aria-labelledby="ct-done-title">
         <svg class="ct-done__check" viewBox="0 0 72 72" fill="none" aria-hidden="true">
           <circle pathLength="1" cx="36" cy="36" r="34" />
           <path pathLength="1" d="M23 37.5l9 9L50 27.5" />
         </svg>
-        <h3 class="ct-done__title" id="ct-done-title">Thank you<span data-ct-first></span>.</h3>
+        <h3 class="ct-done__title" id="ct-done-title" tabindex="-1">Thank you<span data-ct-first></span>.</h3>
         <p class="ct-done__text">We’ll get back to you as soon as possible.</p>
+        {/* Their five published steps: the consultation is under way, the design comes next */}
+        <ol class="ct-rail" role="list">
+          {process.map((s, i) => (
+            <li class:list={['ct-rail__step', { 'is-done': i === 0, 'is-next': i === 1 }]} aria-current={i === 1 ? 'step' : undefined}>
+              <span class="ct-rail__idx">
+                {pad(i + 1)}
+                {i === 0 && (
+                  <svg class="ct-rail__roof" viewBox="0 0 14 12" aria-hidden="true">
+                    <path pathLength="1" d="M1 11 7 7l6 4" /><path pathLength="1" d="M1 8 7 4l6 4" /><path pathLength="1" d="M1 5 7 1l6 4" />
+                  </svg>
+                )}
+              </span>
+              <span class="ct-rail__seg" aria-hidden="true"><i></i></span>
+              <span class="ct-rail__t">{s.title}</span>
+              {i === 1 && <span class="ct-rail__x">{s.text}</span>}
+            </li>
+          ))}
+        </ol>
         <p class="ct-done__summary" data-ct-summary></p>
         <p class="ct-done__note">Concept preview: this form doesn’t send anything yet.</p>
         <button class="btn btn--ghost btn--sm ct-done__again" type="button" data-ct-again>
@@ -308,6 +378,8 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
     line-height: 1;
     color: var(--c-on-dark-2);
   }
+  /* off the homepage the frame keeps to its photo's sizing caps (spec 1.14), aligned left */
+  .ct__frame--cap { max-inline-size: var(--cap-m); }
   html.rv .ct__frame[data-ct-door] { clip-path: inset(0% 100% 0% 0%); }
   html.rv .ct__frame[data-ct-door] :global(img) { opacity: 0; transition: opacity var(--dur-reveal) var(--ease); }
   html.rv .ct__frame[data-ct-door].is-loaded :global(img) { opacity: 1; }
@@ -547,6 +619,66 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   .ct-done.is-in > :nth-child(4) { transition-delay: 0.44s; }
   .ct-done.is-in > :nth-child(5) { transition-delay: 0.52s; }
   .ct-done.is-in > :nth-child(6) { transition-delay: 0.6s; }
+  .ct-done.is-in > :nth-child(7) { transition-delay: 0.68s; }
+  .ct-done__title:focus-visible { outline-offset: 6px; }
+
+  /* — The next steps: their five published steps as a rail. 01 is done (its segment fills, the
+       roof draws over its number), 02 is next (with its text), 03–05 follow. — */
+  .ct-rail {
+    display: grid;
+    width: 100%;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--c-line-dark);
+  }
+  .ct-rail__step {
+    display: grid;
+    grid-template-columns: 2rem 2.75rem minmax(0, 1fr);
+    column-gap: 0.875rem;
+    align-items: center;
+    min-height: 2.25rem;
+    font-family: var(--f-heading);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.005em;
+    color: var(--c-on-dark-2);
+  }
+  .ct-rail__idx {
+    position: relative;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    font-variant-numeric: tabular-nums;
+  }
+  .ct-rail__seg { display: block; height: 2px; overflow: clip; background: var(--c-line-dark-strong); }
+  .ct-rail__seg i { display: block; height: 100%; background: var(--c-brand); transform: scaleX(0); transform-origin: 0 50%; }
+  .ct-rail__step:is(.is-done, .is-next) { color: var(--c-on-dark); }
+  .ct-rail__step.is-done .ct-rail__idx { color: var(--c-brand); }
+  .ct-rail__x {
+    grid-column: 3;
+    padding: 0.2rem 0 0.6rem;
+    font-family: var(--f-body);
+    font-size: var(--fs-small);
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: 0;
+    color: var(--c-on-dark-2);
+  }
+  .ct-rail__roof { position: absolute; left: 0; bottom: 100%; width: 0.875rem; margin-bottom: 0.2rem; overflow: visible; }
+  .ct-rail__roof path {
+    fill: none;
+    stroke: var(--c-brand);
+    stroke-width: 1.25;
+    stroke-linecap: square;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset var(--dur-reveal) var(--ease);
+  }
+  .ct-done.is-in .is-done .ct-rail__seg i { transform: none; transition: transform var(--dur-reveal) var(--ease) 0.6s; }
+  .ct-done.is-in .ct-rail__roof path { stroke-dashoffset: 0; transition-delay: 0.7s; }
+  .ct-done.is-in .ct-rail__roof path:nth-child(2) { transition-delay: 0.82s; }
+  .ct-done.is-in .ct-rail__roof path:nth-child(3) { transition-delay: 0.94s; }
 
   /* — Ways to reach the office — */
   .ct__details { margin-top: var(--stack-xl); }
@@ -610,6 +742,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
 
   /* — Desktop composition — */
   @media (min-width: 900px) {
+    .ct__frame--cap { max-inline-size: var(--cap-d); }
     .ct__head { grid-column: 1 / span 8; grid-row: 1; }
     .ct__title { margin-top: var(--stack-l); }
     .ct__lead { margin-top: var(--stack-l); }
@@ -638,6 +771,7 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   @media (prefers-reduced-motion: reduce) {
     html.rv .ct__frame[data-ct-door] { clip-path: none; }
     html.rv .ct__bar { transform: none; }
+    .ct-done.is-in :is(.ct-rail__seg i, .ct-rail__roof path) { transition: none; }
   }
   :global(.reveal-off) .ct__frame[data-ct-door] { clip-path: none !important; }
   :global(.reveal-off) .ct__bar { transform: none !important; }

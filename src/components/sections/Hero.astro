@@ -15,12 +15,22 @@
  * settled. GSAP only adds the scroll parallax later (hero.ts).
  */
 import { company } from '../../data/site';
+import { links } from '../../data/content';
 import { hero, heroSources } from '../../data/images';
+import { CSLB_RECORD } from '../cover/cover';
 
 const { mAvif, mWebp, dAvif, dWebp, fallback } = await heroSources();
 
-// Trust line, exactly as briefed: CSLB #1053375 · Family-owned · 4.9 on Yelp · Building in LA since 2011
-const trust = [company.license, 'Family-owned', `${company.yelpRating} on Yelp`, `Building in LA since ${company.since}`];
+// Trust line, exactly as briefed: CSLB #1053375 · Family-owned · 4.9 on Yelp · Building in LA since 2011.
+// The license and the rating link to their records (design spec 1.2): a new tab, an ↗ on touch
+// screens, a "Verify" tag beside them on hover and keyboard focus (fine pointers), and the
+// screen-reader text that says where they go.
+const trust: { text: string; href?: string; sr?: string }[] = [
+  { text: company.license, href: CSLB_RECORD, sr: ' (verify on the Contractors State License Board website, opens in a new tab)' },
+  { text: 'Family-owned' },
+  { text: `${company.yelpRating} on Yelp`, href: links.yelp, sr: ' (opens in a new tab)' },
+  { text: `Building in LA since ${company.since}` },
+];
 const lines = ['Design.', 'Permits.', 'Build.'];
 ---
 
@@ -67,10 +77,16 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     <div class="hero__aside">
       <div class="hero__trust-wrap"><ul class="hero__trust" role="list" aria-label="Credentials">
         {trust.map((t, i) => (
-          <li class="hero__fade" style={`--i:${5 + i * 0.5}`}>{t}</li>
+          <li class="hero__fade" style={`--i:${5 + i * 0.5}`}>
+            {t.href ? (
+              <a class="hero__rec" href={t.href} target="_blank" rel="noopener">
+                <span class="hero__rec-t">{t.text}</span><svg class="icon hero__go" aria-hidden="true"><use href="#i-arrow-up-right" /></svg><span class="hero__verify" aria-hidden="true">Verify</span><span class="sr-only">{t.sr}</span>
+              </a>
+            ) : t.text}
+          </li>
         ))}
       </ul></div>
-      <div class="hero__ctas hero__fade" style="--i:7">
+      <div class="hero__ctas hero__fade" style="--i:7" data-hero-ctas>
         <a class="btn btn--accent" href="#contact" data-magnetic>
           <span class="btn__label">Book a free consultation</span>
           <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
@@ -207,6 +223,46 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     color: rgb(245 245 243 / 0.9);
   }
   .hero__trust li { display: inline-flex; align-items: center; white-space: nowrap; }
+  /* the license and the rating: links to their records (a 24-px target on the line) */
+  .hero__trust-wrap { overflow-clip-margin: 6px; }
+  .hero__rec { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; padding-block: 0.2rem; margin-block: -0.2rem; }
+  .hero__rec-t {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease);
+  }
+  .hero__rec:focus-visible { outline-offset: 1px; }
+  .hero__go { flex: none; width: 0.75rem; height: 0.75rem; color: var(--c-brand); }
+  .hero__verify { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .hero__go { display: none; }
+    .hero__rec:is(:hover, :focus-visible) .hero__rec-t { background-size: 100% 1px; }
+    /* "Verify" slides out beside the value (it repeats the screen-reader text) */
+    .hero__verify {
+      position: absolute;
+      z-index: 1;
+      left: 100%;
+      top: 50%;
+      display: inline-flex;
+      align-items: center;
+      margin: -0.6rem 0 0 0.5rem;
+      padding: 0.15rem 0.4rem;
+      border: 1px solid var(--c-brand);
+      border-radius: var(--radius);
+      background: var(--c-graphite);
+      font-family: var(--f-heading);
+      font-size: var(--fs-micro);
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: var(--tracking-micro);
+      text-transform: uppercase;
+      color: var(--c-brand);
+      opacity: 0;
+      transform: translateX(-8px);
+      pointer-events: none;
+      transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
+    }
+    .hero__rec:is(:hover, :focus-visible) .hero__verify { opacity: 1; transform: none; }
+  }
   .hero__trust li::before {
     content: '';
     flex: none;

@@ -8,6 +8,12 @@
  * - The request form is a DEMO: it validates, then shows a thank-you. Nothing is sent,
  *   stored or logged. Errors are tied to fields with aria-describedby + aria-invalid; on
  *   submit the first problem gets focus. The phone formats itself as (818) 555-0123.
+ * - The thank-you (design spec 1.10): the heading takes focus and the status line reads it; the
+ *   rail of their five steps draws in (CSS, .ct-done.is-in).
+ *
+ * The field rules and the phone formatting are exported for /contact-us/'s form
+ * (contact/contact-sheet.init.ts reuses them; spec 2.1): digits, national, formatPhone, isName,
+ * isPhone, isZip, isEmail, PHONE_MSG, MSG.
  */
 import { gsap, ScrollTrigger, EASE, DUR, START, ready, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
@@ -15,25 +21,38 @@ import { scrollToTarget } from '../../scripts/smooth';
 
 type FieldKey = 'name' | 'phone' | 'zip';
 
-const MSG: Record<FieldKey | 'types', string> = {
+/** The band's error messages (homepage strings). */
+export const MSG: Record<FieldKey | 'types', string> = {
   name: 'Please enter your name.',
   phone: 'Please enter a 10-digit phone number.',
   zip: 'Please enter a 5-digit ZIP code.',
   types: 'Choose at least one project type.',
 };
+/** The phone error (homepage string, spec 9). */
+export const PHONE_MSG = MSG.phone;
 
-const digits = (s: string) => s.replace(/\D/g, '');
-/** US number without the country code (strips a leading 1 from 11 digits). */
-const national = (s: string) => {
+/** The digits of a string. */
+export const digits = (s: string) => s.replace(/\D/g, '');
+/** A US number without the country code (strips a leading 1 from 11 digits). */
+export const national = (s: string) => {
   const d = digits(s);
   return d.length === 11 && d.startsWith('1') ? d.slice(1) : d;
 };
-const formatPhone = (s: string) => {
+/** As typed, formatted the band's way: (818) 555-0123. */
+export const formatPhone = (s: string) => {
   const d = national(s).slice(0, 10);
   if (d.length < 4) return d;
   if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 };
+/** A name: two characters or more once spaces are collapsed. */
+export const isName = (v: string) => v.trim().replace(/\s+/g, ' ').length >= 2;
+/** A 10-digit US phone number (a leading 1 allowed). */
+export const isPhone = (v: string) => national(v).length === 10;
+/** A 5-digit ZIP code. */
+export const isZip = (v: string) => /^\d{5}$/.test(v.trim());
+/** A plausible email address (one @, a dot in the domain, no spaces). */
+export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 export function initContact(root: HTMLElement) {
   if (root.dataset.ctReady) return;
@@ -54,7 +73,8 @@ export function initContact(root: HTMLElement) {
   const chips = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="project"]'));
   const submit = form.querySelector<HTMLButtonElement>('[data-ct-submit]');
   const submitLabel = form.querySelector<HTMLElement>('[data-ct-submit-label]');
-  const status = form.querySelector<HTMLElement>('[data-ct-status]');
+  const status = root.querySelector<HTMLElement>('[data-ct-status]');
+  const doneTitle = done.querySelector<HTMLElement>('#ct-done-title');
   const errOf = (el: Element) => document.getElementById(`${el.id}-err`);
   const typesErr = document.getElementById('ct-types-err');
 
@@ -65,11 +85,7 @@ export function initContact(root: HTMLElement) {
   if (submit) submit.type = 'submit';
 
   // — Validation —
-  const checks: Record<FieldKey, (v: string) => boolean> = {
-    name: (v) => v.trim().replace(/\s+/g, ' ').length >= 2,
-    phone: (v) => national(v).length === 10,
-    zip: (v) => /^\d{5}$/.test(v.trim()),
-  };
+  const checks: Record<FieldKey, (v: string) => boolean> = { name: isName, phone: isPhone, zip: isZip };
 
   const showField = (key: FieldKey, ok: boolean) => {
     const el = fields[key];
@@ -224,10 +240,11 @@ export function initContact(root: HTMLElement) {
     if (summary) summary.textContent = [picked.join(', '), `ZIP ${fields.zip.value.trim()}`].filter(Boolean).join(' · ');
 
     swapViews(form, done, () => {
-      // next frames: the drawn check and the copy come in
+      // next frames: the drawn check, the copy and the steps come in
       requestAnimationFrame(() => requestAnimationFrame(() => done.classList.add('is-in')));
-      done.focus({ preventScroll: true });
-      if (status) status.textContent = '';
+      // the heading takes focus; the status line reads the thank-you
+      (doneTitle ?? done).focus({ preventScroll: true });
+      if (status) status.textContent = [doneTitle?.textContent, done.querySelector('.ct-done__text')?.textContent].filter(Boolean).join(' ');
       busy = false;
       submit?.classList.remove('is-busy');
       if (submit) submit.style.minWidth = '';
@@ -242,6 +259,7 @@ export function initContact(root: HTMLElement) {
     (Object.keys(fields) as FieldKey[]).forEach((k) => showField(k, true));
     showTypes(true);
     if (message) message.style.height = '';
+    if (status) status.textContent = '';
     swapViews(done, form, () => {
       done.classList.remove('is-in');
       fields.name.focus({ preventScroll: true });
@@ -291,7 +309,8 @@ function initDoor(root: HTMLElement) {
     }
     const tl = gsap.timeline({ paused: true });
     tl.fromTo(frame, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: DUR.hero, ease: EASE }, 0);
-    if (img) tl.fromTo(img, { scale: 1.15 }, { scale: 1, duration: DUR.hero, ease: EASE, clearProps: 'transform' }, 0);
+    // (off the homepage the photo opens without the zoom: it is shown at its sizing cap)
+    if (img && frame.dataset.ctDoor !== 'plain') tl.fromTo(img, { scale: 1.15 }, { scale: 1, duration: DUR.hero, ease: EASE, clearProps: 'transform' }, 0);
     // never wipe open onto an empty frame: wait for the decoded pixels (up to a few seconds)
     ScrollTrigger.create({
       trigger: frame,

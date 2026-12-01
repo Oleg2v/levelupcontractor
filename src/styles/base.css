@@ -293,6 +293,43 @@ html.js:not(.cv-all) .cv:not(.cv-on) { display: none; }
    first screen. */
 html.js body { min-height: calc(100vh + 1px); }
 
+/* — Doorways (design spec 1.12, motion 32–35): native cross-document view transitions, off with
+     reduced motion; browsers without them navigate as usual, and a cold load never has one. The
+     names live only while a transition runs (a name of its own would make the bar a backdrop root
+     and take its frosted blur away). The inline boot (Base.astro) types each transition from the
+     link that was followed (deeper, next, up; Back / Forward: back) and lends a door's photo and
+     word the cover's names. — */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+html:active-view-transition .nav { view-transition-name: lu-nav; }
+html:active-view-transition .sticky-cta { view-transition-name: lu-sticky; }
+html:active-view-transition .chips { view-transition-name: lu-chips; }
+html:active-view-transition [data-vt-target='word'] { view-transition-name: cover-word; }
+html:active-view-transition [data-vt-target='plate'] { view-transition-name: cover-plate; }
+/* arriving, the cover keeps only the names the door brought (Back: none) */
+html.vt-np [data-vt-target='plate'], html.vt-nw [data-vt-target='word'] { view-transition-name: none; }
+/* the bar, the sticky bar and the blog's topics hold still (the old bar is not shown under the new
+   one: their tones may differ) */
+::view-transition-group(lu-nav), ::view-transition-group(lu-sticky), ::view-transition-group(lu-chips),
+::view-transition-new(lu-nav) { animation: none; }
+::view-transition-old(lu-nav) { display: none; }
+::view-transition-group(cover-word), ::view-transition-group(cover-plate) { animation-duration: 0.8s; animation-timing-function: var(--ease); }
+::view-transition-group(cover-word) { animation-delay: 40ms; }
+::view-transition-old(cover-plate), ::view-transition-new(cover-plate) { height: 100%; object-fit: cover; overflow: clip; }
+html:active-view-transition-type(deeper, next)::view-transition-old(root) { animation: vt-out-up 0.45s var(--ease) both; }
+html:active-view-transition-type(deeper, next)::view-transition-new(root) { animation: vt-in-up 0.8s var(--ease) 0.08s both; }
+html:active-view-transition-type(up)::view-transition-old(root) { animation: vt-out-down 0.45s var(--ease) both; }
+html:active-view-transition-type(up)::view-transition-new(root) { animation: vt-in-down 0.8s var(--ease) 0.08s both; }
+html:active-view-transition-type(back)::view-transition-old(root),
+html:active-view-transition-type(back)::view-transition-new(root) { animation-duration: 0.45s; animation-timing-function: linear; }
+@keyframes vt-out-up { to { opacity: 0; transform: translateY(-2vh) scale(0.985); } }
+@keyframes vt-in-up { from { opacity: 0; transform: translateY(3vh); } }
+@keyframes vt-out-down { to { opacity: 0; transform: translateY(2vh); } }
+@keyframes vt-in-down { from { opacity: 0; transform: translateY(-3vh); } }
+/* the morph is the cover's only motion on arrival */
+html.vt-in .cover * { animation: none !important; }
+
 /* SplitText line masks */
 .split-line-mask { overflow: clip; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 
