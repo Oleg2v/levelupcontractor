@@ -31,6 +31,11 @@
  * 4. The inline boot script ships minified (it is in every page view, and the document has to
  * stay within two of Lighthouse's simulated round trips on mobile). Its source in Base.astro
  * stays readable.
+ *
+ * 5. The app imports its start-up modules one after another (app.ts → boot.ts → GSAP →
+ * ScrollTrigger → main.ts), which costs a round trip each. Their URLs go to the boot script as
+ * well (data-pre), which preloads them all together with the entry module once the first paint
+ * has happened (rel=modulepreload: fetched, not run); boot.ts still runs them one per task.
  */
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
@@ -47,6 +52,36 @@ function minifyJs(code, logger) {
     logger.warn(`boot script left unminified: ${e instanceof Error ? e.message : e}`);
     return code;
   }
+}
+
+/**
+ * The app's start-up chain, which it imports one module after another (app.ts → boot.ts →
+ * GSAP → ScrollTrigger → main.ts): boot's chunk, the chunks it imports dynamically, and the
+ * static imports of all of them. The features loaded on demand further down (map, 3D scene,
+ * review layer…) are dynamic imports of those chunks and stay out.
+ * @param {string} out dist directory
+ * @param {string} entryUrl the entry module's URL ('/_a/….js')
+ * @returns {Promise<string[]>} URLs, in the order they are needed
+ */
+async function startChain(out, entryUrl) {
+  const read = (u) => readFile(path.join(out, u), 'utf8');
+  const abs = (rel, from) => path.posix.join(path.posix.dirname(from), rel);
+  const dynamic = (code) => [...code.matchAll(/\bimport\(\s*[`'"](\.\/[^`'"]+\.js)[`'"]\s*\)/g)].map((m) => m[1]);
+  const statics = (code) => [...code.matchAll(/(?:\bfrom|\bimport)\s*[`'"](\.\/[^`'"]+\.js)[`'"]/g)].map((m) => m[1]);
+  const bootRel = dynamic(await read(entryUrl)).find((r) => /^\.\/boot\.[^/]+\.js$/.test(r));
+  if (!bootRel) return [];
+  const bootUrl = abs(bootRel, entryUrl);
+  const seen = new Set([entryUrl]);
+  const list = [];
+  const visit = async (u) => {
+    if (seen.has(u)) return;
+    seen.add(u);
+    list.push(u);
+    for (const r of statics(await read(u))) await visit(abs(r, u));
+  };
+  await visit(bootUrl);
+  for (const r of dynamic(await read(bootUrl))) await visit(abs(r, bootUrl));
+  return list;
 }
 
 /** The first rule of the first section that is not on the first screen. */
@@ -145,7 +180,10 @@ export default function firstPaint() {
           // head is still being parsed (landing on a #fragment) then follows them, as in the
           // original cascade.
           const bootJs = boots[0].slice('<script id="lu-boot">'.length, -'</script>'.length);
-          const boot = `<script id="lu-boot" data-app="${entries[0][1]}" data-css="${href}">${minifyJs(bootJs, logger)}</script>`;
+          const chain = await startChain(out, entries[0][1]);
+          if (!chain.length) logger.warn(`${rel}: the app's start-up chain was not found (no data-pre)`);
+          const pre = chain.length ? ` data-pre="${chain.join(' ')}"` : '';
+          const boot = `<script id="lu-boot" data-app="${entries[0][1]}"${pre} data-css="${href}">${minifyJs(bootJs, logger)}</script>`;
           const tag = `<style>${critical}</style><noscript data-css="${href}"><link rel="stylesheet" href="${href}"></noscript>${boot}`;
           const page = html
             .replace(boots[0], '')

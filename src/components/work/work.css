@@ -357,7 +357,9 @@ html.rv .wk-stage[data-pre] .wk-divider { opacity: 0; }
   grid-auto-flow: row dense;
   gap: var(--gap);
 }
-.wk-tile { position: relative; min-width: 0; }
+/* (tiles are never the browser's scroll anchor: they reveal and re-flow with transforms, and a
+   reload / Back during a reveal restored the position up to ~24 px off; the grid anchors instead) */
+.wk-tile { position: relative; min-width: 0; overflow-anchor: none; }
 .wk-tile[hidden] { display: none; }
 .wk-tile--wide { grid-column: span 2; }
 .wk-tile__btn {

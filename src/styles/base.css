@@ -271,6 +271,9 @@ html.rv [data-reveal='lines'] { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   html.rv [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; visibility: visible !important; }
 }
+/* Parallax layers move with the scroll once the scripts run: never the browser's scroll anchor,
+   or a reload / Back would restore the position off by their offset when the page was left. */
+[data-parallax] { overflow-anchor: none; }
 
 /* — Sections after the first screen (.cv) join the page in page order (inline boot script,
      Base.astro): Services in the frame after the first paint (its styles are inline), the rest
@@ -280,9 +283,11 @@ html.rv [data-reveal='lines'] { visibility: hidden; }
      or placeholder content, and every offset (anchors, restored positions) is already final.
      Landing on a #fragment or coming back to the page (reload, back/forward), the stylesheet is
      render-blocking and every section joins at once when it has applied, so the browser's jump
-     to the target or to the old position only ever meets the finished layout.
+     to the target or to the old position only ever meets the finished layout; where
+     render-blocking is supported the sections are not held back at all then (html.cv-all: the
+     first frame waits for the stylesheet and the whole document).
      Without JS (no html.js) every section simply renders. — */
-html.js .cv:not(.cv-on) { display: none; }
+html.js:not(.cv-all) .cv:not(.cv-on) { display: none; }
 /* The page is short until the sections have joined: one pixel more than the screen keeps a
    classic (non-overlay) scrollbar there from the first frame, so its arrival never narrows the
    first screen. */

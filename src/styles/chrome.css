@@ -24,13 +24,21 @@
   z-index: -1;
   opacity: 0;
   background: rgb(11 11 11 / 0.55);
+  transition: opacity var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease);
+}
+/* The frost comes with chrome.ts (.is-live). A reader who scrolls before the scripts run gets the
+   same tint without it: re-blurring the page under the bar on every frame of a fling measurably
+   slowed touch scrolling in that window. */
+.nav.is-live::before {
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
   backdrop-filter: blur(14px) saturate(1.15);
-  transition: opacity var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease);
 }
 .nav[data-tone='dark']::before { background: rgb(248 245 244 / 0.78); }
 .nav.is-scrolled::before { opacity: 1; }
 .nav.is-open::before { opacity: 0; }
+/* Without the scripts (JS off, or they failed to arrive) nothing follows the scroll or the tone:
+   the bar stays on, so the light header text is readable over light sections too. */
+html:not(.js) .nav::before { opacity: 1; }
 /* over dark sections (light nav text) and on the dark sticky bar, the focus ring takes
    the bright brand orange; over light sections it keeps the deeper text orange */
 .nav[data-tone='light'] :focus-visible,

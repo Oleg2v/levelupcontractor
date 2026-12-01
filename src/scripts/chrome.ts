@@ -1,7 +1,8 @@
 /**
  * Site chrome behavior: nav tone switching over light/dark sections, hide-on-scroll,
- * mobile menu overlay, sticky CTA visibility, in-page anchor links. (The nav's frosted bar once
- * the page is scrolled is set by the inline boot script, Base.astro, from the first frame on.)
+ * mobile menu overlay, sticky CTA visibility, in-page anchor links. (The nav's bar once the page
+ * is scrolled is set by the inline boot script, Base.astro, from the first frame on; its frosted
+ * blur and the tone over light/dark sections start here.)
  *
  * Sections opt in with attributes:
  *   data-nav-tone="light"  — section background is dark → nav text light (default for hero)
@@ -15,6 +16,35 @@ export function initChrome() {
   const menu = document.querySelector<HTMLElement>('#menu');
   const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const sticky = document.querySelector<HTMLElement>('.sticky-cta');
+  // (from here on the bar gets its frosted blur, chrome.css)
+  nav?.classList.add('is-live');
+
+  // — Nav tone: watch a thin strip at the top of the viewport. Where two sections share it, the
+  //   one that arrived last sets the tone, and when it leaves the other one takes over (a jump
+  //   onto a boundary no longer leaves the tone of a section that is gone). While the menu is
+  //   open the nav stays light on the dark menu: the tone of the section under it is kept for
+  //   its close (setMenu), so a menu opened before this observer's first report still closes
+  //   onto the right tone. —
+  if (nav) {
+    const inStrip: HTMLElement[] = []; // in order of arrival
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const el = e.target as HTMLElement;
+          const i = inStrip.indexOf(el);
+          if (i >= 0) inStrip.splice(i, 1);
+          if (e.isIntersecting) inStrip.push(el);
+        }
+        const under = inStrip[inStrip.length - 1];
+        if (!under) return;
+        const tone = under.dataset.navTone || 'light';
+        if (nav.classList.contains('is-open')) nav.dataset.toneBeforeMenu = tone;
+        else nav.dataset.tone = tone;
+      },
+      { rootMargin: '0px 0px -94% 0px', threshold: 0 },
+    );
+    document.querySelectorAll<HTMLElement>('[data-nav-tone]').forEach((s) => io.observe(s));
+  }
 
   // — Hide nav when scrolling down (after the first screen), show when scrolling up —
   let lastY = window.scrollY;
@@ -40,7 +70,7 @@ export function initChrome() {
     menuBtn.querySelector('[data-menu-label]')!.textContent = open ? 'Close' : 'Menu';
     menu.toggleAttribute('inert', !open);
     // On the dark menu the nav is light. The tone of the section under it is kept meanwhile (the
-    // boot script's observer writes it there while the menu is open), and restored on close.
+    // tone observer above writes it there while the menu is open), and restored on close.
     if (open) nav.dataset.toneBeforeMenu = nav.dataset.tone || 'light';
     nav.dataset.tone = open ? 'light' : nav.dataset.toneBeforeMenu || nav.dataset.tone;
     lockScroll(open);

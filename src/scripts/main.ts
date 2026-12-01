@@ -111,8 +111,9 @@ export async function start() {
   run(initArea);
   await yieldToMain();
 
-  // Taps on controls made before the scripts ran (kept by the inline boot in Base.astro):
-  // their section is set up first, then the tap is replayed.
+  // Taps on controls made before the scripts ran, kept by the inline boot in Base.astro (each
+  // control once; only a tap under 1.5 s old with no scroll since): their section is set up
+  // first, then the tap is replayed.
   const taps = (window as unknown as { __luTapsOff?: () => HTMLElement[] }).__luTapsOff?.() ?? [];
   if (taps.length) {
     taps.forEach((el) => setUpNow.get(el.closest('main > section, body > footer') as Element)?.());

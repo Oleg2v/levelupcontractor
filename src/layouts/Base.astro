@@ -128,24 +128,34 @@ const jsonLd = [business, ...schema];
         back/forward cache), the browser is about to jump into the page: then the stylesheet is
         requested right away, render-blocking, and every section joins at once when it has
         applied, so the jump (and the browser's own scroll restoration) only ever meets the
-        finished layout. window.__luShown(fn) runs fn once every section has joined (main.ts).
+        finished layout. Where render-blocking is supported, the sections are not held back at all
+        then (html.cv-all) and the first frame also waits for the rest of the document
+        (rel=expect on the sticky bar, the last element), so it already shows the restored
+        position or the target instead of the top of the page first.
+        window.__luShown(fn) runs fn once every section has joined (main.ts).
         The entry module (app.ts) is requested once the first contentful paint has happened and
         the document is parsed (data-app; without it, as in dev, the normal module <script> loads
-        it). A tap on a control that needs the scripts before they run (a <button> or tab) is kept
-        and replayed once they do (main.ts). The header gets its frosted bar from here once the page
-        is scrolled (not while the menu is open), from the first frame on: a reader who scrolls
+        it), and with it the modules it imports one after another at start-up (data-pre:
+        modulepreload, so a slow connection pays one round trip for the chain, not five).
+        A tap on a control that needs the scripts before they run (a <button> or tab) is kept and
+        replayed once they do (main.ts): each control once, and only a tap made less than 1.5 s
+        before they start with no scroll since (a menu opening seconds later over what the reader
+        went on to read would be wrong). The header gets its bar from here once the page is
+        scrolled (not while the menu is open), from the first frame on: a reader who scrolls
         before the scripts run (or comes back to a scrolled position) gets a readable header over
         any section, light text on the dark bar until chrome.ts switches its tone to the section
-        under it. (Only a class toggle: no observer and no repaints while the page is flung.) The
-        Meta Pixel stub above queues fbq() calls until fbevents.js arrives. */}
+        under it and adds the frost. (Only this class: following the tone repaints the header each
+        time a section passes under it, and blurring what scrolls under it costs every frame of a
+        fling; both measurably slowed touch scrolling in that early window, so they wait for
+        chrome.ts.) The Meta Pixel stub above queues fbq() calls until fbevents.js arrives. */}
     <script is:inline id="lu-boot">
       (function () {
         var d = document, h = d.documentElement, w = window, me = d.currentScript, app = me && me.dataset.app, css = me && me.dataset.css;
         h.classList.add('js', 'is-loaded');
 
-        var nav;
+        var bar;
         w.addEventListener('scroll', function () {
-          var n = nav || (nav = d.querySelector('.nav'));
+          var n = bar || (bar = d.querySelector('.nav'));
           if (n && !n.classList.contains('is-open')) n.classList.toggle('is-scrolled', w.scrollY > 40);
         }, { passive: true });
         d.addEventListener('DOMContentLoaded', function () { d.dispatchEvent(new Event('lu:loaded')); }, { once: true });
@@ -212,12 +222,23 @@ const jsonLd = [business, ...schema];
           l.onerror = function () {
             l.remove();
             sheet = 0;
+            h.classList.remove('cv-all'); // (never an unstyled section: they wait for the retry)
             if (++tries < 3) setTimeout(request, tries * 1500);
             else applied(); // never wait for ever
           };
           d.head.appendChild(l); // (after the inline first-screen styles: the original cascade order)
         };
-        if (jump) sheet === 2 ? joinAll() : request();
+        if (jump) {
+          var x = d.createElement('link');
+          if (x.blocking && x.blocking.supports && x.blocking.supports('render')) {
+            h.classList.add('cv-all');
+            x.rel = 'expect';
+            x.href = '#quick-contact';
+            x.setAttribute('blocking', 'render');
+            d.head.appendChild(x);
+          }
+          sheet === 2 ? joinAll() : request();
+        }
         w.__luShown = function (f) { all ? f() : waiting.push(f); };
         // A link to a section that has not joined yet: with the stylesheet in, everything joins now
         // and the browser's own jump lands on the real layout; before it, the jump happens on arrival.
@@ -232,13 +253,19 @@ const jsonLd = [business, ...schema];
           history.replaceState(history.state, '', a.getAttribute('href'));
         }, true);
 
-        var taps = (w.__luTaps = []);
+        var taps = [];
         var keep = function (e) {
           var t = e.target && e.target.closest && e.target.closest('button, [role="tab"]');
-          if (t) { taps.push(t); e.preventDefault(); }
+          if (t) { taps.push([t, performance.now(), w.scrollY]); e.preventDefault(); }
         };
         d.addEventListener('click', keep, true);
-        w.__luTapsOff = function () { d.removeEventListener('click', keep, true); return taps; };
+        // (the scripts have started: the controls whose taps are still worth replaying)
+        w.__luTapsOff = function () {
+          d.removeEventListener('click', keep, true);
+          var now = performance.now(), out = [];
+          taps.forEach(function (k) { if (now - k[1] < 1500 && Math.abs(w.scrollY - k[2]) < 24 && out.indexOf(k[0]) < 0) out.push(k[0]); });
+          return out;
+        };
         // The scripts did not arrive (flaky network): once every section is in, the page becomes
         // its no-JS self (every answer open, the static services grid…) and taps work natively.
         w.__luFail = function () { w.__luShown(function () { h.classList.remove('js', 'rv'); w.__luTapsOff(); }); };
@@ -247,6 +274,14 @@ const jsonLd = [business, ...schema];
           if (done || !app) return;
           if (d.readyState === 'loading') return d.addEventListener('DOMContentLoaded', load, { once: true });
           done = 1;
+          // (with it, the modules it then imports one after another, fetched together: data-pre)
+          (me.getAttribute('data-pre') || '').split(' ').forEach(function (u) {
+            if (!u) return;
+            var p = d.createElement('link');
+            p.rel = 'modulepreload';
+            p.href = u;
+            d.head.appendChild(p);
+          });
           var s = d.createElement('script');
           s.type = 'module';
           s.src = app;
@@ -275,7 +310,9 @@ const jsonLd = [business, ...schema];
         setTimeout(paint, 4000); // a tab opened in the background does not paint until it is shown
       })();
     </script>
-    {jsonLd.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
+    {/* (Cloudflare never obfuscates addresses in the head or in a script; the email_off markers
+        make that explicit for the business email in the JSON-LD.) */}
+    <!--email_off-->{jsonLd.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}<!--/email_off-->
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -319,7 +356,7 @@ const jsonLd = [business, ...schema];
     </main>
     <slot name="footer" />
 
-    <div class="sticky-cta" role="region" aria-label="Quick contact">
+    <div class="sticky-cta" id="quick-contact" role="region" aria-label="Quick contact">
       <a class="sticky-cta__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
         <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
       </a>

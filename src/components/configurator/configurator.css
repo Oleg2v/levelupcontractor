@@ -42,8 +42,9 @@
 }
 .cfg-head__fact .icon { flex: none; color: var(--c-brand); }
 
-/* — Stage — */
-.cfg-stage { position: relative; }
+/* — Stage — (never the browser's scroll anchor: its sticky view and the sheet sliding under it
+   sit at scroll-dependent offsets, so a reload / Back restored the position up to ~80 px off) */
+.cfg-stage { position: relative; overflow-anchor: none; }
 
 /* — 3D view — */
 .cfg-view {

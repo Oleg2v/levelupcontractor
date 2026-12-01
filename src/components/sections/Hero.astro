@@ -98,6 +98,10 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     color: var(--c-on-dark);
     background: var(--c-graphite);
     isolation: isolate;
+    /* (never the browser's scroll anchor: its layers move with the scroll and the entrance, so
+       their offset when the page is left would not match the page as it comes back, and a
+       reload or Back would restore the position off by it; the hero's layout itself is static) */
+    overflow-anchor: none;
   }
 
   /* — Media: settles from a slight zoom with the first frame, then a slow Ken Burns that
