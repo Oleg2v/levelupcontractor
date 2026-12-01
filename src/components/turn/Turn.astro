@@ -143,6 +143,9 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
     background: var(--c-sand);
   }
   .turn__window--tile { display: flex; align-items: flex-end; aspect-ratio: auto; background: none; border-radius: 0; }
+  /* (the photo rests at 1.04 and settles to 1 on hover: its frame caps at the cap ÷ 1.04, so the
+     photo never renders wider than its cap, spec 1.14) */
+  .turn__window:not(.turn__window--tile) { max-inline-size: calc(var(--cap-m) / 1.04); }
   .turn__pic,
   .turn__pic :global(img) { display: block; width: 100%; height: 100%; }
   .turn__pic :global(img) { object-fit: cover; transform: scale(1.04); transition: transform var(--dur-ui) var(--ease); }
@@ -186,6 +189,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
     .turn__plate { grid-column: 9 / -1; grid-row: 3; margin-top: 2.5rem; }
     .turn__window { --fp: var(--fp-d, 50% 50%); aspect-ratio: 4 / 5; max-inline-size: var(--cap-d, 100%); }
     .turn__window--tile { aspect-ratio: auto; }
+    .turn__window:not(.turn__window--tile) { max-inline-size: calc(var(--cap-d) / 1.04); }
     .turn--typo .turn__word { grid-column: 1 / -1; margin-top: clamp(4rem, 2rem + 6vw, 8rem); }
   }
 

@@ -11,8 +11,8 @@
  * Chapters are numbered after empty ones are dropped. No contents rail, no button in the cover
  * (the nav and the sticky bar carry it).
  *
- * This review round builds Kitchens only (src/data/galleries.ts BUILT); the template serves all
- * six once their photos are described there.
+ * This review round builds Kitchens only (src/data/scope.ts GALLERIES_BUILT, applied by routes.ts
+ * `built`); the template serves all six once their photos are described in galleries.ts.
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -29,13 +29,13 @@ import { avifSrcset, sizesFor, widthsFor } from '../components/image';
 import { COLLAPSE, shapeOf, tileCropW } from '../components/galleries/pack';
 import { staticPathsOf, type Route } from '../data/routes';
 import { coverPortrait } from '../data/series';
-import { BUILT, bandPhoto, galleryHref, galleryOfPath, galleryPairs, galleryPhotos, nextGallery, onSite } from '../data/galleries';
+import { bandPhoto, galleryHref, galleryOfPath, galleryPairs, galleryPhotos, nextGallery, onSite } from '../data/galleries';
 import '../components/galleries/frame.css';
 import '../components/galleries/grid.css';
-// (the lightbox's styles, deferred; the Compare's too)
+// (the lightbox's styles, deferred; the Compare imports its own)
 import '../components/work/work.css';
 
-export const getStaticPaths = () => staticPathsOf('subgallery').filter((p) => BUILT.includes(p.props.route.path));
+export const getStaticPaths = () => staticPathsOf('subgallery').filter((p) => p.props.route.built);
 
 const { route } = Astro.props as { route: Route };
 const g = galleryOfPath(route.path);
@@ -66,9 +66,10 @@ let chapter = 1;
 const pairsIndex = pairs.length ? nn(++chapter) : '';
 const siteIndex = shots.length >= 2 ? nn(++chapter) : '';
 
-// The turn: the next gallery, its tile 1 as the plate (its service cover's 4:5 crop)
+// The turn: the next gallery, its tile 1 as the plate (its service cover's 4:5 crop); while that
+// gallery is not built, the gallery hub stands in (no doorway names)
 const turn = nextGallery(g);
-const plate = coverPortrait(turn.next.service);
+const plate = coverPortrait(turn.next.service) ?? undefined;
 ---
 <Base navTone="dark" themeColor="#f8f5f4" fonts={['dm']} breadcrumbs={trail.seo}>
   <Fragment slot="head">
@@ -95,7 +96,7 @@ const plate = coverPortrait(turn.next.service);
 
   <Turn
     kind="gallery"
-    next={{ href: galleryHref(turn.next), word: turn.next.service.word, plate, index: turn.index, total: turn.total }}
+    next={{ href: galleryHref(turn.next), word: turn.next.service.word, plate, index: turn.index, total: turn.total, door: turn.next.built }}
   />
 
   <Contact index={null} preselect={service.chip} photo={band} caption={service.word} page={route.path} />

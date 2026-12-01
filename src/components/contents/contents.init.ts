@@ -8,6 +8,11 @@
  * - One IntersectionObserver with the reading line at 35 % of the screen: the current chapter
  *   (aria-current="location", the odometer numeral, the bar's label and name) and whether the
  *   rail shows (not over the cover, a data-rail="hide" block, the turn, the band or the footer).
+ * - A chapter is a block of <main> (a service page's sections) or a heading inside one (an
+ *   article's H2s, in the one <article> block): such a chapter reads from its heading to the next
+ *   one in its block (the last to the block's end), and an invisible marker spanning that extent
+ *   stands in for it (view timeline, reading line). Before its block's first heading no chapter is
+ *   current: the rail stays out until chapter 01 reaches the reading line, the bar stays.
  * - Below 1200 px: the chapter bar slides in once the cover has left, thins to its 3-px line while
  *   the nav is hidden (.nav.is-hidden), follows the tone of the block under it, and opens the same
  *   list in a bottom sheet (<dialog>): Esc, the backdrop and a downward swipe close it; choosing a
@@ -18,6 +23,8 @@ import { getLenis } from '../../scripts/smooth';
 interface Chapter {
   id: string;
   el: HTMLElement;
+  /** What the chapter's reading spans: the block itself, or the marker of a heading's extent */
+  region: HTMLElement;
   link: HTMLAnchorElement;
   index: string;
   label: string;
@@ -46,10 +53,43 @@ export function init(root: HTMLElement) {
     if (!el) return;
     const index = link.querySelector('.contents__idx')?.textContent?.trim() || pad(i + 1);
     const label = link.querySelector('.contents__lbl')?.textContent?.trim() || '';
-    chapters.push({ id, el, link, index, label, seg: segs[i] ?? null });
+    chapters.push({ id, el, region: el, link, index, label, seg: segs[i] ?? null });
   });
   if (!chapters.length) return;
   const total = pad(chapters.length);
+
+  // — Chapters that are headings inside a block (an article's H2s): a marker per chapter spans
+  //   its extent, from its heading to the next one in the block (the last: to the block's end) —
+  const main = root.closest('main');
+  const holders = new Map<HTMLElement, Chapter[]>();
+  for (const c of chapters) {
+    if (!main || c.el.parentElement === main) continue;
+    let holder: HTMLElement | null = c.el;
+    while (holder && holder.parentElement !== main) holder = holder.parentElement;
+    if (!holder) continue;
+    const mark = document.createElement('span');
+    mark.className = 'contents__extent';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.style.cssText = 'position:absolute;left:0;width:1px;top:0;height:0;visibility:hidden;pointer-events:none';
+    holder.append(mark);
+    c.region = mark;
+    holders.set(holder, [...(holders.get(holder) ?? []), c]);
+  }
+  for (const [holder, own] of holders) {
+    if (getComputedStyle(holder).position === 'static') holder.style.position = 'relative';
+    const place = () => {
+      const top0 = holder.getBoundingClientRect().top + holder.clientTop;
+      const tops = own.map((c) => c.el.getBoundingClientRect().top - top0);
+      own.forEach((c, k) => {
+        const top = Math.max(0, tops[k]);
+        const end = k + 1 < own.length ? tops[k + 1] : holder.clientHeight;
+        c.region.style.top = `${top}px`;
+        c.region.style.height = `${Math.max(1, end - top)}px`;
+      });
+    };
+    place();
+    new ResizeObserver(place).observe(holder);
+  }
 
   // — The roof glyphs: a faint track under each chevron, the chevrons themselves draw in —
   for (const c of chapters) {
@@ -71,7 +111,7 @@ export function init(root: HTMLElement) {
     const names = chapters.map((_, i) => `--ch-${i + 1}`);
     scope.style.setProperty('timeline-scope', names.join(', '));
     chapters.forEach((c, i) => {
-      c.el.style.setProperty('view-timeline', `${names[i]} block`);
+      c.region.style.setProperty('view-timeline', `${names[i]} block`);
       c.link.style.setProperty('--tl', names[i]);
       c.seg?.style.setProperty('--tl', names[i]);
     });
@@ -143,29 +183,34 @@ export function init(root: HTMLElement) {
 
   // — What is under the reading line (35 % down the screen): a chapter, or a zone the rail leaves
   //   (the cover, a data-rail="hide" block, the turn, the band, the footer) —
-  const index = new Map(chapters.map((c, i) => [c.el as Element, i]));
+  const index = new Map(chapters.map((c, i) => [c.region as Element, i]));
   const blocks = Array.from(document.querySelectorAll<HTMLElement>('main > :not(script), body > footer')).filter((b) => b !== root);
+  const isBlock = new Set<Element>(blocks);
   const inLine = new Set<Element>();
   let shown = false;
   let pastCover = false;
   let endZone = false;
   const update = () => {
     const y = window.innerHeight * 0.35;
-    let at: Element | null = null;
+    let at: Element | null = null; // the block under the reading line
+    let i: number | undefined; // the chapter under it (a block, or a heading's extent in one)
     for (const el of inLine) {
       const r = el.getBoundingClientRect();
-      if (r.top <= y + 1 && r.bottom >= y - 1) at = el;
+      if (!(r.top <= y + 1 && r.bottom >= y - 1)) continue;
+      if (index.has(el)) i = index.get(el);
+      if (isBlock.has(el)) at = el;
     }
-    const i = at ? index.get(at) : undefined;
     if (i !== undefined) setCurrent(i);
     const hides = !at || i === undefined || (at as HTMLElement).dataset.rail === 'hide';
-    endZone = !!at && i === undefined && at !== blocks[0];
+    // (the end zone: past the chapters; a block of heading chapters is not one, its lead-in neither)
+    endZone = !!at && i === undefined && at !== blocks[0] && !holders.has(at as HTMLElement);
     shown = !hides;
     apply();
   };
   // (desktop: the rail also steps aside while a zone it leaves, the cover, the studio, the turn,
-  //  the band, reaches into its own band of the screen, so it never lies over their content)
-  const zones = blocks.filter((b) => !index.has(b) || b.dataset.rail === 'hide');
+  //  the band, reaches into its own band of the screen, so it never lies over their content; a
+  //  block of heading chapters keeps to the document frame, clear of the rail)
+  const zones = blocks.filter((b) => (!index.has(b) && !holders.has(b)) || b.dataset.rail === 'hide');
   const inRail = new Set<Element>();
   let railIO: IntersectionObserver | null = null;
   const watchRail = () => {
@@ -201,6 +246,7 @@ export function init(root: HTMLElement) {
     { rootMargin: '-35% 0px -64% 0px' },
   );
   blocks.forEach((b) => line.observe(b));
+  for (const own of holders.values()) own.forEach((c) => line.observe(c.region));
   // the bar slides in once the cover has left the screen
   const cover = blocks[0];
   if (cover) {

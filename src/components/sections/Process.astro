@@ -95,7 +95,7 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
       {visual && (
         <div class="pr-stage" data-pr-stage>
           {kitchen ? (
-            <Visual />
+            <Visual capped />
           ) : photo && (
             <figure class="pr-doc__photo" style={`${capVars(photo.cropW)};--fp-m:${photo.fp};--fp-d:${photo.fpD ?? photo.fp}`}>
               <Img src={photo.src} alt={photo.alt} cropW={photo.cropW} span="process" position="var(--fp)" class="pr-doc__pic" />

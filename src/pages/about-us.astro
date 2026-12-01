@@ -30,7 +30,7 @@ import { credentialRows, credentialsTitle, yardSignPhoto } from '../components/p
 import { about as fill } from '../data/fills/about-us';
 import { holdsFor, holdsOf, holdsWhole, sentenceSpans, textHtml, type Hold } from '../data/holds';
 import { testimonials } from '../data/content';
-import { href } from '../data/routes';
+import { href, route } from '../data/routes';
 import '../components/sections/ray-letter.css';
 
 const PATH = '/about-us/';
@@ -116,7 +116,8 @@ const story = fill.story;
 
   <Reviews variant="list" items={reviews} title={textOf(fill.reviews.title)} lead={textOf(fill.reviews.lead)} index="05" />
 
-  <Turn kind="page" next={{ href: href('/our-services/', '/#services'), word: 'Services', index: '01', total: '01' }} />
+  {/* the turn to the services hub (spec 1.9: label "Next", word "Services.", the roof mark tile, no counter) */}
+  <Turn kind="page" next={{ href: href('/our-services/', '/#services'), word: 'Services', plate: 'roof', door: route('/our-services/').built }} />
 
   <Contact index={null} page={PATH} />
   <Footer slot="footer" />

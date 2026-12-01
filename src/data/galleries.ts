@@ -12,11 +12,13 @@
  *   redactions in src/assets/photos/redacted/, which always replace their originals (spec 1.14).
  * - `PHOTOS`: what each photo shows (alt text: only what is visible, spec 1.14; the migration's
  *   keyword alts are never used) and where its crops center. A gallery can be built only when
- *   every photo it shows is described here: this review round builds Kitchens (BUILT below).
+ *   every photo it shows is described here: this review round builds Kitchens (BUILT below, the
+ *   list src/data/scope.ts keeps so that routes.ts can mark the page built).
  */
 import type { ImageMetadata } from 'astro';
 import { pairs as homePairs, type Pair, type Shot } from '../components/work/data';
-import { href } from './routes';
+import { href, route } from './routes';
+import { GALLERIES_BUILT } from './scope';
 import { seriesItem, type SeriesItem, type SeriesKey } from './series';
 
 // ——— Photos ———
@@ -139,9 +141,9 @@ const DEFS: GalleryDef[] = [
     pairs: [], onSite: [] },
 ];
 
-/** The sub-galleries built this review round; the others link to the hub meanwhile. (routes.ts
- *  counts every sub-gallery as built as soon as the [subgallery] template exists.) */
-export const BUILT: readonly string[] = ['/kitchen-remodeling-gallery/'];
+/** The sub-galleries built this review round (src/data/scope.ts GALLERIES_BUILT, which routes.ts
+ *  applies: their `built` is true); the others link to the hub meanwhile. */
+export const BUILT: readonly string[] = GALLERIES_BUILT;
 
 export interface SubGallery {
   key: SeriesKey;
@@ -173,7 +175,7 @@ export const subGalleries: readonly SubGallery[] = DEFS.map((d) => {
     order: d.order,
     wide: d.wide ?? [],
     out: d.out,
-    built: BUILT.includes(service.gallery),
+    built: route(service.gallery).built,
   });
 });
 
@@ -191,7 +193,7 @@ export const galleryOf = (key: SeriesKey): SubGallery | undefined => byKey.get(k
 export const galleryCount = (key: SeriesKey): number => byKey.get(key)?.count ?? 0;
 
 /** Where a link to a sub-gallery goes: the page once it is built, the hub until then. */
-export const galleryHref = (g: SubGallery): string => (g.built ? href(g.path, '/gallery/') : href('/gallery/', '/#work'));
+export const galleryHref = (g: SubGallery): string => href(g.path, href('/gallery/', '/#work'));
 
 /** The "Next gallery" loop (spec 1.9): Kitchens → Bathrooms → ADUs → Room additions → Backyards →
  *  General remodeling → Kitchens. */

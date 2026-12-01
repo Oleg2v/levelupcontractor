@@ -6,26 +6,41 @@
  *   photo  — the finished kitchen (client photo, same frame)
  * Every layer lives on one "plate" with the photo's aspect ratio, so the lines always sit on
  * the real edges, whatever the crop. The plate covers the frame (CSS container units).
+ *
+ * `capped` (inner pages: Process in the document frame, the Kitchens page): the sizing rule of
+ * spec 1.14 applies there, so the photos carry their cropW (the plate shows each photo whole)
+ * and the frame carries the photo's caps (--cap-d / --cap-m), which process-doc.css turns into a
+ * frame small enough that the plate, at its 1.04 dolly, never renders wider than the cap. The
+ * homepage renders without it, unchanged (its assets are outside the rule, Q15).
  */
 import Img from '../Img.astro';
+import { capVars } from '../image';
 import kitchen from '../../assets/photos/process/kitchen.jpg';
 import model from '../../assets/photos/process/kitchen-model.jpg';
 import plans from '../../assets/photos/process/plans.jpg';
 import drawing from './kitchen-lines.json';
-const sizes = '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
+
+interface Props {
+  capped?: boolean;
+}
+const { capped = false } = Astro.props;
+// (capped: never wider than the caps, so ask for no more than that)
+const sizes = capped ? `(min-width: 900px) ${kitchen.width / 2}px, ${Math.round(kitchen.width / 3)}px` : '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
+const crop = (w: number) => (capped ? { cropW: w, ph: false } : {});
 ---
 <figure class="pv" data-pv>
-  <div class="pv-frame">
+  <div class="pv-frame" style={capped ? capVars(kitchen.width) : undefined}>
     <div class="pv-plate" data-pv-plate>
       <div class="pv-paper" aria-hidden="true"></div>
       <div class="pv-layer pv-model" data-pv-model>
-        <Img src={model} alt="" sizes={sizes} quality={72} />
+        <Img src={model} alt="" sizes={sizes} quality={72} {...crop(model.width)} />
       </div>
       <div class="pv-layer pv-photo" data-pv-photo>
         <Img
           src={kitchen}
           alt="Kitchen remodel by Level Up: wood lower cabinets, white uppers to the ceiling, black hood and glass pendant lights"
           sizes={sizes}
+          {...crop(kitchen.width)}
         />
       </div>
       {/* The strokes are drawn into this <svg> by process.ts (from kitchen-lines.json) when the
@@ -47,6 +62,7 @@ const sizes = '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
         src={plans}
         alt="Level Up plan set on a table, a hand pointing at the kitchen on the electric plan"
         sizes="(min-width: 900px) 22vw, 46vw"
+        {...crop(plans.width)}
       />
     </div>
 

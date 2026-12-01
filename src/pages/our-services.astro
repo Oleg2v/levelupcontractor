@@ -9,10 +9,8 @@
  * → 01 How we work (sand, Steps) → 02 Why homeowners (paper, Rows) → the contact band → footer.
  *
  * Index rows link to the service pages that exist: routes.ts href() with the hub itself as the
- * fallback. routes.ts counts every service as built as soon as a [service] route file exists,
- * while the service template only generates the services that have a fills file
- * (src/data/fills/<slug>.ts, track K), so a row also waits for that file: this round only
- * Kitchens links out, and no row ever leads to a missing page.
+ * fallback (a service is built once its fill exists, src/data/scope.ts): this round only Kitchens
+ * links out, and no row ever leads to a missing page.
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -27,7 +25,7 @@ import Footer from '../components/sections/Footer.astro';
 import { serviceFacts } from '../components/cover/cover';
 import type { ServiceIndexRow } from '../components/index/service-index';
 import { hub as fill } from '../data/fills/our-services';
-import { escapeHtml, sentencesOf, slugOf } from '../data/holds';
+import { escapeHtml, sentencesOf } from '../data/holds';
 import { process, threeD } from '../data/content';
 import { href } from '../data/routes';
 import { coverPortrait, seriesItem } from '../data/series';
@@ -44,10 +42,6 @@ const textIn = (entry: NonNullable<typeof page>, n: number): string => {
 };
 const textOf = (n: number) => textIn(page, n);
 
-// — Which service pages exist (see the note above) —
-const fills = Object.keys(import.meta.glob('/src/data/fills/*.ts'));
-const linkOf = (path: string) => (href(path, PATH) === path && fills.some((f) => f.endsWith(`/${slugOf(path)}.ts`)) ? path : PATH);
-
 // — The index —
 const rows: ServiceIndexRow[] = [];
 for (const r of fill.rows) {
@@ -57,7 +51,7 @@ for (const r of fill.rows) {
   const full = textIn(entry, r.blurb.block);
   const blurb = r.blurb.sentences ? r.blurb.sentences.map((i) => sentencesOf(full)[i - 1]).join(' ') : full;
   const p = coverPortrait(s);
-  rows.push({ href: linkOf(s.path), word: s.word, blurb, thumb: p ? p.src : 'roof', cropW: p ? p.cropW : 0, fp: p?.fpM });
+  rows.push({ href: href(s.path, PATH), word: s.word, blurb, thumb: p ? p.src : 'roof', cropW: p ? p.cropW : 0, fp: p?.fpM });
 }
 
 // — 02 Why homeowners: b71 as rows (item 1 splits at its colon; the text is unchanged) —

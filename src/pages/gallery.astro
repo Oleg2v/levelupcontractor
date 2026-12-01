@@ -14,7 +14,7 @@
  * build order → the contact band (no preselect) → footer. No contents rail, no turn.
  *
  * Tiles link to their sub-gallery through routes.ts href, the hub meanwhile: this review round
- * builds Kitchens only (src/data/galleries.ts BUILT). Their WordPress cards, card photos and
+ * builds Kitchens only (src/data/scope.ts GALLERIES_BUILT). Their WordPress cards, card photos and
  * "View Gallery" buttons (r1–r18) are not used (spec 4.8).
  */
 import { getEntry } from 'astro:content';
@@ -32,8 +32,6 @@ import { avifSrcset, sizesFor, widthsFor } from '../components/image';
 import { coverPortrait, type SeriesKey } from '../data/series';
 import { HUB_TABS, galleryHref, hubPairs, onSite, subGalleries } from '../data/galleries';
 import '../components/galleries/frame.css';
-// (the Compare's styles, deferred)
-import '../components/work/work.css';
 
 const page = await getEntry('pages', 'gallery');
 const kitchen = await getEntry('pages', 'kitchen-remodeling-los-angeles');
@@ -48,7 +46,7 @@ const FP_M: Partial<Record<SeriesKey, string>> = { kitchens: '50% 55%', bathroom
 const tiles: GalleryIndexTile[] = subGalleries.map((g) => {
   const cover = coverPortrait(g.service);
   if (!cover) throw new Error(`gallery: ${g.service.word} has no 4:5 cover`);
-  return { href: galleryHref(g), word: g.service.word, count: g.count, img: cover.src, cropW: cover.cropW, fpM: FP_M[g.key] };
+  return { href: galleryHref(g), word: g.service.word, count: g.count, img: cover.src, cropW: cover.cropW, fpM: FP_M[g.key], door: g.built };
 });
 // tile 1's photo, the LCP: the very AVIF candidates and sizes of its <img>
 const first = tiles[0];

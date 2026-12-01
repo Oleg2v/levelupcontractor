@@ -14,3 +14,13 @@
   }
 }
 .cover--short + .chapter { padding-top: clamp(2.25rem, 1.5rem + 2vw, 3.5rem); }
+
+/* Before & after on a full-width chapter (the sub-galleries): from 900 px the pairs stand side by
+   side, each frame capped by its own crop (spec 1.14), rather than one capped frame per row with
+   the rest of the row empty. Deferred (the chapter joins with the deferred stylesheet). */
+@supports (--lu-later: 1) {
+@media (min-width: 900px) {
+  .chapter--full :where(.chapter__body) > .wk-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; }
+  .chapter--full :where(.chapter__body) > .wk-stack .wk-compare--frame { max-width: none; }
+}
+} /* @supports (--lu-later: 1) */

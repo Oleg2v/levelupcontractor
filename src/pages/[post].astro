@@ -33,7 +33,9 @@ import Contact from '../components/sections/Contact.astro';
 import Footer from '../components/sections/Footer.astro';
 import type { FontKey } from '../layouts/Base.astro';
 import { hero } from '../data/images';
-import { cropWidth } from '../components/blog/rules';
+import { cropWidth, textOf } from '../components/blog/rules';
+// (the CTA band's frame: the document frame of the inner-page sections)
+import '../components/sections/doc.css';
 import {
   articleBody,
   blog,
@@ -86,7 +88,7 @@ const og = ogImageOf(post) ?? service?.cover ?? hero.desktop;
   article={{ published: post.date, modified: post.modified, section: post.categories[0] }}
   image={photo?.src ?? og}
   breadcrumbs={trail.seo}
-  faq={body.faq?.items}
+  faq={body.faq?.items.map((f) => ({ q: f.q, a: textOf(f.a) }))}
   hasContents={contents}
   fonts={fonts}
 >
@@ -106,7 +108,9 @@ const og = ogImageOf(post) ?? service?.cover ?? hero.desktop;
   )}
   {post.cta && (
     <div id="next-step" class="article-cta cv" data-sheet data-theme="limestone" data-nav-tone="dark" data-review-name="Call to action">
-      <CtaBand line={post.cta.label} tone="limestone" />
+      <div class="container doc__grid">
+        <CtaBand line={post.cta.label} tone="limestone" />
+      </div>
     </div>
   )}
   <ArticleEnd author={post.byline === 'Ray Kalini' ? 'ray' : null} byline={post.byline} service={service} related={related} />
@@ -117,8 +121,6 @@ const og = ogImageOf(post) ?? service?.cover ?? hero.desktop;
         href: next.path,
         title: next.title,
         plate: nextPhoto ? { src: nextPhoto.src, cropW: cropWidth(nextPhoto, 4 / 5), fpM: nextPhoto.fpM, fpD: nextPhoto.fpD } : undefined,
-        index: built.indexOf(next) + 1,
-        total: built.length,
       }}
     />
   )}

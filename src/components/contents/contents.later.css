@@ -170,6 +170,10 @@ html:not(.js) .contents__roof { display: none; }
   .contents.is-ready[data-tone='dark'] .contents__roof { color: var(--c-on-dark); }
   .contents.is-ready[data-tone='dark'] .contents__list li a,
   .contents.is-ready[data-tone='dark'] .contents__title { color: var(--c-on-dark-2); }
+  /* Articles (spec 1.7): the rows list their H2s at 14 px, two lines at most (the full heading is
+     the link's title); a two-line row keeps space above and below, so it never reads as one with
+     the next */
+  .contents[aria-label='In this article'] .contents__list li a { font-size: 0.875rem; padding-block: 0.3125rem; }
 }
 
 /* — Below 1200: the chapter bar and its bottom sheet — */

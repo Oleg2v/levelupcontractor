@@ -2,7 +2,8 @@
  * Service page fills (design spec 2.3, 3.3, 4): what each slot of src/pages/[service].astro
  * renders, transcribed from the spec's section 4 per page, one file per page:
  * src/data/fills/<slug>.ts exporting `fill: ServiceFill`. A service is built once its fill
- * exists (getStaticPaths), so the template never renders a page nobody has filled.
+ * exists (src/data/routes.ts `built`, the rule of src/data/scope.ts, which the template's
+ * getStaticPaths follows), so the template never renders a page nobody has filled.
  *
  * A fill names blocks of the page's collection entry (r<n> = blocks[n] of
  * src/content/pages/<slug>.json) and places them; it never holds copy itself (only alt text,
@@ -80,9 +81,6 @@ export interface ServiceFill {
 // — The fills that exist (lazy: other pages' fills live in this folder too, never loaded here) —
 const loaders = import.meta.glob<{ fill: ServiceFill }>(['./*.ts', '!./_*.ts', '!./index.ts']);
 const keyOf = (path: string) => `./${path.split('/').filter(Boolean).join('-')}.ts`;
-
-/** Does the service page at `path` ('/kitchen-remodeling-los-angeles/') have a fill (is it built)? */
-export const hasServiceFill = (path: string): boolean => keyOf(path) in loaders;
 
 /** A service page's fill, by its path, if it has one. */
 export async function serviceFill(path: string): Promise<ServiceFill | undefined> {

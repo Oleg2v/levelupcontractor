@@ -10,7 +10,8 @@
  *   large phones, tablets) two columns of 4:5 frames, where one full-width column would outgrow
  *   the crops' caps. The caps (spec 1.14) sit on the whole tile, so photo and label stay one width.
  * - Doors (spec 1.12): data-vt="deeper"; the photo carries data-vt-plate (it becomes the
- *   sub-gallery's tile 1, `cover-plate`), the word data-vt-word (its H1, `cover-word`).
+ *   sub-gallery's tile 1, `cover-plate`), the word data-vt-word (its H1, `cover-word`). A tile
+ *   whose sub-gallery is not built yet links to the hub with no doorway names (`door: false`).
  *   The custom cursor says "Open".
  * - The photo is decorative inside the link (alt=""): the link's name is the word and the count.
  * - Loading (spec 3.4): tile 1 is the LCP (eager, fetchpriority high: preload it in the page
@@ -35,6 +36,8 @@ export interface GalleryIndexTile {
   cropW: number;
   /** Phones: where the 3:2 frame crops the 4:5 photo (object-position; default 50% 50%) */
   fpM?: string;
+  /** A doorway to its sub-gallery (default true; false while `href` stands in for it) */
+  door?: boolean;
 }
 
 export interface Props {
@@ -45,8 +48,8 @@ const { tiles } = Astro.props;
 <ul class="gi" role="list">
   {tiles.map((t, i) => (
     <li class="gi__item">
-      <a class="gi__tile" href={t.href} style={capVars(t.cropW)} data-vt="deeper" data-cursor="Open">
-        <span class="gi__frame" style={`--fp-m:${t.fpM ?? '50% 50%'}`} data-vt-plate>
+      <a class="gi__tile" href={t.href} style={capVars(t.cropW)} data-vt={t.door === false ? undefined : 'deeper'} data-cursor="Open">
+        <span class="gi__frame" style={`--fp-m:${t.fpM ?? '50% 50%'}`} data-vt-plate={t.door === false ? undefined : ''}>
           <Img
             src={t.img}
             alt=""
@@ -60,7 +63,7 @@ const { tiles } = Astro.props;
           />
         </span>
         <span class="gi__meta">
-          <span class="gi__word" data-vt-word>{t.word}</span>
+          <span class="gi__word" data-vt-word={t.door === false ? undefined : ''}>{t.word}</span>
           <span class="gi__count tnum">{t.count} photos<svg class="icon gi__go" aria-hidden="true"><use href="#i-arrow" /></svg></span>
         </span>
       </a>

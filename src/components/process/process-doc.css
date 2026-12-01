@@ -19,8 +19,17 @@
 .pr--doc .pr-steps { grid-column: 1 / -1; border-bottom: 1px solid var(--c-line-strong); }
 .pr--doc:not(.pr--visual) .pr-steps { max-width: var(--measure-prose, 38rem); }
 
-/* The visual, at rest (no JS, reduced motion): a 4:5 plate */
-.pr--doc .pv-frame { height: auto; aspect-ratio: 4 / 5; border-radius: var(--radius-l); }
+/* The visual, at rest (no JS, reduced motion): a 4:5 plate.
+   The kitchen visual's plate (the photo's 1.501 ratio) covers its frame by the frame's height and
+   dollies up to 1.04 (process.ts): its photos render 1.561 × the frame's height wide. Visual.astro
+   (`capped`) sets the photos' caps on the frame (--cap-d / --cap-m: 1,600 px ÷ 2 / ÷ 3), and the
+   frame never grows past them, so the photos stay within the sizing rule (spec 1.14). */
+.pr--doc .pv-frame {
+  height: auto;
+  aspect-ratio: 4 / 5;
+  max-inline-size: calc(var(--cap-m) / 1.561 * 0.8);
+  border-radius: var(--radius-l);
+}
 .pr-doc__photo {
   --fp: var(--fp-m);
   position: relative;
@@ -89,6 +98,7 @@
   }
   html.js .pr--doc.pr--visual .pv-frame,
   html.js .pr--doc.pr--visual .pr-doc__photo { height: var(--pv-h); aspect-ratio: auto; max-inline-size: none; }
+  html.js .pr--doc.pr--visual .pv-frame { height: min(var(--pv-h), calc(var(--cap-m) / 1.561)); }
   html.js .pr--doc .pr-meta { display: flex; padding-inline: 0; }
   html.js .pr--doc .pr-step { border-top: 1px solid var(--c-line-strong); padding-block: 1.5rem 1.875rem; }
   html.js .pr--doc.pr--visual .pr-step { min-height: calc(100svh - var(--frame-top) - var(--pv-h) - var(--meta-h)); }
@@ -107,6 +117,7 @@
   .pr--doc .pr-step__title { margin-top: 0; }
   .pr--doc .pr-meta { height: 3.5rem; }
   .pr-doc__photo { --fp: var(--fp-d); max-inline-size: var(--cap-d); }
+  .pr--doc .pv-frame { max-inline-size: calc(var(--cap-d) / 1.561 * 0.8); }
 
   @media (prefers-reduced-motion: no-preference) {
     html.js .pr--doc.pr--visual .pr-stage {
@@ -119,6 +130,7 @@
     html.js .pr--doc.pr--visual .pv-frame,
     html.js .pr--doc.pr--visual .pr-doc__photo { height: auto; aspect-ratio: 4 / 5; }
     html.js .pr--doc.pr--visual .pr-doc__photo { max-inline-size: var(--cap-d); }
+    html.js .pr--doc.pr--visual .pv-frame { max-inline-size: calc(var(--cap-d) / 1.561 * 0.8); }
     html.js .pr--doc .pr-step { display: block; min-height: 0; padding-block: 2rem 2.25rem; }
     html.js .pr--doc.pr--visual .pr-step { min-height: 46vh; }
     html.js .pr--doc.pr--visual .pr-step:last-child { min-height: 52vh; }

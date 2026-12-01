@@ -14,15 +14,17 @@
  *   replacement. Page 1 shows it and the next nine.
  * - The review round (December 2026): the client reviews one finished page of each type before the
  *   rest is built from the same templates, so this round builds /blog/ (page 1) and the articles it
- *   lists. `LIST_PAGES_BUILT` and `ROUND` say what is built; every link the blog writes goes through
- *   them (pagination, chips, related and next articles, related service, the links in a post's
- *   copy), so none leads to a page that is not there. Raise LIST_PAGES_BUILT to 9 and empty ROUND
- *   when every page is built.
+ *   lists. What is built is src/data/routes.ts `built` (the one rule of src/data/scope.ts: the list
+ *   pages up to LIST_PAGES_BUILT and the posts they list, a service once its fill exists, the
+ *   sub-galleries GALLERIES_BUILT lists); every link the blog writes goes through it (pagination,
+ *   chips, related and next articles, related service, the links in a post's copy), so none leads
+ *   to a page that is not there. Raise LIST_PAGES_BUILT to 9 when every page is built.
  */
 import type { ImageMetadata } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { holdsFor, holdsOf, holdsWhole, isHeldPage, sentenceSpans, type Hold } from './holds';
-import { href, route, routes, type Route, type Template } from './routes';
+import { href, route, routes, type Route } from './routes';
+import { LIST_PAGES_BUILT } from './scope';
 import { seriesItem, seriesOfCategory, type Chip, type SeriesItem } from './series';
 import {
   byNewest,
@@ -47,32 +49,21 @@ export type Post = BlogEntry['data'];
 export type PostBlock = Post['blocks'][number];
 type CollectionPhoto = Post['featured'];
 
-// — The review round's build scope —
+// — The review round's build scope (src/data/scope.ts, applied by routes.ts `built`) —
 /** List pages built this round: /blog/ only (/blog/page/2/–/9/ and the category pages come next). */
-export const LIST_PAGES_BUILT = 1;
-
-/** Pages of other templates built this round. routes.ts counts every entry of a dynamic route as
- *  built (its page file can render them all), so it cannot tell; links from the blog to any other
- *  service or sub-gallery go to its hub instead. Empty this when every page is built. */
-const ROUND: Partial<Record<Template, readonly string[]>> = {
-  service: ['/kitchen-remodeling-los-angeles/'],
-  subgallery: ['/kitchen-remodeling-gallery/'],
-};
-
-/** Is a page of the map built (this round)? Posts and list pages are this file's to say. */
-const siteBuilt = (r: Route): boolean => r.built && (ROUND[r.template]?.includes(r.path) ?? true);
+export { LIST_PAGES_BUILT };
 
 /** The services hub, or the homepage's services section while the hub is not built. */
 export const hubHref = (): string => href('/our-services/', '/#services');
 
 /** A service page, or the hub while that page is not built. */
-export const serviceHref = (s: SeriesItem): string => (siteBuilt(route(s.path)) ? s.path : hubHref());
+export const serviceHref = (s: SeriesItem): string => href(s.path, hubHref());
 
 /** The path of list page `n` (1 → /blog/). */
 export const listPath = (n: number): string => (n === 1 ? '/blog/' : `/blog/page/${n}/`);
 
-/** A list page's link, or null while it is not built. */
-export const listHref = (n: number): string | null => (n >= 1 && n <= LIST_PAGES_BUILT ? listPath(n) : null);
+/** A list page's link, or null while it is not built (or does not exist). */
+export const listHref = (n: number): string | null => (routes.find((r) => r.path === listPath(n))?.built ? listPath(n) : null);
 
 /** A category page's link, or null while it is not built (routes.ts knows: no page file yet). */
 export const categoryHref = (path: string): string | null => {
@@ -115,8 +106,11 @@ export function blog(): Promise<Blog> {
     const featured = pickFeatured(posts);
     const list = listOrder(posts, featured);
     const pages = pageCount(list.length);
+    // the posts built: routes.ts says (scope.ts); they must be the ones the built list pages show
+    const built = posts.filter((p) => route(p.path).built);
     const onBuilt = new Set(Array.from({ length: Math.min(LIST_PAGES_BUILT, pages) }, (_, i) => pageSlice(list, i + 1)).flat());
-    const built = posts.filter((p) => onBuilt.has(p));
+    const drift = [...built.filter((p) => !onBuilt.has(p)), ...[...onBuilt].filter((p) => !built.includes(p))];
+    if (drift.length) throw new Error(`blog: routes.ts and the built list pages disagree on ${drift.map((p) => p.path).join(', ')}`);
     const counts = new Map<string, number>();
     for (const p of posts) for (const c of p.categories) counts.set(c, (counts.get(c) ?? 0) + 1);
     const topics = [...counts]
@@ -140,10 +134,9 @@ const categorySlug = (r: Route) => r.path.split('/').filter(Boolean).at(-1) as s
 /** getStaticPaths of src/pages/blog/[...page].astro: the list pages built this round. */
 export async function listPaths() {
   const { pages } = await blog();
-  return Array.from({ length: Math.min(LIST_PAGES_BUILT, pages) }, (_, i) => ({
-    params: { page: i === 0 ? undefined : `page/${i + 1}` },
-    props: { page: i + 1 },
-  }));
+  return Array.from({ length: pages }, (_, i) => i + 1)
+    .filter((n) => listHref(n))
+    .map((n) => ({ params: { page: n === 1 ? undefined : `page/${n}` }, props: { page: n } }));
 }
 
 /** getStaticPaths of src/pages/[post].astro: the articles built this round. */
@@ -289,9 +282,9 @@ export function linkFor(target: string, built: ReadonlySet<string>): string {
     case 'category':
       return categoryHref(r.path) ?? '/blog/';
     case 'service':
-      return siteBuilt(r) ? r.path : hubHref();
+      return href(r.path, hubHref());
     case 'subgallery':
-      return siteBuilt(r) ? r.path : href('/gallery/', '/#work');
+      return href(r.path, href('/gallery/', '/#work'));
     case 'contact':
       return href(r.path, '#contact');
     default:

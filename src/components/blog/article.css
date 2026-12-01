@@ -136,3 +136,11 @@
   .article .post-fig .post-fig__pic { max-inline-size: var(--cap-d); }
   .article .prose > .post-fig--portrait { grid-column: text-start / span 4; }
 }
+
+/* — The CTA band after the body and the FAQ (spec 3.8: limestone): components/cta/CtaBand.astro
+     on the document frame (sections/doc.css .doc__grid: cols 4–12 from 1200 px, as the body).
+     The band draws its own hairline at the top, so the block adds no space above it. Deferred. — */
+@supports (--lu-later: 1) {
+.article-cta { padding-bottom: var(--chapter-y); }
+.article-cta > .doc__grid > .cta { margin-top: 0; }
+} /* @supports (--lu-later: 1) */

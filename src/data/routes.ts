@@ -39,8 +39,11 @@
  *   `staticPathsOf(template)`. A trailing rest parameter named `[...page]` matches nothing or
  *   `page/<n>`: src/pages/blog/[...page].astro builds /blog/ and /blog/page/<n>/,
  *   src/pages/category/[category]/[...page].astro every category and its pages (their paths come
- *   from src/data/blog.ts, not staticPathsOf). The build checks the claim against dist
- *   (integrations/hosting.mjs).
+ *   from src/data/blog.ts, not staticPathsOf). A dynamic route builds only what this round's
+ *   data is ready for (src/data/scope.ts): a service once src/data/fills/<slug>.ts exists, a
+ *   sub-gallery once scope.ts GALLERIES_BUILT lists it, the blog list's pages up to
+ *   LIST_PAGES_BUILT and the posts they list. So href() never links into a page the templates do
+ *   not write. The build checks the claim against dist (integrations/hosting.mjs).
  * - page: the paged lists of the new site (design spec 3.7: 10 posts per page, so every
  *   WordPress /blog/page/<n>/ keeps its place): /blog/page/2/… and /category/<slug>/page/2/…,
  *   generated below from the blog collection (posts with `draft: true` never count; a post held
@@ -52,6 +55,9 @@
  * Retired URLs (`redirects`) become explicit 301 lines in dist/_redirects at build time
  * (integrations/hosting.mjs). No catch-all rules: Pages applies redirects before assets.
  */
+// (both modules are import-free: routes.ts also runs alone, in the hosting check)
+import { PER_PAGE, listOrder, pickFeatured, type PostLike } from '../components/blog/rules';
+import { GALLERIES_BUILT, LIST_PAGES_BUILT } from './scope';
 
 export type Template =
   | 'home' | 'about' | 'blog' | 'services' | 'service' | 'gallery' | 'subgallery' | 'video'
@@ -546,17 +552,31 @@ const pageFiles: string[][] = (() => {
 })();
 
 // — The paged lists (spec 3.7): 10 posts per page, counted from the blog collection's files (only
-//   their `categories` and `draft` fields are imported). Outside Vite nothing is paged. —
-const PER_PAGE = 10;
-const posts: { categories: string[]; draft: boolean }[] = (() => {
+//   the fields read here are imported). Outside Vite nothing is paged. —
+type PostFields = PostLike & { draft: boolean };
+const allPosts: PostFields[] = (() => {
   try {
     const categories = import.meta.glob<string[]>('/src/content/blog/*.json', { eager: true, import: 'categories' });
     const drafts = import.meta.glob<boolean>('/src/content/blog/*.json', { eager: true, import: 'draft' });
-    return Object.keys(categories).map((f) => ({ categories: categories[f] ?? [], draft: drafts[f] === true }));
+    const slugs = import.meta.glob<string>('/src/content/blog/*.json', { eager: true, import: 'slug' });
+    const titles = import.meta.glob<string>('/src/content/blog/*.json', { eager: true, import: 'title' });
+    const dates = import.meta.glob<string>('/src/content/blog/*.json', { eager: true, import: 'date' });
+    const featured = import.meta.glob<PostLike['featured']>('/src/content/blog/*.json', { eager: true, import: 'featured' });
+    const edits = import.meta.glob<PostLike['edits']>('/src/content/blog/*.json', { eager: true, import: 'edits' });
+    return Object.keys(categories).map((f) => ({
+      slug: slugs[f],
+      title: titles[f],
+      date: new Date(dates[f]),
+      categories: categories[f] ?? [],
+      featured: featured[f],
+      edits: edits[f] ?? [],
+      draft: drafts[f] === true,
+    }));
   } catch {
     return [];
   }
-})().filter((p) => !p.draft);
+})();
+const posts = allPosts.filter((p) => !p.draft);
 const pagesOf = (e: Entry): Entry[] => {
   const n = e.path === '/blog/' ? posts.length : e.template === 'category' ? posts.filter((p) => p.categories.includes(e.label)).length : 0;
   return Array.from({ length: Math.max(0, Math.ceil(n / PER_PAGE) - 1) }, (_, i) => ({
@@ -582,9 +602,52 @@ const builds = (file: string[], e: Entry) => {
   return head.every((f, i) => f === segs[i] || f === `[${e.template}]`);
 };
 
+// — What this round's data is ready for (src/data/scope.ts) —
+/** Services with a fill: the file names in src/data/fills/ (never loaded here). */
+const fills: Set<string> = (() => {
+  try {
+    return new Set(Object.keys(import.meta.glob('/src/data/fills/*.ts')).map((f) => f.replace(/^.*\/|\.ts$/g, '')).filter((s) => !s.startsWith('_')));
+  } catch {
+    return new Set<string>();
+  }
+})();
+/** Posts held whole (spec Q8: a holds entry with neither a block nor an FAQ item), by slug. The
+ *  holds files are plain data (`import type` only), so loading them here makes no cycle. */
+const heldWhole: Set<string> = (() => {
+  try {
+    const files = import.meta.glob<{ page?: string; block?: number; faq?: number[] }[] | undefined>(['/src/data/holds/*.ts', '!/src/data/holds/index.ts', '!/src/data/holds/_*.ts'], { eager: true, import: 'holds' });
+    const out = new Set<string>();
+    for (const [f, holds] of Object.entries(files)) {
+      const own = f.replace(/^.*\/|\.ts$/g, '');
+      for (const h of holds ?? []) {
+        if (h.block !== undefined || h.faq !== undefined) continue;
+        out.add(!h.page ? own : h.page.startsWith('/') ? segsOf(h.page).join('-') : h.page);
+      }
+    }
+    return out;
+  } catch {
+    return new Set<string>();
+  }
+})();
+/** The posts on the built list pages: the list as the blog orders it (rules.ts), its first
+ *  LIST_PAGES_BUILT pages. */
+const builtPosts: Set<string> = (() => {
+  const listed = posts.filter((p) => !heldWhole.has(p.slug));
+  return new Set(listOrder(listed, pickFeatured(listed)).slice(0, LIST_PAGES_BUILT * PER_PAGE).map((p) => `/${p.slug}/`));
+})();
+/** Of what a dynamic route could render, is this entry built this round? */
+const inScope = (e: Entry): boolean => {
+  if (e.template === 'service') return fills.has(segsOf(e.path).join('-'));
+  if (e.template === 'subgallery') return GALLERIES_BUILT.includes(e.path);
+  if (e.template === 'post') return builtPosts.has(e.path);
+  if (e.template === 'blog' && e.page) return e.page <= LIST_PAGES_BUILT;
+  return true;
+};
+const dynamic = (file: string[]) => file.some((s) => s.startsWith('['));
+
 export const routes: readonly Route[] = entries
   .flatMap((e) => [e, ...pagesOf(e)])
-  .map((e) => Object.freeze({ ...e, built: pageFiles.some((f) => builds(f, e)) }));
+  .map((e) => Object.freeze({ ...e, built: pageFiles.some((f) => builds(f, e) && (!dynamic(f) || inScope(e))) }));
 
 const byPath = new Map(routes.map((r) => [r.path, r]));
 

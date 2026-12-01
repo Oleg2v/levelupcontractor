@@ -2,7 +2,8 @@
 /**
  * The service pages (design spec 3.3, 4): seven volumes of one series, one template. A page is
  * built once its fill exists (src/data/fills/<slug>.ts; this round: Kitchens), so nothing renders
- * a page nobody has filled.
+ * a page nobody has filled: routes.ts applies that rule (`built`, src/data/scope.ts), so links to
+ * the others (the turn, the "All services" index) go to the services hub meanwhile.
  *
  * Slots, in canonical order (numbered 01…N after the empty ones are removed; labels spec 9):
  *   Cover (Bleed) · Overview · Why us · Services · Before & after · Process (+ CTA band) ·
@@ -40,14 +41,14 @@ import { testimonials } from '../data/content';
 import { href, route, staticPathsOf, type Route } from '../data/routes';
 import { coverPlate, coverPortrait, nextInSeries, series, seriesOfPath, seriesTotal, type SeriesItem } from '../data/series';
 import { holdsOf, holdsWhole, holdsRowText, segments, segmentsHtml, sentenceSpans, type Hold, type TextLink } from '../data/holds';
-import { hasServiceFill, serviceFill, type RowsFill, type TextRef } from '../data/fills/_service';
+import { serviceFill, type RowsFill, type TextRef } from '../data/fills/_service';
 import type { ImageMetadata } from 'astro';
 
 // The videos' own stills, committed once (scripts/video-posters.mjs): src/assets/photos/video/<id>.jpg
 const stills = import.meta.glob<ImageMetadata>('../assets/photos/video/*.jpg', { eager: true, import: 'default' });
 const posters: Record<string, ImageMetadata> = Object.fromEntries(Object.entries(stills).map(([f, img]) => [f.slice(f.lastIndexOf('/') + 1, -4), img]));
 
-export const getStaticPaths = () => staticPathsOf('service').filter((p) => hasServiceFill(p.props.route.path));
+export const getStaticPaths = () => staticPathsOf('service').filter((p) => p.props.route.built);
 
 const { route: here } = Astro.props as { route: Route };
 const path = here.path;
@@ -230,7 +231,7 @@ const ch = (id: string) => chapters.find((c) => c.id === id);
 const firstIsProse = chapters[0]?.id === 'overview';
 
 // — The turn: the next volume; a page not built yet is reached through the services hub —
-const built = (s: SeriesItem) => hasServiceFill(s.path) && route(s.path).built;
+const built = (s: SeriesItem) => route(s.path).built;
 const hub = href('/our-services/', '/#services');
 const next = nextInSeries(service.key);
 const nextPlate: TurnPlate | 'roof' = coverPortrait(next) ?? 'roof';

@@ -34,6 +34,8 @@ const { author = null, byline, service, related } = Astro.props;
 const cover = service ? coverPortrait(service) : null;
 const svcHref = service ? serviceHref(service) : hubHref();
 const svcWord = service ? service.word : 'Services';
+// a doorway only to the page it names (spec 1.12): not while the hub stands in for a service page
+const door = service ? svcHref === service.path : svcHref === '/our-services/';
 // Ray's portrait, head and shoulders: a 550-px square of the 896 × 988 photo around his face,
 // shown by scaling the 1:1 frame's picture (the sizing caps count the crop: 550 px)
 const PORTRAIT_CROP = 550;
@@ -63,15 +65,15 @@ const PORTRAIT_CROP = 550;
 
     <div class="ae__service">
       <p class="label ae__label">Related service</p>
-      <a class="ae__svc" href={svcHref} data-vt="deeper" data-cursor="Open">
+      <a class="ae__svc" href={svcHref} data-vt={door ? 'deeper' : undefined} data-cursor="Open">
         {cover ? (
           <span class="ae__svc-frame">
-            <Img src={cover.src} alt="" cropW={cover.cropW} sizes="120px" position={cover.fpD} class="ae__svc-pic" imgClass="ae__svc-img" data-vt-plate="" />
+            <Img src={cover.src} alt="" cropW={cover.cropW} sizes="120px" position={cover.fpD} class="ae__svc-pic" imgClass="ae__svc-img" data-vt-plate={door ? '' : undefined} />
           </span>
         ) : (
           <span class="ae__svc-frame ae__svc-frame--tile"><RoofMark size={64} tone="ink-on-orange" draw="none" /></span>
         )}
-        <span class="ae__svc-word" data-vt-word>{svcWord}<span class="stop" aria-hidden="true">.</span></span>
+        <span class="ae__svc-word" data-vt-word={door ? '' : undefined}>{svcWord}<span class="stop" aria-hidden="true">.</span></span>
       </a>
     </div>
 
