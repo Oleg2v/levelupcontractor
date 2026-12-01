@@ -166,6 +166,15 @@
       "html": "Your color scheme should reflect your personality while promoting rest and relaxation."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/room-addition/2497-room-addition-gallery-16.jpg",
+      "alt": "Transforming Bedrooms in Los Angeles: Remodel Ideas for Comfort and Function, photo 1 of 1",
+      "altSource": "generated",
+      "width": 800,
+      "height": 533,
+      "wpId": 2497
+    },
+    {
       "type": "h2",
       "id": "incorporate-multi-functional-features",
       "html": "Incorporate Multi-Functional Features"
@@ -283,8 +292,8 @@
     }
   ],
   "faqRange": [
-    29,
-    35
+    30,
+    36
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -299,14 +308,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[19]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2024/11/bed_room-4.webp",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

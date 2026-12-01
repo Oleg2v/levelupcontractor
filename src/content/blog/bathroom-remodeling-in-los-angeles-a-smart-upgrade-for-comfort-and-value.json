@@ -102,7 +102,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/blog/featured/4569-dsc0397.jpg",
-      "alt": "Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value, photo 1 of 1",
+      "alt": "Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value, photo 1 of 2",
       "altSource": "generated",
       "width": 2400,
       "height": 1611,
@@ -125,6 +125,15 @@
     {
       "type": "p",
       "html": "We’re seeing a rise in neutral color palettes, floating vanities, and minimalist fixtures. Frameless glass showers, large format tiles, and matte black finishes are popular in modern LA homes. Smart upgrades like motion-sensor lighting and heated flooring are also gaining traction."
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4578-dsc0383.jpg",
+      "alt": "Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1214,
+      "wpId": 4578
     },
     {
       "type": "h2",
@@ -189,8 +198,8 @@
     }
   ],
   "faqRange": [
-    16,
-    22
+    17,
+    23
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -205,14 +214,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[15]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/DSC0383-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

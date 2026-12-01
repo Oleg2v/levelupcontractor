@@ -322,6 +322,15 @@
       "html": "Even in tight LA kitchens, clever storage design makes the space feel open and organized."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/1968-kitchen-1.jpg",
+      "alt": "Kitchen Remodeling in Los Angeles: Creative Storage Solutions for Modern Homes, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1968
+    },
+    {
       "type": "h2",
       "id": "why-work-with-level-up-contractor",
       "html": "Why Work with Level Up Contractor?"
@@ -378,14 +387,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[48]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/kitchen-1.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

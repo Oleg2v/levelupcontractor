@@ -11,6 +11,10 @@ from collections import OrderedDict, defaultdict
 
 from lib import SRC, WORK, PHOTO_ROOT, load, dump, slugify
 
+# The blog inline originals the scrape never downloaded, fetched once by fetch_inline.py (December 1, 2026):
+# a folder holding the files and their manifest, inline-media.json. Without it those photos are reported missing.
+INLINE = os.path.abspath(os.environ['LU_INLINE']) if os.environ.get('LU_INLINE') else ''
+
 SUB_GALLERIES = OrderedDict([
     ('adu-gallery', ('adu', 'ADU')),
     ('kitchen-remodeling-gallery', ('kitchen-remodeling', 'Kitchen Remodeling')),
@@ -41,11 +45,29 @@ EXCLUDE = {
     367: ('stock', 'small 300x200 stock-looking image (bathroom.webp)'),
     366: ('stock', 'small 300x200 stock-looking image (backyard-pool.webp)'),
     615: ('decoration', 'template decoration (dot pattern), not a photo'),
+    4291: ('ai', 'AI-edited copy of gallery photo 2429 (backyard-gallery-25): the three workers in the original are '
+                 'removed and the gap filled in, and it is enlarged 4x to 8000x6000 with no camera data'),
 }
 
 # Downloaded originals that hold the same photo as a never-downloaded blog inline image
 # (verified by correlating the blog agent's 300 px preview with the original; see work/preview-matches.json).
 PREVIEW_MATCH = {4638: 4631, 6978: 2095}
+
+# Blog inline originals from LU_INLINE that are the same photo as one already stored: the stored photo is used.
+# Found with the media step's duplicate test (dHash of the border-trimmed 192 px grayscale within 12 bits, aspect
+# within 4 %, NCC >= 0.93 at 48 px; all of these score 0.984 or more) and checked by eye. Where the download is the
+# larger file (4787, 4788, 4923, 4948), the stored photo is already at the 2400 px cap, so it is kept as it is.
+# 4620 is a lower-resolution screenshot of 4949, which was downloaded in the same run.
+INLINE_SAME = {
+    920: 5044, 921: 2497, 3761: 4785, 4926: 4785, 4460: 4459, 4563: 1968, 4570: 4587, 4588: 4860, 4620: 4949,
+    4787: 2551, 4788: 2554, 4923: 2548, 4925: 4924, 4948: 7865, 7409: 2486, 7410: 1824,
+}
+
+# Photos that pass the exclusion rules but whose file names someone else as the author: used, rights to confirm.
+RIGHTS_TO_CONFIRM = {
+    4247: 'its EXIF and XMP data name "German Prokopev" as artist and copyright holder (a photographer, not a stock '
+          'agency; no visible watermark)',
+}
 
 LETTERBOXED = {923, 915}  # black bars top and bottom: trimmed in the web copy
 
@@ -76,6 +98,12 @@ class Media:
             for s in (m.get('sizes') or {}).values():
                 if isinstance(s, list) and len(s) >= 3:
                     self.url[s[2]] = mid
+        self.inline = {}
+        if INLINE:
+            for m in load(f'{INLINE}/inline-media.json'):
+                m = dict(m, file=os.path.join(INLINE, m['file']))  # absolute: these files live outside the scrape
+                self.inline[m['id']] = m
+                self.local.setdefault(m['id'], m)
         for mid, m in self.local.items():
             for u in (m.get('sourceUrl'), m.get('wpFullUrl')):
                 if u:
@@ -84,6 +112,7 @@ class Media:
         self.excluded = []                 # [{id, reason, kind, where}]
         self.missing = []                  # [{id, src, where}]
         self.dupmap = []                   # [{from, to, where}]
+        self.inline_log = []               # [{id, where, result, to}] for the files from LU_INLINE
         self.plan_rows = None
         self.dims = {}
         p = f'{WORK}/dims.json'
@@ -107,6 +136,8 @@ class Media:
     def canonical(self, mid):
         if mid in PREVIEW_MATCH:
             mid = PREVIEW_MATCH[mid]
+        if self.inline and mid in INLINE_SAME:
+            mid = INLINE_SAME[mid]
         m = self.local.get(mid)
         if m and m.get('bestVersionId'):
             return m['bestVersionId']
@@ -118,7 +149,9 @@ class Media:
 
     def file_of(self, mid):
         m = self.local.get(mid)
-        return f"{SRC}/media/{m['file']}" if m else None
+        if not m:
+            return None
+        return m['file'] if os.path.isabs(m['file']) else f"{SRC}/media/{m['file']}"
 
     def exclusion(self, mid):
         for x in (mid, self.canonical(mid)):
@@ -135,20 +168,28 @@ class Media:
         ex = self.exclusion(mid)
         if ex:
             self.excluded.append({'id': mid, 'excludedAs': ex[0], 'kind': ex[1][0], 'reason': ex[1][1], 'where': where})
+            self.note_inline(mid, where, 'excluded')
             return None
         cid = self.canonical(mid)
         if cid not in self.local:
             self.missing.append({'id': mid, 'src': src_url, 'where': where})
+            self.note_inline(mid, where, 'missing')
             return None
         if cid != mid:
             self.dupmap.append({'from': mid, 'to': cid, 'where': where})
         self.uses[cid].append({'owner': owner, 'role': role, 'where': where, 'maxEdge': max_edge})
+        self.note_inline(mid, where, 'used', cid)
         ph = {'$img': cid, 'alt': alt, 'altSource': alt_source}
         if mid != cid:
             ph['$from'] = mid
         if extra:
             ph.update(extra)
         return ph
+
+    def note_inline(self, mid, where, result, cid=None):
+        """Log what became of each use of a file from LU_INLINE (for docs/migration/media.md)."""
+        if mid in self.inline:
+            self.inline_log.append({'id': mid, 'where': where, 'result': result, 'to': cid})
 
     # ------------------------------------------------------------ plan
     GROUP_ORDER = ['gallery-sub', 'gallery-grid', 'service', 'about', 'contact', 'blog-index', 'featured', 'inline']

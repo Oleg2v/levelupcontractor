@@ -114,6 +114,15 @@
       "html": "<a href=\"https://www.youtube.com/watch?v=bhTfFYZf1AA\">Wood Patio Covers</a>"
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4221-solid-wood-patio-cover-landscape.jpg",
+      "alt": "Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 1 of 5",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4221
+    },
+    {
       "type": "p",
       "html": "<strong>Wood</strong> offers a timeless, natural look that many homeowners love. It’s highly customizable, making it a popular choice for those wanting a <strong>custom patio design in Los Angeles</strong> that blends beautifully with their home’s architecture. You can paint or stain it to match any style, and it works well for everything from <strong>covered patio installations</strong> to traditional <strong>pergola</strong>."
     },
@@ -125,6 +134,15 @@
       "type": "h2",
       "id": "alumawood-patio-covers",
       "html": "<a href=\"https://www.youtube.com/watch?v=VqAvz31KP6w\">Alumawood Patio Covers</a>"
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4229-solid-alumawood-patio-cover.jpg",
+      "alt": "Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 2 of 5",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4229
     },
     {
       "type": "p",
@@ -142,7 +160,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/blog/featured/4233-freestanding-solid-stucco-patio-cover-with-shingle-roof.jpg",
-      "alt": "Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 1 of 1",
+      "alt": "Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 3 of 5",
       "altSource": "generated",
       "width": 2400,
       "height": 1350,
@@ -183,6 +201,15 @@
       "html": "Whether you choose Wood or Alumawood, you’ll also need to decide between a lattice or solid style:"
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4247-custom-wood-patio-with-lattice-roof.jpg",
+      "alt": "Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 4 of 5",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1200,
+      "wpId": 4247
+    },
+    {
       "type": "p",
       "html": "<a href=\"https://www.youtube.com/watch?v=rIvp0wTlHrc\"><strong>Lattice Patio Cover</strong></a> has a partially open roof made of crisscrossed slats, which allows some sunlight and airflow to filter through. They’re ideal if you want light shade without completely blocking the sun."
     },
@@ -211,6 +238,15 @@
         "Doesn’t provide full protection from rain or intense sun",
         "Not ideal for furniture that needs full shade or cover"
       ]
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4251-solid-black-and-white-alumawood-patio-color.jpg",
+      "alt": "Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 5 of 5",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4251
     },
     {
       "type": "p",
@@ -320,44 +356,12 @@
       "note": "repeats the featured image (shown once, as the featured image)"
     },
     {
-      "where": "body[7]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/05/Solid-wood-patio-cover-Landscape-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[11]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/05/Solid_Alumawood_Patio_cover-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
       "where": "body[20]",
       "kind": "drop-image",
       "before": "https://levelupcontractor.com/wp-content/uploads/2025/05/60c877945a404bc1954863194e76beb6-scaled.webp",
       "after": "",
       "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[25]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/05/Custom-wood-patio-with-lattice-roof-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[31]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/05/Solid-black-and-white-alumawood-patio-color-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
+      "note": "excluded: AI-edited copy of gallery photo 2429 (backyard-gallery-25): the three workers in the original are removed and the gap filled in, and it is enlarged 4x to 8000x6000 with no camera data"
     }
   ]
 }

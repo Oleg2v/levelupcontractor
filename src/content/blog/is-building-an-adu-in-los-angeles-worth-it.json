@@ -204,6 +204,15 @@
       "html": "However, for most homeowners in LA, an <a href=\"https://youtube.com/shorts/iOsoFMiVM_Q?si=vC1corsdh-j17lnr\"><strong>ADU</strong></a> is one of the few investments that pays for itself through increased property value and functional living space."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/7026-e2251c81-cb51-40ea-9e90-f5b3fe76dba7.jpg",
+      "alt": "Is Building an ADU in Los Angeles Worth It?, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1350,
+      "height": 1800,
+      "wpId": 7026
+    },
+    {
       "type": "h2",
       "id": "final-thoughts",
       "html": "Final Thoughts"
@@ -234,14 +243,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[29]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2026/03/e2251c81-cb51-40ea-9e90-f5b3fe76dba7-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

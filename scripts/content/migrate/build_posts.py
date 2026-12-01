@@ -7,8 +7,9 @@ from html_split import split
 from post_specs import SPECS, DEAD_LINKS, MALFORMED_PREFIXES, OTHER_COMPANY_LINKS
 
 A_RE = re.compile(r'<a href="([^"]*)">(.*?)</a>', re.S)
+# File-name alts count as missing. A slug may end in a separator ("los-angeles-adu-level-up-contractor-").
 FILEISH = re.compile(r'^(?:[\w.()\- ]*\d{3,}[\w.()\- ]*|IMG[_ -]?\d+.*|DSC.*|Screenshot.*|WhatsApp.*|'
-                     r'[A-Za-z0-9]+(?:[-_—–][A-Za-z0-9.]+)+)$', re.I)
+                     r'[A-Za-z0-9]+(?:[-_—–][A-Za-z0-9.]+)+[-_—–]?)$', re.I)
 
 
 def meaningful_alt(a):

@@ -75,6 +75,15 @@
       "html": "At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we’ve spent years navigating the technical side of hillside work. We know that a successful remodel up here requires a solid mix of high-end design and serious engineering. Here is our take on how to turn those slope-related headaches into your home’s best features."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4811-img-2402-1-5-03-23-am.jpg",
+      "alt": "Remodeling Hillside Homes In Los Angeles: Challenges And Smart Solutions, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4811
+    },
+    {
       "type": "h2",
       "id": "the-reality-of-building-on-a-slope",
       "html": "The Reality Of Building On A Slope"
@@ -166,6 +175,15 @@
       "html": "At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we bring the technical muscle needed to keep your home standing and the design eye to make it look incredible. We manage the logistics and the engineering so you can actually enjoy the process of watching your home transform."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/5626-20220220-121504.jpg",
+      "alt": "Remodeling Hillside Homes In Los Angeles: Challenges And Smart Solutions, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 5626
+    },
+    {
       "type": "h2",
       "id": "final-thoughts",
       "html": "Final Thoughts"
@@ -180,22 +198,5 @@
     "href": "/contact-us/"
   },
   "draft": false,
-  "edits": [
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/IMG_2402-1-5.03.23-AM-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[22]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/12/20220220_121504-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    }
-  ]
+  "edits": []
 }

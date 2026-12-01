@@ -185,6 +185,15 @@
       "html": "From framing to finishes, we use materials and methods built to last. Every detail is chosen with future durability in mind—so your kitchen stands up to everyday life for years to come."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4949-los-angeles-kitchen-level-up-contractor-1.jpg",
+      "alt": "10 Kitchen Remodel Ideas for LA Homes That Add Value, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1350,
+      "height": 1800,
+      "wpId": 4949
+    },
+    {
       "type": "h2",
       "id": "choose-a-kitchen-remodel-that-makes-a-difference",
       "html": "Choose a Kitchen Remodel That Makes a Difference"
@@ -216,14 +225,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[23]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/Screenshot-2025-07-25-at-4.06.18-AM.png",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

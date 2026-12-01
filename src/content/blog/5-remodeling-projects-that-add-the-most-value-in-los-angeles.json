@@ -70,6 +70,15 @@
       "html": "At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we’ve seen exactly which renovations deliver the best results in this market. If you want to improve your lifestyle while making a smart investment, these five projects consistently offer the most value."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/6979-whatsapp-image-2024-07-27-at-12-50-05-pm-2.jpg",
+      "alt": "5 Remodeling Projects That Add the Most Value in Los Angeles, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 6979
+    },
+    {
       "type": "h2",
       "id": "1-the-heart-of-the-home-kitchen-remodel",
       "html": "1. The “Heart of the Home” Kitchen Remodel"
@@ -137,7 +146,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/gallery/general-remodeling/2095-general-remodeling-after-1.jpg",
-      "alt": "5 Remodeling Projects That Add the Most Value in Los Angeles, photo 1 of 1",
+      "alt": "5 Remodeling Projects That Add the Most Value in Los Angeles, photo 2 of 2",
       "altSource": "generated",
       "width": 1600,
       "height": 1066,
@@ -179,14 +188,6 @@
       "after": "<strong>Title 24 energy standards</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2026/03/WhatsApp-Image-2024-07-27-at-12.50.05-PM-2.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

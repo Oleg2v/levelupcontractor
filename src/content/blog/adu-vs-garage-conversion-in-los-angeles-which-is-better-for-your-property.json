@@ -130,6 +130,15 @@
       "html": "What we tell most homeowners: don’t decide based on what’s cheaper upfront. Decide based on what your property looks like five years from now. LA’s housing demand isn’t going anywhere. The question is which move fits <em>your</em> property best."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/7422-2026-05-11.jpg",
+      "alt": "ADU vs. Garage Conversion in Los Angeles: Which Is Better for Your Property?",
+      "altSource": "wordpress",
+      "width": 573,
+      "height": 573,
+      "wpId": 7422
+    },
+    {
       "type": "h2",
       "id": "frequently-asked-questions",
       "html": "Frequently Asked Questions"
@@ -216,8 +225,8 @@
     }
   ],
   "faqRange": [
-    11,
-    23
+    12,
+    24
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -256,14 +265,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[12]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2026/05/2026-05-11.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

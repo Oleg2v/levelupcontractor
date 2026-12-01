@@ -13,7 +13,8 @@ media = Media()
 pages = build_pages.build_all(media)
 posts = build_posts.build_all(media)
 rows = media.plan()
-dump(f'{WORK}/media-log.json', {'excluded': media.excluded, 'missing': media.missing, 'dupmap': media.dupmap})
+dump(f'{WORK}/media-log.json', {'excluded': media.excluded, 'missing': media.missing, 'dupmap': media.dupmap,
+                                'inline': media.inline_log})
 
 # sanity: FAQ counts vs the extraction agent's
 P = {p['slug']: p for p in load(f'{SRC}/blog/posts.json')}
@@ -26,6 +27,9 @@ for slug, d in posts.items():
         faq_diff.append((slug, want, dropped, got))
 print('pages', len(pages), 'posts', len(posts), 'photos planned', len(rows))
 print('excluded refs', len(media.excluded), 'missing refs', len(media.missing), 'dedup refs', len(media.dupmap))
+if media.inline:
+    from collections import Counter
+    print('LU_INLINE files', len(media.inline), 'uses', dict(Counter(x['result'] for x in media.inline_log)))
 print('faq count mismatches:', faq_diff)
 
 if mode == 'plan':

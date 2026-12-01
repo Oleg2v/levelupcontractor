@@ -67,7 +67,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/blog/featured/3759-levelup-42-1.jpg",
-      "alt": "ADU | Room Addition | Garage Conversions in Los Angeles & West Hills, photo 1 of 1",
+      "alt": "ADU | Room Addition | Garage Conversions in Los Angeles & West Hills, photo 1 of 2",
       "altSource": "generated",
       "width": 2400,
       "height": 1600,
@@ -127,6 +127,15 @@
       "type": "h2",
       "id": "click-here-to-learn-more-about-californias-adu-laws",
       "html": "<a href=\"https://www.aducalifornia.org/\">Click here to learn more about California’s ADU laws.</a>"
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/adu/4785-levelup-58.jpg",
+      "alt": "ADU | Room Addition | Garage Conversions in Los Angeles & West Hills, photo 2 of 2",
+      "altSource": "generated",
+      "width": 2400,
+      "height": 1600,
+      "wpId": 4785
     },
     {
       "type": "h2",
@@ -226,14 +235,6 @@
       "after": "#1053375",
       "rule": "5",
       "note": "stray closing parenthesis"
-    },
-    {
-      "where": "body[16]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/04/LevelUp-58-1-1-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

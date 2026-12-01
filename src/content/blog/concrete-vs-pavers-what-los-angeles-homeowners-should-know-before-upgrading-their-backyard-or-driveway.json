@@ -117,6 +117,15 @@
       ]
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4503-20211013-113822.jpg",
+      "alt": "Concrete vs. Pavers: What Los Angeles Homeowners Should Know Before Upgrading Their Backyard or Driveway, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4503
+    },
+    {
       "type": "h2",
       "id": "why-more-la-homeowners-are-choosing-pavers",
       "html": "Why More LA Homeowners Are Choosing Pavers"
@@ -216,14 +225,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[12]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/06/20211013_113822-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

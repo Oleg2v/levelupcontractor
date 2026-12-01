@@ -25,12 +25,13 @@ Photo changes are summarized here and explained in [media.md](media.md). Open qu
 | 6 company facts | 5 |
 | 7 hidden or device-only content | 10 |
 | 1 deletion | 4 |
-| – photo rules | 135 |
-| **Total** | **415** |
+| – photo rules | 84 |
+| **Total** | **364** |
 
 - Pages: 20. Posts: 88, of which 1 draft: `/how-much-does-home-remodeling-cost-in-los-angeles/`.
 - FAQ items removed because the answer was only a price: 0 on pages, 9 in posts.
 - Dead or malformed outside links unlinked: 72 (mostly the energy.ca.gov Title 24 page, which returns 404).
+- Photos inside posts that the scrape had missed (52 uses): downloaded once on December 1, 2026; 51 are back in their posts, 1 left out (see [media.md](media.md)).
 - Photos replaced (pending your OK): 13.
 
 ## Pages
@@ -352,34 +353,28 @@ Newest first. Posts with no edits are listed at the end.
 2. Deleted FAQ question: “What's the average cost of each in Los Angeles right now?”. In heading “What's the average cost of each in Los Angeles…”. [rule 2, no prices] (FAQ "What's the average cost of each in Los Angeles right now?": prices)
 3. Deleted FAQ answer: “Garage conversions in LA typically run between $80,000 and $150,000, depending on the scope of work. New detached ADUs generally start around $150,000 and can go higher depending on size, finishes, and site complexity. These are real numbers for 2026, not the low-ball figures you’ll see in generic online articles.”. In paragraph “Garage conversions in LA typically run between $80,000 and…”. [rule 2, no prices] (answer of the dropped cost question)
 4. Body photo not repeated (20250630_095324-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-5. Photo removed (2026-05-11.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### How Much Does Home Remodeling Cost in Los Angeles? — `/how-much-does-home-remodeling-cost-in-los-angeles/` — **draft**
 
 1. Deleted sentence: “On average, a kitchen remodel usually lands somewhere between $25,000 and $75,000 if you’re keeping it standard, and if you have luxury tastes, expect it to pass $100,000.”. In paragraph “Truth is, the price really depends on what you…”. [rule 2, no prices] (prices)
 2. Deleted sentence: “Bathroom remodels typically run from $15,000 up to $40,000, and bigger spaces with more features push that number higher.”. In paragraph “Truth is, the price really depends on what you…”. [rule 2, no prices] (prices)
 3. Deleted sentence: “Room additions or extensions range anywhere from $50,000 to $150,000, or sometimes even more, while a full home overhaul will set you back $150,000 to $500,000, plus, depending on your home’s size and how custom you get.”. In paragraph “Truth is, the price really depends on what you…”. [rule 2, no prices] (prices)
-4. Photo removed (Full-Home-renovation.webp). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-5. Photo removed (Full-home-remodeling-los-angeles.webp). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-6. **Not built (draft: true).** (the post is about cost ("How Much Does Home Remodeling Cost in Los Angeles?") and its only cost content was the price list; what is left is general advice, so it is not built until Ray decides) [rule 2, no prices]
+4. **Not built (draft: true).** (the post is about cost ("How Much Does Home Remodeling Cost in Los Angeles?") and its only cost content was the price list; what is left is general advice, so it is not built until Ray decides) [rule 2, no prices]
 
 ### 7 Signs Your Los Angeles Home Needs a Full Remodel — `/7-signs-your-los-angeles-home-needs-a-full-remodel/`
 
 1. Link “kitchen” now points to /kitchen-remodeling-los-angeles/ (was /kitchen-remodeling/). In paragraph “Another common situation occurs when a home has been…”. [rule 5, narrow fix] (broken internal link remapped)
 2. Link “bathroom” now points to /bathroom-remodeling-los-angeles/ (was /bathroom-remodeling/). In paragraph “Another common situation occurs when a home has been…”. [rule 5, narrow fix] (broken internal link remapped)
 3. Body photo not repeated (WhatsApp-Image-2024-07-27-at-12.49.59-PM-2.jpeg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-4. Photo removed (WhatsApp-Image-2024-07-27-at-12.50.05-PM-2.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Is Building an ADU in Los Angeles Worth It? — `/is-building-an-adu-in-los-angeles-worth-it/`
 
 1. Link removed from “Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “In Los Angeles, the “worth” of an ADU is…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 2. Body photo not repeated (1947509d-cfd4-4307-be89-1c31616f5409-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-3. Photo removed (e2251c81-cb51-40ea-9e90-f5b3fe76dba7-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### 5 Remodeling Projects That Add the Most Value in Los Angeles — `/5-remodeling-projects-that-add-the-most-value-in-los-angeles/`
 
 1. Link removed from “Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “Resale value in LA doesn’t always follow national trends.…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-2. Photo removed (WhatsApp-Image-2024-07-27-at-12.50.05-PM-2.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Essential Questions to Ask Your Los Angeles Remodeling Contractor — `/essential-questions-to-ask-your-los-angeles-remodeling-contractor/`
 
@@ -389,11 +384,6 @@ Newest first. Posts with no edits are listed at the end.
 
 1. Link removed from “Title 24-compliant” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “While spaces are larger, modern HVAC systems and Title…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 2. Body photo not repeated (living-room.jpeg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-
-### Remodeling Hillside Homes In Los Angeles: Challenges And Smart Solutions — `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/`
-
-1. Photo removed (IMG_2402-1-5.03.23-AM-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-2. Photo removed (20220220_121504-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Hire the Best Los Angeles Contractor for Your Home Remodeling Project — `/hire-the-best-los-angeles-contractor-for-your-home-remodeling-project/`
 
@@ -407,11 +397,6 @@ Newest first. Posts with no edits are listed at the end.
 ### Modern vs. Traditional Remodeling Styles in Los Angeles Homes — `/modern-vs-traditional-remodeling-styles-in-los-angeles-homes/`
 
 1. Body photo not repeated (DSC0255-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-2. Photo removed (DSC0383-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-
-### Lighting and Color Upgrades That Transform Los Angeles Interiors — `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/`
-
-1. Photo removed (kitchen-1.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### How 3D Rendering Helps Los Angeles Homeowners Avoid Remodeling Mistakes — `/how-3d-rendering-helps-los-angeles-homeowners-avoid-remodeling-mistakes/`
 
@@ -427,13 +412,11 @@ Newest first. Posts with no edits are listed at the end.
 
 1. Deleted words: “, the trusted and best contractor in LA,”. In paragraph “Level Up Contractor, the trusted and best contractor in…”. [rule 3, no ranking claims] ("the best contractor in LA")
 2. Link removed from “California Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Maximum square footage based on lot size Setbacks from…”, item 4. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-3. Photo removed (los-angeles—adu-level-up-contractor-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Kitchen Remodeling in Los Angeles: Creative Storage Solutions for Modern Homes — `/kitchen-remodeling-in-los-angeles-creative-storage-solutions-for-modern-homes/`
 
 1. Deleted words: “, the best contractor in LA,”. In paragraph “Whether you’re remodeling a small urban kitchen or a…”. [rule 3, no ranking claims] ("the best contractor in LA")
 2. Body photo not repeated (Kitchen-Gallery-11.webp). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-3. Photo removed (kitchen-1.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Remodeling Technologies in Los Angeles Homes: Innovations Transforming 2026 Projects — `/remodeling-technologies-in-los-angeles-homes-innovations-transforming-2026-projects/`
 
@@ -443,14 +426,12 @@ Newest first. Posts with no edits are listed at the end.
 
 1. Deleted words: “, the best contractor in LA,”. In paragraph “Whether you’re updating a guest bath, powder room, or…”. [rule 3, no ranking claims] ("the best contractor in LA")
 2. Link removed from “code compliance” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Permitting and code compliance Space planning and layout optimization…”, item 1. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-3. Photo removed (Bathroom-1.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Whole-Home Remodel Mistakes Los Angeles Homeowners Should Avoid — `/whole-home-remodel-mistakes-los-angeles-homeowners-should-avoid/`
 
 1. Deleted words: “the best contractor in Los Angeles, Level Up Contractor, is here” → “Level Up Contractor is here”. In paragraph “If you’re planning a whole-home remodel, the best contractor…”. [rule 3, no ranking claims] ("the best contractor in Los Angeles" (and the comma that closed it))
 2. Link removed from “California Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “Tip: Work with a contractor experienced in LA regulations.…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 3. Body photo not repeated (los-angeles-home-remodeling-level-up-contractor.png). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-4. Photo removed (Screenshot-2023-07-28-at-9.07.59-PM.png). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Interior Remodeling in Los Angeles: Tips to Maximize Light and Flow — `/interior-remodeling-in-los-angeles-tips-to-maximize-light-and-flow/`
 
@@ -476,14 +457,11 @@ Newest first. Posts with no edits are listed at the end.
 1. Link removed from “Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “At Level Up Contractor, we help homeowners identify opportunities,…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 2. Link removed from “Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “Building an ADU in Los Angeles requires careful navigation…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 3. Body photo not repeated (LevelUp-42-1-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-4. Photo removed (los-angeles-adu-level-up-contractor-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Modern Bedroom Remodeling in LA: Combining Function, Comfort, and Style — `/modern-bedroom-remodeling-in-la-combining-function-comfort-and-style/`
 
 1. Link removed from “California Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Double-paned windows: Reduce outside noise and improve insulation. Smart…”, item 3. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 2. Link removed from “Title 24 compliance” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Custom design consultations: Tailored to your lifestyle, tastes, and…”, item 4. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-3. Photo removed (bed_room-4.webp). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-4. Photo removed (bed_room-2.webp). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Upgrading Your Bathroom Without Overhaul: Strategic Remodel Tips for Los Angeles — `/upgrading-your-bathroom-without-overhaul-strategic-remodel-tips-for-los-angeles/`
 
@@ -492,7 +470,6 @@ Newest first. Posts with no edits are listed at the end.
 ### Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles — `/popular-backyard-upgrades-for-la-homes/`
 
 1. Body photo not repeated (Freestanding-solid-stucco-patio-cover-with-shingle-roof-scaled.png). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-2. Photo removed (los-angeles—backyard-remodeling-level-up-contractor-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Fast-Track Your Room Addition in Los Angeles: How to Pick the Right Contractor — `/fast-track-your-room-addition-in-los-angeles-how-to-pick-the-right-contractor/`
 
@@ -505,7 +482,6 @@ Newest first. Posts with no edits are listed at the end.
 2. Deleted block: “Minor renovations: $5,000–$20,000 | Kitchen remodels: $25,000–$75,000 | Bathroom remodels: $10,000–$40,000 | Room additions/ADUs: $100,000–$250,000+”. In list “Minor renovations: $5,000–$20,000 Kitchen remodels: $25,000–$75,000 Bathroom remodels: $10,000–$40,000…”. [rule 2, no prices] (price list)
 3. Link removed from “California Title 24 energy standards.” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “With Level Up Contractor, the full permit process is…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 4. Link removed from “Title 24 compliance” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Experience with similar projects in Los Angeles Proper licensing…”, item 5. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-5. Photo removed (Bathroom-1.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### California Casual Interior Design: Modern Renovation Ideas for LA Homeowners — `/california-casual-interior-design-modern-renovation-ideas-for-la-homeowners/`
 
@@ -513,7 +489,6 @@ Newest first. Posts with no edits are listed at the end.
 2. Link removed from “Title 24 compliance” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “Level Up Contractor installs energy-efficient window systems and ensures…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 3. Link removed from “Title 24 compliance” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “3D design previews to visualize the final look Full…”, item 2. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 4. Body photo not repeated (living-room-1-1.webp). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-5. Photo removed (Bathroom-2.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Maximalism in 2025: How Bold Interior Design Is Transforming Los Angeles Homes — `/maximalism-in-2025-how-bold-interior-design-is-transforming-los-angeles-homes/`
 
@@ -526,21 +501,18 @@ Newest first. Posts with no edits are listed at the end.
 2. Link removed from “Title 24 energy compliance” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Track record with ADU projects in Los Angeles. Knowledge…”, item 3. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 3. Link removed from “Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “3D renderings to visualize the finished ADU. Layout optimization…”, item 4. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 4. Body photo not repeated (adu_gallery-15-scaled.webp). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-5. Photo removed (los-angeles-adu-level-up-contractor-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Bathroom Upgrades That Add the Most Value to Los Angeles Homes — `/bathroom-upgrades-that-add-the-most-value-to-los-angeles-homes/`
 
 1. Link removed from “Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “At Level Up Contractor, we’ve completed hundreds of bathroom…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 2. Link removed from “Title 24-compliant” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Full-service bathroom remodel specialists Expert understanding of LADBS requirements…”, item 3. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 3. Body photo not repeated (Screenshot-2025-11-25-at-3.02.59-AM-1.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-4. Photo removed (Screenshot-2025-11-25-at-3.07.10-AM-1.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### 2026 Kitchen Remodeling Trends: Top 5 Ideas for Modern LA Homes — `/2026-kitchen-remodeling-trends-top-5-ideas-for-modern-la-homes/`
 
 1. Link removed from “California Title 24 Energy Standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “These features not only make everyday life easier but…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 2. Link removed from “California Energy Standards (Title 24)” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “The City of Los Angeles Department of Building and…”, item 2. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 3. Body photo not repeated (DSC0031-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-4. Photo removed (DSC0009-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Home Remodeling Trends LA County Residents Should Watch in 2026 — `/home-remodeling-trends-la-county-residents-should-watch-in-2026/`
 
@@ -555,7 +527,6 @@ Newest first. Posts with no edits are listed at the end.
 3. Link removed from “Title 24” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Installing Title 24-compliant insulation and windows Upgrading HVAC systems…”, item 1. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 4. Link removed from “Title 24 California Energy Standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “City of Los Angeles Department of Building and Safety…”, item 2. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 5. Link removed from “Title 24 compliance” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “A: Yes, we manage all permits and inspections with…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-6. Photo removed (Bathroom-2.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### See Your Remodel in 3D with Level Up Contractor: Visualize Your Dream Home Before Construction — `/see-your-remodel-in-3d-with-level-up-contractor-visualize-your-dream-home-before-construction/`
 
@@ -611,7 +582,6 @@ Newest first. Posts with no edits are listed at the end.
 3. Link removed from “Title 24 standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Permits & Inspections through the City of Los Angeles…”, item 2. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 4. Link removed from “Title 24 energy standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “At Level Up Contractor, we specialize in maximizing small…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 5. Body photo not repeated (Kitchen_Remodeling_A.webp). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-6. Photo removed (kitchen-1.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Beyond Restoration: Fire-Resistant Design to Protect Los Angeles Homes After the Pacific Palisades Fire — `/beyond-restoration-fire-resistant-design-to-protect-los-angeles-homes-after-the-pacific-palisades-fire/`
 
@@ -632,7 +602,6 @@ Newest first. Posts with no edits are listed at the end.
 ### Transforming Bedrooms in Los Angeles: Remodel Ideas for Comfort and Function — `/transforming-bedrooms-in-los-angeles-remodel-ideas-for-comfort-and-function/`
 
 1. Body photo not repeated (WhatsApp-Image-2024-07-27-at-12.50.00-PM-2.jpeg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-2. Photo removed (bed_room-4.webp). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Los Angeles Kitchen Remodels: Space-Saving Designs That Work — `/los-angeles-kitchen-remodels-space-saving-designs-that-work/`
 
@@ -656,51 +625,24 @@ Newest first. Posts with no edits are listed at the end.
 
 1. Link removed from “Title 24 Energy Standards” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Permits – Needed for plumbing, electrical, and structural changes…”, item 3. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 2. Link removed from “Title 24” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “Not always mandatory, but encouraged to meet Title 24…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-3. Photo removed (los-angeles-kitchen-level-up-contractor-1-scaled.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-4. Photo removed (los-angeles-kitchen-level-up-contractor-scaled.jpeg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### The Ultimate Guide to Building an ADU in Los Angeles Without the Stress — `/the-ultimate-guide-to-building-an-adu-in-los-angeles-without-the-stress/`
 
 1. Deleted words: “while still getting the highest quality results”. In paragraph “Working with a trusted contractor like Level Up Contractor…”. [rule 3, no ranking claims] (superlative about the company ("the highest quality results"))
 2. Link removed from “California Title 24 Energy Code” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In list “Size Limits: Detached ADUs can be up to 1,200…”, item 5. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
 3. Link removed from “California Title 24” (was https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24). In paragraph “A: Per California Title 24, solar may be required…”. [rule 5, narrow fix] (dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept)
-4. Photo removed (los-angeles-adu-level-up-contractor-1-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-5. Photo removed (los-angeles-adu-level-up-contractor-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Backyard Remodels in LA: Design Secrets for Creating Your Perfect Outdoor Escape — `/backyard-remodels-in-la-design-secrets-for-creating-your-perfect-outdoor-escape/`
 
 1. Body photo not repeated (los-angeles—backyard-remodeling-level-up-contractor--scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-2. Photo removed (los-angeles—backyard-home-remodeling-level-up-contractor-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-
-### The Step-by-Step Home Remodeling Checklist for Los Angeles Residents — `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/`
-
-1. Photo removed (los-angeles-home-remodeling-level-up-contractor-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-2. Photo removed (los-angeles-home-remodeling-level-up-contractor-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-
-### Avoid These Costly Remodeling Mistakes Every Los Angeles Homeowner Should Know — `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/`
-
-1. Photo removed (los-angeles-home-remodeling-level-up-general-remodeling-copy-scaled.png). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-2. Photo removed (los-angeles-home-remodeling-level-up-general-remodeling.png). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-
-### Why General Remodeling Is a Smart Move for LA Homeowners — `/why-general-remodeling-is-a-smart-move-for-la-homeowners/`
-
-1. Photo removed (20240903_150103-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-
-### Modern Backyard Remodeling Ideas for Los Angeles Homes — `/modern-backyard-remodeling-ideas-for-los-angeles-homes/`
-
-1. Photo removed (IMG_2402-1-5.03.23-AM-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-2. Photo removed (IMG_2400-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### What to Know Before Building an ADU in Los Angeles — `/what-to-know-before-building-an-adu-in-los-angeles/`
 
 1. Deleted sentence: “On average, building an ADU in LA can cost between $90,000 and $300,000 depending on the size, features, and site conditions.”. In paragraph “On average, building an ADU in LA can cost…”. [rule 2, no prices] (price range)
-2. Photo removed (LevelUp-49-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-3. Photo removed (LevelUp-44-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Minimalist Design Ideas for Full Home Remodels in Los Angeles — `/minimalist-design-ideas-for-full-home-remodels-in-los-angeles/`
 
 1. Body photo not repeated (20240919_163936-1-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-2. Photo removed (20240919_164110-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### 2025 Kitchen Remodel Trends for Los Angeles Homes — `/2025-kitchen-remodel-trends-for-los-angeles-homes/`
 
@@ -709,7 +651,6 @@ Newest first. Posts with no edits are listed at the end.
 ### 10 Kitchen Remodel Ideas for LA Homes That Add Value — `/10-kitchen-remodel-ideas-for-la-homes-that-add-value/`
 
 1. Body photo not repeated (Screenshot-2025-07-25-at-4.05.58-AM.png). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-2. Photo removed (Screenshot-2025-07-25-at-4.06.18-AM.png). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### How to Plan a Bathroom Remodel in Los Angeles (2025 Guide) — `/how-to-plan-a-bathroom-remodel-in-los-angeles-2025-guide/`
 
@@ -719,36 +660,24 @@ Newest first. Posts with no edits are listed at the end.
 ### Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value — `/bathroom-remodeling-in-los-angeles-a-smart-upgrade-for-comfort-and-value/`
 
 1. Body photo not repeated (DSC0413-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-2. Photo removed (DSC0383-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Concrete vs. Pavers: What Los Angeles Homeowners Should Know Before Upgrading Their Backyard or Driveway — `/concrete-vs-pavers-what-los-angeles-homeowners-should-know-before-upgrading-their-backyard-or-driveway/`
 
 1. Deleted words: “to ensure your project meets the highest standards”. In paragraph “At Level Up Contractor Inc., we bring years of…”. [rule 3, no ranking claims] (superlative about the company ("the highest standards"))
 2. Body photo not repeated (20211113_082047-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-3. Photo removed (20211013_113822-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-
-### Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life — `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/`
-
-1. Photo removed (20250610_123045-1-2-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-2. Photo removed (20250610_123016-1-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum? — `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/`
 
 1. Link removed from “What kind of patio cover should I choose?” (was https://medium.com/@Built2orderpatiocovers/6-different-types-of-patio-covers-to-know-b86c83b38e60). In paragraph “What kind of patio cover should I choose?”. [rule 4, no other companies] (link to a patio-cover company's article (Built2order Patio Covers); text kept)
 2. Link removed from “How to Choose the Right Patio Cover” (was https://rollac.com/r/types-of-patio-covers/). In heading “How to Choose the Right Patio Cover”. [rule 4, no other companies] (link to a patio-cover company's article (Rollac); text kept)
 3. Body photo not repeated (26-scaled.jpg). In image. [photo rules] (repeats the featured image (shown once, as the featured image))
-4. Photo removed (Solid-wood-patio-cover-Landscape-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-5. Photo removed (Solid_Alumawood_Patio_cover-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-6. Photo removed (60c877945a404bc1954863194e76beb6-scaled.webp). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-7. Photo removed (Custom-wood-patio-with-lattice-roof-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
-8. Photo removed (Solid-black-and-white-alumawood-patio-color-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
+4. Photo removed (60c877945a404bc1954863194e76beb6-scaled.webp). In image. [photo rules] (excluded: AI-edited copy of gallery photo 2429 (backyard-gallery-25): the three workers in the original are removed and the gap filled in, and it is enlarged 4x to 8000x6000 with no camera data)
 
 ### ADU | Room Addition | Garage Conversions in Los Angeles & West Hills — `/adu-room-addition-garage-conversions-in-los-angeles-west-hills/`
 
 1. Fixed: “room additions that fits your” → “room additions that fit your”. In paragraph “At Level Up Contractor, we specialize in building custom…”. [rule 5, narrow fix] (subject-verb agreement ("additions that fits"))
 2. Deleted list item: “25+ years of combined experience”. In list “25+ years of combined experience Licensed, insured, and local…”, item 1. [rule 6, company facts] ("25+ years of combined experience" does not match the company facts (in business since 2011; other posts say "over a decade"))
 3. Fixed: “#1053375)” → “#1053375”. In list “25+ years of combined experience Licensed, insured, and local…”, item 2. [rule 5, narrow fix] (stray closing parenthesis)
-4. Photo removed (LevelUp-58-1-1-1-scaled.jpg). In image. [photo rules] (original file not available locally (never downloaded); pending Ray)
 
 ### Los Angeles Wildfires: The Damage Is Real — `/after-fire-rebuilding-homes-los-angeles/`
 
@@ -760,11 +689,18 @@ Newest first. Posts with no edits are listed at the end.
 
 ### Posts with no edits
 
+- Remodeling Hillside Homes In Los Angeles: Challenges And Smart Solutions — `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/`
 - How to Phase a Whole-Home Remodel in Los Angeles Without Moving Out — `/how-to-phase-a-whole-home-remodel-in-los-angeles-without-moving-out/`
 - Designing for Earthquakes: Smart Remodeling Choices in Los Angeles — `/designing-for-earthquakes-smart-remodeling-choices-in-los-angeles/`
+- Lighting and Color Upgrades That Transform Los Angeles Interiors — `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/`
 - Luxury Bathroom Remodels in Los Angeles: Spa-Like Upgrades — `/luxury-bathroom-remodels-in-los-angeles-spa-like-upgrades/`
 - The Kitchen Workflow: How Los Angeles Homes Can Remodel for Maximum Efficiency — `/the-kitchen-workflow-how-los-angeles-homes-can-remodel-for-maximum-efficiency/`
 - Painting Kitchen Cabinets: Pros, Cons & How to Know If It’s the Right Choice for Your Home — `/painting-kitchen-cabinets-pros-cons-how-to-know-if-its-the-right-choice-for-your-home/`
+- The Step-by-Step Home Remodeling Checklist for Los Angeles Residents — `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/`
+- Avoid These Costly Remodeling Mistakes Every Los Angeles Homeowner Should Know — `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/`
+- Why General Remodeling Is a Smart Move for LA Homeowners — `/why-general-remodeling-is-a-smart-move-for-la-homeowners/`
 - Smart Room Additions That Add Real Value to LA Homes — `/smart-room-additions-that-add-real-value-to-la-homes/`
+- Modern Backyard Remodeling Ideas for Los Angeles Homes — `/modern-backyard-remodeling-ideas-for-los-angeles-homes/`
 - What to Know Before Remodeling a Bathroom in Los Angeles — `/what-to-know-before-remodeling-a-bathroom-in-los-angeles/`
+- Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life — `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/`
 

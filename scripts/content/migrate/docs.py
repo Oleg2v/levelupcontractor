@@ -173,6 +173,11 @@ def content_edits():
              f"{sum(1 for d in posts.values() for e in d['edits'] if e['kind']=='delete-faq') // 2} in posts.")
     L.append(f"- Dead or malformed outside links unlinked: {sum(1 for d in posts.values() for e in d['edits'] if e['kind']=='drop-link' and e['rule']=='5')} "
              '(mostly the energy.ca.gov Title 24 page, which returns 404).')
+    il = load(f'{WORK}/media-log.json').get('inline') or []
+    if il:
+        n_used = sum(1 for x in il if x['result'] == 'used')
+        L.append(f"- Photos inside posts that the scrape had missed ({len(il)} uses): downloaded once on December 1, 2026; "
+                 f"{n_used} are back in their posts, {len(il) - n_used} left out (see [media.md](media.md)).")
     L.append(f"- Photos replaced (pending your OK): {by_kind['replace-image']}.\n")
     L.append('## Pages\n')
     for slug in PAGES:
@@ -214,22 +219,27 @@ def media_doc(pages, posts):
     log = load(f'{WORK}/media-log.json')
     M = {m['id']: m for m in load(f'{SRC}/media/media.json')}
     lib = {int(k): v for k, v in load(f'{SRC}/media/_work/resolved.json')['media'].items()}
-    from media import EXCLUDE, PREVIEW_MATCH
+    from media import EXCLUDE, PREVIEW_MATCH, INLINE, RIGHTS_TO_CONFIRM
+    inline = {m['id']: m for m in load(f'{INLINE}/inline-media.json')} if INLINE else {}
+    for k, v in inline.items():
+        M.setdefault(k, v)
     total = sum(v['bytes'] for v in dims.values() if v['out'] in {r['out'] for r in plan.values()})
     groups = defaultdict(lambda: [0, 0])
     for r in plan.values():
         groups[r['group']][0] += 1
         groups[r['group']][1] += dims[r['id']]['bytes']
     L = ['# Photos for the migrated pages and posts\n']
-    L.append('Web-ready copies of the photos used by the 20 pages and 88 posts, made from the original uploads scraped from '
-             'levelupcontractor.com (no request was sent to the live site in this step). Each photo is stored once, under '
+    L.append('Web-ready copies of the photos used by the 20 pages and 88 posts, made from the original uploads on '
+             'levelupcontractor.com. The pages\' photos and the posts\' featured images come from the scrape; the photos '
+             'inside the posts that the scrape missed were downloaded once, on December 1, 2026 (see '
+             '[Blog inline photos](#blog-inline-photos-downloaded-on-december-1-2026)). Each photo is stored once, under '
              '`src/assets/photos/site/<group>/`, and every page or post that shows it points at the same file.\n')
     L.append('## Settings\n')
     L.append('- sharp 0.35.6 (libvips 8.18), one image at a time, libvips concurrency 1.')
     L.append('- Auto-rotated from EXIF, converted to sRGB, all metadata stripped (EXIF, GPS, XMP, ICC).')
     L.append('- Longest edge at most 2400 px for heroes, gallery photos and featured images; 1800 px for photos used only inside '
-             'blog posts (every inline photo in use is also a gallery or featured photo, so all are stored at up to 2400 px). '
-             'Smaller originals are never enlarged.')
+             'blog posts (`blog/inline`). A photo that appears inside a post and also in a gallery, on a page or as a featured '
+             'image is stored once, at up to 2400 px. Smaller originals are never enlarged.')
     L.append('- JPEG, mozjpeg, quality 82. Transparent PNG screenshots are flattened on white.')
     L.append('- File names: `<WordPress media id>-<original file name>.jpg`, so every file traces back to the media library.')
     L.append('- One letterboxed photo (923 living-room-1-1, 800x600 with black bars) is cropped to its picture (800x536).\n')
@@ -239,8 +249,8 @@ def media_doc(pages, posts):
     for g in sorted(groups):
         L.append(f'| `{g}` | {groups[g][0]} | {groups[g][1] / 1e6:.1f} |')
     L.append('\nGroups follow where a photo first belongs: a gallery category if it is in a gallery, else the service page, '
-             'About, Contact, then blog featured. The `contact` and `blog/inline` groups are empty: the Contact header photo '
-             'and every blog inline photo are also gallery or featured photos and are stored there once.\n')
+             'About, Contact, blog featured, and `blog/inline` for photos that appear only inside posts. The `contact` group '
+             'is empty: the Contact header photo is also a gallery photo and is stored there once.\n')
 
     # exclusions
     L.append('## Excluded photos\n')
@@ -273,33 +283,109 @@ def media_doc(pages, posts):
              'replacement (they are not header or featured photos); those two reviews show without a photo. The photos '
              'next to Susan R. and Aleksei D. are kept (stored as their full-size originals 2551 and 4785).\n')
 
-    # missing
-    L.append('## Blog photos that could not be migrated\n')
+    # blog inline photos: missing after the scrape, downloaded once (LU_INLINE)
     miss = defaultdict(list)
     for m in log['missing']:
         slug = m['where'].split(' ')[1]
         miss[slug].append(m)
-    n_missing = sum(len(v) for v in miss.values())
-    n_files = len({m['src'] for v in miss.values() for m in v})
-    L.append(f'{n_missing} photo uses ({n_files} distinct files) inside {len(miss)} posts were never downloaded during the scrape (only the pages\' photos '
-             'and the posts\' featured images were), and the rules do not allow new requests to the live site. They are left '
-             'out of the posts for now; the text around them is unchanged. Send the originals, or allow a one-time download '
-             'from the WordPress media library, and they can be added with the same settings.\n')
-    for slug in sorted(miss):
-        files = ', '.join(sorted(set(m['src'].split('/uploads/')[-1] for m in miss[slug] if m.get('src'))))
-        L.append(f'- `/{slug}/`: {files}')
-    L.append(f'\nTwo more were recovered: their 300 px previews match photos that were downloaded (4638 → 4631 and 6978 → 2095, '
-             'correlation 0.99 or higher), so the downloaded original is used.\n')
+    if inline:
+        L.append('## Blog inline photos downloaded on December 1, 2026\n')
+        ilog = log['inline']
+        uses = defaultdict(list)
+        for x in ilog:
+            uses[x['id']].append(x)
+        used = [x for x in ilog if x['result'] == 'used']
+        dup_uses = [x for x in used if x['to'] != x['id']]
+        new_ids = sorted(i for i in inline if i in plan)
+        new_groups = sorted({plan[i]['group'] for i in new_ids})
+        new_bytes = sum(dims[i]['bytes'] for i in new_ids)
+        excluded = sorted({x['id'] for x in ilog if x['result'] == 'excluded'})
+        reqs = [json.loads(s) for s in open(os.path.join(INLINE, 'download-log.jsonl'), encoding='utf-8') if s.strip()]
+        codes = Counter(r['code'] for r in reqs)
+        unscaled = sum(1 for m in inline.values() if m['sourceUrl'] != m['wpFullUrl'])
+        L.append(f'The scrape downloaded the pages\' photos and the posts\' featured images, but not the photos inside the posts: '
+                 f'{len(ilog)} photo uses ({len(inline)} files) in {len({x["where"].split(" ")[1] for x in ilog})} posts were '
+                 'missing. A one-time download of exactly those files was allowed. On December 1, 2026, '
+                 '`scripts/content/migrate/fetch_inline.py` fetched them from levelupcontractor.com/wp-content/uploads/: plain '
+                 f'GET requests, one at a time and at least one second apart, {len(reqs)} requests in all '
+                 f'({", ".join(f"{n} × HTTP {c}" for c, n in sorted(codes.items()))}), and no other URL. Where WordPress keeps a '
+                 f'downscaled `-scaled` copy, the unscaled original upload was taken ({unscaled} of {len(inline)}). The files then '
+                 'went through the same steps as every other photo: duplicates, exclusions, alt text and the settings above.\n')
+        L.append(f'- {len(used)} of the {len(ilog)} uses are back in their posts, at their original places.')
+        L.append(f'- {len(new_ids)} photos are new files in {", ".join(f"`{g}`" for g in new_groups)} '
+                 f'({new_bytes / 1e6:.1f} MB, longest edge at most 1800 px).')
+        L.append(f'- {len(dup_uses)} uses show a photo that is already stored: the same photo uploaded again under another media '
+                 'id (one is a screenshot of another downloaded photo). They point at that file instead of a second copy. Where '
+                 'the download is the larger file, the stored photo is kept, because it is already at the 2400 px cap.')
+        for mid in excluded:
+            wh = ', '.join(sorted({f"`/{x['where'].split(' ')[1]}/`" for x in uses[mid]}))
+            L.append(f'- Not used ({len(uses[mid])} use{"s" if len(uses[mid]) > 1 else ""}, in {wh}): {mid} '
+                     f'{re.sub(r"^[0-9]+-", "", inline[mid]["file"])}, {EXCLUDE[mid][1]}. It is listed with the excluded photos above.')
+        for mid, why in sorted(RIGHTS_TO_CONFIRM.items()):
+            if mid in inline:
+                L.append(f'- Used, rights to confirm: {mid} {re.sub(r"^[0-9]+-", "", inline[mid]["file"])}: {why}. '
+                         'The web copy carries no metadata.')
+        rep = []
+        for d in posts.values():
+            fsrc = d['featured']['src']
+            for b in d['blocks']:
+                if b['type'] == 'img' and b['src'] == fsrc:
+                    rep.append((d['path'], b.get('wpId'), any(x['where'].split(' ')[1] == d['slug'] and x['to'] == b.get('wpId')
+                                                              for x in used)))
+        if rep:
+            L.append(f'- In {len(rep)} posts an inline photo is the post\'s featured photo again, as on the live site: a '
+                     're-upload under another media id (the migration drops a body photo only when it has the featured '
+                     'image\'s own media id): '
+                     + ', '.join(f'`{p}` ({w}{", restored now" if new else ""})' for p, w, new in sorted(rep))
+                     + '. The post template can skip an inline photo whose file is the featured one.')
+        L.append('\n| Media id | Downloaded file | Size | Now | Posts |\n|---:|---|---|---|---|')
+        for mid in sorted(inline):
+            m = inline[mid]
+            res = {x['result'] for x in uses[mid]}
+            if 'excluded' in res:
+                now = 'not used (excluded)'
+            elif mid in plan:
+                now = f"new file `{plan[mid]['out']}` ({dims[mid]['width']}x{dims[mid]['height']})"
+            else:
+                to = uses[mid][0]['to']
+                now = f"same photo as {to}, `{plan[to]['out']}`"
+            posts_of = ', '.join(f'`/{s}/`' for s in sorted({x['where'].split(' ')[1] for x in uses[mid]}))
+            L.append(f"| {mid} | {re.sub(r'^[0-9]+-', '', m['file'])} | {m['width']}x{m['height']} | {now} | {posts_of} |")
+        L.append('\nBefore the download, two inline photos had already been recovered: their 300 px previews match photos that '
+                 'the scrape had downloaded (4638 → 4631 and 6978 → 2095, correlation 0.99 or higher), so that original is used.\n')
+        if miss:
+            L.append(f'Still missing: {sum(len(v) for v in miss.values())} uses in ' + ', '.join(f'`/{s}/`' for s in sorted(miss)) + '.\n')
+    else:
+        L.append('## Blog photos that could not be migrated\n')
+        n_missing = sum(len(v) for v in miss.values())
+        n_files = len({m['src'] for v in miss.values() for m in v})
+        L.append(f'{n_missing} photo uses ({n_files} distinct files) inside {len(miss)} posts were never downloaded during the scrape (only the pages\' photos '
+                 'and the posts\' featured images were), and the rules do not allow new requests to the live site. They are left '
+                 'out of the posts for now; the text around them is unchanged. Send the originals, or allow a one-time download '
+                 'from the WordPress media library, and they can be added with the same settings.\n')
+        for slug in sorted(miss):
+            files = ', '.join(sorted(set(m['src'].split('/uploads/')[-1] for m in miss[slug] if m.get('src'))))
+            L.append(f'- `/{slug}/`: {files}')
+        L.append(f'\nTwo more were recovered: their 300 px previews match photos that were downloaded (4638 → 4631 and 6978 → 2095, '
+                 'correlation 0.99 or higher), so the downloaded original is used.\n')
 
     # dedupe
     L.append('## Re-uploads shown once\n')
-    L.append('The same photo was uploaded several times under different media ids (re-encodes, downscaled or letterboxed '
-             'copies). Each is stored once, as the largest original, and every use points at it.\n')
-    L.append('| Used as | Stored as | Size of the stored file |\n|---|---|---|')
     pairs = Counter((d['from'], d['to']) for d in log['dupmap'])
+    long_edge = lambda m: max(m['width'], m['height'])  # noqa: E731
+    kept = sorted(a for a, b in pairs if a in inline and b not in inline and long_edge(inline[a]) > long_edge(M[b]))
+    for a in kept:  # a larger download is only acceptable when the stored file cannot grow any more
+        b = next(y for x, y in pairs if x == a)
+        if long_edge(dims[b]) < 2400:
+            raise SystemExit(f'{a} is larger than the stored {b}, which is below the cap: make {a} the stored version')
+    L.append('The same photo was uploaded several times under different media ids (re-encodes, downscaled or letterboxed '
+             'copies). Each is stored once, as the largest original, and every use points at it.'
+             + (f' Exception: {", ".join(map(str, kept))}, downloaded on December 1, are larger than the stored originals, '
+                'but those are already stored at the 2400 px cap, so the stored files were kept.' if kept else '') + '\n')
+    L.append('| Used as | Stored as | Size of the stored file |\n|---|---|---|')
     for (a, b), n in sorted(pairs.items(), key=lambda x: (x[0][1], x[0][0])):
         if a in M:
-            fa = f"{a} {M[a]['file'].split('/')[-1]} ({M[a]['width']}x{M[a]['height']})"
+            fa = f"{a} {M[a]['file'].split('/')[-1]} ({M[a]['width']}x{M[a]['height']}{', downloaded on December 1' if a in inline else ''})"
         else:
             li = lib.get(a, {})
             fa = f"{a} {(li.get('file') or '').split('/')[-1]} ({li.get('width')}x{li.get('height')}, never downloaded; matched by its preview)"

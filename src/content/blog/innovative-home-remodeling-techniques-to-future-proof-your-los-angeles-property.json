@@ -246,7 +246,7 @@
     {
       "type": "img",
       "src": "../../assets/photos/site/gallery/general-remodeling/2499-room-addition-gallery-18.jpg",
-      "alt": "Innovative Home Remodeling Techniques to Future-Proof Your Los Angeles Property, photo 2 of 2",
+      "alt": "Innovative Home Remodeling Techniques to Future-Proof Your Los Angeles Property, photo 2 of 3",
       "altSource": "generated",
       "width": 800,
       "height": 533,
@@ -290,6 +290,15 @@
         "<strong>Enhanced Safety &amp; Comfort:</strong> Fire-resistant construction and updated electrical/plumbing systems protect your family.",
         "<strong>Adaptability:</strong> Flexible layouts, ADUs, and multi-purpose rooms allow your home to evolve with your lifestyle."
       ]
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg",
+      "alt": "Innovative Home Remodeling Techniques to Future-Proof Your Los Angeles Property, photo 3 of 3",
+      "altSource": "generated",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 4860
     },
     {
       "type": "h2",
@@ -361,8 +370,8 @@
     }
   ],
   "faqRange": [
-    35,
-    43
+    36,
+    44
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -409,14 +418,6 @@
       "after": "<strong>Title 24 compliance</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
-    },
-    {
-      "where": "body[35]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/Bathroom-2.jpeg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

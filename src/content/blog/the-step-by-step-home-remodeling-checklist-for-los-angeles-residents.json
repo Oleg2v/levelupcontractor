@@ -97,6 +97,15 @@
       "html": "At <a href=\"/\"><strong>Level Up Contractor</strong>,</a> we understand how important it is to have a clear roadmap. That’s why we’ve created this comprehensive checklist to help you stay on track and make informed decisions throughout your remodeling journey."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4881-los-angeles-home-remodeling-level-up-contractor.jpg",
+      "alt": "The Step-by-Step Home Remodeling Checklist for Los Angeles Residents, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1350,
+      "height": 1800,
+      "wpId": 4881
+    },
+    {
       "type": "h2",
       "id": "step-1-define-your-remodeling-goals",
       "html": "Step 1: Define Your Remodeling Goals"
@@ -177,6 +186,15 @@
     {
       "type": "p",
       "html": "<strong>Pro Tip:</strong> Our 3D design services help you visualize your remodeled space before construction begins, making adjustments easy."
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4883-los-angeles-home-remodeling-level-up-contractor-1.jpg",
+      "alt": "The Step-by-Step Home Remodeling Checklist for Los Angeles Residents, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1350,
+      "height": 1800,
+      "wpId": 4883
     },
     {
       "type": "h2",
@@ -361,30 +379,13 @@
     }
   ],
   "faqRange": [
-    42,
-    50
+    44,
+    52
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
     "href": "/contact-us/"
   },
   "draft": false,
-  "edits": [
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/los-angeles-home-remodeling-level-up-contractor-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[19]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/los-angeles-home-remodeling-level-up-contractor-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    }
-  ]
+  "edits": []
 }

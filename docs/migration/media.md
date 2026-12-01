@@ -1,24 +1,25 @@
 # Photos for the migrated pages and posts
 
-Web-ready copies of the photos used by the 20 pages and 88 posts, made from the original uploads scraped from levelupcontractor.com (no request was sent to the live site in this step). Each photo is stored once, under `src/assets/photos/site/<group>/`, and every page or post that shows it points at the same file.
+Web-ready copies of the photos used by the 20 pages and 88 posts, made from the original uploads on levelupcontractor.com. The pages' photos and the posts' featured images come from the scrape; the photos inside the posts that the scrape missed were downloaded once, on December 1, 2026 (see [Blog inline photos](#blog-inline-photos-downloaded-on-december-1-2026)). Each photo is stored once, under `src/assets/photos/site/<group>/`, and every page or post that shows it points at the same file.
 
 ## Settings
 
 - sharp 0.35.6 (libvips 8.18), one image at a time, libvips concurrency 1.
 - Auto-rotated from EXIF, converted to sRGB, all metadata stripped (EXIF, GPS, XMP, ICC).
-- Longest edge at most 2400 px for heroes, gallery photos and featured images; 1800 px for photos used only inside blog posts (every inline photo in use is also a gallery or featured photo, so all are stored at up to 2400 px). Smaller originals are never enlarged.
+- Longest edge at most 2400 px for heroes, gallery photos and featured images; 1800 px for photos used only inside blog posts (`blog/inline`). A photo that appears inside a post and also in a gallery, on a page or as a featured image is stored once, at up to 2400 px. Smaller originals are never enlarged.
 - JPEG, mozjpeg, quality 82. Transparent PNG screenshots are flattened on white.
 - File names: `<WordPress media id>-<original file name>.jpg`, so every file traces back to the media library.
 - One letterboxed photo (923 living-room-1-1, 800x600 with black bars) is cropped to its picture (800x536).
 
 ## Size
 
-**210 files, 63.0 MB** (originals: 191 MB).
+**235 files, 70.2 MB** (originals: 319 MB).
 
 | Group | Files | MB |
 |---|---:|---:|
 | `about` | 5 | 0.9 |
 | `blog/featured` | 26 | 10.2 |
+| `blog/inline` | 25 | 7.2 |
 | `gallery/adu` | 24 | 6.3 |
 | `gallery/backyard-remodeling` | 53 | 23.4 |
 | `gallery/bathroom-remodeling` | 34 | 6.7 |
@@ -32,7 +33,7 @@ Web-ready copies of the photos used by the 20 pages and 88 posts, made from the 
 | `services/kitchen-remodeling-los-angeles` | 2 | 0.3 |
 | `services/our-services` | 2 | 1.0 |
 
-Groups follow where a photo first belongs: a gallery category if it is in a gallery, else the service page, About, Contact, then blog featured. The `contact` and `blog/inline` groups are empty: the Contact header photo and every blog inline photo are also gallery or featured photos and are stored there once.
+Groups follow where a photo first belongs: a gallery category if it is in a gallery, else the service page, About, Contact, blog featured, and `blog/inline` for photos that appear only inside posts. The `contact` group is empty: the Contact header photo is also a gallery photo and is stored there once.
 
 ## Excluded photos
 
@@ -45,6 +46,7 @@ Not used anywhere on the new site.
 | 615 | 615-dot-img.webp | template decoration (dot pattern), not a photo | about-us (decoration next to the CEO card) |
 | 961 | 961-featured_media-2.jpg | stock- or AI-looking rock garden, 640x480; About testimonial photo | about-us |
 | 983 | 983-Blog-bg.webp | stock- or AI-looking Tudor manor (not Los Angeles, not a Level Up project); About testimonial photo and /blog/ header | about-us, blog hero |
+| 4291 | 4291-60c877945a404bc1954863194e76beb6.webp | AI-edited copy of gallery photo 2429 (backyard-gallery-25): the three workers in the original are removed and the gap filled in, and it is enlarged 4x to 8000x6000 with no camera data | /choosing-the-right-patio-cover-wood-alumawood-or-aluminum |
 | 4545 | 4545-Garage-Conversion-Contractor-img.jpg | Freepik stock photo (EXIF/XMP copyright "Freepik Company S.L."), not a Level Up project | garage-conversion-los-angeles hero |
 | 5320 | 5320-20210608_235012_66627-1.jpg | 3D render with a third-party watermark ("Amit Ovadia Design") | /how-3d-rendering-helps-los-angeles-homeowners-avoid-remodeling-mistakes featured, /see-your-remodel-in-3d-with-level-up-contractor-visualize-your-dream-home-before-construction |
 | 5329 | 20210608_235012_66636.jpg | render from the same "Amit Ovadia Design" series as 5320 and 5330 (and not downloaded) | /how-3d-rendering-helps-los-angeles-homeowners-avoid-remodeling-mistakes, /see-your-remodel-in-3d-with-level-up-contractor-visualize-your-dream-home-before-construction |
@@ -83,54 +85,67 @@ Where a page or post lost its header or featured photo, a replacement was chosen
 
 About page reviews: the photos next to the reviews by Gena F. (983) and Erna R. (961) are removed with no replacement (they are not header or featured photos); those two reviews show without a photo. The photos next to Susan R. and Aleksei D. are kept (stored as their full-size originals 2551 and 4785).
 
-## Blog photos that could not be migrated
+## Blog inline photos downloaded on December 1, 2026
 
-52 photo uses (42 distinct files) inside 38 posts were never downloaded during the scrape (only the pages' photos and the posts' featured images were), and the rules do not allow new requests to the live site. They are left out of the posts for now; the text around them is unchanged. Send the originals, or allow a one-time download from the WordPress media library, and they can be added with the same settings.
+The scrape downloaded the pages' photos and the posts' featured images, but not the photos inside the posts: 52 photo uses (42 files) in 38 posts were missing. A one-time download of exactly those files was allowed. On December 1, 2026, `scripts/content/migrate/fetch_inline.py` fetched them from levelupcontractor.com/wp-content/uploads/: plain GET requests, one at a time and at least one second apart, 42 requests in all (42 × HTTP 200), and no other URL. Where WordPress keeps a downscaled `-scaled` copy, the unscaled original upload was taken (29 of 42). The files then went through the same steps as every other photo: duplicates, exclusions, alt text and the settings above.
 
-- `/10-kitchen-remodel-ideas-for-la-homes-that-add-value/`: 2025/07/Screenshot-2025-07-25-at-4.06.18-AM.png
-- `/10-space-saving-kitchen-design-hacks-perfect-for-small-los-angeles-homes/`: 2025/07/kitchen-1.jpeg
-- `/2026-kitchen-remodeling-trends-top-5-ideas-for-modern-la-homes/`: 2025/11/DSC0009-scaled.jpg
-- `/5-remodeling-projects-that-add-the-most-value-in-los-angeles/`: 2026/03/WhatsApp-Image-2024-07-27-at-12.50.05-PM-2.jpeg
-- `/7-signs-your-los-angeles-home-needs-a-full-remodel/`: 2026/03/WhatsApp-Image-2024-07-27-at-12.50.05-PM-2.jpeg
-- `/adu-layout-and-design-tips-for-los-angeles-homeowners-maximize-usable-space/`: 2025/09/los-angeles—adu-level-up-contractor-1-scaled.jpg
-- `/adu-room-addition-garage-conversions-in-los-angeles-west-hills/`: 2025/04/LevelUp-58-1-1-1-scaled.jpg
-- `/adu-vs-garage-conversion-in-los-angeles-which-is-better-for-your-property/`: 2026/05/2026-05-11.jpg
-- `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/`: 2025/08/los-angeles-home-remodeling-level-up-general-remodeling-copy-scaled.png, 2025/08/los-angeles-home-remodeling-level-up-general-remodeling.png
-- `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/`: 2025/06/20250610_123016-1-1-scaled.jpg, 2025/06/20250610_123045-1-2-scaled.jpg
-- `/backyard-remodels-in-la-design-secrets-for-creating-your-perfect-outdoor-escape/`: 2025/09/los-angeles—backyard-home-remodeling-level-up-contractor-scaled.jpg
-- `/bathroom-remodeling-in-los-angeles-a-smart-upgrade-for-comfort-and-value/`: 2025/07/DSC0383-scaled.jpg
-- `/bathroom-upgrades-that-add-the-most-value-to-los-angeles-homes/`: 2025/11/Screenshot-2025-11-25-at-3.07.10-AM-1.jpg
-- `/california-casual-interior-design-modern-renovation-ideas-for-la-homeowners/`: 2025/07/Bathroom-2.jpeg
-- `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/`: 2025/05/60c877945a404bc1954863194e76beb6-scaled.webp, 2025/05/Custom-wood-patio-with-lattice-roof-scaled.jpg, 2025/05/Solid-black-and-white-alumawood-patio-color-scaled.jpg, 2025/05/Solid-wood-patio-cover-Landscape-scaled.jpg, 2025/05/Solid_Alumawood_Patio_cover-scaled.jpg
-- `/concrete-vs-pavers-what-los-angeles-homeowners-should-know-before-upgrading-their-backyard-or-driveway/`: 2025/06/20211013_113822-scaled.jpg
-- `/hidden-potential-turning-underused-la-properties-into-income-generating-adus/`: 2025/09/los-angeles-adu-level-up-contractor-scaled.jpg
-- `/how-much-does-home-remodeling-cost-in-los-angeles/`: 2026/05/Full-Home-renovation.webp, 2026/05/Full-home-remodeling-los-angeles.webp
-- `/how-to-choose-the-most-reliable-adu-contractor-in-los-angeles/`: 2025/09/los-angeles-adu-level-up-contractor-scaled.jpg
-- `/innovative-home-remodeling-techniques-to-future-proof-your-los-angeles-property/`: 2025/07/Bathroom-2.jpeg
-- `/is-building-an-adu-in-los-angeles-worth-it/`: 2026/03/e2251c81-cb51-40ea-9e90-f5b3fe76dba7-scaled.jpg
-- `/kitchen-remodeling-in-los-angeles-creative-storage-solutions-for-modern-homes/`: 2025/07/kitchen-1.jpeg
-- `/kitchen-remodeling-in-los-angeles-trends-layouts-and-timeless-design-tips/`: 2025/09/los-angeles-kitchen-level-up-contractor-1-scaled.jpeg, 2025/09/los-angeles-kitchen-level-up-contractor-scaled.jpeg
-- `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/`: 2025/07/kitchen-1.jpeg
-- `/los-angeles-home-construction-faq-2026-everything-homeowners-should-know-before-remodeling/`: 2025/07/Bathroom-1.jpeg
-- `/minimalist-design-ideas-for-full-home-remodels-in-los-angeles/`: 2025/07/20240919_164110-scaled.jpg
-- `/modern-backyard-remodeling-ideas-for-los-angeles-homes/`: 2025/08/IMG_2400-1-scaled.jpg, 2025/08/IMG_2402-1-5.03.23-AM-scaled.jpg
-- `/modern-bedroom-remodeling-in-la-combining-function-comfort-and-style/`: 2024/11/bed_room-2.webp, 2024/11/bed_room-4.webp
-- `/modern-vs-traditional-remodeling-styles-in-los-angeles-homes/`: 2025/07/DSC0383-scaled.jpg
-- `/popular-backyard-upgrades-for-la-homes/`: 2025/09/los-angeles—backyard-remodeling-level-up-contractor-scaled.jpg
-- `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/`: 2025/08/IMG_2402-1-5.03.23-AM-scaled.jpg, 2025/12/20220220_121504-scaled.jpg
-- `/small-bathroom-remodeling-in-los-angeles-how-to-get-big-results/`: 2025/07/Bathroom-1.jpeg
-- `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/`: 2025/08/los-angeles-home-remodeling-level-up-contractor-1-scaled.jpg, 2025/08/los-angeles-home-remodeling-level-up-contractor-scaled.jpg
-- `/the-ultimate-guide-to-building-an-adu-in-los-angeles-without-the-stress/`: 2025/09/los-angeles-adu-level-up-contractor-1-1-scaled.jpg, 2025/09/los-angeles-adu-level-up-contractor-scaled.jpg
-- `/transforming-bedrooms-in-los-angeles-remodel-ideas-for-comfort-and-function/`: 2024/11/bed_room-4.webp
-- `/what-to-know-before-building-an-adu-in-los-angeles/`: 2025/08/LevelUp-44-1-scaled.jpg, 2025/08/LevelUp-49-scaled.jpg
-- `/whole-home-remodel-mistakes-los-angeles-homeowners-should-avoid/`: 2025/10/Screenshot-2023-07-28-at-9.07.59-PM.png
-- `/why-general-remodeling-is-a-smart-move-for-la-homeowners/`: 2025/08/20240903_150103-1-scaled.jpg
+- 51 of the 52 uses are back in their posts, at their original places.
+- 25 photos are new files in `blog/inline` (7.2 MB, longest edge at most 1800 px).
+- 23 uses show a photo that is already stored: the same photo uploaded again under another media id (one is a screenshot of another downloaded photo). They point at that file instead of a second copy. Where the download is the larger file, the stored photo is kept, because it is already at the 2400 px cap.
+- Not used (1 use, in `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/`): 4291 60c877945a404bc1954863194e76beb6.webp, AI-edited copy of gallery photo 2429 (backyard-gallery-25): the three workers in the original are removed and the gap filled in, and it is enlarged 4x to 8000x6000 with no camera data. It is listed with the excluded photos above.
+- Used, rights to confirm: 4247 Custom-wood-patio-with-lattice-roof.jpg: its EXIF and XMP data name "German Prokopev" as artist and copyright holder (a photographer, not a stock agency; no visible watermark). The web copy carries no metadata.
+- In 3 posts an inline photo is the post's featured photo again, as on the live site: a re-upload under another media id (the migration drops a body photo only when it has the featured image's own media id): `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/` (4459, restored now), `/upgrading-your-bathroom-without-overhaul-strategic-remodel-tips-for-los-angeles/` (4860), `/what-to-know-before-remodeling-a-bathroom-in-los-angeles/` (2349). The post template can skip an inline photo whose file is the featured one.
 
-Two more were recovered: their 300 px previews match photos that were downloaded (4638 → 4631 and 6978 → 2095, correlation 0.99 or higher), so the downloaded original is used.
+| Media id | Downloaded file | Size | Now | Posts |
+|---:|---|---|---|---|
+| 920 | bed_room-2.webp | 800x600 | same photo as 5044, `blog/featured/5044-whatsapp-image-2024-07-27-at-12-50-00-pm-2.jpg` | `/modern-bedroom-remodeling-in-la-combining-function-comfort-and-style/` |
+| 921 | bed_room-4.webp | 800x600 | same photo as 2497, `gallery/room-addition/2497-room-addition-gallery-16.jpg` | `/modern-bedroom-remodeling-in-la-combining-function-comfort-and-style/`, `/transforming-bedrooms-in-los-angeles-remodel-ideas-for-comfort-and-function/` |
+| 3761 | LevelUp-58-1-1-1.jpg | 5626x3751 | same photo as 4785, `gallery/adu/4785-levelup-58.jpg` | `/adu-room-addition-garage-conversions-in-los-angeles-west-hills/` |
+| 4221 | Solid-wood-patio-cover-Landscape.jpg | 4000x3000 | new file `blog/inline/4221-solid-wood-patio-cover-landscape.jpg` (1800x1350) | `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` |
+| 4229 | Solid_Alumawood_Patio_cover.jpg | 4032x3024 | new file `blog/inline/4229-solid-alumawood-patio-cover.jpg` (1800x1350) | `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` |
+| 4247 | Custom-wood-patio-with-lattice-roof.jpg | 7008x4672 | new file `blog/inline/4247-custom-wood-patio-with-lattice-roof.jpg` (1800x1200) | `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` |
+| 4251 | Solid-black-and-white-alumawood-patio-color.jpg | 4000x3000 | new file `blog/inline/4251-solid-black-and-white-alumawood-patio-color.jpg` (1800x1350) | `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` |
+| 4291 | 60c877945a404bc1954863194e76beb6.webp | 8000x6000 | not used (excluded) | `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` |
+| 4460 | 20250610_123016-1-1.jpg | 4000x3000 | same photo as 4459, `blog/featured/4459-20250610-123016-1.jpg` | `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/` |
+| 4471 | 20250610_123045-1-2.jpg | 4000x3000 | new file `blog/inline/4471-20250610-123045-1-2.jpg` (1350x1800) | `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/` |
+| 4503 | 20211013_113822.jpg | 4000x3000 | new file `blog/inline/4503-20211013-113822.jpg` (1800x1350) | `/concrete-vs-pavers-what-los-angeles-homeowners-should-know-before-upgrading-their-backyard-or-driveway/` |
+| 4563 | kitchen-1.jpeg | 1600x1066 | same photo as 1968, `gallery/adu/1968-kitchen-1.jpg` | `/10-space-saving-kitchen-design-hacks-perfect-for-small-los-angeles-homes/`, `/kitchen-remodeling-in-los-angeles-creative-storage-solutions-for-modern-homes/`, `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/` |
+| 4570 | Bathroom-1.jpeg | 1600x1066 | same photo as 4587, `gallery/bathroom-remodeling/4587-bathroom-1-1.jpg` | `/los-angeles-home-construction-faq-2026-everything-homeowners-should-know-before-remodeling/`, `/small-bathroom-remodeling-in-los-angeles-how-to-get-big-results/` |
+| 4578 | DSC0383.jpg | 5859x3953 | new file `blog/inline/4578-dsc0383.jpg` (1800x1214) | `/bathroom-remodeling-in-los-angeles-a-smart-upgrade-for-comfort-and-value/`, `/modern-vs-traditional-remodeling-styles-in-los-angeles-homes/` |
+| 4588 | Bathroom-2.jpeg | 1600x1066 | same photo as 4860, `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | `/california-casual-interior-design-modern-renovation-ideas-for-la-homeowners/`, `/innovative-home-remodeling-techniques-to-future-proof-your-los-angeles-property/` |
+| 4620 | Screenshot-2025-07-25-at-4.06.18-AM.png | 1068x1428 | same photo as 4949, `blog/inline/4949-los-angeles-kitchen-level-up-contractor-1.jpg` | `/10-kitchen-remodel-ideas-for-la-homes-that-add-value/` |
+| 4778 | 20240919_164110.jpg | 4000x3000 | new file `blog/inline/4778-20240919-164110.jpg` (1800x1350) | `/minimalist-design-ideas-for-full-home-remodels-in-los-angeles/` |
+| 4787 | LevelUp-44-1.jpg | 5683x3789 | same photo as 2551, `gallery/adu/2551-adu-gallery-11.jpg` | `/what-to-know-before-building-an-adu-in-los-angeles/` |
+| 4788 | LevelUp-49.jpg | 3789x5683 | same photo as 2554, `gallery/adu/2554-adu-gallery-15.jpg` | `/what-to-know-before-building-an-adu-in-los-angeles/` |
+| 4809 | IMG_2400-1.jpg | 3787x2840 | new file `blog/inline/4809-img-2400-1.jpg` (1800x1350) | `/modern-backyard-remodeling-ideas-for-los-angeles-homes/` |
+| 4811 | IMG_2402-1-5.03.23-AM.jpg | 3795x2846 | new file `blog/inline/4811-img-2402-1-5-03-23-am.jpg` (1800x1350) | `/modern-backyard-remodeling-ideas-for-los-angeles-homes/`, `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/` |
+| 4841 | 20240903_150103-1.jpg | 4000x3000 | new file `blog/inline/4841-20240903-150103-1.jpg` (1350x1800) | `/why-general-remodeling-is-a-smart-move-for-la-homeowners/` |
+| 4863 | los-angeles-home-remodeling-level-up-general-remodeling.png | 2080x1166 | new file `blog/inline/4863-los-angeles-home-remodeling-level-up-general-remodeling.jpg` (1800x1009) | `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/` |
+| 4867 | los-angeles-home-remodeling-level-up-general-remodeling-copy.png | 4032x2276 | new file `blog/inline/4867-los-angeles-home-remodeling-level-up-general-remodeling-copy.jpg` (1800x1016) | `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/` |
+| 4881 | los-angeles-home-remodeling-level-up-contractor.jpg | 3060x4080 | new file `blog/inline/4881-los-angeles-home-remodeling-level-up-contractor.jpg` (1350x1800) | `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/` |
+| 4883 | los-angeles-home-remodeling-level-up-contractor-1.jpg | 4000x3000 | new file `blog/inline/4883-los-angeles-home-remodeling-level-up-contractor-1.jpg` (1350x1800) | `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/` |
+| 4898 | los-angeles—backyard-home-remodeling-level-up-contractor.jpg | 4000x3000 | new file `blog/inline/4898-los-angeles-backyard-home-remodeling-level-up-contractor.jpg` (1800x1350) | `/backyard-remodels-in-la-design-secrets-for-creating-your-perfect-outdoor-escape/` |
+| 4900 | los-angeles—backyard-remodeling-level-up-contractor.jpg | 4000x3000 | new file `blog/inline/4900-los-angeles-backyard-remodeling-level-up-contractor.jpg` (1800x1350) | `/popular-backyard-upgrades-for-la-homes/` |
+| 4923 | los-angeles-adu-level-up-contractor.jpg | 5239x3493 | same photo as 2548, `gallery/adu/2548-adu-gallery-8.jpg` | `/hidden-potential-turning-underused-la-properties-into-income-generating-adus/`, `/how-to-choose-the-most-reliable-adu-contractor-in-los-angeles/`, `/the-ultimate-guide-to-building-an-adu-in-los-angeles-without-the-stress/` |
+| 4925 | los-angeles—adu-level-up-contractor-1.jpg | 5529x3686 | same photo as 4924, `blog/featured/4924-los-angeles-adu-level-up-contractor.jpg` | `/adu-layout-and-design-tips-for-los-angeles-homeowners-maximize-usable-space/` |
+| 4926 | los-angeles-adu-level-up-contractor-1-1.jpg | 5626x3751 | same photo as 4785, `gallery/adu/4785-levelup-58.jpg` | `/the-ultimate-guide-to-building-an-adu-in-los-angeles-without-the-stress/` |
+| 4948 | los-angeles-kitchen-level-up-contractor.jpeg | 4032x3024 | same photo as 7865, `blog/featured/7865-choosing-a-kitchen-remodel-contractor-in-los-angeles-what-yo.jpg` | `/kitchen-remodeling-in-los-angeles-trends-layouts-and-timeless-design-tips/` |
+| 4949 | los-angeles-kitchen-level-up-contractor-1.jpeg | 4032x3024 | new file `blog/inline/4949-los-angeles-kitchen-level-up-contractor-1.jpg` (1350x1800) | `/kitchen-remodeling-in-los-angeles-trends-layouts-and-timeless-design-tips/` |
+| 5067 | Screenshot-2023-07-28-at-9.07.59-PM.png | 2078x1172 | new file `blog/inline/5067-screenshot-2023-07-28-at-9-07-59-pm.jpg` (1800x1015) | `/whole-home-remodel-mistakes-los-angeles-homeowners-should-avoid/` |
+| 5429 | DSC0009.jpg | 6000x4000 | new file `blog/inline/5429-dsc0009.jpg` (1800x1200) | `/2026-kitchen-remodeling-trends-top-5-ideas-for-modern-la-homes/` |
+| 5465 | Screenshot-2025-11-25-at-3.07.10-AM-1.jpg | 766x1364 | new file `blog/inline/5465-screenshot-2025-11-25-at-3-07-10-am-1.jpg` (766x1364) | `/bathroom-upgrades-that-add-the-most-value-to-los-angeles-homes/` |
+| 5626 | 20220220_121504.jpg | 4000x3000 | new file `blog/inline/5626-20220220-121504.jpg` (1800x1350) | `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/` |
+| 6979 | WhatsApp-Image-2024-07-27-at-12.50.05-PM-2.jpeg | 1600x1066 | new file `blog/inline/6979-whatsapp-image-2024-07-27-at-12-50-05-pm-2.jpg` (1600x1066) | `/5-remodeling-projects-that-add-the-most-value-in-los-angeles/`, `/7-signs-your-los-angeles-home-needs-a-full-remodel/` |
+| 7026 | e2251c81-cb51-40ea-9e90-f5b3fe76dba7.jpg | 3000x4000 | new file `blog/inline/7026-e2251c81-cb51-40ea-9e90-f5b3fe76dba7.jpg` (1350x1800) | `/is-building-an-adu-in-los-angeles-worth-it/` |
+| 7409 | Full-home-remodeling-los-angeles.webp | 2560x1920 | same photo as 2486, `gallery/general-remodeling/2486-room-addition-gallery-5-1.jpg` | `/how-much-does-home-remodeling-cost-in-los-angeles/` |
+| 7410 | Full-Home-renovation.webp | 800x533 | same photo as 1824, `gallery/general-remodeling/1824-5-general-remodeling.jpg` | `/how-much-does-home-remodeling-cost-in-los-angeles/` |
+| 7422 | 2026-05-11.jpg | 573x573 | new file `blog/inline/7422-2026-05-11.jpg` (573x573) | `/adu-vs-garage-conversion-in-los-angeles-which-is-better-for-your-property/` |
+
+Before the download, two inline photos had already been recovered: their 300 px previews match photos that the scrape had downloaded (4638 → 4631 and 6978 → 2095, correlation 0.99 or higher), so that original is used.
 
 ## Re-uploads shown once
 
-The same photo was uploaded several times under different media ids (re-encodes, downscaled or letterboxed copies). Each is stored once, as the largest original, and every use points at it.
+The same photo was uploaded several times under different media ids (re-encodes, downscaled or letterboxed copies). Each is stored once, as the largest original, and every use points at it. Exception: 4787, 4788, 4923, 4948, downloaded on December 1, are larger than the stored originals, but those are already stored at the 2400 px cap, so the stored files were kept.
 
 | Used as | Stored as | Size of the stored file |
 |---|---|---|
@@ -140,33 +155,49 @@ The same photo was uploaded several times under different media ids (re-encodes,
 | 2078 2078-ADU-after-2.webp (2231x1382) | `gallery/adu/1823-4-2-adu.jpg` | 2400x1486 |
 | 2549 2549-adu_gallery-9.webp (2231x1382) | `gallery/adu/1823-4-2-adu.jpg` | 2400x1486 |
 | 2490 2490-room_addition_gallery-9-1.webp (800x533) | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | 1600x1066 |
+| 7410 7410-Full-Home-renovation.webp (800x533, downloaded on December 1) | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | 1600x1066 |
 | 7904 7904-Best-Patio-Remodeling-Ideas-for-Your-Los-Angeles-Home.webp (800x533) | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | 1600x1066 |
+| 4563 4563-kitchen-1.jpeg (1600x1066, downloaded on December 1) | `gallery/adu/1968-kitchen-1.jpg` | 1600x1066 |
 | 2541 2541-adu_gallery-1.webp (2000x1500) | `gallery/adu/2076-adu-after-1.jpg` | 2000x1500 |
 | 2498 2498-room_addition_gallery-17.webp (800x533) | `gallery/general-remodeling/2095-general-remodeling-after-1.jpg` | 1600x1066 |
 | 6978 WhatsApp-Image-2024-07-27-at-12.50.01-PM-1.jpeg (1600x1066, never downloaded; matched by its preview) | `gallery/general-remodeling/2095-general-remodeling-after-1.jpg` | 1600x1066 |
 | 4734 4734-Screenshot-2025-07-29-at-7.31.49-AM-1.png (2152x1426) | `gallery/bathroom-remodeling/2349-bathroom-gallery-2.jpg` | 2400x1600 |
 | 2055 2055-Room-addition-before-1.webp (2000x1500) | `gallery/room-addition/2461-room-addition-gallery-1.jpg` | 2000x1500 |
+| 7409 7409-Full-home-remodeling-los-angeles.webp (2560x1920, downloaded on December 1) | `gallery/general-remodeling/2486-room-addition-gallery-5-1.jpg` | 2400x1800 |
+| 921 921-bed_room-4.webp (800x600, downloaded on December 1) | `gallery/room-addition/2497-room-addition-gallery-16.jpg` | 800x533 |
 | 2343 2343-Kitchen-Gallery-14.webp (2016x1512) | `gallery/general-remodeling/2504-room-addition-gallery-23.jpg` | 2016x1512 |
 | 7885 7885-How-Much-Does-It-Cost-to-Convert-a-Garage-Into-an-ADU-in-Los-Angeles.webp (2000x1500) | `gallery/adu/2546-adu-gallery-6.jpg` | 2000x1500 |
+| 4923 4923-los-angeles-adu-level-up-contractor.jpg (5239x3493, downloaded on December 1) | `gallery/adu/2548-adu-gallery-8.jpg` | 2400x1600 |
 | 880 880-adu-30-e1731698981960.webp (800x532) | `gallery/adu/2551-adu-gallery-11.jpg` | 2400x1600 |
+| 4787 4787-LevelUp-44-1.jpg (5683x3789, downloaded on December 1) | `gallery/adu/2551-adu-gallery-11.jpg` | 2400x1600 |
 | 7872 7872-Should-You-Remodel-Before-Selling-Your-Los-Angeles-Home-What-Actually-Adds-Value.webp (2560x1707) | `gallery/adu/2551-adu-gallery-11.jpg` | 2400x1600 |
+| 4788 4788-LevelUp-49.jpg (3789x5683, downloaded on December 1) | `gallery/adu/2554-adu-gallery-15.jpg` | 1600x2400 |
 | 2077 2077-ADU-Before-1-.webp (2000x1500) | `gallery/adu/2562-adu-gallery-23.jpg` | 2000x1500 |
 | 2432 2432-backyard-gallery-28.webp (2000x1500) | `gallery/backyard-remodeling/4217-26.jpg` | 2400x1800 |
+| 4460 4460-20250610_123016-1-1.jpg (4000x3000, downloaded on December 1) | `blog/featured/4459-20250610-123016-1.jpg` | 1800x2400 |
 | 2352 2352-bathroom_gallery-5.webp (2876x1917) | `gallery/bathroom-remodeling/4568-dsc0413.jpg` | 2400x1600 |
 | 2369 2369-bathroom_gallery-22.webp (800x533) | `gallery/bathroom-remodeling/4587-bathroom-1-1.jpg` | 1600x1066 |
+| 4570 4570-Bathroom-1.jpeg (1600x1066, downloaded on December 1) | `gallery/bathroom-remodeling/4587-bathroom-1-1.jpg` | 1600x1066 |
 | 4638 Screenshot-2025-07-26-at-8.15.49-AM.png (2548x1416, never downloaded; matched by its preview) | `blog/featured/4631-screenshot-2023-08-04-at-3-28-59-pm-07-08-2023-13-20-25-391.jpg` | 2400x1348 |
 | 4882 4882-los-angeles-home-remodeling-level-up-1.jpg (4000x3000) | `blog/featured/4776-20240919-163936-1.jpg` | 2400x1800 |
 | 885 885-adu-33-e1731698926763.webp (800x533) | `gallery/adu/4785-levelup-58.jpg` | 2400x1600 |
 | 2500 2500-room_addition_gallery-19.webp (2813x1876) | `gallery/adu/4785-levelup-58.jpg` | 2400x1600 |
 | 2552 2552-adu_gallery-12.webp (2813x1876) | `gallery/adu/4785-levelup-58.jpg` | 2400x1600 |
+| 3761 3761-LevelUp-58-1-1-1.jpg (5626x3751, downloaded on December 1) | `gallery/adu/4785-levelup-58.jpg` | 2400x1600 |
 | 4922 4922-los-angeles-adu-level-up-contractor-.jpg (5626x3751) | `gallery/adu/4785-levelup-58.jpg` | 2400x1600 |
+| 4926 4926-los-angeles-adu-level-up-contractor-1-1.jpg (5626x3751, downloaded on December 1) | `gallery/adu/4785-levelup-58.jpg` | 2400x1600 |
 | 5630 5630-IMG_2401.jpg (3706x2780) | `blog/featured/4810-img-2401-1-5-03-23-am.jpg` | 2400x1800 |
 | 1820 1820-2-Bathroom-remodeling.webp (1600x1066) | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | 1600x1066 |
 | 2370 2370-bathroom_gallery-23.webp (800x533) | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | 1600x1066 |
+| 4588 4588-Bathroom-2.jpeg (1600x1066, downloaded on December 1) | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | 1600x1066 |
 | 7590 7590-Planning-a-Bathroom-Remodel-in-Los-Angeles-Here-Is-How-Long-It-Takes.jpeg (1600x1066) | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | 1600x1066 |
 | 3823 3823-LevelUp-27.jpg (5529x3686) | `blog/featured/4924-los-angeles-adu-level-up-contractor.jpg` | 2400x1600 |
+| 4925 4925-los-angeles—adu-level-up-contractor-1.jpg (5529x3686, downloaded on December 1) | `blog/featured/4924-los-angeles-adu-level-up-contractor.jpg` | 2400x1600 |
+| 4620 4620-Screenshot-2025-07-25-at-4.06.18-AM.png (1068x1428, downloaded on December 1) | `blog/inline/4949-los-angeles-kitchen-level-up-contractor-1.jpg` | 1350x1800 |
 | 2699 2699-IMG_7085-2.webp (1920x1440) | `gallery/kitchen-remodeling/4950-los-angeles-kitchen-level-up-contractor.jpg` | 2400x1800 |
+| 920 920-bed_room-2.webp (800x600, downloaded on December 1) | `blog/featured/5044-whatsapp-image-2024-07-27-at-12-50-00-pm-2.jpg` | 1600x1066 |
 | 1839 1839-Kitchen_Remodeling_A.webp (2400x1600) | `gallery/kitchen-remodeling/5430-dsc0031.jpg` | 2400x1600 |
+| 4948 4948-los-angeles-kitchen-level-up-contractor.jpeg (4032x3024, downloaded on December 1) | `blog/featured/7865-choosing-a-kitchen-remodel-contractor-in-los-angeles-what-yo.jpg` | 2400x1800 |
 
 ## Small photos in use
 
@@ -180,6 +211,7 @@ Under 1600 px on the long side. They are used as on the live site but will look 
 | 2471 | `gallery/room-addition/2471-room-addition-gallery-11.jpg` | 235x418 |
 | 2472 | `gallery/room-addition/2472-room-addition-gallery-12.jpg` | 236x418 |
 | 2473 | `gallery/room-addition/2473-room-addition-gallery-13.jpg` | 235x419 |
+| 7422 | `blog/inline/7422-2026-05-11.jpg` | 573x573 |
 | 767 | `gallery/bathroom-remodeling/767-bathroom-2.jpg` | 800x600 |
 | 923 | `services/adu-contractor-los-angeles/923-living-room-1-1.jpg` | 800x536 |
 | 2446 | `gallery/backyard-remodeling/2446-backyard-gallery-42.jpg` | 600x800 |
@@ -206,14 +238,15 @@ Under 1600 px on the long side. They are used as on the live site but will look 
 | 938 | `gallery/backyard-remodeling/938-backyard-4.jpg` | 1280x720 |
 | 939 | `gallery/backyard-remodeling/939-backyard-5.jpg` | 1280x720 |
 | 2547 | `gallery/adu/2547-adu-gallery-7.jpg` | 1312x875 |
+| 5465 | `blog/inline/5465-screenshot-2025-11-25-at-3-07-10-am-1.jpg` | 766x1364 |
 | 5471 | `blog/featured/5471-screenshot-2025-11-25-at-3-02-59-am-1.jpg` | 768x1372 |
 | 4619 | `blog/featured/4619-screenshot-2025-07-25-at-4-05-58-am.jpg` | 1070x1426 |
 
 ## Alt text
 
-- 195 photo uses keep the WordPress alt text (`"altSource": "wordpress"`), after removing ranking words ("best", "top") and one invisible character. Many are keyword phrases ("kitchen remodeling los angeles"), and some do not match the photo (backyard photos labeled "garage conversion contractor los angeles"); they are kept as WordPress has them until you decide.
+- 198 photo uses keep the WordPress alt text (`"altSource": "wordpress"`), after removing ranking words ("best", "top") and one invisible character. Many are keyword phrases ("kitchen remodeling los angeles"), and some do not match the photo (backyard photos labeled "garage conversion contractor los angeles"); they are kept as WordPress has them until you decide.
 - File-name alts ("IMG_2400 (1)", "Screenshot 2025-07-25 at 4.05.58 AM", "los-angeles—kitchen-level-up-contractor") count as missing.
-- 391 photo uses had no usable alt. They get a neutral, factual alt from the page topic and position, never a claim, marked `"altSource": "generated"`: gallery photos "<Category> project, photo n of N", before/after photos "<Topic> project, before photo 1 of 2", headers "<Page> page header photo", blog photos "<Post title>, featured photo" or "<Post title>, photo n of N".
+- 439 photo uses had no usable alt. They get a neutral, factual alt from the page topic and position, never a claim, marked `"altSource": "generated"`: gallery photos "<Category> project, photo n of N", before/after photos "<Topic> project, before photo 1 of 2", headers "<Page> page header photo", blog photos "<Post title>, featured photo" or "<Post title>, photo n of N".
 
 <details><summary>Every generated alt</summary>
 
@@ -502,33 +535,53 @@ Under 1600 px on the long side. They are used as on the live site but will look 
 | `/general-remodeling-gallery/` | `gallery/room-addition/2462-room-addition-gallery-2.jpg` | General remodeling project, photo 38 of 38 |
 | `/blog/` | `gallery/adu/4785-levelup-58.jpg` | Blog page header photo |
 | `/10-kitchen-remodel-ideas-for-la-homes-that-add-value/` | `blog/featured/4619-screenshot-2025-07-25-at-4-05-58-am.jpg` | 10 Kitchen Remodel Ideas for LA Homes That Add Value, featured photo |
+| `/10-kitchen-remodel-ideas-for-la-homes-that-add-value/` | `blog/inline/4949-los-angeles-kitchen-level-up-contractor-1.jpg` | 10 Kitchen Remodel Ideas for LA Homes That Add Value, photo 1 of 1 |
 | `/10-space-saving-kitchen-design-hacks-perfect-for-small-los-angeles-homes/` | `gallery/kitchen-remodeling/5430-dsc0031.jpg` | 10 Space-Saving Kitchen Design Hacks Perfect for Small Los Angeles Homes, featured photo |
+| `/10-space-saving-kitchen-design-hacks-perfect-for-small-los-angeles-homes/` | `gallery/adu/1968-kitchen-1.jpg` | 10 Space-Saving Kitchen Design Hacks Perfect for Small Los Angeles Homes, photo 1 of 1 |
 | `/2025-kitchen-remodel-trends-for-los-angeles-homes/` | `blog/featured/4635-screenshot-2025-07-26-at-8-15-03-am.jpg` | 2025 Kitchen Remodel Trends for Los Angeles Homes, featured photo |
 | `/2025-kitchen-remodel-trends-for-los-angeles-homes/` | `blog/featured/4631-screenshot-2023-08-04-at-3-28-59-pm-07-08-2023-13-20-25-391.jpg` | 2025 Kitchen Remodel Trends for Los Angeles Homes, photo 1 of 1 |
 | `/2026-kitchen-remodeling-trends-top-5-ideas-for-modern-la-homes/` | `gallery/kitchen-remodeling/5430-dsc0031.jpg` | 2026 Kitchen Remodeling Trends: Top 5 Ideas for Modern LA Homes, featured photo |
+| `/2026-kitchen-remodeling-trends-top-5-ideas-for-modern-la-homes/` | `blog/inline/5429-dsc0009.jpg` | 2026 Kitchen Remodeling Trends: Top 5 Ideas for Modern LA Homes, photo 1 of 1 |
 | `/5-remodeling-projects-that-add-the-most-value-in-los-angeles/` | `blog/featured/6976-whatsapp-image-2024-07-27-at-12-50-06-pm-3.jpg` | 5 Remodeling Projects That Add the Most Value in Los Angeles, featured photo |
-| `/5-remodeling-projects-that-add-the-most-value-in-los-angeles/` | `gallery/general-remodeling/2095-general-remodeling-after-1.jpg` | 5 Remodeling Projects That Add the Most Value in Los Angeles, photo 1 of 1 |
+| `/5-remodeling-projects-that-add-the-most-value-in-los-angeles/` | `blog/inline/6979-whatsapp-image-2024-07-27-at-12-50-05-pm-2.jpg` | 5 Remodeling Projects That Add the Most Value in Los Angeles, photo 1 of 2 |
+| `/5-remodeling-projects-that-add-the-most-value-in-los-angeles/` | `gallery/general-remodeling/2095-general-remodeling-after-1.jpg` | 5 Remodeling Projects That Add the Most Value in Los Angeles, photo 2 of 2 |
 | `/7-signs-your-los-angeles-home-needs-a-full-remodel/` | `blog/featured/6977-whatsapp-image-2024-07-27-at-12-49-59-pm-2.jpg` | 7 Signs Your Los Angeles Home Needs a Full Remodel, featured photo |
+| `/7-signs-your-los-angeles-home-needs-a-full-remodel/` | `blog/inline/6979-whatsapp-image-2024-07-27-at-12-50-05-pm-2.jpg` | 7 Signs Your Los Angeles Home Needs a Full Remodel, photo 2 of 2 |
 | `/adding-an-adu-to-your-multi-family-property-in-los-angeles-how-to-generate-more-income/` | `gallery/adu/4785-levelup-58.jpg` | Adding an ADU to Your Multi-Family Property in Los Angeles: How to Generate More Income, photo 2 of 2 |
 | `/adu-builder-los-angeles-how-to-maximize-your-property-value/` | `gallery/adu/2554-adu-gallery-15.jpg` | ADU Builder Los Angeles: How to Maximize Your Property Value, photo 1 of 1 |
 | `/adu-design-mistakes-to-avoid-tips-for-los-angeles-homeowners/` | `blog/featured/3759-levelup-42-1.jpg` | ADU Design Mistakes to Avoid: Tips for Los Angeles Homeowners, featured photo |
 | `/adu-design-mistakes-to-avoid-tips-for-los-angeles-homeowners/` | `gallery/adu/2562-adu-gallery-23.jpg` | ADU Design Mistakes to Avoid: Tips for Los Angeles Homeowners, photo 1 of 1 |
 | `/adu-layout-and-design-tips-for-los-angeles-homeowners-maximize-usable-space/` | `gallery/adu/4785-levelup-58.jpg` | ADU Layout and Design Tips for Los Angeles Homeowners: Maximize Usable Space, featured photo |
+| `/adu-layout-and-design-tips-for-los-angeles-homeowners-maximize-usable-space/` | `blog/featured/4924-los-angeles-adu-level-up-contractor.jpg` | ADU Layout and Design Tips for Los Angeles Homeowners: Maximize Usable Space, photo 1 of 2 |
 | `/adu-room-addition-garage-conversions-in-los-angeles-west-hills/` | `blog/featured/4924-los-angeles-adu-level-up-contractor.jpg` | ADU | Room Addition | Garage Conversions in Los Angeles & West Hills, featured photo |
-| `/adu-room-addition-garage-conversions-in-los-angeles-west-hills/` | `blog/featured/3759-levelup-42-1.jpg` | ADU | Room Addition | Garage Conversions in Los Angeles & West Hills, photo 1 of 1 |
+| `/adu-room-addition-garage-conversions-in-los-angeles-west-hills/` | `blog/featured/3759-levelup-42-1.jpg` | ADU | Room Addition | Garage Conversions in Los Angeles & West Hills, photo 1 of 2 |
+| `/adu-room-addition-garage-conversions-in-los-angeles-west-hills/` | `gallery/adu/4785-levelup-58.jpg` | ADU | Room Addition | Garage Conversions in Los Angeles & West Hills, photo 2 of 2 |
 | `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/` | `blog/featured/4861-los-angeles-home-remodeling-level-up-contractor.jpg` | Avoid These Costly Remodeling Mistakes Every Los Angeles Homeowner Should Know, featured photo |
+| `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/` | `blog/inline/4867-los-angeles-home-remodeling-level-up-general-remodeling-copy.jpg` | Avoid These Costly Remodeling Mistakes Every Los Angeles Homeowner Should Know, photo 1 of 2 |
+| `/avoid-these-costly-remodeling-mistakes-every-los-angeles-homeowner-should-know/` | `blog/inline/4863-los-angeles-home-remodeling-level-up-general-remodeling.jpg` | Avoid These Costly Remodeling Mistakes Every Los Angeles Homeowner Should Know, photo 2 of 2 |
 | `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/` | `blog/featured/4459-20250610-123016-1.jpg` | Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life, featured photo |
+| `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/` | `blog/inline/4471-20250610-123045-1-2.jpg` | Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life, photo 1 of 2 |
+| `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/` | `blog/featured/4459-20250610-123016-1.jpg` | Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life, photo 2 of 2 |
 | `/backyard-remodels-in-la-design-secrets-for-creating-your-perfect-outdoor-escape/` | `blog/featured/4899-los-angeles-backyard-remodeling-level-up-contractor.jpg` | Backyard Remodels in LA: Design Secrets for Creating Your Perfect Outdoor Escape, featured photo |
+| `/backyard-remodels-in-la-design-secrets-for-creating-your-perfect-outdoor-escape/` | `blog/inline/4898-los-angeles-backyard-home-remodeling-level-up-contractor.jpg` | Backyard Remodels in LA: Design Secrets for Creating Your Perfect Outdoor Escape, photo 1 of 1 |
 | `/bathroom-remodeling-in-los-angeles-a-smart-upgrade-for-comfort-and-value/` | `gallery/bathroom-remodeling/4568-dsc0413.jpg` | Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value, featured photo |
-| `/bathroom-remodeling-in-los-angeles-a-smart-upgrade-for-comfort-and-value/` | `blog/featured/4569-dsc0397.jpg` | Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value, photo 1 of 1 |
+| `/bathroom-remodeling-in-los-angeles-a-smart-upgrade-for-comfort-and-value/` | `blog/featured/4569-dsc0397.jpg` | Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value, photo 1 of 2 |
+| `/bathroom-remodeling-in-los-angeles-a-smart-upgrade-for-comfort-and-value/` | `blog/inline/4578-dsc0383.jpg` | Bathroom Remodeling in Los Angeles: A Smart Upgrade for Comfort and Value, photo 2 of 2 |
 | `/bathroom-upgrades-that-add-the-most-value-to-los-angeles-homes/` | `blog/featured/5471-screenshot-2025-11-25-at-3-02-59-am-1.jpg` | Bathroom Upgrades That Add the Most Value to Los Angeles Homes, featured photo |
+| `/bathroom-upgrades-that-add-the-most-value-to-los-angeles-homes/` | `blog/inline/5465-screenshot-2025-11-25-at-3-07-10-am-1.jpg` | Bathroom Upgrades That Add the Most Value to Los Angeles Homes, photo 1 of 1 |
 | `/beyond-cabinets-and-counters-unexpected-kitchen-upgrades-that-add-value/` | `gallery/kitchen-remodeling/5430-dsc0031.jpg` | Beyond Cabinets and Counters: Unexpected Kitchen Upgrades That Add Value, featured photo |
 | `/california-casual-interior-design-modern-renovation-ideas-for-la-homeowners/` | `services/adu-contractor-los-angeles/923-living-room-1-1.jpg` | California Casual Interior Design: Modern Renovation Ideas for LA Homeowners, featured photo |
+| `/california-casual-interior-design-modern-renovation-ideas-for-la-homeowners/` | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | California Casual Interior Design: Modern Renovation Ideas for LA Homeowners, photo 1 of 1 |
 | `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` | `gallery/backyard-remodeling/4217-26.jpg` | Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, featured photo |
-| `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` | `blog/featured/4233-freestanding-solid-stucco-patio-cover-with-shingle-roof.jpg` | Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 1 of 1 |
+| `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` | `blog/inline/4221-solid-wood-patio-cover-landscape.jpg` | Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 1 of 5 |
+| `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` | `blog/inline/4229-solid-alumawood-patio-cover.jpg` | Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 2 of 5 |
+| `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` | `blog/featured/4233-freestanding-solid-stucco-patio-cover-with-shingle-roof.jpg` | Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 3 of 5 |
+| `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` | `blog/inline/4247-custom-wood-patio-with-lattice-roof.jpg` | Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 4 of 5 |
+| `/choosing-the-right-patio-cover-wood-alumawood-or-aluminum/` | `blog/inline/4251-solid-black-and-white-alumawood-patio-color.jpg` | Choosing the Right Patio Cover In Los Angeles: Wood, Alumawood, Custom Stucco or Aluminum?, photo 5 of 5 |
 | `/closet-and-storage-solutions-remodeling-tips-to-maximize-your-bedroom-space/` | `blog/featured/5044-whatsapp-image-2024-07-27-at-12-50-00-pm-2.jpg` | Closet and Storage Solutions: Remodeling Tips to Maximize Your Bedroom Space, featured photo |
 | `/closet-and-storage-solutions-remodeling-tips-to-maximize-your-bedroom-space/` | `gallery/general-remodeling/2488-room-addition-gallery-7-1.jpg` | Closet and Storage Solutions: Remodeling Tips to Maximize Your Bedroom Space, photo 1 of 1 |
 | `/concrete-vs-pavers-what-los-angeles-homeowners-should-know-before-upgrading-their-backyard-or-driveway/` | `blog/featured/4504-20211113-082047.jpg` | Concrete vs. Pavers: What Los Angeles Homeowners Should Know Before Upgrading Their Backyard or Driveway, featured photo |
+| `/concrete-vs-pavers-what-los-angeles-homeowners-should-know-before-upgrading-their-backyard-or-driveway/` | `blog/inline/4503-20211013-113822.jpg` | Concrete vs. Pavers: What Los Angeles Homeowners Should Know Before Upgrading Their Backyard or Driveway, photo 1 of 1 |
 | `/designing-for-earthquakes-smart-remodeling-choices-in-los-angeles/` | `blog/featured/4838-20240903-150132-18-09-2024-12-19-44-681.jpg` | Designing for Earthquakes: Smart Remodeling Choices in Los Angeles, featured photo |
 | `/designing-for-earthquakes-smart-remodeling-choices-in-los-angeles/` | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | Designing for Earthquakes: Smart Remodeling Choices in Los Angeles, photo 1 of 2 |
 | `/designing-for-earthquakes-smart-remodeling-choices-in-los-angeles/` | `gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg` | Designing for Earthquakes: Smart Remodeling Choices in Los Angeles, photo 2 of 2 |
@@ -540,30 +593,39 @@ Under 1600 px on the long side. They are used as on the live site but will look 
 | `/fast-track-your-room-addition-in-los-angeles-how-to-pick-the-right-contractor/` | `gallery/general-remodeling/2095-general-remodeling-after-1.jpg` | Fast-Track Your Room Addition in Los Angeles: How to Pick the Right Contractor, photo 1 of 1 |
 | `/garage-conversions-in-los-angeles-transform-your-space-into-a-rental-ready-adu/` | `blog/featured/3759-levelup-42-1.jpg` | Garage Conversions in Los Angeles: Transform Your Space Into a Rental-Ready ADU, photo 1 of 2 |
 | `/hidden-potential-turning-underused-la-properties-into-income-generating-adus/` | `blog/featured/3759-levelup-42-1.jpg` | Hidden Potential: Turning Underused LA Properties into Income-Generating ADUs, featured photo |
+| `/hidden-potential-turning-underused-la-properties-into-income-generating-adus/` | `gallery/adu/2548-adu-gallery-8.jpg` | Hidden Potential: Turning Underused LA Properties into Income-Generating ADUs, photo 1 of 1 |
 | `/hire-the-best-los-angeles-contractor-for-your-home-remodeling-project/` | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | Hire the Best Los Angeles Contractor for Your Home Remodeling Project, featured photo |
 | `/how-3d-rendering-helps-los-angeles-homeowners-avoid-remodeling-mistakes/` | `gallery/adu/2547-adu-gallery-7.jpg` | How 3D Rendering Helps Los Angeles Homeowners Avoid Remodeling Mistakes, featured photo |
 | `/how-long-does-a-kitchen-remodel-take-in-los-angeles/` | `gallery/kitchen-remodeling/4950-los-angeles-kitchen-level-up-contractor.jpg` | How Long Does a Kitchen Remodel Take in Los Angeles?, featured photo |
 | `/how-much-does-home-remodeling-cost-in-los-angeles/` | `blog/featured/6977-whatsapp-image-2024-07-27-at-12-49-59-pm-2.jpg` | How Much Does Home Remodeling Cost in Los Angeles?, featured photo |
 | `/how-to-choose-the-most-reliable-adu-contractor-in-los-angeles/` | `gallery/adu/2554-adu-gallery-15.jpg` | How to Choose the Most Reliable ADU Contractor in Los Angeles, featured photo |
+| `/how-to-choose-the-most-reliable-adu-contractor-in-los-angeles/` | `gallery/adu/2548-adu-gallery-8.jpg` | How to Choose the Most Reliable ADU Contractor in Los Angeles, photo 1 of 1 |
 | `/how-to-increase-home-value-with-a-full-remodel-in-los-angeles/` | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | How to Increase Home Value With a Full Remodel in Los Angeles, featured photo |
 | `/how-to-phase-a-whole-home-remodel-in-los-angeles-without-moving-out/` | `services/adu-contractor-los-angeles/923-living-room-1-1.jpg` | How to Phase a Whole-Home Remodel in Los Angeles Without Moving Out, featured photo |
 | `/how-to-phase-a-whole-home-remodel-in-los-angeles-without-moving-out/` | `blog/featured/4861-los-angeles-home-remodeling-level-up-contractor.jpg` | How to Phase a Whole-Home Remodel in Los Angeles Without Moving Out, photo 1 of 2 |
 | `/how-to-plan-a-bathroom-remodel-in-los-angeles-2025-guide/` | `gallery/bathroom-remodeling/4587-bathroom-1-1.jpg` | How to Plan a Bathroom Remodel in Los Angeles (2025 Guide), featured photo |
 | `/how-to-plan-a-bathroom-remodel-in-los-angeles-2025-guide/` | `gallery/bathroom-remodeling/767-bathroom-2.jpg` | How to Plan a Bathroom Remodel in Los Angeles (2025 Guide), photo 1 of 1 |
 | `/innovative-home-remodeling-techniques-to-future-proof-your-los-angeles-property/` | `gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg` | Innovative Home Remodeling Techniques to Future-Proof Your Los Angeles Property, featured photo |
-| `/innovative-home-remodeling-techniques-to-future-proof-your-los-angeles-property/` | `gallery/general-remodeling/2499-room-addition-gallery-18.jpg` | Innovative Home Remodeling Techniques to Future-Proof Your Los Angeles Property, photo 2 of 2 |
+| `/innovative-home-remodeling-techniques-to-future-proof-your-los-angeles-property/` | `gallery/general-remodeling/2499-room-addition-gallery-18.jpg` | Innovative Home Remodeling Techniques to Future-Proof Your Los Angeles Property, photo 2 of 3 |
+| `/innovative-home-remodeling-techniques-to-future-proof-your-los-angeles-property/` | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | Innovative Home Remodeling Techniques to Future-Proof Your Los Angeles Property, photo 3 of 3 |
 | `/interior-remodeling-in-los-angeles-tips-to-maximize-light-and-flow/` | `gallery/bathroom-remodeling/767-bathroom-2.jpg` | Interior Remodeling in Los Angeles: Tips to Maximize Light and Flow, featured photo |
 | `/interior-remodeling-in-los-angeles-tips-to-maximize-light-and-flow/` | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | Interior Remodeling in Los Angeles: Tips to Maximize Light and Flow, photo 1 of 2 |
 | `/is-a-room-addition-worth-it-in-los-angeles/` | `gallery/room-addition/2467-room-addition-gallery-7.jpg` | Is a Room Addition Worth It in Los Angeles?, featured photo |
 | `/is-building-an-adu-in-los-angeles-worth-it/` | `blog/featured/7024-1947509d-cfd4-4307-be89-1c31616f5409.jpg` | Is Building an ADU in Los Angeles Worth It?, featured photo |
+| `/is-building-an-adu-in-los-angeles-worth-it/` | `blog/inline/7026-e2251c81-cb51-40ea-9e90-f5b3fe76dba7.jpg` | Is Building an ADU in Los Angeles Worth It?, photo 1 of 1 |
 | `/is-it-better-to-renovate-or-rebuild-in-los-angeles-a-cost-comparison-guide/` | `blog/featured/4844-20240903-144717.jpg` | Is It Better to Renovate or Rebuild in Los Angeles? A Cost Comparison Guide, featured photo |
 | `/is-it-better-to-renovate-or-rebuild-in-los-angeles-a-cost-comparison-guide/` | `blog/featured/4839-living-room.jpg` | Is It Better to Renovate or Rebuild in Los Angeles? A Cost Comparison Guide, photo 2 of 2 |
 | `/kitchen-remodeling-in-los-angeles-creative-storage-solutions-for-modern-homes/` | `gallery/kitchen-remodeling/2340-kitchen-gallery-11.jpg` | Kitchen Remodeling in Los Angeles: Creative Storage Solutions for Modern Homes, featured photo |
+| `/kitchen-remodeling-in-los-angeles-creative-storage-solutions-for-modern-homes/` | `gallery/adu/1968-kitchen-1.jpg` | Kitchen Remodeling in Los Angeles: Creative Storage Solutions for Modern Homes, photo 1 of 1 |
 | `/kitchen-remodeling-in-los-angeles-trends-layouts-and-timeless-design-tips/` | `gallery/kitchen-remodeling/4950-los-angeles-kitchen-level-up-contractor.jpg` | Kitchen Remodeling in Los Angeles: Trends, Layouts, and Timeless Design Tips, featured photo |
+| `/kitchen-remodeling-in-los-angeles-trends-layouts-and-timeless-design-tips/` | `blog/inline/4949-los-angeles-kitchen-level-up-contractor-1.jpg` | Kitchen Remodeling in Los Angeles: Trends, Layouts, and Timeless Design Tips, photo 1 of 2 |
+| `/kitchen-remodeling-in-los-angeles-trends-layouts-and-timeless-design-tips/` | `blog/featured/7865-choosing-a-kitchen-remodel-contractor-in-los-angeles-what-yo.jpg` | Kitchen Remodeling in Los Angeles: Trends, Layouts, and Timeless Design Tips, photo 2 of 2 |
 | `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/` | `gallery/general-remodeling/2095-general-remodeling-after-1.jpg` | Lighting and Color Upgrades That Transform Los Angeles Interiors, featured photo |
-| `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/` | `blog/featured/4839-living-room.jpg` | Lighting and Color Upgrades That Transform Los Angeles Interiors, photo 1 of 1 |
+| `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/` | `blog/featured/4839-living-room.jpg` | Lighting and Color Upgrades That Transform Los Angeles Interiors, photo 1 of 2 |
+| `/lighting-and-color-upgrades-that-transform-los-angeles-interiors/` | `gallery/adu/1968-kitchen-1.jpg` | Lighting and Color Upgrades That Transform Los Angeles Interiors, photo 2 of 2 |
 | `/los-angeles-home-construction-faq-2026-everything-homeowners-should-know-before-remodeling/` | `gallery/bathroom-remodeling/2361-bathroom-gallery-14.jpg` | Los Angeles Home Construction FAQ 2026: Everything Homeowners Should Know Before Remodeling, featured photo |
-| `/los-angeles-home-construction-faq-2026-everything-homeowners-should-know-before-remodeling/` | `gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg` | Los Angeles Home Construction FAQ 2026: Everything Homeowners Should Know Before Remodeling, photo 1 of 1 |
+| `/los-angeles-home-construction-faq-2026-everything-homeowners-should-know-before-remodeling/` | `gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg` | Los Angeles Home Construction FAQ 2026: Everything Homeowners Should Know Before Remodeling, photo 1 of 2 |
+| `/los-angeles-home-construction-faq-2026-everything-homeowners-should-know-before-remodeling/` | `gallery/bathroom-remodeling/4587-bathroom-1-1.jpg` | Los Angeles Home Construction FAQ 2026: Everything Homeowners Should Know Before Remodeling, photo 2 of 2 |
 | `/los-angeles-kitchen-remodels-space-saving-designs-that-work/` | `gallery/kitchen-remodeling/2340-kitchen-gallery-11.jpg` | Los Angeles Kitchen Remodels: Space-Saving Designs That Work, featured photo |
 | `/los-angeles-kitchen-remodels-space-saving-designs-that-work/` | `gallery/kitchen-remodeling/2341-kitchen-gallery-12.jpg` | Los Angeles Kitchen Remodels: Space-Saving Designs That Work, photo 1 of 1 |
 | `/los-angeles-wildfire-recovery-rebuilding-your-home-after-the-pacific-palisades-fire-we-take-care-of-everything/` | `gallery/room-addition/2463-room-addition-gallery-3.jpg` | Los Angeles Wildfire Recovery: Rebuilding Your Home After the Pacific Palisades Fire – We Take Care of Everything, featured photo |
@@ -572,9 +634,15 @@ Under 1600 px on the long side. They are used as on the live site but will look 
 | `/maximalism-in-2025-how-bold-interior-design-is-transforming-los-angeles-homes/` | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | Maximalism in 2025: How Bold Interior Design Is Transforming Los Angeles Homes, featured photo |
 | `/maximalism-in-2025-how-bold-interior-design-is-transforming-los-angeles-homes/` | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | Maximalism in 2025: How Bold Interior Design Is Transforming Los Angeles Homes, photo 1 of 1 |
 | `/minimalist-design-ideas-for-full-home-remodels-in-los-angeles/` | `blog/featured/4776-20240919-163936-1.jpg` | Minimalist Design Ideas for Full Home Remodels in Los Angeles, featured photo |
+| `/minimalist-design-ideas-for-full-home-remodels-in-los-angeles/` | `blog/inline/4778-20240919-164110.jpg` | Minimalist Design Ideas for Full Home Remodels in Los Angeles, photo 1 of 1 |
 | `/modern-backyard-remodeling-ideas-for-los-angeles-homes/` | `blog/featured/4810-img-2401-1-5-03-23-am.jpg` | Modern Backyard Remodeling Ideas for Los Angeles Homes, featured photo |
+| `/modern-backyard-remodeling-ideas-for-los-angeles-homes/` | `blog/inline/4811-img-2402-1-5-03-23-am.jpg` | Modern Backyard Remodeling Ideas for Los Angeles Homes, photo 1 of 2 |
+| `/modern-backyard-remodeling-ideas-for-los-angeles-homes/` | `blog/inline/4809-img-2400-1.jpg` | Modern Backyard Remodeling Ideas for Los Angeles Homes, photo 2 of 2 |
 | `/modern-bedroom-remodeling-in-la-combining-function-comfort-and-style/` | `gallery/general-remodeling/2488-room-addition-gallery-7-1.jpg` | Modern Bedroom Remodeling in LA: Combining Function, Comfort, and Style, featured photo |
+| `/modern-bedroom-remodeling-in-la-combining-function-comfort-and-style/` | `gallery/room-addition/2497-room-addition-gallery-16.jpg` | Modern Bedroom Remodeling in LA: Combining Function, Comfort, and Style, photo 1 of 2 |
+| `/modern-bedroom-remodeling-in-la-combining-function-comfort-and-style/` | `blog/featured/5044-whatsapp-image-2024-07-27-at-12-50-00-pm-2.jpg` | Modern Bedroom Remodeling in LA: Combining Function, Comfort, and Style, photo 2 of 2 |
 | `/modern-vs-traditional-remodeling-styles-in-los-angeles-homes/` | `blog/featured/5192-dsc0255.jpg` | Modern vs. Traditional Remodeling Styles in Los Angeles Homes, featured photo |
+| `/modern-vs-traditional-remodeling-styles-in-los-angeles-homes/` | `blog/inline/4578-dsc0383.jpg` | Modern vs. Traditional Remodeling Styles in Los Angeles Homes, photo 1 of 1 |
 | `/navigating-contractor-selection-after-a-fire-what-los-angeles-homeowners-should-know/` | `gallery/room-addition/2467-room-addition-gallery-7.jpg` | Navigating Contractor Selection After a Fire: What Los Angeles Homeowners Should Know, featured photo |
 | `/navigating-contractor-selection-after-a-fire-what-los-angeles-homeowners-should-know/` | `gallery/room-addition/2465-room-addition-gallery-5.jpg` | Navigating Contractor Selection After a Fire: What Los Angeles Homeowners Should Know, photo 1 of 2 |
 | `/open-concept-remodels-that-work-best-in-los-angeles-homes/` | `blog/featured/4839-living-room.jpg` | Open-Concept Remodels That Work Best In Los Angeles Homes, featured photo |
@@ -584,32 +652,45 @@ Under 1600 px on the long side. They are used as on the live site but will look 
 | `/pinterest-inspired-home-design-trends-2026-fresh-ideas-for-kitchens-bathrooms-and-living-spaces/` | `gallery/general-remodeling/1824-5-general-remodeling.jpg` | Pinterest-Inspired Home Design Trends 2026: Fresh Ideas for Kitchens, Bathrooms, and Living Spaces, featured photo |
 | `/pinterest-inspired-home-design-trends-2026-fresh-ideas-for-kitchens-bathrooms-and-living-spaces/` | `gallery/general-remodeling/2491-room-addition-gallery-10-1.jpg` | Pinterest-Inspired Home Design Trends 2026: Fresh Ideas for Kitchens, Bathrooms, and Living Spaces, photo 1 of 2 |
 | `/popular-backyard-upgrades-for-la-homes/` | `blog/featured/4233-freestanding-solid-stucco-patio-cover-with-shingle-roof.jpg` | Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles, featured photo |
-| `/popular-backyard-upgrades-for-la-homes/` | `gallery/backyard-remodeling/4217-26.jpg` | Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles, photo 1 of 1 |
+| `/popular-backyard-upgrades-for-la-homes/` | `blog/inline/4900-los-angeles-backyard-remodeling-level-up-contractor.jpg` | Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles, photo 1 of 2 |
+| `/popular-backyard-upgrades-for-la-homes/` | `gallery/backyard-remodeling/4217-26.jpg` | Backyard Makeovers That Increase Home Value and Lifestyle in Los Angeles, photo 2 of 2 |
 | `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/` | `blog/featured/4810-img-2401-1-5-03-23-am.jpg` | Remodeling Hillside Homes In Los Angeles: Challenges And Smart Solutions, featured photo |
+| `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/` | `blog/inline/4811-img-2402-1-5-03-23-am.jpg` | Remodeling Hillside Homes In Los Angeles: Challenges And Smart Solutions, photo 1 of 2 |
+| `/remodeling-hillside-homes-in-los-angeles-challenges-and-smart-solutions/` | `blog/inline/5626-20220220-121504.jpg` | Remodeling Hillside Homes In Los Angeles: Challenges And Smart Solutions, photo 2 of 2 |
 | `/remodeling-technologies-in-los-angeles-homes-innovations-transforming-2026-projects/` | `gallery/kitchen-remodeling/5430-dsc0031.jpg` | Remodeling Technologies in Los Angeles Homes: Innovations Transforming 2026 Projects, photo 1 of 2 |
 | `/see-your-remodel-in-3d-with-level-up-contractor-visualize-your-dream-home-before-construction/` | `gallery/adu/2547-adu-gallery-7.jpg` | See Your Remodel in 3D with Level Up Contractor: Visualize Your Dream Home Before Construction, featured photo |
 | `/signs-its-time-to-remodel-your-home-in-los-angeles/` | `blog/featured/4776-20240919-163936-1.jpg` | Signs It’s Time to Remodel Your Home in Los Angeles, featured photo |
 | `/small-bathroom-remodeling-in-los-angeles-how-to-get-big-results/` | `blog/featured/4569-dsc0397.jpg` | Small Bathroom Remodeling in Los Angeles: How to Get Big Results, featured photo |
-| `/small-bathroom-remodeling-in-los-angeles-how-to-get-big-results/` | `gallery/bathroom-remodeling/2361-bathroom-gallery-14.jpg` | Small Bathroom Remodeling in Los Angeles: How to Get Big Results, photo 1 of 1 |
+| `/small-bathroom-remodeling-in-los-angeles-how-to-get-big-results/` | `gallery/bathroom-remodeling/4587-bathroom-1-1.jpg` | Small Bathroom Remodeling in Los Angeles: How to Get Big Results, photo 1 of 2 |
+| `/small-bathroom-remodeling-in-los-angeles-how-to-get-big-results/` | `gallery/bathroom-remodeling/2361-bathroom-gallery-14.jpg` | Small Bathroom Remodeling in Los Angeles: How to Get Big Results, photo 2 of 2 |
 | `/smart-room-additions-that-add-real-value-to-la-homes/` | `gallery/room-addition/2497-room-addition-gallery-16.jpg` | Smart Room Additions That Add Real Value to LA Homes, featured photo |
 | `/smart-room-additions-that-add-real-value-to-la-homes/` | `gallery/general-remodeling/2488-room-addition-gallery-7-1.jpg` | Smart Room Additions That Add Real Value to LA Homes, photo 1 of 2 |
 | `/the-kitchen-workflow-how-los-angeles-homes-can-remodel-for-maximum-efficiency/` | `blog/featured/4631-screenshot-2023-08-04-at-3-28-59-pm-07-08-2023-13-20-25-391.jpg` | The Kitchen Workflow: How Los Angeles Homes Can Remodel for Maximum Efficiency, featured photo |
 | `/the-kitchen-workflow-how-los-angeles-homes-can-remodel-for-maximum-efficiency/` | `gallery/kitchen-remodeling/5430-dsc0031.jpg` | The Kitchen Workflow: How Los Angeles Homes Can Remodel for Maximum Efficiency, photo 1 of 2 |
 | `/the-kitchen-workflow-how-los-angeles-homes-can-remodel-for-maximum-efficiency/` | `blog/featured/4776-20240919-163936-1.jpg` | The Kitchen Workflow: How Los Angeles Homes Can Remodel for Maximum Efficiency, photo 2 of 2 |
 | `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/` | `blog/featured/4776-20240919-163936-1.jpg` | The Step-by-Step Home Remodeling Checklist for Los Angeles Residents, featured photo |
+| `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/` | `blog/inline/4881-los-angeles-home-remodeling-level-up-contractor.jpg` | The Step-by-Step Home Remodeling Checklist for Los Angeles Residents, photo 1 of 2 |
+| `/the-step-by-step-home-remodeling-checklist-for-los-angeles-residents/` | `blog/inline/4883-los-angeles-home-remodeling-level-up-contractor-1.jpg` | The Step-by-Step Home Remodeling Checklist for Los Angeles Residents, photo 2 of 2 |
 | `/the-ultimate-guide-to-building-an-adu-in-los-angeles-without-the-stress/` | `blog/featured/4924-los-angeles-adu-level-up-contractor.jpg` | The Ultimate Guide to Building an ADU in Los Angeles Without the Stress, featured photo |
+| `/the-ultimate-guide-to-building-an-adu-in-los-angeles-without-the-stress/` | `gallery/adu/4785-levelup-58.jpg` | The Ultimate Guide to Building an ADU in Los Angeles Without the Stress, photo 1 of 2 |
+| `/the-ultimate-guide-to-building-an-adu-in-los-angeles-without-the-stress/` | `gallery/adu/2548-adu-gallery-8.jpg` | The Ultimate Guide to Building an ADU in Los Angeles Without the Stress, photo 2 of 2 |
 | `/top-home-builders-in-los-angeles-why-la-construction-sets-the-standard/` | `blog/featured/5190-493890856-1245197310944166-8740813328343096649-n.jpg` | Home Builders in Los Angeles: Why LA Construction Sets the Standard, featured photo |
 | `/top-home-builders-in-los-angeles-why-la-construction-sets-the-standard/` | `blog/featured/4569-dsc0397.jpg` | Home Builders in Los Angeles: Why LA Construction Sets the Standard, photo 1 of 2 |
 | `/top-home-builders-in-los-angeles-why-la-construction-sets-the-standard/` | `gallery/backyard-remodeling/4217-26.jpg` | Home Builders in Los Angeles: Why LA Construction Sets the Standard, photo 2 of 2 |
 | `/top-kitchen-design-ideas-for-2026-smart-stylish-and-functional-spaces/` | `gallery/kitchen-remodeling/5430-dsc0031.jpg` | Top Kitchen Design Ideas for 2026: Smart, Stylish, and Functional Spaces, photo 1 of 1 |
 | `/transforming-bedrooms-in-los-angeles-remodel-ideas-for-comfort-and-function/` | `blog/featured/5044-whatsapp-image-2024-07-27-at-12-50-00-pm-2.jpg` | Transforming Bedrooms in Los Angeles: Remodel Ideas for Comfort and Function, featured photo |
+| `/transforming-bedrooms-in-los-angeles-remodel-ideas-for-comfort-and-function/` | `gallery/room-addition/2497-room-addition-gallery-16.jpg` | Transforming Bedrooms in Los Angeles: Remodel Ideas for Comfort and Function, photo 1 of 1 |
 | `/upgrading-your-bathroom-without-overhaul-strategic-remodel-tips-for-los-angeles/` | `gallery/bathroom-remodeling/4860-los-angeles-home-remodeling-level-up-bathroom.jpg` | Upgrading Your Bathroom Without Overhaul: Strategic Remodel Tips for Los Angeles, featured photo |
 | `/what-to-know-before-building-an-adu-in-los-angeles/` | `gallery/adu/4785-levelup-58.jpg` | What to Know Before Building an ADU in Los Angeles, featured photo |
+| `/what-to-know-before-building-an-adu-in-los-angeles/` | `gallery/adu/2554-adu-gallery-15.jpg` | What to Know Before Building an ADU in Los Angeles, photo 1 of 2 |
+| `/what-to-know-before-building-an-adu-in-los-angeles/` | `gallery/adu/2551-adu-gallery-11.jpg` | What to Know Before Building an ADU in Los Angeles, photo 2 of 2 |
 | `/what-to-know-before-remodeling-a-bathroom-in-los-angeles/` | `gallery/bathroom-remodeling/2349-bathroom-gallery-2.jpg` | What to Know Before Remodeling a Bathroom in Los Angeles, featured photo |
 | `/what-to-know-before-remodeling-a-bathroom-in-los-angeles/` | `gallery/bathroom-remodeling/2349-bathroom-gallery-2.jpg` | What to Know Before Remodeling a Bathroom in Los Angeles, photo 1 of 2 |
 | `/what-to-know-before-remodeling-a-bathroom-in-los-angeles/` | `gallery/bathroom-remodeling/2350-bathroom-gallery-3.jpg` | What to Know Before Remodeling a Bathroom in Los Angeles, photo 2 of 2 |
 | `/whole-home-remodel-mistakes-los-angeles-homeowners-should-avoid/` | `blog/featured/4861-los-angeles-home-remodeling-level-up-contractor.jpg` | Whole-Home Remodel Mistakes Los Angeles Homeowners Should Avoid, featured photo |
+| `/whole-home-remodel-mistakes-los-angeles-homeowners-should-avoid/` | `blog/inline/5067-screenshot-2023-07-28-at-9-07-59-pm.jpg` | Whole-Home Remodel Mistakes Los Angeles Homeowners Should Avoid, photo 1 of 1 |
 | `/why-general-remodeling-is-a-smart-move-for-la-homeowners/` | `blog/featured/4839-living-room.jpg` | Why General Remodeling Is a Smart Move for LA Homeowners, featured photo |
+| `/why-general-remodeling-is-a-smart-move-for-la-homeowners/` | `blog/inline/4841-20240903-150103-1.jpg` | Why General Remodeling Is a Smart Move for LA Homeowners, photo 2 of 2 |
 
 </details>
 

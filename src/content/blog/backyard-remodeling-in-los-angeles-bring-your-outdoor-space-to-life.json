@@ -60,6 +60,15 @@
       "html": "Whether you’re dreaming of a peaceful retreat, a family-friendly yard, or a stunning space to entertain guests, our team of experts is here to design and build it from the ground up."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4471-20250610-123045-1-2.jpg",
+      "alt": "Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1350,
+      "height": 1800,
+      "wpId": 4471
+    },
+    {
       "type": "h2",
       "id": "what-we-actually-do",
       "html": "What We Actually Do"
@@ -103,6 +112,15 @@
         "<strong>Installing a patio cover</strong> to block out heat while enhancing curb appeal",
         "<strong>Designing a custom pool area</strong> for relaxation and recreation"
       ]
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/featured/4459-20250610-123016-1.jpg",
+      "alt": "Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 2400,
+      "wpId": 4459
     },
     {
       "type": "h2",
@@ -165,22 +183,5 @@
     "href": "/contact-us/"
   },
   "draft": false,
-  "edits": [
-    {
-      "where": "body[2]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/06/20250610_123045-1-2-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[11]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/06/20250610_123016-1-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    }
-  ]
+  "edits": []
 }

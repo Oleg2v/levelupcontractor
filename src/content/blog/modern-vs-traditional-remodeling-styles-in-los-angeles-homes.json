@@ -203,6 +203,15 @@
       "html": "Many LA homes combine both approaches. For instance, you can keep traditional moldings while opening the living area or adding large windows. This blended approach offers timeless appeal while improving light, flow, and functionality."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4578-dsc0383.jpg",
+      "alt": "Modern vs. Traditional Remodeling Styles in Los Angeles Homes, photo 1 of 1",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1214,
+      "wpId": 4578
+    },
+    {
       "type": "h2",
       "id": "why-work-with-professionals",
       "html": "Why Work with Professionals"
@@ -242,14 +251,6 @@
       "after": "",
       "rule": "media",
       "note": "repeats the featured image (shown once, as the featured image)"
-    },
-    {
-      "where": "body[28]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/07/DSC0383-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     }
   ]
 }

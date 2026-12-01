@@ -89,6 +89,15 @@
       "html": "At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we specialize in backyard transformations tailored to LA’s unique climate and your personal vision. Here are top design ideas and planning tips to guide your <a href=\"https://www.youtube.com/watch?v=OooHgrBNHMc&amp;t=285s\"><strong>backyard remodel</strong></a>."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4811-img-2402-1-5-03-23-am.jpg",
+      "alt": "Modern Backyard Remodeling Ideas for Los Angeles Homes, photo 1 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4811
+    },
+    {
       "type": "h2",
       "id": "1-seamless-indoor-outdoor-living",
       "html": "1. Seamless Indoor-Outdoor Living"
@@ -159,6 +168,15 @@
     {
       "type": "p",
       "html": "Sustainable <a href=\"https://youtube.com/shorts/tZRN_m3nfB4?si=stVxbr1K0Tq8aV7a\"><strong>decking</strong></a>, recycled pavers, and reclaimed wood give your backyard character while reducing environmental impact. We help you choose long-lasting, eco-friendly materials that perform well in LA’s climate."
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4809-img-2400-1.jpg",
+      "alt": "Modern Backyard Remodeling Ideas for Los Angeles Homes, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1800,
+      "height": 1350,
+      "wpId": 4809
     },
     {
       "type": "h2",
@@ -238,30 +256,13 @@
     }
   ],
   "faqRange": [
-    21,
-    31
+    23,
+    33
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
     "href": "/contact-us/"
   },
   "draft": false,
-  "edits": [
-    {
-      "where": "body[3]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/IMG_2402-1-5.03.23-AM-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[20]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/IMG_2400-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    }
-  ]
+  "edits": []
 }

@@ -266,6 +266,15 @@
       "html": "Whether you’re aging in place, planning for a growing family, or building long-term wealth, remodeling prepares your home for whatever comes next. With thoughtful design and durable materials, your home stays livable and valuable for years to come."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/blog/inline/4841-20240903-150103-1.jpg",
+      "alt": "Why General Remodeling Is a Smart Move for LA Homeowners, photo 2 of 2",
+      "altSource": "generated",
+      "width": 1350,
+      "height": 1800,
+      "wpId": 4841
+    },
+    {
       "type": "h2",
       "id": "faqs-about-general-remodeling-in-los-angeles",
       "html": "FAQs About General Remodeling in Los Angeles"
@@ -338,22 +347,13 @@
     }
   ],
   "faqRange": [
-    33,
-    43
+    34,
+    44
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
     "href": "/contact-us/"
   },
   "draft": false,
-  "edits": [
-    {
-      "where": "body[33]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2025/08/20240903_150103-1-scaled.jpg",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    }
-  ]
+  "edits": []
 }

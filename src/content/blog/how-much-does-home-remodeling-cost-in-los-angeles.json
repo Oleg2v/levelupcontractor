@@ -100,6 +100,15 @@
       "html": "At Level Up Contractor, we’ve helped homeowners across LA turn their places into practical, beautiful spaces. Here’s a rundown on what you can expect when it comes to costs, the remodeling process, and some tips for staying sane and on budget."
     },
     {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/general-remodeling/1824-5-general-remodeling.jpg",
+      "alt": "Full Home renovation",
+      "altSource": "wordpress",
+      "width": 1600,
+      "height": 1066,
+      "wpId": 1824
+    },
+    {
       "type": "h2",
       "id": "home-remodeling-costs-in-los-angeles",
       "html": "Home Remodeling Costs in Los Angeles"
@@ -125,6 +134,15 @@
     {
       "type": "p",
       "html": "Make a plan first because a well-thought-out plan keeps you ahead of delays and additional expenses. Choose quality materials since they last longer and bump up your home’s value. Don’t disappear; stay involved, ask questions, and make sure everyone is on the same page. Keep your living spaces safe, especially if you’re living at home during the remodel."
+    },
+    {
+      "type": "img",
+      "src": "../../assets/photos/site/gallery/general-remodeling/2486-room-addition-gallery-5-1.jpg",
+      "alt": "Full home remodeling los angeles",
+      "altSource": "wordpress",
+      "width": 2400,
+      "height": 1800,
+      "wpId": 2486
     },
     {
       "type": "h2",
@@ -224,8 +242,8 @@
     }
   ],
   "faqRange": [
-    13,
-    21
+    15,
+    23
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -256,22 +274,6 @@
       "after": "",
       "rule": "2",
       "note": "prices"
-    },
-    {
-      "where": "body[3]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2026/05/Full-Home-renovation.webp",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
-    },
-    {
-      "where": "body[10]",
-      "kind": "drop-image",
-      "before": "https://levelupcontractor.com/wp-content/uploads/2026/05/Full-home-remodeling-los-angeles.webp",
-      "after": "",
-      "rule": "media",
-      "note": "original file not available locally (never downloaded); pending Ray"
     },
     {
       "where": "draft",
