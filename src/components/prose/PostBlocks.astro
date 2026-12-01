@@ -1,38 +1,102 @@
 ---
 /**
- * STUB (phase 0): the article renderer of design spec 3.8 belongs to the blog track (track D),
- * which replaces this file. Until then it renders a post's blocks as plain semantic HTML: the
- * H2s, H3s (the single H4 as an H3), paragraphs (a whole-bold one as a run-in subhead), lists
- * and images (capped by their crop), with no openers, rows or FAQ.
+ * The article renderer (design spec 3.8): a post's body, the blocks of the blog collection, as
+ * plain semantic HTML inside prose/Prose.astro, which the future phone editor's output will share.
+ * The page hands it the body to render (src/pages/[post].astro: the FAQ blocks, an image that
+ * repeats the featured photo and held parts already taken out, links pointed at pages that exist).
+ *
+ * - p: prose; the first paragraph before any heading is the standfirst (--fs-lead); a paragraph
+ *   that is one bold run is a run-in subhead (prose.ts isRunIn); emoji and "●" pass through.
+ * - h2: a light opener: a hairline across the text and margin columns, the index ("03", as the
+ *   contents numbers it), their H2 at 0.8 × --fs-chapter, with its id (the contents' anchor) and
+ *   tabindex -1 (the contents focuses it).
+ * - h3, h4: --fs-prose-h3; the single h4 renders as an h3 (no skipped levels).
+ * - ul, ol: dash bullets / terracotta numerals; a list of 3+ items that all start with a bold lead
+ *   becomes compact rows (hairlines; ordered ones keep their numerals); a multi-paragraph item
+ *   keeps its paragraphs.
+ * - img: a figure by orientation and size (spec 1.14 tiers), never numbered, never captioned:
+ *   landscape ≥ 1,600 px → wide (cols 4–12, 3:2, capped by its crop); 1,000–1,599 → a matted print
+ *   in the text column; 800–999 → the text column at its cap; portrait → cols 4–7 (capped); under
+ *   800 px or excluded (blog.ts `placed`) → not shown. Alt text from blog.ts (visible description).
+ * First-screen CSS (blog/article.css): the body joins right after the first paint.
  */
-import type { ImageMetadata } from 'astro';
 import Img from '../Img.astro';
 import { isRunIn, type PostBlock } from './prose';
+import { placed } from '../../data/blog';
+import { cropWidth, pad2 } from '../blog/rules';
+import '../blog/article.css';
 
 interface Props {
   blocks: PostBlock[];
 }
 const { blocks } = Astro.props;
-const item = (i: string | string[]) => (Array.isArray(i) ? i.map((p) => `<p>${p}</p>`).join('') : i);
+
+const isHeading = (b: PostBlock) => b.type === 'h2' || b.type === 'h3' || b.type === 'h4';
+const firstP = blocks.findIndex((b) => b.type === 'p');
+const firstH = blocks.findIndex(isHeading);
+const standfirst = firstP >= 0 && (firstH < 0 || firstP < firstH) && !isRunIn((blocks[firstP] as { html: string }).html) ? firstP : -1;
+
+const h2Index = new Map<number, string>();
+blocks.forEach((b, i) => b.type === 'h2' && h2Index.set(i, pad2(h2Index.size + 1)));
+
+type Items = Extract<PostBlock, { type: 'ul' | 'ol' }>['items'];
+const leadOf = (it: Items[number]) => (Array.isArray(it) ? it[0] : it);
+const isRows = (items: Items) => items.length >= 3 && items.every((it) => /^\s*<strong>/.test(leadOf(it)));
+const itemHtml = (it: Items[number]) => (Array.isArray(it) ? it.map((p) => `<p>${p}</p>`).join('') : it);
+
+/** An image block as a figure, or null when it is not shown. */
+function figureOf(b: Extract<PostBlock, { type: 'img' }>) {
+  const photo = placed(b);
+  if (!photo || Math.max(photo.width, photo.height) < 800) return null;
+  const landscape = photo.width > photo.height;
+  if (landscape && photo.width >= 1600) return { kind: 'wide', photo, cropW: cropWidth(photo, 3 / 2), span: 'wide' } as const;
+  if (landscape) return { kind: photo.width >= 1000 ? 'print' : 'small', photo, cropW: photo.width, span: 'text' } as const;
+  return { kind: 'portrait', photo, cropW: photo.width, span: 'half' } as const;
+}
 ---
-{blocks.map((b) => {
+{blocks.map((b, i) => {
   switch (b.type) {
+    case 'p':
+      return <p class={i === standfirst ? 'standfirst' : isRunIn(b.html) ? 'runin' : undefined} set:html={b.html} />;
     case 'h2':
-      return <h2 id={b.id} set:html={b.html} />;
+      return (
+        <div class="post-h2">
+          <span class="post-h2__idx" aria-hidden="true">{h2Index.get(i)}</span>
+          <h2 id={b.id} tabindex="-1" set:html={b.html} />
+        </div>
+      );
     case 'h3':
     case 'h4':
       return <h3 id={b.id} set:html={b.html} />;
-    case 'p':
-      return <p class={isRunIn(b.html) ? 'runin' : undefined} set:html={b.html} />;
     case 'ul':
-      return <ul>{b.items.map((i) => <li set:html={item(i)} />)}</ul>;
+      return <ul class={isRows(b.items) ? 'post-rows' : undefined}>{b.items.map((it) => <li set:html={itemHtml(it)} />)}</ul>;
     case 'ol':
-      return <ol>{b.items.map((i) => <li set:html={item(i)} />)}</ol>;
-    case 'img':
+      return <ol class={isRows(b.items) ? 'post-rows' : undefined}>{b.items.map((it) => <li set:html={itemHtml(it)} />)}</ol>;
+    case 'img': {
+      const f = figureOf(b);
+      if (!f) return null;
+      const pic = (
+        <Img
+          src={f.photo.src}
+          alt={f.photo.alt}
+          cropW={f.cropW}
+          span={f.span}
+          position={f.photo.fpM}
+          class="post-fig__pic"
+          imgClass="post-fig__img"
+        />
+      );
       return (
-        <figure>
-          <Img src={b.src as ImageMetadata} alt={b.alt} cropW={b.width} span="text" />
+        <figure class={`post-fig post-fig--${f.kind}`}>
+          {f.kind === 'wide' ? (
+            <span class="post-fig__frame" data-reveal="image">{pic}</span>
+          ) : f.kind === 'print' ? (
+            <span class="post-fig__mat" data-reveal="fade">{pic}</span>
+          ) : (
+            <span class="post-fig__frame" data-reveal="fade">{pic}</span>
+          )}
         </figure>
       );
+    }
   }
 })}

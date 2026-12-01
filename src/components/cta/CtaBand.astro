@@ -1,0 +1,64 @@
+---
+// STUB: owned by track B; replaced by the real component at merge
+/**
+ * The CTA band (design spec 1.10, 2.1): `{ line, tone: 'sand' | 'limestone' }`. A minimal stand-in
+ * until track B's component lands: an <aside> named by the line (their sentence), the roof mark,
+ * "Book a free consultation" (→ #contact, the accent button) and the phone under it. Desktop:
+ * roof col 4, line cols 5–9, actions cols 10–12; phones stacked. Deferred CSS. The page places it
+ * (inside the Process chapter on sand; after an article's body and FAQ on limestone, spec 3.8).
+ */
+import RoofMark from '../roof/RoofMark.astro';
+import { company } from '../../data/site';
+
+export interface Props {
+  line: string;
+  tone: 'sand' | 'limestone';
+}
+const { line, tone } = Astro.props;
+---
+<aside class:list={['cta-band', `cta-band--${tone}`]} aria-labelledby="cta-band-line">
+  <div class="container cta-band__grid">
+    <div class="cta-band__mark"><RoofMark size={64} sizeM={48} tone="line" draw="once" /></div>
+    <p id="cta-band-line" class="cta-band__line">{line}</p>
+    <div class="cta-band__actions">
+      <a class="btn btn--accent" href="#contact">
+        <span class="btn__label">Book a free consultation</span>
+        <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+      </a>
+      <a class="link cta-band__call" href={company.phoneHref}>{company.phone}</a>
+    </div>
+  </div>
+</aside>
+
+<style>
+  @supports (--lu-later: 1) {
+  .cta-band { padding-block: clamp(3.5rem, 2.5rem + 4vw, 6rem); }
+  .cta-band--sand { background: var(--c-sand); }
+  .cta-band__grid { display: grid; gap: 1.5rem; align-items: start; }
+  .cta-band__mark { line-height: 0; }
+  .cta-band__line {
+    max-width: 28ch;
+    font-family: var(--f-heading);
+    font-size: var(--fs-h3);
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .cta-band__actions { display: grid; justify-items: start; gap: 1rem; }
+  .cta-band__actions .btn { width: 100%; }
+  .cta-band__call { font-family: var(--f-heading); font-size: 1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  @media (min-width: 900px) {
+    .cta-band__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: center; }
+    .cta-band__mark { grid-column: 1 / span 2; }
+    .cta-band__line { grid-column: 3 / span 6; }
+    .cta-band__actions { grid-column: 9 / -1; justify-items: end; }
+    .cta-band__actions .btn { width: auto; }
+  }
+  @media (min-width: 1200px) {
+    .cta-band__mark { grid-column: 4; }
+    .cta-band__line { grid-column: 5 / span 5; }
+    .cta-band__actions { grid-column: 10 / -1; }
+  }
+  } /* @supports (--lu-later: 1) */
+</style>

@@ -1,0 +1,61 @@
+---
+/**
+ * The blog list (design spec 3.7): /blog/ and /blog/page/<n>/, 10 posts per page (9 pages today,
+ * so every WordPress /blog/page/<n>/ keeps its place). This round builds page 1 (src/data/blog.ts:
+ * LIST_PAGES_BUILT); the pagination and the topic chips link only to pages that exist.
+ *
+ * #top (limestone, CSS inline) holds everything: the Type cover, their H1 "Blog" as the cover line
+ * with its stop and no standfirst (their meta description is not promoted), the fact row ARTICLES ·
+ * TOPICS · PAGE, then (slot "below") the topic chips, the featured row (page 1 only; its photo is
+ * the LCP, preloaded), the rows and the pagination. Then the contact band and the footer.
+ */
+import { getEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/cover/Cover.astro';
+import type { FactCell } from '../../components/cover/cover';
+import Chips from '../../components/blog/Chips.astro';
+import PostList from '../../components/blog/PostList.astro';
+import Pagination from '../../components/blog/Pagination.astro';
+import FeaturedPreload from '../../components/blog/FeaturedPreload.astro';
+import Contact from '../../components/sections/Contact.astro';
+import Footer from '../../components/sections/Footer.astro';
+import { cropWidth, pad2, pageSlice } from '../../components/blog/rules';
+import { LIST_PAGES_BUILT, blog, categoryHref, listPath, listPaths, listPhotoOf } from '../../data/blog';
+
+export const getStaticPaths = listPaths;
+
+const { page } = Astro.props as { page: number };
+const { list, pages, featured, posts, topics } = await blog();
+const entry = await getEntry('pages', 'blog');
+if (!entry) throw new Error('blog: no src/content/pages/blog.json');
+
+const onPage = pageSlice(list, page);
+const withFeatured = page === 1 && !!featured && onPage[0] === featured;
+const rows = withFeatured ? onPage.slice(1) : onPage;
+const feat = withFeatured ? listPhotoOf(featured!) : null;
+// (the og:image: the featured photo, else the first row photo; the page's own hero, m4785, is
+// excluded outside the ADU pages, spec 1.14)
+const ogPhoto = feat ?? rows.map(listPhotoOf).find(Boolean) ?? null;
+
+const facts: FactCell[] = [
+  { label: 'Articles', value: String(posts.length) },
+  { label: 'Topics', value: String(topics.length) },
+  { label: 'Page', value: `${pad2(page)} / ${pad2(pages)}` },
+];
+const chips = [
+  { label: 'All', count: posts.length, href: listPath(1), current: true },
+  ...topics.map((t) => ({ label: t.label, count: t.count, href: categoryHref(t.path), current: false })),
+];
+---
+<Base navTone="dark" themeColor="#f8f5f4" image={ogPhoto?.src}>
+  {feat && <Fragment slot="head"><FeaturedPreload src={feat.src} cropW={cropWidth(feat, 3 / 2)} /></Fragment>}
+  <Cover variant="type" h1={entry.data.h1} h1Style="cover" facts={facts} aside="blog" class="cover--blog" data-review-name="Blog list">
+    <Fragment slot="below">
+      <Chips items={chips} />
+      <PostList posts={rows} featured={withFeatured ? featured : undefined} />
+      <Pagination current={page} total={pages} base="/blog/" built={LIST_PAGES_BUILT} />
+    </Fragment>
+  </Cover>
+  <Contact index={null} page={listPath(page)} />
+  <Footer slot="footer" />
+</Base>

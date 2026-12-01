@@ -1,0 +1,138 @@
+/* ==========================================================================
+   The article body (design spec 3.8, 1.3, 1.4): the post's blocks in the
+   document frame (prose/PostBlocks.astro). First-screen CSS: never wrapped
+   (the body joins right after the first paint; on phones it starts in the
+   first screen).
+   ========================================================================== */
+
+/* Glacial bold and italic: an article sets them in its first screen, so it declares them here as
+   well as in the deferred later.css (the same files: each is fetched once, when first used). */
+@font-face {
+  font-family: 'Glacial Indifference';
+  src: url('../../assets/fonts/glacial-700-basic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00BF, U+00D7, U+00F7, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2190-2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Glacial Indifference';
+  src: url('../../assets/fonts/glacial-700-ext.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00C0-00D6, U+00D8-00F6, U+00F8-00FF, U+0131, U+0152-0153, U+0178, U+02C6-02C7, U+02DC, U+F8FF;
+}
+@font-face {
+  font-family: 'Glacial Indifference';
+  src: url('../../assets/fonts/glacial-400-italic-basic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00BF, U+00D7, U+00F7, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2190-2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Glacial Indifference';
+  src: url('../../assets/fonts/glacial-400-italic-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+00C0-00D6, U+00D8-00F6, U+00F8-00FF, U+0131, U+0152-0153, U+02C6-02C7, U+02DA, U+02DC, U+F8FF;
+}
+
+/* — The body: the document frame as named lines (text, wide = text + margin), as chapters have
+     them; cols 1–3 belong to the contents rail from 1200 px — */
+.article { position: relative; padding-block: clamp(2.5rem, 1.5rem + 3.5vw, 4.5rem) clamp(3rem, 2rem + 3vw, 5rem); }
+.article__grid {
+  display: grid;
+  grid-template-columns: [wide-start text-start] minmax(0, 1fr) [text-end wide-end];
+  column-gap: var(--gutter);
+}
+@media (min-width: 900px) {
+  .article__grid {
+    grid-template-columns: [wide-start text-start] repeat(8, minmax(0, 1fr)) [text-end] repeat(4, minmax(0, 1fr)) [wide-end];
+  }
+}
+@media (min-width: 1200px) {
+  .article__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) [wide-start text-start] repeat(6, minmax(0, 1fr)) [text-end] repeat(3, minmax(0, 1fr)) [wide-end];
+  }
+}
+.article .prose {
+  grid-column: wide;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-content: start;
+  max-width: none;
+}
+.article .prose > * { grid-column: text; min-width: 0; max-width: var(--measure-prose); }
+
+/* — H2: a light opener, the hairline across the text and margin columns, the index, their H2 — */
+.article .prose > .post-h2 {
+  grid-column: wide;
+  max-width: none;
+  margin-top: clamp(3rem, 2.25rem + 2.5vw, 4.75rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--c-line);
+}
+.post-h2__idx {
+  display: block;
+  font-family: var(--f-heading);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--tracking-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-terracotta);
+}
+.article .post-h2 h2 {
+  max-width: 21ch;
+  margin-top: 1.25rem;
+  line-height: 1.08;
+  text-wrap: balance;
+  /* (a contents link lands with the opener in view, under the nav and the chapter bar) */
+  scroll-margin-top: 3.25rem;
+}
+.article .post-h2 h2:focus { outline: none; }
+.article .prose > .post-h2 + * { margin-top: 1.5rem; }
+.article .prose h3 { scroll-margin-top: 1rem; }
+
+/* — Lists whose items all start with a bold lead: compact rows — */
+.article .post-rows { border-bottom: 1px solid var(--c-line); }
+.article .post-rows > li { padding-block: 0.9em 0.95em; border-top: 1px solid var(--c-line); }
+.article .post-rows > li + li { margin-top: 0; }
+.article ul.post-rows > li { padding-left: 0; }
+.article ul.post-rows > li::before { content: none; }
+.article ol.post-rows > li::before { top: 1.2em; }
+.article .post-rows > li > strong:first-child,
+.article .post-rows > li > p:first-child > strong:first-child {
+  font-family: var(--f-heading);
+  font-size: 0.95em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+
+/* — Figures (spec 1.14): capped by their crop; wide 3:2 (cols 4–12), prints matted in the text
+     column, portraits cols 4–7 — */
+.article .prose > .post-fig { margin-block: clamp(2rem, 1.5rem + 1.75vw, 3.25rem); }
+.article .prose > .post-fig + * { margin-top: 0; }
+.post-fig__frame,
+.post-fig__mat { display: block; }
+.article .post-fig .post-fig__pic { display: block; max-inline-size: var(--cap-m); }
+.article .post-fig .post-fig__img { display: block; width: 100%; height: auto; border-radius: var(--radius-l); }
+.article .prose > .post-fig--wide { grid-column: wide; max-width: none; }
+.post-fig--wide .post-fig__frame { overflow: clip; border-radius: var(--radius-l); }
+.article .post-fig--wide .post-fig__pic { aspect-ratio: 3 / 2; }
+.article .post-fig--wide .post-fig__img { height: 100%; object-fit: cover; }
+.post-fig--print .post-fig__mat {
+  display: inline-block;
+  padding: max(1rem, 6%);
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.article .post-fig--print .post-fig__img { border-radius: 0; }
+@media (min-width: 900px) {
+  .article .post-fig .post-fig__pic { max-inline-size: var(--cap-d); }
+  .article .prose > .post-fig--portrait { grid-column: text-start / span 4; }
+}

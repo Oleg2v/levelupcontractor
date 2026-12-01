@@ -1,0 +1,90 @@
+---
+// STUB: owned by track B; replaced by the real component at merge
+/**
+ * The Page Turn (design spec 1.9, 2.1): `{ kind, next: { href, word?, title?, plate?, index, total },
+ * series? }`. A minimal stand-in until track B's component lands: one link (a door of type `next`)
+ * named "{label}: {word or title}", the label row, the next page's plate when it has one (4:5 from
+ * 900 px, 1:1 on phones, decorative) and its word or title, cut by the section's lower edge. The
+ * series index (`series`, "All services") is a plain list here. No scroll-driven topping out.
+ * Deferred CSS; the block itself (#turn, .cv, data-sheet).
+ */
+import type { ImageMetadata } from 'astro';
+import Img from '../Img.astro';
+
+export interface TurnPlate {
+  src: ImageMetadata;
+  /** The width in source pixels the plate shows (the sizing caps) */
+  cropW: number;
+  fpM?: string;
+  fpD?: string;
+}
+export interface Props {
+  kind: 'service' | 'gallery' | 'article' | 'page';
+  next: { href: string; word?: string; title?: string; plate?: TurnPlate; index: number; total: number };
+  series?: { href: string; word: string; current: boolean }[];
+}
+const { kind, next, series } = Astro.props;
+const LABEL = { service: 'Next service', gallery: 'Next gallery', article: 'Next article', page: 'Next' } as const;
+const label = LABEL[kind];
+const name = next.word ?? next.title ?? '';
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section id="turn" class:list={['turn', `turn--${kind}`, 'cv']} data-sheet data-theme="limestone" data-nav-tone="dark" data-review-name={label}>
+  <div class="container">
+    {series && (
+      <nav class="turn__series" aria-label="All services">
+        <p class="label turn__label" aria-hidden="true">All services</p>
+        <ul role="list">{series.map((s) => <li>{s.current ? <span aria-current="page">{s.word}</span> : <a href={s.href}>{s.word}</a>}</li>)}</ul>
+      </nav>
+    )}
+    <a class="turn__link" href={next.href} data-vt="next" data-cursor="Next" aria-label={`${label}: ${name}`}>
+      <span class="turn__head">
+        <span class="label turn__label">{label}</span>
+        {kind !== 'article' && <span class="label turn__count">{pad(next.index)} / {pad(next.total)}</span>}
+      </span>
+      {next.plate && (
+        <span class="turn__plate">
+          <Img src={next.plate.src} alt="" cropW={next.plate.cropW} span="turn" position={next.plate.fpD ?? '50% 50%'} class="turn__pic" imgClass="turn__img" data-vt-plate="" />
+        </span>
+      )}
+      <span class:list={['turn__name', { 'turn__name--title': !next.word }]} data-vt-word>{name}{next.word && <span class="stop" aria-hidden="true">.</span>}</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  @supports (--lu-later: 1) {
+  .turn { position: relative; overflow: clip; padding-top: clamp(3.5rem, 2.5rem + 4vw, 6rem); }
+  .turn__series { margin-bottom: 2.5rem; }
+  .turn__series ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 0.75rem; font-family: var(--f-heading); font-size: 0.9375rem; }
+  .turn__series [aria-current] { color: var(--c-ink-3); }
+  .turn__link { display: grid; gap: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--c-line); color: inherit; }
+  .turn__link:focus-visible { outline-offset: -2px; }
+  .turn__head { display: flex; justify-content: space-between; color: var(--c-ink-2); }
+  .turn__plate { display: block; }
+  .turn__pic { display: block; aspect-ratio: 1; max-inline-size: var(--cap-m); overflow: clip; border-radius: var(--radius-l); }
+  .turn__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .turn__name {
+    display: block;
+    max-width: 22ch;
+    font-family: var(--f-heading);
+    font-size: clamp(3.25rem, 1rem + 9vw, 7.5rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    transform: translateY(28%);
+    transition: transform var(--dur-ui) var(--ease);
+  }
+  .turn__name--title { font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.75rem); font-weight: 600; line-height: 1.04; letter-spacing: -0.025em; text-wrap: balance; }
+  @media (hover: hover) and (pointer: fine) {
+    .turn__link:hover .turn__name { transform: none; }
+  }
+  @media (min-width: 900px) {
+    .turn__link { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; }
+    .turn__head { grid-column: 1 / -1; }
+    .turn__plate { grid-column: 9 / -1; grid-row: 2; }
+    .turn__pic { aspect-ratio: 4 / 5; max-inline-size: var(--cap-d); }
+    .turn__name { grid-column: 1 / span 8; grid-row: 2; }
+  }
+  } /* @supports (--lu-later: 1) */
+</style>

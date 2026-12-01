@@ -1,4 +1,5 @@
 ---
+// STUB: owned by track B; replaced by the real component at merge
 /**
  * 08 FAQ — straight answers, verbatim from their site (content.ts `faqs`; the FAQPage
  * JSON-LD in index.astro is built from the same array).
@@ -11,15 +12,87 @@
  * Phones: head, then the list. Desktop: head + a "still have a question" note stay
  * sticky on the left (cols 1–5) while the questions run on the right (cols 7–12, 6–12 wide).
  * Behavior: ../closing/faq.ts.
+ *
+ * STUB (track D, until track B's component lands): the props of design spec 2.2, `items`, `id`,
+ * `index`, `label`, `title`, `lead`, `frame`, `max`, so an article renders its FAQ in the "doc"
+ * frame. Without props this is the homepage FAQ exactly as before. frame 'doc' (minimal): the
+ * label row, their H2 and "Still have a question?" with the phone and email in cols 4–6 beside the
+ * questions in cols 7–12 from 1200 px, head then list below; `items[].a` is inline HTML (a post's
+ * answers carry <a>, <strong>, <em>); every item shows (`max` is not applied: no page has more
+ * than 7 items yet, and without JS all show anyway).
  */
 import { faqs } from '../../data/content';
 import { company } from '../../data/site';
+
+interface Props {
+  items?: readonly { q: string; a: string }[];
+  id?: string;
+  index?: string;
+  label?: string;
+  title?: string;
+  lead?: string | null;
+  frame?: 'home' | 'doc';
+  max?: number;
+}
+const doc = Astro.props.frame === 'doc' && Astro.props.items ? Astro.props : null;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const last = faqs.length - 1;
 const lead = 'Straight answers to the questions we hear most often.';
 ---
-<section id="faq" class="section faq cv" data-sheet data-nav-tone="dark" aria-labelledby="faq-title" data-faq>
+{doc && (
+  <section id={doc.id} class="section faq faq--doc cv" data-sheet data-theme="limestone" data-nav-tone="dark" aria-labelledby={`${doc.id}-title`} data-faq>
+    <div class="container grid-12 faq__grid">
+      <header class="faq__head">
+        <p class="label label--index faq__doc-label" data-index={doc.index} aria-hidden="true">{doc.label}</p>
+        <h2 id={`${doc.id}-title`} class="faq__doc-title" tabindex="-1">{doc.title}</h2>
+        {doc.lead && <p class="faq__doc-lead">{doc.lead}</p>}
+        <div class="faq__more faq__more--doc">
+          <p class="label faq__more-label">Still have a question?</p>
+          <ul class="faq__more-links" role="list">
+            <li>
+              <a class="faq__more-link" href={company.phoneHref}>
+                <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+                <span class="faq__more-text">{company.phone}</span>
+              </a>
+            </li>
+            <li>
+              <!--email_off--><a class="faq__more-link" href={`mailto:${company.email}`}>
+                <svg class="icon" aria-hidden="true"><use href="#i-mail" /></svg>
+                <span class="faq__more-text">{company.email}</span>
+              </a><!--/email_off-->
+            </li>
+          </ul>
+        </div>
+      </header>
+      <div class="faq__list" data-faq-list>
+        {doc.items!.map((f, i) => {
+          const key = `${doc.id}-${i + 1}`;
+          const open = i === 0;
+          return (
+            <div class="faq__item" data-faq-item data-open={open ? '' : undefined}>
+              <span class="faq__rule" aria-hidden="true" data-faq-rule />
+              <h3 class="faq__q">
+                <button class="faq__btn" type="button" id={`${key}-q`} aria-expanded={open ? 'true' : 'false'} aria-controls={`${key}-a`} data-faq-btn>
+                  <span class="faq__idx" aria-hidden="true">{pad(i + 1)}</span>
+                  <span class="faq__qtext">{f.q}</span>
+                  <span class="faq__icon" aria-hidden="true"><i></i><i></i></span>
+                </button>
+              </h3>
+              <div class="faq__panel" id={`${key}-a`} role="region" aria-labelledby={`${key}-q`} data-faq-panel>
+                <div class="faq__clip">
+                  <p class="faq__a" set:html={f.a} />
+                </div>
+              </div>
+              {i === doc.items!.length - 1 && <span class="faq__rule faq__rule--end" aria-hidden="true" data-faq-rule />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+)}
+{!doc && <section id="faq"class="section faq cv" data-sheet data-nav-tone="dark" aria-labelledby="faq-title" data-faq>
   <div class="container grid-12 faq__grid">
     <header class="section-head faq__head">
       <p class="label label--index" data-index="08">FAQ</p>
@@ -80,7 +153,7 @@ const lead = 'Straight answers to the questions we hear most often.';
       })}
     </div>
   </div>
-</section>
+</section>}
 
 <style>
   /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
@@ -308,5 +381,36 @@ const lead = 'Straight answers to the questions we hear most often.';
   }
   :global(.reveal-off) .faq__item { opacity: 1 !important; transform: none !important; }
   :global(.reveal-off) .faq__rule { transform: none !important; }
+
+  /* STUB (track D): the minimal "doc" frame of spec 2.2 (articles), until track B's component */
+  .faq--doc { padding-block: clamp(4rem, 2.8rem + 5vw, 8rem); }
+  .faq--doc .faq__head { margin-bottom: 2rem; }
+  .faq__doc-label { color: var(--c-ink-2); }
+  .faq__doc-title {
+    max-width: 16ch;
+    margin-top: 1.25rem;
+    font-family: var(--f-heading);
+    font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .faq__doc-title:focus { outline: none; }
+  .faq--doc .faq__a :global(a) {
+    color: var(--c-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgb(11 11 11 / 0.35);
+  }
+  @media (min-width: 900px) {
+    .faq--doc .faq__head { grid-column: 1 / span 4; }
+    .faq--doc .faq__list { grid-column: 5 / -1; }
+  }
+  @media (min-width: 1200px) {
+    .faq--doc .faq__head { grid-column: 4 / span 3; }
+    .faq--doc .faq__list { grid-column: 7 / -1; }
+  }
   } /* @supports (--lu-later: 1) */
 </style>

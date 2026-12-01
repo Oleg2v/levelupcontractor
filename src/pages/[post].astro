@@ -1,27 +1,127 @@
 ---
 /**
- * STUB (phase 0): the article template belongs to track D (design spec 3.8), which replaces this
- * file (and prose/PostBlocks.astro). It builds one entry, the first post of the URL map, as a
- * minimal valid page: a Type cover with the crumbs "BLOG / {first category}", the title and the
- * meta line. It proves that a root-level [post] route builds and coexists with [service] and
- * [subgallery] in `astro dev` and `astro build`.
+ * An article (design spec 3.8): /<slug>/ for every listed post. This round builds the ten that
+ * page 1 of /blog/ lists (src/data/blog.ts: LIST_PAGES_BUILT); the rest come with the next one.
+ *
+ * - #top: the Cover. Plate (the featured photo as a 3:2 plate in cols 4–12, capped by its crop;
+ *   the LCP, preloaded) when that photo is landscape, at least 1,600 px wide and not excluded;
+ *   otherwise Type (no image; the H1 is the LCP). Crumbs "BLOG / {first category}" (the category
+ *   linked once its page exists), their title at the article size, "{byline} · {date} · {n} min
+ *   read".
+ * - The contents, "In this article" (4 chapters or more: the body's H2s, then the FAQ).
+ * - The body (limestone): Prose + prose/PostBlocks.astro, first-screen CSS (it joins right after
+ *   the first paint; on phones it starts in the first screen).
+ * - The FAQ (limestone): their FAQ blocks replaced by the Faq component's "doc" frame, after the
+ *   body, its H2 their heading; FAQPage JSON-LD from the items shown (Base `faq`).
+ * - The CTA band (limestone): their `cta.label` as the line; posts without a CTA get none.
+ * - The end matter (paper): author, related service, related articles (built ones only).
+ * - The Turn: "Next article", the next older built post (the oldest wraps to the newest).
+ * - The contact band (preselect by the category map) and the footer.
+ * JSON-LD: BlogPosting and BreadcrumbList (src/data/seo.ts), FAQPage.
  */
-import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Cover from '../components/cover/Cover.astro';
-import { crumbTrail } from '../components/cover/cover';
-import { routes, staticPathsOf, type Route } from '../data/routes';
+import CoverPreload from '../components/cover/CoverPreload.astro';
+import { crumbTrail, type CoverPlate } from '../components/cover/cover';
+import Contents from '../components/contents/Contents.astro';
+import Prose from '../components/prose/Prose.astro';
+import Faq from '../components/sections/Faq.astro';
+import CtaBand from '../components/cta/CtaBand.astro';
+import ArticleEnd from '../components/blog/ArticleEnd.astro';
+import Turn from '../components/turn/Turn.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import type { FontKey } from '../layouts/Base.astro';
+import { hero } from '../data/images';
+import { cropWidth } from '../components/blog/rules';
+import {
+  articleBody,
+  blog,
+  categoryHref,
+  categoryOf,
+  dateOf,
+  nextArticle,
+  ogImageOf,
+  plateOf,
+  postPaths,
+  readOf,
+  relatedArticles,
+  serviceOf,
+} from '../data/blog';
+import type { Route } from '../data/routes';
 
-export const getStaticPaths = () => staticPathsOf('post').slice(0, 1);
+export const getStaticPaths = postPaths;
 
 const { route } = Astro.props as { route: Route };
-const post = await getEntry('blog', route.path.slice(1, -1));
-if (!post || post.data.draft) throw new Error(`[post] stub: no post for ${route.path}`);
-const { title, byline, date, readingMinutes, categories } = post.data;
-const category = routes.find((r) => r.template === 'category' && !r.page && r.label === categories[0]);
-const trail = crumbTrail([{ label: 'Blog', path: '/blog/', fallback: '/' }, ...(category ? [{ label: category.label, path: category.path, fallback: '/' }] : [])]);
-const day = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
+const { built } = await blog();
+const post = built.find((p) => p.path === route.path);
+if (!post) throw new Error(`[post]: ${route.path} is not a built post`);
+
+const body = await articleBody(post);
+const photo = plateOf(post);
+const plate: CoverPlate | undefined = photo ? { src: photo.src, alt: photo.alt, cropW: cropWidth(photo, 3 / 2), fpM: photo.fpM, fpD: photo.fpD } : undefined;
+
+const category = categoryOf(post.categories[0]);
+const trail = crumbTrail(
+  [
+    { label: 'Blog', path: '/blog/', fallback: '/' },
+    { label: category.label, path: category.path, fallback: categoryHref(category.path) ?? '/blog/' },
+  ],
+  { label: post.title, path: post.path, visible: false },
+);
+const meta = `${post.byline} · ${dateOf(post)} · ${readOf(post)}`;
+
+const contents = body.chapters.length >= 4;
+const fonts: FontKey[] = body.boldEarly ? ['dm', 'glacial', 'glacial-700'] : ['dm', 'glacial'];
+const { service, chip } = serviceOf(post);
+const related = await relatedArticles(post);
+const next = await nextArticle(post);
+const nextPhoto = next ? plateOf(next) : null;
+const og = ogImageOf(post) ?? service?.cover ?? hero.desktop;
 ---
-<Base navTone="dark" themeColor="#f8f5f4" breadcrumbs={trail.seo}>
-  <Cover variant="type" crumbs={trail.items} h1={title} h1Style="article" meta={`${byline} · ${day} · ${readingMinutes} min read`} />
+<Base
+  navTone="dark"
+  themeColor="#f8f5f4"
+  type="article"
+  article={{ published: post.date, modified: post.modified, section: post.categories[0] }}
+  image={photo?.src ?? og}
+  breadcrumbs={trail.seo}
+  faq={body.faq?.items}
+  hasContents={contents}
+  fonts={fonts}
+>
+  {plate && <Fragment slot="head"><CoverPreload variant="plate" plate={plate} /></Fragment>}
+  <Cover variant={plate ? 'plate' : 'type'} crumbs={trail.items} h1={post.title} h1Style="article" meta={meta} plate={plate} data-review-name="Article cover" />
+  {contents && <Contents chapters={body.chapters} title="In this article" />}
+  <article id="article" class="article cv" data-theme="limestone" data-nav-tone="dark" aria-labelledby="cover-title" data-review-name="Article">
+    <div class="container article__grid">
+      <Prose blocks={body.blocks} />
+    </div>
+    {body.held.length > 0 && (
+      <template data-held>{body.held.map((h) => <p data-reason={h.reason} data-ask={h.ask}>{h.text}</p>)}</template>
+    )}
+  </article>
+  {body.faq && (
+    <Faq items={body.faq.items} id={body.faq.id} index={body.chapters.at(-1)!.index} label="FAQ" title={body.faq.title} lead={null} frame="doc" max={7} />
+  )}
+  {post.cta && (
+    <div id="next-step" class="article-cta cv" data-sheet data-theme="limestone" data-nav-tone="dark" data-review-name="Call to action">
+      <CtaBand line={post.cta.label} tone="limestone" />
+    </div>
+  )}
+  <ArticleEnd author={post.byline === 'Ray Kalini' ? 'ray' : null} byline={post.byline} service={service} related={related} />
+  {next && (
+    <Turn
+      kind="article"
+      next={{
+        href: next.path,
+        title: next.title,
+        plate: nextPhoto ? { src: nextPhoto.src, cropW: cropWidth(nextPhoto, 4 / 5), fpM: nextPhoto.fpM, fpD: nextPhoto.fpD } : undefined,
+        index: built.indexOf(next) + 1,
+        total: built.length,
+      }}
+    />
+  )}
+  <Contact index={null} preselect={chip} page={post.path} />
+  <Footer slot="footer" />
 </Base>

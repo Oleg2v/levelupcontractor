@@ -1,0 +1,110 @@
+---
+/**
+ * The topic chips (design spec 3.7, 2.1): "All" and their non-empty categories with counts, in
+ * their own names set in capitals (which evens out "Adu / Room Addition / Garage conversion"
+ * without editing it), most posts first. Real links, 44 px tall; the current one carries
+ * aria-current. A topic whose page is not built yet is a plain chip, never a dead link (href null).
+ * Wraps from 900 px; on phones one native scroll-snap row with a fade at its right edge.
+ * First-screen CSS (it lives in the list's #top). The nav keeps still in a page transition
+ * (`.chips` is named lu-chips by the view-transition CSS, spec 1.12).
+ */
+export interface ChipItem {
+  label: string;
+  count: number;
+  /** The topic's page; null while it is not built */
+  href: string | null;
+  current: boolean;
+}
+export interface Props {
+  items: ChipItem[];
+}
+const { items } = Astro.props;
+---
+<nav class="chips" aria-label="Topics">
+  <ul class="chips__list" role="list">
+    {items.map((c) => (
+      <li class="chips__item">
+        {c.href ? (
+          <a class:list={['chip', { 'is-current': c.current }]} href={c.href} aria-current={c.current ? 'page' : undefined} data-vt="next">
+            <span class="chip__label">{c.label}</span>
+            <span class="chip__count">{c.count}</span>
+          </a>
+        ) : (
+          <span class="chip chip--static">
+            <span class="chip__label">{c.label}</span>
+            <span class="chip__count">{c.count}</span>
+          </span>
+        )}
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  /* First-screen CSS (inline): the chips are in the list's first screen. */
+  .chips { position: relative; min-width: 0; }
+  .chips__list {
+    display: flex;
+    gap: 0.5rem;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .chips__list::-webkit-scrollbar { display: none; }
+  .chips__item { flex: none; scroll-snap-align: start; }
+  /* (the row runs on under this fade at the right edge) */
+  .chips::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: calc(-1 * var(--gutter));
+    bottom: 0;
+    width: 3rem;
+    background: linear-gradient(90deg, rgb(248 245 244 / 0), var(--c-bg) 85%);
+    pointer-events: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7em;
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--c-line-strong);
+    font-family: var(--f-heading);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--c-ink);
+    transition:
+      box-shadow var(--dur-micro) var(--ease),
+      background-color var(--dur-micro) var(--ease),
+      color var(--dur-micro) var(--ease);
+  }
+  .chip__count {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--c-ink-3);
+    transition: color var(--dur-micro) var(--ease);
+  }
+  .chip.is-current { background: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-ink); color: var(--c-paper); }
+  .chip.is-current .chip__count { color: var(--c-on-dark-2); }
+  .chip:focus-visible { outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    a.chip:not(.is-current):hover { box-shadow: inset 0 0 0 1px var(--c-ink); }
+    a.chip:not(.is-current):hover .chip__count { color: var(--c-terracotta); }
+  }
+
+  @media (min-width: 900px) {
+    .chips__list { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
+    .chips::after { content: none; }
+  }
+</style>
