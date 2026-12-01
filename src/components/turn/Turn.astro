@@ -1,0 +1,32 @@
+---
+// STUB: owned by track K; replaced by the real component at merge
+/**
+ * A stand-in for the Page Turn (design spec 1.9) so the sub-gallery template builds before
+ * track K's component lands. The prop contract is the spec's (1.9, 2.1):
+ *   { kind: 'service' | 'gallery' | 'article' | 'page',
+ *     next: { href, word?, title?, plate?, index, total },
+ *     series?: { href, word, current }[] }
+ * `plate` is taken as series.ts's CoverImage (the next cover's 4:5 crop: coverPortrait()).
+ * Minimal neutral markup: the label with its counter and one link with the accessible name
+ * "{label}: {word}"; no plate, no topping-out, no CSS of its own.
+ */
+import type { CoverImage } from '../../data/series';
+
+export interface TurnProps {
+  kind: 'service' | 'gallery' | 'article' | 'page';
+  next: { href: string; word?: string; title?: string; plate?: CoverImage | null; index: string | number; total: string | number };
+  series?: { href: string; word: string; current: boolean }[];
+}
+export type Props = TurnProps;
+
+const LABEL = { service: 'Next service', gallery: 'Next gallery', article: 'Next article', page: 'Next' } as const;
+const { kind, next } = Astro.props;
+const name = next.word ?? next.title ?? '';
+const nn = (v: string | number) => String(v).padStart(2, '0');
+---
+<section id="turn" class="turn cv" data-theme="limestone" data-nav-tone="dark" aria-labelledby="turn-label" style="padding-block:clamp(3rem,2rem + 4vw,6rem)">
+  <div class="container">
+    <p id="turn-label" class="label">{LABEL[kind]} <span class="tnum" aria-hidden="true">{nn(next.index)} / {nn(next.total)}</span></p>
+    <a class="h2" href={next.href} data-vt="next" aria-label={`${LABEL[kind]}: ${name}`} style="display:block;width:fit-content;margin-top:1rem">{name}<span aria-hidden="true">.</span></a>
+  </div>
+</section>

@@ -1,0 +1,16 @@
+/* ==========================================================================
+   The gallery pages' document frame (design spec 3.4, 3.5, 5.3). First-screen
+   CSS (never wrapped): the sub-galleries' chapter 01 joins with the first paint.
+   - No contents rail on these pages, so their chapters span the whole
+     container from 1200 px too (the grid's tiles are four columns across it),
+     and every body block takes the wide zone.
+   - The Photos chapter under a Short cover opens closer to it, so the grid's
+     first rows are in the first screen at 390 × 844 and 1440 × 900.
+   ========================================================================== */
+.chapter--full :where(.chapter__body) > * { grid-column: wide; }
+@media (min-width: 900px) {
+  .chapter.chapter--full .chapter__grid {
+    grid-template-columns: [wide-start text-start] repeat(8, minmax(0, 1fr)) [text-end margin-start] repeat(4, minmax(0, 1fr)) [margin-end wide-end];
+  }
+}
+.cover--short + .chapter { padding-top: clamp(2.25rem, 1.5rem + 2vw, 3.5rem); }

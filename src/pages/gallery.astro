@@ -1,0 +1,80 @@
+---
+/**
+ * The gallery hub (design spec 3.4): six doors, then all the before/after proof, then the
+ * documentary genre. The photos themselves live in the sub-galleries.
+ *
+ * #top limestone: the Type cover (their H1 "Gallery" as the cover line with the orange stop, no
+ * standfirst: the page has no copy of its own; the fact row) with the six tiles under it
+ * (GalleryIndex, first-screen; tile 1's photo is the LCP, preloaded here). The fact row sits in
+ * the cover's aside, cols 7–12 on the H1's baseline from 900 px (as on the sub-galleries' Short
+ * covers; spec 3.4's sketch has it under the H1): the first row of tiles then shows with its
+ * words and counts in a 1440 × 900 screen. Phones: under the H1, as sketched. → 01 Before & after,
+ * paper: their H2 "Before and After" (kitchen r20) over the homepage's compare in tabs, each tab
+ * its service's pairs stacked, no pair texts → 02 On site, limestone: five job-site prints in
+ * build order → the contact band (no preselect) → footer. No contents rail, no turn.
+ *
+ * Tiles link to their sub-gallery through routes.ts href, the hub meanwhile: this review round
+ * builds Kitchens only (src/data/galleries.ts BUILT). Their WordPress cards, card photos and
+ * "View Gallery" buttons (r1–r18) are not used (spec 4.8).
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import FactRow from '../components/cover/FactRow.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import GalleryIndex, { type GalleryIndexTile } from '../components/galleries/GalleryIndex.astro';
+import Compare from '../components/work/Compare.astro';
+import OnSite from '../components/onsite/OnSite.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import { serviceFacts } from '../components/cover/cover';
+import { avifSrcset, sizesFor, widthsFor } from '../components/image';
+import { coverPortrait, type SeriesKey } from '../data/series';
+import { HUB_TABS, galleryHref, hubPairs, onSite, subGalleries } from '../data/galleries';
+import '../components/galleries/frame.css';
+// (the Compare's styles, deferred)
+import '../components/work/work.css';
+
+const page = await getEntry('pages', 'gallery');
+const kitchen = await getEntry('pages', 'kitchen-remodeling-los-angeles');
+if (!page || !kitchen) throw new Error('gallery: the pages collection lacks gallery or kitchen-remodeling-los-angeles');
+// their H2 over the kitchen page's before/after (r20), the hub's chapter title (spec 3.4)
+const r20 = kitchen.data.blocks[20];
+const pairsTitle = r20 && r20.type === 'heading' && 'text' in r20 ? String(r20.text) : '';
+if (pairsTitle !== 'Before and After') throw new Error(`gallery: kitchen-remodeling-los-angeles r20 is not the H2 "Before and After" (${pairsTitle})`);
+
+// Phones: where the 3:2 frame crops each 4:5 cover
+const FP_M: Partial<Record<SeriesKey, string>> = { kitchens: '50% 55%', bathrooms: '50% 60%', adus: '50% 60%', additions: '50% 55%', backyards: '50% 45%', general: '50% 60%' };
+const tiles: GalleryIndexTile[] = subGalleries.map((g) => {
+  const cover = coverPortrait(g.service);
+  if (!cover) throw new Error(`gallery: ${g.service.word} has no 4:5 cover`);
+  return { href: galleryHref(g), word: g.service.word, count: g.count, img: cover.src, cropW: cover.cropW, fpM: FP_M[g.key] };
+});
+// tile 1's photo, the LCP: the very AVIF candidates and sizes of its <img>
+const first = tiles[0];
+const preload = { srcset: await avifSrcset(first.img, widthsFor(first.img)), sizes: sizesFor('hubTile', first.cropW) };
+
+const pairs = await hubPairs();
+const shots = await onSite('hub');
+---
+<Base navTone="dark" themeColor="#f8f5f4" fonts={['dm']}>
+  <Fragment slot="head">
+    <link rel="preload" as="image" type="image/avif" imagesrcset={preload.srcset} imagesizes={preload.sizes} fetchpriority="high" />
+  </Fragment>
+
+  <Cover variant="type" h1={page.data.h1} h1Style="cover" aside="tiles" height="screen">
+    <FactRow slot="aside" cells={serviceFacts} />
+    <GalleryIndex slot="below" tiles={tiles} />
+  </Cover>
+
+  <Chapter id="before-after" index="01" label="Before & after" title={pairsTitle} theme="paper" sheet class="chapter--full">
+    <Compare pairs={pairs} layout="tabs" showText={false} tabs={[...HUB_TABS]} />
+  </Chapter>
+
+  <Chapter id="on-site" index="02" label="On site" theme="limestone" sheet class="chapter--full" reviewName="On site">
+    <OnSite shots={shots} />
+  </Chapter>
+
+  <Contact index={null} page="/gallery/" />
+  <Footer slot="footer" />
+</Base>

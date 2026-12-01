@@ -1,0 +1,58 @@
+/* ==========================================================================
+   "On site" strips (design spec 1.8): onsite/OnSite.astro. Deferred CSS.
+   ========================================================================== */
+@supports (--lu-later: 1) {
+
+/* Phones and tablets: a scroll-snap row of prints, equally tall, bleeding to the screen's edges */
+.os {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  scroll-padding-inline: var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.os::-webkit-scrollbar { display: none; }
+.os:focus-visible { outline-offset: -2px; }
+
+/* a print: the photo on paper, a hairline keyline, the mat */
+.os__print {
+  --mat: 0.75rem;
+  flex: none;
+  padding: var(--mat);
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  scroll-snap-align: start;
+}
+.os__pic {
+  display: block;
+  width: auto;
+  height: min(52vw, 17rem);
+  max-inline-size: var(--cap-m);
+  aspect-ratio: var(--ar);
+}
+.os__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* From 1200 px: one row across the wide zone, the photos equally tall (240 px at most) */
+@media (min-width: 1200px) {
+  .os {
+    margin-inline: 0;
+    padding-inline: 0;
+    gap: 1.5rem;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .os__print {
+    --mat: 1rem;
+    flex: var(--ar) 1 calc(2 * var(--mat));
+    min-width: 0;
+    max-width: calc(240px * var(--ar) + 2 * var(--mat));
+  }
+  .os__pic { width: 100%; height: auto; max-inline-size: var(--cap-d); }
+}
+
+} /* @supports (--lu-later: 1) */
