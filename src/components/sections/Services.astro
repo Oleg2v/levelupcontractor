@@ -20,12 +20,14 @@ import { cards as all, total, type ServiceCard } from '../services/data';
 import { seriesItem } from '../../data/series';
 import { isBuilt } from '../../layouts/links';
 
-// Each card goes to its service page once that is built (a door, design spec 1.5, 1.12), else to
-// the services hub once that is built, else keeps its link of before (services/data.ts).
+// Each card goes to its service page once that is built (a door, design spec 1.5, 1.12). Until
+// then a card whose link of before leaves the site (the live service pages) goes to the services
+// hub once that is built; the ADU and garage cards keep the 3D studio on this page, which their
+// "Design yours in 3D" names (services/data.ts).
 const hub = isBuilt('/our-services/');
 const cards: (ServiceCard & { named: boolean })[] = all.map((c) => {
   if (isBuilt(seriesItem(c.series).path)) return { ...c, ...c.page, named: true };
-  if (hub) return { ...c, href: '/our-services/', external: false, srHint: '', door: true, named: false };
+  if (hub && c.external) return { ...c, href: '/our-services/', external: false, srHint: '', door: true, named: false };
   return { ...c, named: false };
 });
 ---

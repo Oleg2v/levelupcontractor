@@ -9,8 +9,12 @@
  * once it is built (until then to the homepage section that stands in for it), plus the phone.
  * Everything is static and first-screen (inline CSS); it works the same without JS.
  * Served at any depth (/a/b/c), so every URL here is absolute.
+ * Then the contact band (no index) and the footer (design spec 3.10): the chrome's "Book a free
+ * consultation" lands on the band here as on every page.
  */
 import Base from '../layouts/Base.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
 import { company } from '../data/site';
 import { href, route } from '../data/routes';
 
@@ -62,6 +66,8 @@ const roof = ['M0 80 L104 0 L208 80', 'M0 128 L104 48 L208 128', 'M0 176 L104 96
       </nav>
     </div>
   </section>
+  <Contact index={null} page="/404.html" />
+  <Footer slot="footer" />
 </Base>
 
 <style>

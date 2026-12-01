@@ -46,13 +46,17 @@ export interface ChapterProps {
   /** data-review-name, when the H2 is long or missing (review comments) */
   reviewName?: string;
   class?: string;
+  /** More data-* attributes for the section, as on the Cover (e.g. data-hide-sticky: the chrome's
+   *  sticky CTA hides while the chapter is in view; /contact-us/ has none on the whole page) */
+  [key: `data-${string}`]: string | undefined;
 }
 export type Props = ChapterProps;
 
-const { id, index, label, title, theme, navTone, sheet = false, rail, lead, reviewName, class: cls } = Astro.props;
+const { id, index, label, title, theme, navTone, sheet = false, rail, lead, reviewName, class: cls, ...data } = Astro.props;
 const dark = theme === 'graphite';
 ---
 <section
+  {...data}
   id={id}
   class:list={['chapter', 'cv', `chapter--${theme}`, cls]}
   data-theme={dark ? 'dark' : theme}

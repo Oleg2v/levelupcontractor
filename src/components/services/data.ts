@@ -17,9 +17,9 @@
  *
  * Links (design spec 1.5): each card goes to its service page once that page is built, as a door
  * (data-vt="deeper": its photo and title become the page's cover photo and word). Until then it
- * keeps a fallback: the services hub once that is built, else its link of before (the live page
- * for kitchens, bathrooms, room additions and backyards; the 3D studio for ADUs and garages).
- * Services.astro resolves them (src/layouts/links.ts).
+ * keeps a fallback: the kitchens, bathrooms, room additions and backyards cards go to the services
+ * hub once that is built (else to their live page); the ADU and garage cards keep the 3D studio
+ * their "Design yours in 3D" names. Services.astro resolves them (src/layouts/links.ts).
  */
 import type { ImageMetadata } from 'astro';
 import { services } from '../../data/content';

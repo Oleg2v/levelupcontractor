@@ -4,12 +4,10 @@
  * routes.ts. A link never leads to a page that is not built: until it is, it goes to a fallback,
  * and it switches to the page by itself once the page exists.
  *
- * "Built" is routes.ts `built` (a page file renders the path), and for a service page also its
- * page data: routes.ts counts every service as built as soon as src/pages/[service].astro exists,
- * but the service template builds only the services that have a fills file
- * (src/data/fills/<slug>.ts, spec 2.3). Only the file names are read (a lazy ?raw glob whose
- * loaders are never called, as routes.ts reads src/pages): importing page modules from the layout
- * would pull every page's CSS into every page.
+ * "Built" is routes.ts `built`: a page file renders the path and, for a dynamic route, this round's
+ * data is ready for it (src/data/scope.ts: a service once its fills file exists, the sub-galleries
+ * and blog pages listed there and the posts they list). The layout never imports page modules:
+ * that would pull every page's CSS into every page.
  *
  * Fallbacks (homepage sections '/#…', which are in-page anchors '#…' on the homepage):
  *   a service → the services hub (/our-services/), else /#services
@@ -20,28 +18,12 @@
 import { route, type Route } from '../data/routes';
 import { series, seriesItem, seriesOfPath, type SeriesItem } from '../data/series';
 
-// — Which service pages have their data (src/data/fills/<slug>.ts, or <series key>.ts) —
-const fills = new Set(
-  (() => {
-    try {
-      return Object.keys(import.meta.glob('/src/data/fills/*.ts', { query: '?raw' }));
-    } catch {
-      return [];
-    }
-  })().map((f) => f.slice(f.lastIndexOf('/') + 1, -'.ts'.length)),
-);
-const slugOf = (path: string) => path.split('/').filter(Boolean).join('-');
-
-/** Is this page built? */
+/** Is this page built? (routes.ts `built`) */
 export function isBuilt(path: string): boolean {
-  const r = route(path);
-  if (!r.built) return false;
-  if (r.template !== 'service') return true;
-  const s = seriesOfPath(path);
-  return fills.has(slugOf(path)) || (!!s && fills.has(s.key));
+  return route(path).built;
 }
 
-/** `path` once it is built, `fallback` until then (routes.ts href, with service pages checked). */
+/** `path` once it is built, `fallback` until then (routes.ts href). */
 export function linkTo(path: string, fallback: string): string {
   return isBuilt(path) ? path : fallback;
 }

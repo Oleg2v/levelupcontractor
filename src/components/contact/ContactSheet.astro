@@ -104,7 +104,9 @@ const roof = ['M1 11 L7 7 L13 11', 'M1 8 L7 4 L13 8', 'M1 5 L7 1 L13 5'];
   </div>
 
   <div slot="aside" class="cs__side">
-    <div class="cs-card" id="contact" data-init="contact-sheet">
+    {/* (a section named by its heading, as the contact band is: a "Book a free consultation" that
+        lands here focuses #contact-title, never a field; the chrome's jump, spec 1.10) */}
+    <section class="cs-card" id="contact" aria-labelledby="contact-title" data-init="contact-sheet">
       <h2 class="cs-card__title" id="contact-title" tabindex="-1">{heading}</h2>
       <form class="cs-form" action="#contact" method="get" novalidate data-cs-form>
         {pairs.map((pair) => (
@@ -189,7 +191,7 @@ const roof = ['M1 11 L7 7 L13 11', 'M1 8 L7 4 L13 8', 'M1 5 L7 1 L13 5'];
           <span class="btn__label">Start over</span>
         </button>
       </div>
-    </div>
+    </section>
 
     <div class="cs__routes cs__routes--after">
       <Route route={routes.address} />

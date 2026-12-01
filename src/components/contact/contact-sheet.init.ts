@@ -7,12 +7,12 @@
  * address; a phone given must have 10 digits, an email given must look like one. Errors are tied
  * to their field (aria-describedby + aria-invalid) and judged on leaving a field once something
  * was typed, or on submit; a fixed field clears at once. On submit the first problem gets focus.
- * The phone formats itself as the homepage band's does, through the band's helpers (stubbed in
- * ./validation until track A exports them). A valid request: a short "Sending…" beat, then the
- * band's thank-you with the step rail; focus moves to its heading. "Start over" brings the form
- * back. Reduced motion: no beat, no transitions.
+ * The phone formats itself as the homepage band's does, through the band's own helpers
+ * (closing/contact.ts, spec 2.1; the app already loads that module on every page). A valid
+ * request: a short "Sending…" beat, then the band's thank-you with the step rail; focus moves to
+ * its heading. "Start over" brings the form back. Reduced motion: no beat, no transitions.
  */
-import { formatPhone, isPhone, PHONE_MSG } from './validation';
+import { formatPhone, isPhone, PHONE_MSG } from '../closing/contact';
 
 const MSG = {
   first: 'Please enter your first name.',

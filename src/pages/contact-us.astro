@@ -7,7 +7,8 @@
  * the LCP; the script slogan's letters are preloaded here as on the homepage) → 01 Credentials
  * (paper, the proof sheet) → 02 Service area (limestone, the static map) → footer. No contact
  * band, and no sticky bar anywhere on the page (the form is the page; nothing fixed may cover a
- * field). The form is a demo: nothing is sent, with or without JS.
+ * field): every block carries the chrome's data-hide-sticky (the sheet, both chapters, the
+ * footer). The form is a demo: nothing is sent, with or without JS.
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -59,19 +60,14 @@ if (!home) throw new Error('contact-us.astro: site.ts areas has no office area (
     page={PATH}
   />
 
-  <Chapter id="credentials" index="01" label="Credentials" theme="paper" sheet>
+  <Chapter id="credentials" index="01" label="Credentials" theme="paper" sheet data-hide-sticky="">
     <ProofSheet title={credentialsTitle} rows={credentialRows} photo={yardSignPhoto} headingId="credentials-title" />
   </Chapter>
 
-  <Chapter id="service-area" index="02" label="Service area" title={fill.area.title} theme="limestone" sheet>
+  <Chapter id="service-area" index="02" label="Service area" title={fill.area.title} theme="limestone" sheet data-hide-sticky="">
     <StaticMap areas={areas} office={{ lat: company.geo.lat, lng: company.geo.lng, area: home.name }} mapsHref={links.maps} />
   </Chapter>
 
   <Footer slot="footer" />
 </Base>
 
-<style>
-  /* No sticky bar on this page (spec 3.6): the form is the page, and nothing fixed may cover a
-     field (spec 8). First-screen CSS, so the bar never shows, not even for a frame. */
-  :global(.sticky-cta) { display: none; }
-</style>

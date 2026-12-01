@@ -11,7 +11,10 @@
  * - Rows: one link per row. Desktop: the date (cols 1–2), the title (cols 3–6), the first category
  *   and "{n} min read" (cols 7–8); a 3:2 preview frame in cols 9–12 follows the hovered or focused
  *   row on fine pointers and shows the post's photo when it passes the featured rule's image test
- *   (otherwise it stays empty). Phones: "category · date", the title, "{n} min read".
+ *   (otherwise it stays empty). Phones: "category · date", the title, "{n} min read". Each row is a
+ *   door (data-vt="deeper"): its title becomes the article's H1 and the preview it shows (named by
+ *   id from the link, data-vt-plate="<id>") the article's plate; the chrome names the preview only
+ *   when it is visible, so on touch screens the title alone moves (spec 1.12).
  *
  * The preview is the shared `preview` behavior (src/components/preview/preview.init.ts, track A)
  * on this markup: the root [data-init~=preview][data-preview], the rows [data-preview-key], the
@@ -73,9 +76,9 @@ const hasPreview = previews.length > 0 && Object.keys(import.meta.glob('../previ
 
   <div class="pl-rows-wrap" data-init={hasPreview ? 'preview' : undefined} data-preview={hasPreview ? '' : undefined}>
     <ol class="pl-rows" role="list">
-      {rows.map(({ p, key }) => (
+      {rows.map(({ p, key, photo }) => (
         <li class="pl-row">
-          <a class="pl-row__link" href={p.path} data-vt="deeper" data-cursor="Read" data-preview-key={hasPreview ? key : undefined}>
+          <a class="pl-row__link" href={p.path} data-vt="deeper" data-cursor="Read" data-preview-key={hasPreview ? key : undefined} data-vt-plate={hasPreview && photo ? `pl-pv-${key}` : undefined}>
             <time class="pl-row__date" datetime={isoOf(p)}>{dateOf(p)}</time>
             <h2 class="pl-row__title" data-vt-word>{p.title}</h2>
             <span class="label pl-row__cat">{p.categories[0]}</span>
@@ -88,7 +91,7 @@ const hasPreview = previews.length > 0 && Object.keys(import.meta.glob('../previ
       <div class="pl-preview" aria-hidden="true" data-preview-frame>
         <div class="pl-preview__window" data-preview-window>
           {previews.map(({ key, photo }) => (
-            <div class="pl-preview__item" data-preview-for={key}>
+            <div class="pl-preview__item" id={`pl-pv-${key}`} data-preview-for={key}>
               <Img
                 src={photo!.src}
                 alt=""

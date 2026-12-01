@@ -399,7 +399,9 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
 }
 @media (min-width: 1200px) { .menu { display: none; } }
 
-/* — Mobile sticky CTA — */
+/* — Mobile sticky CTA — (hidden, it is also out of the tab order and the accessibility tree,
+   once it has slid away: no focus lands on an off-screen link, e.g. on /contact-us/, which hides
+   it on every block) */
 .sticky-cta {
   position: fixed;
   left: 0.75rem;
@@ -415,9 +417,10 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
   backdrop-filter: blur(14px) saturate(1.2);
   color: var(--c-on-dark);
   transform: translateY(140%);
-  transition: transform var(--dur-ui) var(--ease);
+  visibility: hidden;
+  transition: transform var(--dur-ui) var(--ease), visibility 0s var(--dur-ui);
 }
-.sticky-cta.is-visible { transform: none; }
+.sticky-cta.is-visible { transform: none; visibility: visible; transition-delay: 0s; }
 .sticky-cta .btn { flex: 1; min-height: 3rem; }
 .sticky-cta__call {
   flex: none;
