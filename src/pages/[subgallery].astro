@@ -1,0 +1,26 @@
+---
+/**
+ * STUB (phase 0): the sub-gallery template belongs to track C (design spec 3.5, 5), which
+ * replaces this file. It builds one entry, the first sub-gallery of the URL map, as a minimal
+ * valid page: the Short cover with its crumbs and their H1 (the fact row waits for the curated
+ * count of src/data/galleries.ts). It proves that a root-level [subgallery] route builds and
+ * coexists with [service] and [post].
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import { seriesTrail } from '../components/cover/cover';
+import { staticPathsOf, type Route } from '../data/routes';
+import { seriesOfGallery } from '../data/series';
+
+export const getStaticPaths = () => staticPathsOf('subgallery').slice(0, 1);
+
+const { route } = Astro.props as { route: Route };
+const service = seriesOfGallery(route.path);
+const page = await getEntry('pages', route.path.slice(1, -1));
+if (!service || !page) throw new Error(`[subgallery] stub: no sub-gallery page for ${route.path}`);
+const trail = seriesTrail(service, 'gallery');
+---
+<Base navTone="dark" themeColor="#f8f5f4" breadcrumbs={trail.seo}>
+  <Cover variant="short" crumbs={trail.items} h1={page.data.h1} h1Style="chapter" />
+</Base>

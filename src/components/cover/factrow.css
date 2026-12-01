@@ -1,0 +1,128 @@
+/* The fact row (design spec 1.2). First-screen CSS: never wrapped. */
+.facts {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+/* the hairlines above and below draw in from the left with the first frame */
+.facts::before,
+.facts::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--c-line);
+  transform-origin: 0 50%;
+  animation: facts-rule var(--dur-ui) var(--ease) 0.2s both;
+}
+.facts::before { top: 0; }
+.facts::after { bottom: 0; animation-delay: 0.28s; }
+@keyframes facts-rule { from { transform: scaleX(0); } }
+
+.fact {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+}
+/* 2 × 2: a divider between the columns and between the rows */
+.fact:nth-child(2n) { border-left: 1px solid var(--c-line); }
+.fact:nth-child(2n + 1) { padding-left: 0; }
+.fact:nth-child(n + 3) { border-top: 1px solid var(--c-line); }
+
+.fact__label {
+  display: flex;
+  align-items: center;
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+.fact__value {
+  display: flex;
+  align-items: center;
+  font-family: var(--f-heading);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.fact__link { display: inline-flex; align-items: center; gap: 0.3rem; }
+/* the whole cell is the link */
+.fact__link::after { content: ''; position: absolute; inset: 0; }
+.fact__link:focus-visible { outline: none; }
+.fact__link:focus-visible::after { outline: 2px solid var(--c-terracotta); outline-offset: -2px; border-radius: 2px; }
+.fact__go { flex: none; width: 0.875rem; height: 0.875rem; color: var(--c-terracotta); }
+.fact__stars { margin-left: 0.2rem; color: var(--c-terracotta); }
+
+/* Verify (fine pointers): a tag beside the label, on hover or keyboard focus */
+.fact__verify { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .fact__verify {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--c-terracotta);
+    border-radius: var(--radius);
+    color: var(--c-terracotta);
+    line-height: 1.1;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
+  }
+  .fact:hover .fact__verify,
+  .fact:has(.fact__link:focus-visible) .fact__verify { opacity: 1; transform: none; }
+  .fact__link .fact__go { transition: transform var(--dur-micro) var(--ease); }
+  .fact:hover .fact__go { transform: translate(2px, -2px); }
+}
+
+/* One row where the column is wide enough (the cover's text column is a size container) */
+@container (min-width: 34rem) {
+  .facts--row { grid-template-columns: repeat(var(--n), auto); justify-content: space-between; }
+  .facts--row .fact { min-height: 4rem; padding-left: 1rem; border: 0; }
+  .facts--row .fact + .fact { border-left: 1px solid var(--c-line); }
+  .facts--row .fact:first-child { padding-left: 0; }
+  .facts--row .fact:last-child { padding-right: 0; }
+}
+@media (min-width: 1280px) {
+  .fact__value { font-size: 1.0625rem; }
+}
+
+[data-theme='dark'] .facts::before,
+[data-theme='dark'] .facts::after { background: var(--c-line-dark); }
+[data-theme='dark'] .fact { border-color: var(--c-line-dark); }
+[data-theme='dark'] .fact__label { color: var(--c-on-dark-2); }
+[data-theme='dark'] .fact__value { color: var(--c-on-dark); }
+[data-theme='dark'] .fact__go,
+[data-theme='dark'] .fact__stars { color: var(--c-brand); }
+[data-theme='dark'] .fact__verify { border-color: var(--c-brand); color: var(--c-brand); }
+[data-theme='dark'] .fact__link:focus-visible::after { outline-color: var(--c-brand); }
+
+@media (prefers-reduced-motion: reduce) {
+  .facts::before, .facts::after { animation: none; }
+  .fact__verify { transform: none; }
+}
+
+/* The stars: an outlined row, and a filled row clipped to value / 5 (gaps counted), as
+   people/Stars.astro draws them */
+.fact__stars {
+  --s: 0.8125rem;
+  --g: 0.1875rem;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: calc(5 * var(--s) + 4 * var(--g));
+  height: var(--s);
+}
+.fact__stars-row { position: absolute; top: 0; left: 0; display: flex; gap: var(--g); height: 100%; overflow: hidden; white-space: nowrap; }
+.fact__star { flex: none; width: var(--s); height: var(--s); fill: none; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; overflow: visible; opacity: 0.45; }
+.fact__stars-row--fill { width: calc(var(--full) * (var(--s) + var(--g)) + var(--frac) * var(--s)); }
+.fact__stars-row--fill .fact__star { fill: currentColor; opacity: 1; }

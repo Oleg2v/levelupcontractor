@@ -1,0 +1,20 @@
+---
+/**
+ * Prose (design spec 1.3, 1.8): body copy in the text column, typeset by prose.css (first-screen
+ * CSS, never deferred: it is chapter 01's on service pages, the body of articles and legal pages).
+ * Plain semantic HTML only (p h2 h3 ul ol li a strong em figure img), so the same CSS styles the
+ * future phone editor's output.
+ * - `html`: page prose (their paragraphs and lists, links kept, holds applied);
+ * - `blocks`: a post's body, rendered by prose/PostBlocks.astro (the article renderer).
+ * Typesetting hooks: a paragraph with class "standfirst" (--fs-lead), "runin" (a whole-bold
+ * paragraph as a run-in subhead: prose.ts isRunIn). Figures cap their picture by the crop
+ * (Img cropW: --cap-m / --cap-d).
+ */
+import PostBlocks from './PostBlocks.astro';
+import type { ProseProps } from './prose';
+import './prose.css';
+
+export type Props = ProseProps;
+const { html, blocks, class: cls } = Astro.props;
+---
+<div class:list={['prose', cls]}>{blocks ? <PostBlocks blocks={blocks} /> : <Fragment set:html={html} />}</div>

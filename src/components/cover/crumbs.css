@@ -1,0 +1,30 @@
+/* Breadcrumbs (design spec 1.6). First-screen CSS: never wrapped. */
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-family: var(--f-heading);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+}
+.crumbs li { display: inline-flex; align-items: center; }
+/* (the separator is drawn, never read) */
+.crumbs li + li::before { content: '/' / ''; margin-inline: 0.65em; color: var(--c-ink-3); }
+.crumbs a {
+  display: inline-block;
+  padding-block: 0.375rem; /* a 26-px target */
+  color: var(--c-ink-2);
+  background: linear-gradient(currentColor, currentColor) 100% calc(100% - 0.3rem) / 0% 1px no-repeat;
+  transition: background-size var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease);
+}
+.crumbs [aria-current] { color: var(--c-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover { color: var(--c-ink); background-size: 100% 1px; background-position: 0 calc(100% - 0.3rem); }
+}
+[data-theme='dark'] .crumbs li + li::before { color: var(--c-on-dark-2); }
+[data-theme='dark'] .crumbs a { color: var(--c-on-dark-2); }
+[data-theme='dark'] .crumbs [aria-current],
+[data-theme='dark'] .crumbs a:hover { color: var(--c-on-dark); }

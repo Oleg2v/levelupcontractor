@@ -1,0 +1,38 @@
+---
+/**
+ * STUB (phase 0): the service template belongs to track B (design spec 3.3, 4), which replaces
+ * this file. It builds one entry, the first service of the URL map (Kitchens), as a minimal valid
+ * page of the page contract: the Bleed cover (`#top`: first-screen CSS inline, the cover photo
+ * preloaded as the LCP, the H1 as a label over the series word, the fact row, the actions).
+ * It proves that a root-level [service] route builds, and coexists with [subgallery] and [post]
+ * in `astro dev` and `astro build` (routes.ts derives `built` from the parameter's name).
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import CoverPreload from '../components/cover/CoverPreload.astro';
+import { serviceFacts, seriesTrail, type CoverPlate } from '../components/cover/cover';
+import { staticPathsOf, type Route } from '../data/routes';
+import { coverPlate, seriesOfPath } from '../data/series';
+
+export const getStaticPaths = () => staticPathsOf('service').slice(0, 1);
+
+const { route } = Astro.props as { route: Route };
+const service = seriesOfPath(route.path);
+const page = await getEntry('pages', route.path.slice(1, -1));
+const cover = service && coverPlate(service);
+if (!service || !page || !cover) throw new Error(`[service] stub: no service page for ${route.path}`);
+
+const plate: CoverPlate = {
+  src: cover.src,
+  alt: 'Kitchen with white upper and wood lower cabinets, a white waterfall island with three bar stools and three glass pendant lights',
+  cropW: cover.cropW,
+  fpM: cover.fpM,
+  fpD: cover.fpD,
+};
+const trail = seriesTrail(service, 'service');
+---
+<Base navTone="dark" themeColor="#f8f5f4" image={cover.src} breadcrumbs={trail.seo}>
+  <Fragment slot="head"><CoverPreload variant="bleed" plate={plate} /></Fragment>
+  <Cover variant="bleed" crumbs={trail.items} h1={page.data.h1} h1Style="label" word={service.word} facts={[...serviceFacts]} actions="consult+phone" plate={plate} />
+</Base>

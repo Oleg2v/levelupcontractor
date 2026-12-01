@@ -1,0 +1,19 @@
+---
+/**
+ * The cover photo's preload, for Base's head slot (the cover photo is the page's LCP, spec 7):
+ *
+ *   <Fragment slot="head"><CoverPreload variant="bleed" plate={plate} /></Fragment>
+ *
+ * The same AVIF candidates and `sizes` (capped by the crop) as the Cover's <img>, so the browser
+ * fetches the one file it will paint, early and at high priority.
+ */
+import { coverPreload, type CoverPlate, type CoverProps } from './cover';
+
+interface Props {
+  variant: CoverProps['variant'];
+  plate: CoverPlate;
+}
+const { variant, plate } = Astro.props;
+const { srcset, sizes } = await coverPreload(variant, plate);
+---
+<link rel="preload" as="image" type="image/avif" imagesrcset={srcset} imagesizes={sizes} fetchpriority="high" />

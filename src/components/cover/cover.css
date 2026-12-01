@@ -1,0 +1,236 @@
+/* ==========================================================================
+   The Cover (design spec 1.2): the first screen of every inner page.
+   First-screen CSS: inline on every page that uses it, never wrapped.
+   Phones first; the desktop composition (≥ 900) puts the text in cols 1–6,
+   bottom-aligned, and the plate or aside beside it.
+   ========================================================================== */
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(var(--nav-h) + env(safe-area-inset-top) + 1.75rem) 1.5rem;
+  overflow: clip;
+  /* (its layers move with the scroll and the entrance: never the browser's scroll anchor) */
+  overflow-anchor: none;
+}
+.cover--h-screen { min-height: 100svh; justify-content: flex-end; }
+.cover--print { padding-bottom: 2rem; }
+
+.cover__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 2.25rem;
+}
+/* --fs-cover (15cqi) sizes from this column */
+.cover__text { container-type: inline-size; min-width: 0; }
+.cover__side { min-width: 0; }
+.cover__side--facts,
+.cover__aside { container-type: inline-size; }
+
+/* — Text — */
+.cover__crumbs { margin-bottom: 0.5rem; }
+.cover__eyebrow { margin-bottom: 0.9rem; color: var(--c-ink-2); }
+.cover__h1 { font-family: var(--f-heading); }
+.cover__h1--label {
+  display: block;
+  max-width: 36rem;
+  font-size: var(--fs-micro);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.cover__word,
+.cover__h1--cover {
+  font-family: var(--f-heading);
+  font-size: var(--fs-cover);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  margin-left: -0.05em;
+  overflow-wrap: normal;
+}
+.cover__word { margin-top: 0.375rem; }
+.cover__h1--chapter {
+  max-width: 20ch;
+  font-size: var(--fs-chapter);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+.cover__h1--article {
+  max-width: 22ch;
+  font-size: var(--fs-article-title);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+.cover__h1--long { font-size: calc(var(--fs-article-title) * 0.85); }
+.cover__h1--legal {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.cover__h1--upper { text-transform: uppercase; }
+/* the decorative full stop (the only orange the cover adds to text) */
+.stop { color: var(--c-terracotta); }
+[data-theme='dark'] .stop { color: var(--c-brand); }
+
+.cover__meta {
+  margin-top: 1rem;
+  font-family: var(--f-heading);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--c-ink-2);
+}
+.cover__standfirst {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  font-size: var(--fs-lead);
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+}
+.cover__facts { margin-top: 1rem; }
+
+.cover__actions {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  margin-top: 1rem;
+}
+.cover__actions .btn { flex: 1 1 auto; }
+/* the phone: in the nav and the sticky bar on phones, beside the button from 900 px */
+.cover__call {
+  display: none;
+  font-family: var(--f-heading);
+  font-size: 1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme='dark'] .cover__eyebrow,
+[data-theme='dark'] .cover__meta,
+[data-theme='dark'] .cover__caption-label { color: var(--c-on-dark-2); }
+
+/* — Plates. The frame clips; the picture settles inside it (scale 1.04 → 1); the Bleed photo
+     also drifts with the scroll on desktop (data-parallax, scale 1.08). The caps keep the
+     scaled image inside the sizing rule (--cap-m below 900, --cap-d from 900). — */
+.cover__frame {
+  --fp: var(--fp-m);
+  position: relative;
+  width: 100%;
+  max-inline-size: calc(var(--cap-m) / 1.04);
+  overflow: clip;
+}
+.cover__pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 55%;
+  animation: cover-settle var(--dur-hero) var(--ease) both;
+}
+.cover__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Bleed: the square under the nav, full width on phones (right-aligned when capped) */
+.cover--bleed { padding-top: 0; }
+.cover__bleed {
+  display: flex;
+  justify-content: flex-end;
+  margin: calc(var(--nav-h) + env(safe-area-inset-top)) 0 1rem;
+}
+.cover__bleed .cover__frame { aspect-ratio: 1; }
+
+/* Plate (About): a matted print (paper, a hairline keyline, 6 % of the column around the photo),
+   its caption under it. The figure is a size container: the print is sized from its column. */
+.cover__print { container-type: inline-size; }
+.cover__mat {
+  display: inline-block;
+  padding: max(1rem, 6cqi);
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  vertical-align: top;
+}
+.cover__frame--print { width: min(calc(100cqi - 2 * max(1rem, 6cqi)), calc(var(--cap-m) / 1.04)); }
+.cover__caption { display: grid; gap: 0.3rem; margin-top: 0.9rem; }
+.cover__caption-text { font-family: var(--f-heading); font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; }
+.cover__caption-label { color: var(--c-ink-2); }
+
+/* Plate (articles): 3:2 under the text */
+.cover__frame--article { aspect-ratio: 3 / 2; border-radius: var(--radius-l); }
+
+/* The roof mark aside (Garage, 404) */
+.cover__aside--roof { display: flex; }
+
+.cover__below { margin-top: 2.5rem; }
+
+/* — Entrance: visible from the first frame (opacity never animates); lines settle up a little,
+     one after another, the plate settles from a slight zoom. Without the animation (reduced
+     motion, a view-transition arrival) everything simply stands in place. — */
+.cover__in { animation: cover-up var(--dur-hero) var(--ease) both; animation-delay: calc(var(--i, 0) * 0.07s); }
+.cover__rise { animation: cover-rise var(--dur-hero) var(--ease) both; animation-delay: calc(var(--i, 0) * 0.07s); }
+@keyframes cover-up { from { transform: translateY(10px); } }
+@keyframes cover-rise { from { transform: translateY(0.16em); } }
+@keyframes cover-settle { from { transform: scale(1.04); } }
+
+@media (max-width: 899px) {
+  /* (the scroll parallax is a desktop effect; motion.ts sets it on every viewport) */
+  .cover__img[data-parallax] { transform: none !important; }
+  /* a peek cover ends close under its button: on a 412 × 823 phone, chapter 01's hairline is in
+     the first screen */
+  .cover--h-peek { padding-bottom: 0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover__in, .cover__rise, .cover__pic { animation: none; }
+}
+
+/* — Desktop composition — */
+@media (min-width: 900px) {
+  .cover {
+    justify-content: flex-end;
+    padding-block: calc(var(--nav-h) + env(safe-area-inset-top) + 3rem) 3.5rem;
+  }
+  .cover--h-peek { min-height: clamp(560px, calc(100svh - 7.5rem), 1100px); }
+  .cover--print { padding-bottom: 6rem; }
+  .cover__grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+  /* (a tall aside, the services index or the contact form, aligns with the text's top) */
+  .cover--top .cover__grid { align-items: start; }
+  .cover__text { grid-column: 1 / span 6; }
+  .cover--wide .cover__text { grid-column: 1 / span 9; }
+  .cover__side { grid-column: 7 / -1; }
+  .cover__aside--roof { grid-column: 8 / -1; justify-content: center; }
+  .cover__print { grid-column: 9 / -1; position: relative; }
+  .cover__caption { position: absolute; top: 100%; left: 0; }
+  .cover__plate { grid-column: 1 / -1; }
+
+  .cover__facts { margin-top: 2.25rem; }
+  .cover__actions { margin-top: 2rem; }
+  .cover__actions .btn { flex: 0 0 auto; }
+  .cover__call { display: inline-flex; }
+  .cover__below { margin-top: 3.5rem; }
+
+  .cover__frame { --fp: var(--fp-d); max-inline-size: calc(var(--cap-d) / 1.04); }
+  .cover__frame--print { width: min(calc(100cqi - 2 * max(1rem, 6cqi)), calc(var(--cap-d) / 1.04)); }
+
+  /* Bleed: from col 7 to the viewport's right edge, from under the nav to the cover's foot;
+     col 7 starts half a gutter right of the middle whatever the width. */
+  .cover--bleed { padding-top: calc(var(--nav-h) + env(safe-area-inset-top) + 3rem); }
+  .cover__bleed {
+    position: absolute;
+    inset: calc(var(--nav-h) + env(safe-area-inset-top)) 0 0 calc(50% + var(--gutter) / 2);
+    margin: 0;
+  }
+  .cover__bleed .cover__frame {
+    aspect-ratio: auto;
+    height: 100%;
+    /* (settle × parallax: 1.04 × 1.08) */
+    max-inline-size: calc(var(--cap-d) / 1.1232);
+  }
+}
+@media (min-width: 1200px) {
+  .cover__plate { grid-column: 4 / -1; }
+}

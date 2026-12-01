@@ -36,7 +36,18 @@
  *   (src/pages/about-us.astro or about-us/index.astro → /about-us/). A dynamic route builds every
  *   entry of the template its parameter is named after, at its depth: src/pages/[post].astro →
  *   every 'post'; src/pages/category/[category].astro → every 'category'. Take its paths from
- *   `staticPathsOf(template)`. The build checks the claim against dist (integrations/hosting.mjs).
+ *   `staticPathsOf(template)`. A trailing rest parameter named `[...page]` matches nothing or
+ *   `page/<n>`: src/pages/blog/[...page].astro builds /blog/ and /blog/page/<n>/,
+ *   src/pages/category/[category]/[...page].astro every category and its pages (their paths come
+ *   from src/data/blog.ts, not staticPathsOf). The build checks the claim against dist
+ *   (integrations/hosting.mjs).
+ * - page: the paged lists of the new site (design spec 3.7: 10 posts per page, so every
+ *   WordPress /blog/page/<n>/ keeps its place): /blog/page/2/… and /category/<slug>/page/2/…,
+ *   generated below from the blog collection (posts with `draft: true` never count; a post held
+ *   by src/data/holds/ still does, so the map is never short of a page the blog writes). Each
+ *   copies its list's first page (template, label, confirmed, description), with that page as its
+ *   parent and the title suffix " – Page <n>" (spec 9). routesOf, childrenOf and staticPathsOf
+ *   leave them out; `routes` has them.
  *
  * Retired URLs (`redirects`) become explicit 301 lines in dist/_redirects at build time
  * (integrations/hosting.mjs). No catch-all rules: Pages applies redirects before assets.
@@ -62,6 +73,8 @@ export interface Route {
   confirmed: boolean;
   /** A page file renders this path (derived at build time from src/pages) */
   built: boolean;
+  /** Paged lists only: the page number (2…N) of /blog/page/<n>/ or /category/<slug>/page/<n>/ */
+  page?: number;
 }
 
 export interface Redirect {
@@ -532,13 +545,46 @@ const pageFiles: string[][] = (() => {
     .map((segs) => (segs[segs.length - 1] === 'index' ? segs.slice(0, -1) : segs));
 })();
 
-const segsOf = (path: string) => path.split('/').filter(Boolean);
-const builds = (file: string[], e: Entry) => {
-  const segs = segsOf(e.path);
-  return file.length === segs.length && file.every((f, i) => f === segs[i] || f === `[${e.template}]`);
+// — The paged lists (spec 3.7): 10 posts per page, counted from the blog collection's files (only
+//   their `categories` and `draft` fields are imported). Outside Vite nothing is paged. —
+const PER_PAGE = 10;
+const posts: { categories: string[]; draft: boolean }[] = (() => {
+  try {
+    const categories = import.meta.glob<string[]>('/src/content/blog/*.json', { eager: true, import: 'categories' });
+    const drafts = import.meta.glob<boolean>('/src/content/blog/*.json', { eager: true, import: 'draft' });
+    return Object.keys(categories).map((f) => ({ categories: categories[f] ?? [], draft: drafts[f] === true }));
+  } catch {
+    return [];
+  }
+})().filter((p) => !p.draft);
+const pagesOf = (e: Entry): Entry[] => {
+  const n = e.path === '/blog/' ? posts.length : e.template === 'category' ? posts.filter((p) => p.categories.includes(e.label)).length : 0;
+  return Array.from({ length: Math.max(0, Math.ceil(n / PER_PAGE) - 1) }, (_, i) => ({
+    ...e,
+    path: `${e.path}page/${i + 2}/`,
+    parent: e.path,
+    title: `${e.title} – Page ${i + 2}`,
+    page: i + 2,
+  }));
 };
 
-export const routes: readonly Route[] = entries.map((e) => Object.freeze({ ...e, built: pageFiles.some((f) => builds(f, e)) }));
+const segsOf = (path: string) => path.split('/').filter(Boolean);
+/** Does a page file (its path segments, src/pages-relative) render this entry? Static segments
+ *  match themselves; `[<template>]` matches any one segment of an entry of that template; a
+ *  trailing `[...page]` matches nothing or `page/<n>`. */
+const builds = (file: string[], e: Entry) => {
+  const segs = segsOf(e.path);
+  const paged = file[file.length - 1] === '[...page]';
+  const head = paged ? file.slice(0, -1) : file;
+  if (segs.length < head.length) return false;
+  const tail = segs.slice(head.length);
+  if (paged ? !(tail.length === 0 || (tail.length === 2 && tail[0] === 'page' && /^\d+$/.test(tail[1]))) : tail.length) return false;
+  return head.every((f, i) => f === segs[i] || f === `[${e.template}]`);
+};
+
+export const routes: readonly Route[] = entries
+  .flatMap((e) => [e, ...pagesOf(e)])
+  .map((e) => Object.freeze({ ...e, built: pageFiles.some((f) => builds(f, e)) }));
 
 const byPath = new Map(routes.map((r) => [r.path, r]));
 
@@ -571,16 +617,20 @@ export function route(path: string): Route {
   return r;
 }
 
-/** Every route of a template, in map order (menu order for services, locations…). */
-export const routesOf = (template: Template): Route[] => routes.filter((r) => r.template === template);
+/** Every route of a template, in map order (menu order for services, locations…); the paged
+ *  lists' pages 2…N are left out (filter `routes` by `page` for them). */
+export const routesOf = (template: Template): Route[] => routes.filter((r) => r.template === template && !r.page);
 
-/** Pages directly under a page (services of /our-services/, sub-galleries of /gallery/…). */
-export const childrenOf = (path: string): Route[] => routes.filter((r) => r.parent === path);
+/** Pages directly under a page (services of /our-services/, sub-galleries of /gallery/…); the
+ *  paged lists' pages 2…N are left out. */
+export const childrenOf = (path: string): Route[] => routes.filter((r) => r.parent === path && !r.page);
 
-/** Breadcrumb trail from the home to the page (both included). */
+/** Breadcrumb trail from the home to the page (both included). A paged list's page 2…N stands for
+ *  its list: its trail ends at the list's first page (no label repeated). */
 export function trail(path: string): Route[] {
   const out: Route[] = [];
-  for (let r: Route | null = route(path); r; r = r.parent === null ? null : route(r.parent)) out.unshift(r);
+  const at = route(path);
+  for (let r: Route | null = at.page && at.parent ? route(at.parent) : at; r; r = r.parent === null ? null : route(r.parent)) out.unshift(r);
   return out;
 }
 

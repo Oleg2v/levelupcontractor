@@ -23,9 +23,10 @@ import { heroSources } from '../data/images';
 
 const { mAvif, dAvif } = await heroSources();
 // Title, description, canonical and og:image come from src/data/routes.ts and the hero photo
-// (src/data/seo.ts); the FAQ JSON-LD from the questions the FAQ section renders.
+// (src/data/seo.ts); the FAQ JSON-LD from the questions the FAQ section renders. The hero's script
+// line is in the first screen, so its face is preloaded with the other two.
 ---
-<Base faq={faqs}>
+<Base faq={faqs} fonts={['dm', 'glacial', 'script']}>
   <Fragment slot="head">
     <link rel="preload" as="image" type="image/avif" imagesrcset={mAvif} imagesizes="100vw" media="(max-width: 899px)" fetchpriority="high" />
     <link rel="preload" as="image" type="image/avif" imagesrcset={dAvif} imagesizes="100vw" media="(min-width: 900px)" fetchpriority="high" />

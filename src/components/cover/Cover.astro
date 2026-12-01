@@ -1,0 +1,183 @@
+---
+/**
+ * The Cover (design spec 1.2): the first block of every inner page (`#top`), static HTML with
+ * inline CSS (cover.css is never deferred), painted with the first frame; its photo is the LCP
+ * (put cover/CoverPreload.astro in Base's head slot).
+ *
+ * One skeleton, four variants:
+ * - bleed (service pages): crumbs, the H1 as a label, the series word with its orange stop, the
+ *   fact row, the actions; the square cover bleeds from col 7 to the viewport's right edge
+ *   (desktop) or fills a square under the nav (phones);
+ * - plate: About's matted print beside the text (plate.mat), or an article's 3:2 plate under it;
+ * - type: no photo; an aside beside it (the roof mark, the services index, the contact form) or a
+ *   block under it (the gallery tiles, the blog list) through the named slots;
+ * - short (sub-galleries, categories): crumbs and a chapter-size H1, the facts beside it.
+ *
+ * Slots: "aside" (cols 7–12 from 900 px, after the text on phones), "below" (the full container
+ * width, after everything), "text" (in the text column after the standfirst: contact routes),
+ * "text-end" (in the text column after the actions), "title-after" (right after the H1 and the
+ * word: the contact slogan).
+ *
+ * The sizing rule (spec 1.14): the plate never renders wider than its crop ÷ 2 from 900 px and
+ * ÷ 3 below; the settle (scale 1.04, phones and desktop) and the parallax (scale 1.08, desktop)
+ * stay inside those caps, so a bleed plate stops bleeding and right-aligns once a wide viewport
+ * reaches its cap.
+ */
+import Img from '../Img.astro';
+import Crumbs from './Crumbs.astro';
+import FactRow from './FactRow.astro';
+import RoofMark from '../roof/RoofMark.astro';
+import { company } from '../../data/site';
+import { capVars } from '../image';
+import { plateSpan, type CoverProps } from './cover';
+import './cover.css';
+
+export type Props = CoverProps;
+const {
+  variant,
+  tone = 'limestone',
+  crumbs,
+  eyebrow,
+  h1,
+  h1Style,
+  h1Upper = false,
+  word,
+  stop = true,
+  standfirst,
+  meta,
+  facts,
+  factCols,
+  actions = 'none',
+  plate,
+  aside = 'none',
+  vt = true,
+  height = variant === 'bleed' ? 'peek' : 'auto',
+} = Astro.props;
+
+if ((variant === 'bleed' || variant === 'plate') && !plate) throw new Error(`Cover: the ${variant} variant needs a plate`);
+if (word && h1Style !== 'label') throw new Error('Cover: a series word goes with h1Style "label"');
+
+const dark = tone === 'graphite';
+const has = (name: string) => Astro.slots.has(name);
+// The H1 carries the stop only as a cover line that does not end in punctuation (decorative: the
+// accessible name is the H1's own text).
+const h1Stop = stop && !word && h1Style === 'cover' && !/[.!?…]$/.test(h1.trim());
+const long = h1Style === 'article' && h1.length > 90;
+const print = variant === 'plate' && !!plate?.mat;
+const articlePlate = variant === 'plate' && !plate?.mat;
+// The facts sit beside the H1 on a Short cover, in the text column otherwise.
+const factsBeside = variant === 'short';
+const asideKind = aside === 'roof' ? 'roof' : has('aside') ? aside : 'none';
+const frameStyle = plate ? `${capVars(plate.cropW)};--fp-m:${plate.fpM};--fp-d:${plate.fpD}` : undefined;
+---
+<section
+  id="top"
+  class:list={[
+    'cover',
+    `cover--${variant}`,
+    `cover--h-${height}`,
+    { 'cover--dark': dark, 'cover--wide': h1Style === 'article', 'cover--print': print, 'cover--top': asideKind === 'index' || asideKind === 'routes' },
+  ]}
+  data-theme={dark ? 'dark' : 'limestone'}
+  data-nav-tone={dark ? 'light' : 'dark'}
+  aria-labelledby="cover-title"
+>
+  {variant === 'bleed' && plate && (
+    <div class="cover__bleed">
+      <div class="cover__frame" style={frameStyle} data-vt-target={vt ? 'plate' : undefined} data-parallax-frame>
+        <Img
+          src={plate.src}
+          alt={plate.alt}
+          cropW={plate.cropW}
+          span={plateSpan(variant, plate)}
+          loading="eager"
+          fetchpriority="high"
+          position="var(--fp)"
+          class="cover__pic"
+          imgClass="cover__img"
+          data-parallax="4"
+        />
+      </div>
+    </div>
+  )}
+
+  <div class="container cover__grid">
+    <div class="cover__text">
+      {crumbs && crumbs.length > 0 && <div class="cover__crumbs cover__in" style="--i:0"><Crumbs items={crumbs} /></div>}
+      {eyebrow && <p class="label cover__eyebrow cover__in" style="--i:0">{eyebrow}</p>}
+      <h1
+        id="cover-title"
+        class:list={[
+          'cover__h1',
+          `cover__h1--${h1Style}`,
+          { label: h1Style === 'label', 'cover__h1--long': long, 'cover__h1--upper': h1Upper, cover__in: h1Style === 'label', cover__rise: h1Style !== 'label' },
+        ]}
+        style="--i:1"
+        data-vt-target={vt && !word ? 'word' : undefined}
+      >{h1}{h1Stop && <span class="stop" aria-hidden="true">.</span>}</h1>
+      {word && (
+        <p class="cover__word cover__rise" style="--i:2" data-vt-target={vt ? 'word' : undefined}>{word}{stop && <span class="stop" aria-hidden="true">.</span>}</p>
+      )}
+      <slot name="title-after" />
+      {meta && <p class="cover__meta cover__in" style="--i:3">{meta}</p>}
+      {standfirst && <p class="cover__standfirst cover__in" style="--i:3">{standfirst}</p>}
+      <slot name="text" />
+      {facts && facts.length > 0 && !factsBeside && <div class="cover__facts"><FactRow cells={facts} cols={factCols} /></div>}
+      {actions !== 'none' && (
+        <div class="cover__actions cover__in" style="--i:4" data-hero-ctas>
+          {actions === 'consult+phone' ? (
+            <a class="btn btn--accent" href="#contact" data-magnetic>
+              <span class="btn__label">Book a free consultation</span>
+              <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+          ) : (
+            <a class="btn btn--accent" href="/" data-vt="up" data-magnetic>
+              <span class="btn__label">Go Back Home</span>
+              <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+          )}
+          <a class="link cover__call" href={company.phoneHref}>{company.phone}</a>
+        </div>
+      )}
+      <slot name="text-end" />
+    </div>
+
+    {factsBeside && facts && facts.length > 0 && (
+      <div class="cover__side cover__side--facts"><FactRow cells={facts} cols={factCols} /></div>
+    )}
+
+    {print && plate && (
+      <figure class="cover__side cover__print">
+        <div class="cover__mat">
+          <div class="cover__frame cover__frame--print" style={`${frameStyle};aspect-ratio:${plate.src.width} / ${plate.src.height}`} data-vt-target={vt ? 'plate' : undefined}>
+            <Img src={plate.src} alt={plate.alt} cropW={plate.cropW} span="print" loading="eager" fetchpriority="high" position="var(--fp)" class="cover__pic" imgClass="cover__img" />
+          </div>
+        </div>
+        {(plate.caption || plate.captionLabel) && (
+          <figcaption class="cover__caption">
+            {plate.caption && <span class="cover__caption-text">{plate.caption}</span>}
+            {plate.captionLabel && <span class="label cover__caption-label">{plate.captionLabel}</span>}
+          </figcaption>
+        )}
+      </figure>
+    )}
+
+    {asideKind === 'roof' ? (
+      <div class="cover__side cover__aside cover__aside--roof">
+        <RoofMark size={280} sizeM={160} tone={dark ? 'line-light' : 'line'} draw="load" />
+      </div>
+    ) : asideKind !== 'none' && (
+      <div class:list={['cover__side', 'cover__aside', `cover__aside--${asideKind}`]}><slot name="aside" /></div>
+    )}
+
+    {articlePlate && plate && (
+      <div class="cover__plate">
+        <div class="cover__frame cover__frame--article" style={frameStyle} data-vt-target={vt ? 'plate' : undefined}>
+          <Img src={plate.src} alt={plate.alt} cropW={plate.cropW} span="article" loading="eager" fetchpriority="high" position="var(--fp)" class="cover__pic" imgClass="cover__img" />
+        </div>
+      </div>
+    )}
+  </div>
+
+  {has('below') && <div class="container cover__below"><slot name="below" /></div>}
+</section>

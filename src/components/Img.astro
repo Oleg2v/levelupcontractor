@@ -6,9 +6,22 @@
  * The <img> fallback (only for a browser with neither AVIF nor WebP) is a JPEG: Astro's
  * default is PNG for any non-JPEG source (most project photos are WebP), and those PNGs were
  * two thirds of the deploy. The build keeps only its `src` (integrations/first-paint.mjs).
+ *
+ * The inner pages' image rules (design spec 1.14, 7; helpers in ./image.ts), opt-in:
+ * - `cropW`: the width in source pixels of what the frame shows. Writes the caps
+ *   --cap-d (cropW ÷ 2, from 900 px) and --cap-m (cropW ÷ 3, below) on the <picture> and
+ *   data-crop-w on the <img>: the frame applies them (max-inline-size), and
+ *   tests/sizing.spec.ts checks every img[data-crop-w];
+ * - `span`: the layout span; gives `sizes`, capped by cropW (an explicit `sizes` wins);
+ * - with either of them the widths are the spec's [320 … 2000] (up to the source);
+ * - `ph`: the dominant-colour placeholder as the image's background while it loads
+ *   (--ph on the <picture>), from src/data/placeholders.json; on by default with cropW, a
+ *   '#rrggbb' to set it, false for none.
+ * Without these props the output is exactly what it was (the homepage).
  */
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { type Span, capVars, placeholderOf, sizesFor, widthsFor, WIDTHS } from './image';
 
 interface Props {
   src: ImageMetadata;
@@ -22,14 +35,20 @@ interface Props {
   position?: string;
   quality?: number;
   draggable?: boolean;
+  /** Width in source pixels of what the frame shows (sizing caps, spec 1.14) */
+  cropW?: number;
+  /** Layout span: computes `sizes` (spec 7) */
+  span?: Span;
+  /** Dominant-colour placeholder: default on with cropW; a '#rrggbb'; false for none */
+  ph?: boolean | string;
   [key: `data-${string}`]: string | undefined;
 }
 
 const {
   src,
   alt,
-  sizes = '100vw',
-  widths = [480, 720, 960, 1280, 1600, 2000, 2560],
+  sizes,
+  widths,
   class: cls,
   imgClass,
   loading = 'lazy',
@@ -37,26 +56,33 @@ const {
   position = '50% 50%',
   quality = 62,
   draggable,
+  cropW,
+  span,
+  ph,
   ...rest
 } = Astro.props;
 
-const usable = widths.filter((w) => w <= src.width);
-const finalWidths = usable.length ? usable : [src.width];
+const ruled = cropW !== undefined || span !== undefined;
+const finalSizes = sizes ?? (span ? sizesFor(span, cropW) : '100vw');
+const finalWidths = widthsFor(src, widths ?? (ruled ? WIDTHS : [480, 720, 960, 1280, 1600, 2000, 2560]));
+const color = typeof ph === 'string' ? ph : (ph ?? cropW !== undefined) ? placeholderOf(src) : undefined;
+const pictureStyle = [cropW ? capVars(cropW) : '', color ? `--ph:${color}` : ''].filter(Boolean).join(';') || undefined;
 ---
 <Picture
   src={src}
   alt={alt}
   widths={finalWidths}
-  sizes={sizes}
+  sizes={finalSizes}
   formats={['avif', 'webp']}
   fallbackFormat="jpg"
   quality={quality}
   loading={loading}
   decoding={loading === 'eager' ? 'sync' : 'async'}
   fetchpriority={fetchpriority}
-  pictureAttributes={{ class: cls }}
+  pictureAttributes={{ class: cls, style: pictureStyle }}
   class={imgClass}
-  style={`object-position:${position}`}
+  style={`object-position:${position}${color ? ';background-color:var(--ph)' : ''}`}
   draggable={draggable === false ? 'false' : undefined}
+  data-crop-w={cropW ? String(cropW) : undefined}
   {...rest}
 />

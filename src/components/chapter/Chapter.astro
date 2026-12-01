@@ -1,0 +1,76 @@
+---
+/**
+ * A chapter (design spec 1.8): one block of an inner page after the cover, a direct child of
+ * <main>. The opener: a hairline across the text and margin columns → the label row (index in
+ * terracotta + the chapter label of spec 9) → their H2 → their standfirst; then the body.
+ *
+ * - The label row is decorative (aria-hidden) when the chapter has its own H2 (the H2 names the
+ *   section); without one (Overview, General's Services) it names the section (aria-labelledby).
+ *   Chapter labels are never headings.
+ * - The H2 is a focus target (tabindex -1: the contents rail and chapter bar land on it).
+ * - Body: the document frame (spec 1.4) as named grid lines. A child sits in `text` by default
+ *   (cols 4–9 ≤ 38rem from 1200 px, cols 1–8 from 900, full width on phones); a component can
+ *   take `grid-column: wide` (cols 4–12 / 1–12), `margin` (cols 10–12 / 9–12) or `text`. The
+ *   `margin` slot sits beside the start of the body from 900 px and after it on phones.
+ * - Block contract (spec 1.1): .cv, id, data-theme, data-nav-tone, aria-labelledby; `sheet` adds
+ *   data-sheet: give it whenever the chapter uses a component with deferred CSS (everything but
+ *   Chapter and Prose). Chapter 01 with only Chapter + Prose has none: its CSS is inline, so it
+ *   joins right after the first paint and, under a "peek" cover, its hairline and label show in
+ *   the first screen.
+ * First-screen CSS (chapter.css, never deferred). No JS (the H2 and the standfirst use the
+ * existing reveals: data-reveal="lines" / "fade").
+ */
+import './chapter.css';
+
+export interface ChapterProps {
+  /** The section id ('overview', 'why-us'): the contents rail's anchor */
+  id: string;
+  /** '01'…: the chapter number after empty slots are removed */
+  index: string;
+  /** The chapter label (spec 9): 'Overview', 'Why us', 'Before & after' */
+  label: string;
+  /** Their H2 (after trims), when the chapter has one */
+  title?: string;
+  titleLevel?: 2;
+  /** The material (spec 1.1): limestone (text), paper (photos), sand (Process), graphite (3D studio) */
+  theme: 'limestone' | 'paper' | 'sand' | 'graphite';
+  /** default: light on graphite, dark otherwise */
+  navTone?: 'light' | 'dark';
+  /** data-sheet: the chapter is styled by the deferred stylesheet */
+  sheet?: boolean;
+  /** 'hide': the contents rail fades out over this chapter (the 3D studio) */
+  rail?: 'hide';
+  /** Their standfirst: inline HTML (escaped text, <a>, <strong>, <em>) */
+  lead?: string;
+  /** data-review-name, when the H2 is long or missing (review comments) */
+  reviewName?: string;
+  class?: string;
+}
+export type Props = ChapterProps;
+
+const { id, index, label, title, theme, navTone, sheet = false, rail, lead, reviewName, class: cls } = Astro.props;
+const dark = theme === 'graphite';
+---
+<section
+  id={id}
+  class:list={['chapter', 'cv', `chapter--${theme}`, cls]}
+  data-theme={dark ? 'dark' : theme}
+  data-nav-tone={navTone ?? (dark ? 'light' : 'dark')}
+  data-sheet={sheet ? '' : undefined}
+  data-rail={rail}
+  data-review-name={reviewName}
+  aria-labelledby={title ? `${id}-title` : `${id}-label`}
+>
+  <div class="container chapter__grid">
+    <div class="chapter__head">
+      <span class="chapter__rule" aria-hidden="true"></span>
+      <p class="label label--index chapter__label" data-index={index} aria-hidden={title ? 'true' : undefined}><span id={title ? undefined : `${id}-label`}>{label}</span></p>
+      {title && <h2 id={`${id}-title`} class="chapter__title" tabindex="-1" data-reveal="lines">{title}</h2>}
+      {lead && <p class="chapter__lead" data-reveal="fade" data-delay="0.1" set:html={lead} />}
+    </div>
+    <div class="chapter__body">
+      <slot />
+      {Astro.slots.has('margin') && <div class="chapter__margin"><slot name="margin" /></div>}
+    </div>
+  </div>
+</section>

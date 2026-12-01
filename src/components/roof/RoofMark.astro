@@ -1,0 +1,44 @@
+---
+/**
+ * The roof mark (design spec 2.1): the brand's three chevrons (the logo's roof, the homepage's
+ * drawing, viewBox -8 -12 224 200) as inline paths with pathLength="1", so each can draw in.
+ * Decorative (aria-hidden); CSS only (roof.css, first-screen: never deferred).
+ *
+ * size: px from 900 px (sizeM below: default size). tone: line (1.25-px ink strokes at any size),
+ * line-light (the same on dark), ink-on-orange (ink chevrons on the orange tile; size = the tile).
+ * draw:
+ * - load: draws in on the first paint, bottom chevron first (dur, default 1.6 s; 0.12-s stagger);
+ * - once: draws in as it scrolls into view (a scroll-driven timeline, compositor-friendly, no JS;
+ *   drawn where scroll timelines are unsupported);
+ * - scroll: in thirds on a timeline the parent names: --roof-tl (a view-timeline of the parent,
+ *   e.g. the page turn's) and --roof-range (default entry 25% cover 50%);
+ * - none: drawn.
+ * Reduced motion: drawn. Without the animation (a view-transition arrival) it stands drawn.
+ */
+import './roof.css';
+
+export interface RoofMarkProps {
+  /** px from 900 px */
+  size: number;
+  /** px below 900 px (default: size) */
+  sizeM?: number;
+  tone: 'ink-on-orange' | 'line' | 'line-light';
+  draw: 'scroll' | 'once' | 'load' | 'none';
+  /** draw="load": seconds (default 1.6) */
+  dur?: number;
+  class?: string;
+}
+export type Props = RoofMarkProps;
+const { size, sizeM, tone, draw, dur, class: cls } = Astro.props;
+// bottom → middle → top: the order they draw in
+const chevrons = ['M0 176 L104 96 L208 176', 'M0 128 L104 48 L208 128', 'M0 80 L104 0 L208 80'];
+---
+<span
+  class:list={['roof', `roof--${tone}`, `roof--${draw}`, cls]}
+  style={`--roof-s:${size};--roof-sm:${sizeM ?? size}${dur ? `;--roof-dur:${dur}s` : ''}`}
+  aria-hidden="true"
+>
+  <svg viewBox="-8 -12 224 200" focusable="false">
+    {chevrons.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}
+  </svg>
+</span>

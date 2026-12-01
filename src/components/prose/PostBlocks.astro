@@ -1,0 +1,38 @@
+---
+/**
+ * STUB (phase 0): the article renderer of design spec 3.8 belongs to the blog track (track D),
+ * which replaces this file. Until then it renders a post's blocks as plain semantic HTML: the
+ * H2s, H3s (the single H4 as an H3), paragraphs (a whole-bold one as a run-in subhead), lists
+ * and images (capped by their crop), with no openers, rows or FAQ.
+ */
+import type { ImageMetadata } from 'astro';
+import Img from '../Img.astro';
+import { isRunIn, type PostBlock } from './prose';
+
+interface Props {
+  blocks: PostBlock[];
+}
+const { blocks } = Astro.props;
+const item = (i: string | string[]) => (Array.isArray(i) ? i.map((p) => `<p>${p}</p>`).join('') : i);
+---
+{blocks.map((b) => {
+  switch (b.type) {
+    case 'h2':
+      return <h2 id={b.id} set:html={b.html} />;
+    case 'h3':
+    case 'h4':
+      return <h3 id={b.id} set:html={b.html} />;
+    case 'p':
+      return <p class={isRunIn(b.html) ? 'runin' : undefined} set:html={b.html} />;
+    case 'ul':
+      return <ul>{b.items.map((i) => <li set:html={item(i)} />)}</ul>;
+    case 'ol':
+      return <ol>{b.items.map((i) => <li set:html={item(i)} />)}</ol>;
+    case 'img':
+      return (
+        <figure>
+          <Img src={b.src as ImageMetadata} alt={b.alt} cropW={b.width} span="text" />
+        </figure>
+      );
+  }
+})}

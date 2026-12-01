@@ -22,7 +22,7 @@ const ways = [
 ];
 const roof = ['M0 80 L104 0 L208 80', 'M0 128 L104 48 L208 128', 'M0 176 L104 96 L208 176'];
 ---
-<Base title="Page not found | Level Up Contractor" description="This page is not on levelupcontractor.com. Start again from the home page, our services, the gallery or the contact page.">
+<Base fonts={['dm', 'glacial', 'script']} title="Page not found | Level Up Contractor" description="This page is not on levelupcontractor.com. Start again from the home page, our services, the gallery or the contact page.">
   <section id="top" class="nf" data-theme="dark" data-nav-tone="light" aria-labelledby="nf-title">
     <svg class="nf__art" viewBox="-8 -12 224 200" aria-hidden="true" focusable="false">
       {roof.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}

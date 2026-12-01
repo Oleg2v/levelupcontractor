@@ -1,0 +1,58 @@
+---
+/**
+ * The contents (design spec 1.7, "the Ruler"): one DOM at every size, the first direct child of
+ * <main> after the cover, on pages with 4 chapters or more (pass Base `hasContents` too).
+ * - Without JS: a real table of contents after the cover.
+ * - With JS, from the first frame: taken out of the flow (position fixed, invisible, still in the
+ *   tab order right after the cover, visible while it holds focus) by the inline rule in
+ *   contents.css, so it never shifts the layout. The behavior (desktop rail from 1200 px, the
+ *   phone chapter bar and its bottom sheet, the current chapter, the roofs drawing) and the rest
+ *   of its CSS (deferred) are contents/contents.init.ts and its stylesheet (track B); the nav
+ *   declares data-init="contents" once that module exists.
+ * Exempt from the block lints (data-nav-tone, .cv, id): it is fixed UI, not a block.
+ */
+import type { ContentsProps } from './contents';
+import './contents.css';
+
+export type Props = ContentsProps;
+const { chapters, title } = Astro.props;
+// The behavior module is track B's (contents/contents.init.ts): declared as soon as it exists, so
+// a page never asks for a module that is not there (page lint, main.ts).
+const behavior = Object.keys(import.meta.glob('./contents.init.ts')).length > 0;
+const total = String(chapters.length).padStart(2, '0');
+const first = chapters[0];
+---
+<nav class="contents" aria-label={title} data-init={behavior ? 'contents' : undefined}>
+  <button
+    class="contents__bar"
+    type="button"
+    aria-expanded="false"
+    aria-controls="contents-sheet"
+    aria-label={`Chapter 1 of ${chapters.length}: ${first.label}. Show all chapters`}
+    hidden
+  >
+    <span class="contents__now">{first.index} / {total} {first.label}</span>
+    <span class="contents__segs" aria-hidden="true">{chapters.map(() => <i></i>)}</span>
+  </button>
+  <div class="contents__list">
+    <p class="label contents__title" aria-hidden="true">{title}</p>
+    <p class="contents__numeral" aria-hidden="true"><span>{first.index}</span> / {total}</p>
+    <ol role="list">
+      {chapters.map((c) => (
+        <li>
+          <a href={`#${c.id}`}>
+            <span class="contents__idx">{c.index}</span>{' '}<span class="contents__lbl">{c.label}</span>
+            {/* (sized and stroked by its attributes too: legible before any stylesheet) */}
+            <svg class="contents__roof" viewBox="0 0 14 12" width="14" height="12" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true" focusable="false">
+              <path d="M1 11 L7 7 L13 11" pathLength="1" />
+              <path d="M1 8 L7 4 L13 8" pathLength="1" />
+              <path d="M1 5 L7 1 L13 5" pathLength="1" />
+            </svg>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <a class="link contents__foot" href="#contact">Book a free consultation<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a>
+  </div>
+  <dialog class="contents__sheet" id="contents-sheet" aria-label={title}></dialog>
+</nav>

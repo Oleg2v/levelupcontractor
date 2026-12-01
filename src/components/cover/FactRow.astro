@@ -1,0 +1,71 @@
+---
+/**
+ * The fact row (design spec 1.2): a ruled row of label/value cells under the cover word. Values
+ * come only from site.ts, content.ts and page data; nothing in the row ever animates but its
+ * hairlines. A linked cell is one link over the whole cell (≥ 44 px): external records open in a
+ * new tab with an always-visible ↗; on fine pointers a "Verify" tag slides out beside the label
+ * on hover or keyboard focus (it repeats the screen-reader text, which says where the link goes).
+ * Four cells sit in one row where the column is wide enough (a container query on the cover's
+ * text column), else 2 × 2. First-screen CSS (factrow.css, not deferred).
+ * The stars are drawn as people/Stars.astro draws them (an outlined row and a filled row clipped
+ * to value / 5), with first-screen styles: Stars.astro's are deferred, and sharing that component
+ * here would reorder the homepage's deferred stylesheet.
+ */
+import type { FactRowProps } from './cover';
+import './factrow.css';
+
+export type Props = FactRowProps;
+const { cells, cols } = Astro.props;
+const external = (href: string) => /^https?:/.test(href);
+const FIVE = [0, 1, 2, 3, 4];
+const starsStyle = (value: string) => {
+  const v = Math.max(0, Math.min(5, Number(value) || 5));
+  const full = Math.floor(v);
+  return `--full:${full};--frac:${+(v - full).toFixed(3)}`;
+};
+const SR: Record<'cslb' | 'yelp', string> = {
+  cslb: ' (verify on the Contractors State License Board website, opens in a new tab)',
+  yelp: ' (opens in a new tab)',
+};
+---
+<dl class:list={['facts', { 'facts--row': cols !== 2 }]} style={`--n:${cols ?? cells.length}`}>
+  {cells.map((c) => (
+    <div class:list={['fact', { 'fact--link': !!c.href }]}>
+      <dt class="label fact__label">
+        {c.label}
+        {c.verify && <span class="fact__verify" aria-hidden="true">Verify</span>}
+      </dt>
+      <dd class="fact__value">
+        {c.href ? (
+          <a
+            class="fact__link"
+            href={c.href}
+            target={external(c.href) ? '_blank' : undefined}
+            rel={external(c.href) ? 'noopener' : undefined}
+          >
+            {c.value}
+            {c.verify === 'yelp' && <span class="sr-only"> on Yelp</span>}
+            {c.stars && (
+              <span class="fact__stars" style={starsStyle(c.value)} aria-hidden="true">
+                <span class="fact__stars-row">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                <span class="fact__stars-row fact__stars-row--fill">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+              </span>
+            )}
+            <svg class="icon fact__go" aria-hidden="true"><use href={external(c.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
+            {c.verify ? <span class="sr-only">{SR[c.verify]}</span> : external(c.href) && <span class="sr-only"> (opens in a new tab)</span>}
+          </a>
+        ) : (
+          <>
+            {c.value}
+            {c.stars && (
+              <span class="fact__stars" style={starsStyle(c.value)} aria-hidden="true">
+                <span class="fact__stars-row">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                <span class="fact__stars-row fact__stars-row--fill">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+              </span>
+            )}
+          </>
+        )}
+      </dd>
+    </div>
+  ))}
+</dl>

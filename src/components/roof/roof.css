@@ -1,0 +1,54 @@
+/* The roof mark (design spec 2.1). First-screen CSS: never wrapped (Garage and the 404 draw it
+   in their cover). */
+.roof {
+  --roof-k: var(--roof-sm);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--roof-k) * 1px);
+  aspect-ratio: 224 / 200;
+  line-height: 0;
+}
+@media (min-width: 900px) { .roof { --roof-k: var(--roof-s); } }
+.roof svg { width: 100%; height: auto; overflow: visible; }
+.roof path { fill: none; stroke: currentColor; stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* line tones: 1.25-px strokes whatever the size (in the drawing's own units: a non-scaling stroke
+   would measure the dashes in screen pixels and break the pathLength="1" draw) */
+.roof--line { color: var(--c-ink); }
+.roof--line-light { color: var(--c-on-dark); }
+.roof--line path,
+.roof--line-light path { stroke-width: calc(1.25 * 224 / var(--roof-k)); stroke-linecap: square; }
+
+/* the tile: ink chevrons on the orange square (menu preview, hub row, turn, author block) */
+.roof--ink-on-orange { aspect-ratio: 1; border-radius: var(--radius); background: var(--c-brand); color: var(--c-ink); }
+.roof--ink-on-orange svg { width: 58%; }
+.roof--ink-on-orange path { stroke-width: 22; stroke-linecap: butt; stroke-linejoin: miter; }
+
+/* load: drawn in on the first paint, bottom chevron first */
+.roof--load path {
+  animation: roof-draw var(--roof-dur, 1.6s) var(--ease) both;
+  animation-delay: calc(0.2s + var(--i) * 0.12s);
+}
+@keyframes roof-draw { from { stroke-dashoffset: 1; } }
+
+/* once / scroll: in thirds along a scroll timeline (bottom 0–33 %, middle 33–66 %, top 66–100 %),
+   linear, as all scrubbed motion is */
+@supports (animation-timeline: view()) {
+  .roof--once { view-timeline: --roof block; }
+  .roof--once path,
+  .roof--scroll path {
+    animation: roof-third-0 linear both;
+    animation-timeline: var(--roof-tl, --roof);
+    animation-range: var(--roof-range, entry 25% cover 50%);
+  }
+  .roof--once path:nth-child(2), .roof--scroll path:nth-child(2) { animation-name: roof-third-1; }
+  .roof--once path:nth-child(3), .roof--scroll path:nth-child(3) { animation-name: roof-third-2; }
+}
+@keyframes roof-third-0 { 0% { stroke-dashoffset: 1; } 33.3%, 100% { stroke-dashoffset: 0; } }
+@keyframes roof-third-1 { 0%, 33.3% { stroke-dashoffset: 1; } 66.6%, 100% { stroke-dashoffset: 0; } }
+@keyframes roof-third-2 { 0%, 66.6% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .roof path { animation: none !important; }
+}

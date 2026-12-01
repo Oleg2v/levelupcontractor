@@ -1,0 +1,27 @@
+---
+/**
+ * STUB (phase 0): the article template belongs to track D (design spec 3.8), which replaces this
+ * file (and prose/PostBlocks.astro). It builds one entry, the first post of the URL map, as a
+ * minimal valid page: a Type cover with the crumbs "BLOG / {first category}", the title and the
+ * meta line. It proves that a root-level [post] route builds and coexists with [service] and
+ * [subgallery] in `astro dev` and `astro build`.
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import { crumbTrail } from '../components/cover/cover';
+import { routes, staticPathsOf, type Route } from '../data/routes';
+
+export const getStaticPaths = () => staticPathsOf('post').slice(0, 1);
+
+const { route } = Astro.props as { route: Route };
+const post = await getEntry('blog', route.path.slice(1, -1));
+if (!post || post.data.draft) throw new Error(`[post] stub: no post for ${route.path}`);
+const { title, byline, date, readingMinutes, categories } = post.data;
+const category = routes.find((r) => r.template === 'category' && !r.page && r.label === categories[0]);
+const trail = crumbTrail([{ label: 'Blog', path: '/blog/', fallback: '/' }, ...(category ? [{ label: category.label, path: category.path, fallback: '/' }] : [])]);
+const day = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
+---
+<Base navTone="dark" themeColor="#f8f5f4" breadcrumbs={trail.seo}>
+  <Cover variant="type" crumbs={trail.items} h1={title} h1Style="article" meta={`${byline} · ${day} · ${readingMinutes} min read`} />
+</Base>

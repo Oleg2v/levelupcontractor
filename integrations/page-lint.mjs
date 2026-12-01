@@ -95,7 +95,9 @@ export function lintPage({ html, inline, deferred, initModules }) {
   const main = body && find(body, (e) => e.name === 'main');
   if (!body || !main) return ['no <main>: every page renders its blocks inside Base (<main id="main">)'];
 
-  const blocks = main.children.filter((e) => !['script', 'style', 'template', 'noscript', 'link'].includes(e.name));
+  // (main > .contents, the contents rail of the inner pages, is fixed UI rather than a block: no
+  // data-nav-tone, not .cv, no review id; design spec 1.1)
+  const blocks = main.children.filter((e) => !['script', 'style', 'template', 'noscript', 'link'].includes(e.name) && !classes(e).includes('contents'));
   const footer = body.children.find((e) => e.name === 'footer') || null;
   const first = blocks[0];
   const inlineCls = selectorClasses(inline);

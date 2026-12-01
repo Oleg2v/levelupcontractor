@@ -1,0 +1,19 @@
+/* The contents (design spec 1.7): the first-screen part only, never wrapped. With JS the list
+   leaves the flow before the first paint (no layout shift) and stays reachable by keyboard
+   right after the cover (never visibility or display); everything else about it is deferred
+   (contents.init.ts and its stylesheet). */
+html.js .contents {
+  position: fixed;
+  z-index: calc(var(--z-sticky) - 1);
+  top: calc(var(--nav-h) + env(safe-area-inset-top) + 1rem);
+  left: var(--gutter);
+  opacity: 0;
+  pointer-events: none;
+}
+html.js .contents:focus-within { opacity: 1; pointer-events: auto; }
+
+/* Anchors and focus land below the nav and, under 1200 px, the chapter bar (WCAG 2.4.11) */
+html.has-contents { scroll-padding-top: calc(var(--nav-h) + var(--bar-h) + 16px); }
+@media (min-width: 1200px) {
+  html.has-contents { scroll-padding-top: calc(var(--nav-h) + 24px); }
+}

@@ -13,7 +13,13 @@ import { seoFor, type SeoProps } from '../data/seo';
 // the same file, so each preload is the very request the CSS makes.
 import dmSansBasic from '../assets/fonts/dm-sans-var-basic.woff2?url';
 import glacialBasic from '../assets/fonts/glacial-400-basic.woff2?url';
+import glacialBold from '../assets/fonts/glacial-700-basic.woff2?url';
 import scriptLetters from '../assets/fonts/allura-400-letters.woff2?url';
+
+/** A preloadable first-screen face (the file the CSS asks for first): DM Sans (variable), Glacial
+ *  Indifference 400 and 700, the brand script's letters. */
+export type FontKey = 'dm' | 'glacial' | 'glacial-700' | 'script';
+const FONT_FILES: Record<FontKey, string> = { dm: dmSansBasic, glacial: glacialBasic, 'glacial-700': glacialBold, script: scriptLetters };
 
 /**
  * SEO (src/data/seo.ts): every field is optional for a page in src/data/routes.ts; Base reads
@@ -25,11 +31,27 @@ import scriptLetters from '../assets/fonts/allura-400-letters.woff2?url';
  * - breadcrumbs: [{ label, path }] home first (default: trail(path)); false for none
  * - faq: the FAQ items the page renders (FAQPage JSON-LD); schema: more JSON-LD nodes
  * - noindex: true keeps the page out of search in the production build too
+ * Page frame (design spec 2.2):
+ * - navTone: the header's tone at the first paint, the first block's data-nav-tone ('light' over a
+ *   dark first screen, 'dark' over a light one; the page lint checks they match)
+ * - themeColor: <meta name="theme-color"> (the browser's UI tint on phones), e.g. '#f8f5f4' over
+ *   a limestone cover
+ * - fonts: the faces the first screen uses, preloaded in this order (default ['dm', 'glacial']; the
+ *   script only where a script line is in the first screen: the homepage and /contact-us/;
+ *   'glacial-700' on an article whose first 1,200 characters set bold)
+ * - hasContents: the page has the contents rail / chapter bar (html.has-contents: scroll padding
+ *   under the nav and the bar)
  */
 interface Props extends SeoProps {
   /** Kept for the lab pages; there is no preloader any more (the hero paints with the first frame). */
   preloader?: boolean;
+  navTone?: 'light' | 'dark';
+  themeColor?: string;
+  fonts?: FontKey[];
+  hasContents?: boolean;
 }
+const { navTone = 'light', themeColor = '#0b0b0b', fonts = ['dm', 'glacial'], hasContents = false } = Astro.props;
+const preloads = (['dm', 'glacial', 'glacial-700', 'script'] as const).filter((f) => fonts.includes(f)).map((f) => FONT_FILES[f]);
 // (<html data-page>: the page's path for the review layer, src/components/review/sections.ts,
 // written only where there is no canonical link to read it from: the 404 page answers at any
 // address.)
@@ -41,7 +63,7 @@ const isHome = Astro.url.pathname === '/';
 const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${href}`);
 ---
 <!doctype html>
-<html lang="en" data-page={head.canonical ? undefined : head.path}>
+<html lang="en" class={hasContents ? 'has-contents' : undefined} data-page={head.canonical ? undefined : head.path}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -51,7 +73,7 @@ const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${hre
         (src/data/seo.ts, deploy/README.md). */}
     <meta name="robots" content={head.robots} />
     {head.canonical && <link rel="canonical" href={head.canonical} />}
-    <meta name="theme-color" content="#0b0b0b" />
+    <meta name="theme-color" content={themeColor} />
     <meta name="format-detection" content="telephone=no" />
     {/* Search Console verification of levelupcontractor.com: its own domain only */}
     {head.verification && <meta name="google-site-verification" content="B9LYekkBwuIJGEyQtiM9cL-g2dmRntoep8iEF9B4wXU" />}
@@ -71,9 +93,7 @@ const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${hre
     {head.article?.section && <meta property="article:section" content={head.article.section} />}
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preload" href={dmSansBasic} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={glacialBasic} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={scriptLetters} as="font" type="font/woff2" crossorigin />
+    {preloads.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
     <slot name="head" />
     {/* Level Up marketing tags — the same IDs as levelupcontractor.com today:
         GTM-MP8D9PS3 + GTM-P9GCPX8F, GA4 G-12VEBQ0JXM, Google Ads AW-612803648,
@@ -317,7 +337,7 @@ const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${hre
     <a class="skip-link" href="#main">Skip to content</a>
     <Sprite />
 
-    <header class="nav" data-tone="light">
+    <header class="nav" data-tone={navTone}>
       <div class="container nav__bar">
         <a class="nav__logo" href={isHome ? '#top' : '/'} aria-label={isHome ? 'Level Up Contractor — back to top' : 'Level Up Contractor — home'}><Logo /></a>
         <nav class="nav__links" aria-label="Primary">
