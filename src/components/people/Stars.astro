@@ -35,6 +35,8 @@ const stars = [0, 1, 2, 3, 4];
 </span>
 
 <style>
+  /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
   .stars {
     --s: 0.8125rem;
     --g: 0.1875rem;
@@ -69,4 +71,5 @@ const stars = [0, 1, 2, 3, 4];
   .stars--partial .stars__row--fill {
     width: calc(var(--full) * (var(--s) + var(--g)) + var(--frac) * var(--s));
   }
+  } /* @supports (--lu-later: 1) */
 </style>

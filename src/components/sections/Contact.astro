@@ -227,6 +227,8 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
 </section>
 
 <style>
+  /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
   .ct {
     padding-bottom: var(--stack-xl);
     overflow: clip;
@@ -640,4 +642,5 @@ const lead = 'Tell us about your home and what you have in mind. We’ll get bac
   :global(.reveal-off) .ct__frame[data-ct-door] { clip-path: none !important; }
   :global(.reveal-off) .ct__bar { transform: none !important; }
   :global(.reveal-off) .ct__frame[data-ct-door] :global(img) { opacity: 1 !important; }
+  } /* @supports (--lu-later: 1) */
 </style>

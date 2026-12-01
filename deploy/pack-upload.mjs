@@ -1,33 +1,35 @@
-// Deterministic Pages deploy: rename hashed assets in /_a/ to short sequential names,
-// rewrite references, upload every file under key = sha256('lu1|' + path)[0..32].
-// The deployment manifest can then be rebuilt from (ext, count) groups + a few fixed paths.
+// Deterministic Pages deploy: rename the hashed assets in /_a/ to short sequential names
+// (deploy/asset-names.mjs), rewrite the references, upload every file under
+// key = sha256(SALT + path)[0..32]. The deployment manifest can then be rebuilt from
+// (ext, count) groups + the fixed paths (every page, the root files).
+// The Pages control files (_headers, _redirects, _routes.json) are never uploaded as assets:
+// they go into the deployment call as form fields of the same name (README.md).
 // usage: NODE_USE_ENV_PROXY=1 node pack-upload.mjs <dist> <out> <jwtFile>
-import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, cpSync, rmSync } from 'node:fs';
-import { join, extname, relative, sep, dirname } from 'node:path';
+//        node pack-upload.mjs <dist> <out> --dry   (rename and check only: no network; serve <out>
+//                                                   to measure the pages exactly as they will ship)
+import { readFileSync, writeFileSync, readdirSync, statSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { createHash } from 'node:crypto';
+import { shortNames, ext } from './asset-names.mjs';
 
-const [dist, out, jwtFile] = process.argv.slice(2);
-const jwt = readFileSync(jwtFile, 'utf8').trim();
+const [dist, out, third] = process.argv.slice(2);
+const dry = third === '--dry';
+const jwt = dry ? '' : readFileSync(third, 'utf8').trim();
 const API = 'https://api.cloudflare.com/client/v4';
-const ORDER = ['avif', 'webp', 'png', 'jpg', 'jpeg', 'js', 'mjs', 'css', 'svg', 'woff2', 'json'];
-const TEXT = new Set(['html', 'js', 'mjs', 'css', 'svg', 'json', 'webmanifest', 'txt']);
-const MIME = { html: 'text/html', css: 'text/css', js: 'application/javascript', mjs: 'application/javascript', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif', woff2: 'font/woff2', txt: 'text/plain' };
+const TEXT = new Set(['html', 'js', 'mjs', 'css', 'svg', 'json', 'webmanifest', 'txt', 'xml']);
+const MIME = {
+  html: 'text/html', css: 'text/css', js: 'application/javascript', mjs: 'application/javascript', json: 'application/json',
+  svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif',
+  ico: 'image/x-icon', woff2: 'font/woff2', woff: 'font/woff', txt: 'text/plain', xml: 'application/xml',
+  webmanifest: 'application/manifest+json', pdf: 'application/pdf', mp4: 'video/mp4', webm: 'video/webm',
+};
+const CONTROL = ['/_headers', '/_redirects', '/_routes.json'];
 
 rmSync(out, { recursive: true, force: true });
 cpSync(dist, out, { recursive: true });
 const A = join(out, '_a');
 const names = readdirSync(A).filter((n) => statSync(join(A, n)).isFile());
-const ext = (n) => extname(n).slice(1).toLowerCase();
-const rank = (e) => (ORDER.indexOf(e) === -1 ? 99 : ORDER.indexOf(e));
-names.sort((a, b) => rank(ext(a)) - rank(ext(b)) || (ext(a) < ext(b) ? -1 : ext(a) > ext(b) ? 1 : 0) || (a < b ? -1 : 1));
-const map = new Map();
-const groups = [];
-names.forEach((n, i) => {
-  const e = ext(n);
-  map.set(n, `${process.env.PREFIX || ""}${i}.${e}`);
-  if (!groups.length || groups[groups.length - 1][0] !== e) groups.push([e, 0]);
-  groups[groups.length - 1][1]++;
-});
+const { map, groups } = shortNames(names, process.env.PREFIX || '');
 // rename
 for (const [from, to] of map) {
   const buf = readFileSync(join(A, from));
@@ -46,19 +48,31 @@ for (const p of walk(out)) {
   const t = s.replace(re, (_, pre, name) => { rewrites++; return pre + map.get(name); });
   if (t !== s) writeFileSync(p, t);
 }
-// leftover check: any old name still referenced?
+// leftover check: any old name still referenced anywhere? (every name: the text is tokenized once)
+const old = new Set(map.keys());
 let leftovers = 0;
 for (const p of walk(out)) {
   if (!TEXT.has(ext(p))) continue;
-  const s = readFileSync(p, 'utf8');
-  for (const n of sorted.slice(0, 2000)) if (s.includes(n)) { leftovers++; console.log('LEFTOVER', n, 'in', relative(out, p)); break; }
+  for (const m of readFileSync(p, 'utf8').matchAll(/[\w.-]+\.[a-z0-9]{2,5}\b/g)) {
+    if (old.has(m[0])) { leftovers++; console.log('LEFTOVER', m[0], 'in', relative(out, p)); }
+  }
 }
+if (leftovers) throw new Error(`${leftovers} reference(s) to old asset names: nothing uploaded`);
 
 const key = (path) => createHash('sha256').update((process.env.SALT || 'lu1|') + path).digest('hex').slice(0, 32);
 const files = walk(out)
   .map((p) => ({ p, rel: '/' + relative(out, p).split(sep).join('/') }))
-  .filter((f) => !['/_headers', '/_redirects', '/_routes.json'].includes(f.rel));
+  .filter((f) => !CONTROL.includes(f.rel));
 for (const f of files) { f.k = key(f.rel); f.size = statSync(f.p).size; f.type = MIME[ext(f.p)] || 'application/octet-stream'; }
+const unknown = [...new Set(files.filter((f) => f.type === 'application/octet-stream').map((f) => ext(f.p)))];
+if (unknown.length) console.warn(`no MIME type for: ${unknown.join(', ')} (served as application/octet-stream)`);
+const fixed = files.filter((f) => !f.rel.startsWith('/_a/')).map((f) => f.rel);
+const control = CONTROL.filter((c) => existsSync(join(out, c.slice(1))));
+
+if (dry) {
+  console.log(JSON.stringify({ dry: true, rewrites, leftovers, total: files.length, bytes: files.reduce((n, f) => n + f.size, 0), groups, fixed, control }));
+  process.exit(0);
+}
 
 async function call(path, body) {
   for (let a = 1; a <= 4; a++) {
@@ -79,5 +93,5 @@ const flush = async () => { if (!bucket.length) return; await call('/pages/asset
 for (const f of up) { if (bucket.length && (size + f.size > 16e6 || bucket.length >= 200)) await flush(); bucket.push(f); size += f.size; }
 await flush();
 await call('/pages/assets/upsert-hashes', { hashes: files.map((f) => f.k) });
-const fixed = files.filter((f) => !f.rel.startsWith('/_a/')).map((f) => f.rel);
-console.log(JSON.stringify({ rewrites, leftovers, total: files.length, groups, fixed }));
+// `control`: the Pages files to send as form fields of the deployment call (same names)
+console.log(JSON.stringify({ rewrites, leftovers, total: files.length, groups, fixed, control }));

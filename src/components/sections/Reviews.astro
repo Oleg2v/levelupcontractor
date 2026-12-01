@@ -87,6 +87,8 @@ const rating = Number(company.yelpRating);
 </section>
 
 <style>
+  /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
   .rv {
     /* where the first column starts: the container's content edge */
     --rv-start: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
@@ -353,4 +355,5 @@ const rating = Number(company.yelpRating);
     .rv-viewport { scrollbar-width: thin; scrollbar-color: var(--c-line-strong) transparent; }
     .rv-viewport::-webkit-scrollbar { display: initial; height: 4px; }
   }
+  } /* @supports (--lu-later: 1) */
 </style>

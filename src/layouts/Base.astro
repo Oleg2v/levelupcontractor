@@ -2,9 +2,17 @@
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/chrome.css';
+// (deferred: below-the-fold faces and the cursor, on every page; see the file)
+import '../styles/later.css';
 import Sprite from '../components/Sprite.astro';
 import Logo from '../components/Logo.astro';
 import { company, nav } from '../data/site';
+// The first screen's faces, preloaded. They are content-hashed files in /_a/ (cached for a year,
+// a new name whenever a file changes): the CSS url() in tokens.css and these imports resolve to
+// the same file, so each preload is the very request the CSS makes.
+import dmSansBasic from '../assets/fonts/dm-sans-var-basic.woff2?url';
+import glacialBasic from '../assets/fonts/glacial-400-basic.woff2?url';
+import scriptLetters from '../assets/fonts/allura-400-letters.woff2?url';
 
 interface Props {
   title: string;
@@ -16,6 +24,11 @@ interface Props {
   preloader?: boolean;
 }
 const { title, description, schema = [], ogImage = '/og.jpg' } = Astro.props;
+// The chrome's section links (#services, #contact…) point into the homepage. On any other page
+// they lead to the homepage's section (/#contact), and the logo leads home. (Interim: the menu
+// and footer models replace this.)
+const isHome = Astro.url.pathname === '/';
+const link = (href: string) => (isHome || !href.startsWith('#') ? href : `/${href}`);
 const site = Astro.site ? Astro.site.toString().replace(/\/$/, '') : '';
 const ogUrl = ogImage.startsWith('http') ? ogImage : `${site}${ogImage}`;
 
@@ -72,9 +85,9 @@ const jsonLd = [business, ...schema];
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preload" href="/fonts/dm-sans-var-basic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/glacial-400-basic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/allura-400-letters.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={dmSansBasic} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={glacialBasic} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={scriptLetters} as="font" type="font/woff2" crossorigin />
     <slot name="head" />
     {/* Level Up marketing tags — the same IDs as levelupcontractor.com today:
         GTM-MP8D9PS3 + GTM-P9GCPX8F, GA4 G-12VEBQ0JXM, Google Ads AW-612803648,
@@ -320,12 +333,12 @@ const jsonLd = [business, ...schema];
 
     <header class="nav" data-tone="light">
       <div class="container nav__bar">
-        <a class="nav__logo" href="#top" aria-label="Level Up Contractor — back to top"><Logo /></a>
+        <a class="nav__logo" href={isHome ? '#top' : '/'} aria-label={isHome ? 'Level Up Contractor — back to top' : 'Level Up Contractor — home'}><Logo /></a>
         <nav class="nav__links" aria-label="Primary">
-          {nav.slice(0, 5).map((l) => <a class="link-quiet" href={l.href}>{l.label}</a>)}
+          {nav.slice(0, 5).map((l) => <a class="link-quiet" href={link(l.href)}>{l.label}</a>)}
         </nav>
         <div class="nav__actions">
-          <a class="btn btn--sm btn--accent nav__cta" href="#contact" data-magnetic><span class="btn__label">Book a free consultation</span></a>
+          <a class="btn btn--sm btn--accent nav__cta" href={link('#contact')} data-magnetic><span class="btn__label">Book a free consultation</span></a>
           <a class="nav__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
             <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
           </a>
@@ -339,11 +352,11 @@ const jsonLd = [business, ...schema];
     <div class="menu" id="menu" data-theme="dark" inert>
       <ul class="menu__list" role="list">
         {nav.map((l, i) => (
-          <li class="menu__item"><a href={l.href}><small>{String(i + 1).padStart(2, '0')}</small>{l.label}</a></li>
+          <li class="menu__item"><a href={link(l.href)}><small>{String(i + 1).padStart(2, '0')}</small>{l.label}</a></li>
         ))}
       </ul>
       <div class="menu__foot">
-        <a class="btn btn--accent menu__cta" href="#contact"><span class="btn__label">Book a free consultation</span></a>
+        <a class="btn btn--accent menu__cta" href={link('#contact')}><span class="btn__label">Book a free consultation</span></a>
         <a href={company.phoneHref}>{company.phone}</a>
         <!--email_off--><a href={`mailto:${company.email}`}>{company.email}</a><!--/email_off-->
         <span>{company.address.street}, {company.address.city}, {company.address.region} {company.address.postalCode}</span>
@@ -360,7 +373,7 @@ const jsonLd = [business, ...schema];
       <a class="sticky-cta__call" href={company.phoneHref} aria-label={`Call ${company.phone}`}>
         <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
       </a>
-      <a class="btn btn--accent" href="#contact"><span class="btn__label">Book a free consultation</span></a>
+      <a class="btn btn--accent" href={link('#contact')}><span class="btn__label">Book a free consultation</span></a>
     </div>
 
     <div class="grain" aria-hidden="true"></div>

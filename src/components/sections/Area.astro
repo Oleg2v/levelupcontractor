@@ -15,7 +15,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const fullAddress = `${company.address.street}, ${company.address.city}, ${company.address.region} ${company.address.postalCode}`;
 const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${company.legalName}, ${fullAddress}`)}`;
 ---
-<section id="area" class="area cv" data-sheet data-theme="dark" data-nav-tone="light" aria-labelledby="area-title">
+<section id="area" class="area cv" data-sheet data-theme="dark" data-nav-tone="light" aria-labelledby="area-title" data-area>
   <div class="area__track" data-hide-sticky>
     <div class="area__stage">
       <div class="area__ph" aria-hidden="true">

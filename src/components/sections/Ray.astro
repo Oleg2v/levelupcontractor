@@ -92,6 +92,8 @@ const facts = [
 </section>
 
 <style>
+  /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
   .ray {
     /* DM Sans Light at a calm size: the letter reads as a voice, not a headline */
     --ray-quote: clamp(1.375rem, 1rem + 1.3vw, 2rem);
@@ -237,6 +239,7 @@ const facts = [
   @media (min-width: 1200px) {
     .ray__foot { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
   }
+  } /* @supports (--lu-later: 1) */
 </style>
 
 <script>

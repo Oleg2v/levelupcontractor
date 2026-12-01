@@ -1,14 +1,18 @@
 /* ==========================================================================
-   Global styles the first screen never uses. Imported by the first below-the-fold
-   section (Configurator.astro), so the build's CSS split (integrations/first-paint.mjs)
-   ships them with that part of the CSS, loaded right after the first paint:
-   - the body font's bold and italic faces (only used further down; the regular face
-     stays in tokens.css, preloaded),
-   - the desktop cursor (created by the scripts, after that CSS has applied).
+   Global styles the first screen never uses, on every page (imported by
+   layouts/Base.astro). Deferred: the build moves them to the page's deferred
+   stylesheet (integrations/css-split.mjs), loaded right after the first paint:
+   - the body font's bold and italic faces (the regular face stays in tokens.css,
+     preloaded). A page whose first screen shows bold or italic body copy (an
+     article) declares these two faces again in its own first-screen CSS;
+   - the desktop cursor (created by the scripts, after this CSS has applied).
    ========================================================================== */
+/* Deferred CSS: everything in this wrapper styles content below the first screen, so the build
+   moves it to the deferred stylesheet (integrations/css-split.mjs). Keep every rule inside. */
+@supports (--lu-later: 1) {
 @font-face {
   font-family: 'Glacial Indifference';
-  src: url('/fonts/glacial-700-basic.woff2') format('woff2');
+  src: url('../assets/fonts/glacial-700-basic.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -16,7 +20,7 @@
 }
 @font-face {
   font-family: 'Glacial Indifference';
-  src: url('/fonts/glacial-700-ext.woff2') format('woff2');
+  src: url('../assets/fonts/glacial-700-ext.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -24,7 +28,7 @@
 }
 @font-face {
   font-family: 'Glacial Indifference';
-  src: url('/fonts/glacial-400-italic-basic.woff2') format('woff2');
+  src: url('../assets/fonts/glacial-400-italic-basic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -32,7 +36,7 @@
 }
 @font-face {
   font-family: 'Glacial Indifference';
-  src: url('/fonts/glacial-400-italic-ext.woff2') format('woff2');
+  src: url('../assets/fonts/glacial-400-italic-ext.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -76,3 +80,4 @@ html.has-cursor input:not([type='range']), html.has-cursor textarea, html.has-cu
   transition: opacity var(--dur-micro) var(--ease);
 }
 .cursor.is-label .cursor__label { opacity: 1; }
+} /* @supports (--lu-later: 1) */

@@ -83,6 +83,8 @@ const lead = 'Straight answers to the questions we hear most often.';
 </section>
 
 <style>
+  /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
   .faq {
     --faq-idx: 2.25rem;
     --faq-col-gap: 0.75rem;
@@ -306,4 +308,5 @@ const lead = 'Straight answers to the questions we hear most often.';
   }
   :global(.reveal-off) .faq__item { opacity: 1 !important; transform: none !important; }
   :global(.reveal-off) .faq__rule { transform: none !important; }
+  } /* @supports (--lu-later: 1) */
 </style>

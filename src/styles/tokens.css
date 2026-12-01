@@ -8,13 +8,16 @@
 /* Brand type (Level Up brand boards): DM Sans for headings, buttons and labels;
    Glacial Indifference for body copy; a script for one accent line (Allura stands in
    for the brand's Moontime until the font file is supplied). */
+/* The font files live in src/assets/fonts: the build gives them content-hashed names in /_a/
+   (Base.astro preloads the first screen's three through the same files). The full-range masters
+   the subsets were cut from are kept in src/assets/fonts/full (never referenced, never deployed). */
 /* Each face comes in two files split by unicode-range: "basic" (Basic Latin and the punctuation
    in use — preloaded, all the page needs) and "ext" (accented letters etc.), which a browser
    only fetches if such a character is ever on screen (a name typed into a form, say). Same
    glyphs, same OpenType features as the full files; the first paint just downloads less. */
 @font-face {
   font-family: 'DM Sans';
-  src: url('/fonts/dm-sans-var-basic.woff2') format('woff2-variations'), url('/fonts/dm-sans-var-basic.woff2') format('woff2');
+  src: url('../assets/fonts/dm-sans-var-basic.woff2') format('woff2-variations'), url('../assets/fonts/dm-sans-var-basic.woff2') format('woff2');
   font-weight: 100 1000;
   font-style: normal;
   font-display: swap;
@@ -22,7 +25,7 @@
 }
 @font-face {
   font-family: 'DM Sans';
-  src: url('/fonts/dm-sans-var-ext.woff2') format('woff2-variations'), url('/fonts/dm-sans-var-ext.woff2') format('woff2');
+  src: url('../assets/fonts/dm-sans-var-ext.woff2') format('woff2-variations'), url('../assets/fonts/dm-sans-var-ext.woff2') format('woff2');
   font-weight: 100 1000;
   font-style: normal;
   font-display: swap;
@@ -30,7 +33,7 @@
 }
 @font-face {
   font-family: 'Glacial Indifference';
-  src: url('/fonts/glacial-400-basic.woff2') format('woff2');
+  src: url('../assets/fonts/glacial-400-basic.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -38,7 +41,7 @@
 }
 @font-face {
   font-family: 'Glacial Indifference';
-  src: url('/fonts/glacial-400-ext.woff2') format('woff2');
+  src: url('../assets/fonts/glacial-400-ext.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -52,7 +55,7 @@
    such a character is ever set in the script. */
 @font-face {
   font-family: 'Brand Script';
-  src: url('/fonts/allura-400-letters.woff2') format('woff2');
+  src: url('../assets/fonts/allura-400-letters.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -60,7 +63,7 @@
 }
 @font-face {
   font-family: 'Brand Script';
-  src: url('/fonts/allura-400-basic.woff2') format('woff2');
+  src: url('../assets/fonts/allura-400-basic.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -68,7 +71,7 @@
 }
 @font-face {
   font-family: 'Brand Script';
-  src: url('/fonts/allura-400-ext.woff2') format('woff2');
+  src: url('../assets/fonts/allura-400-ext.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;

@@ -77,6 +77,17 @@ export function initChrome() {
     if (open) (menu.querySelector('a') as HTMLElement | null)?.focus({ preventScroll: true });
   };
   menuBtn?.addEventListener('click', () => setMenu(!menu?.classList.contains('is-open')));
+  // Leaving the page with the menu open (one of its links goes to another page): it closes at
+  // once, without its transition, so the page the back/forward cache restores is not left
+  // behind the menu with its scroll locked.
+  window.addEventListener('pagehide', () => {
+    if (!menu?.classList.contains('is-open')) return;
+    const quiet = [menu, nav, ...menu.querySelectorAll<HTMLElement>('.menu__item > a')].filter(Boolean) as HTMLElement[];
+    quiet.forEach((el) => (el.style.transition = 'none'));
+    setMenu(false);
+    void menu.offsetWidth; // (the closed state is applied now, not animated)
+    quiet.forEach((el) => (el.style.transition = ''));
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menu?.classList.contains('is-open')) {
       setMenu(false);
@@ -108,9 +119,10 @@ export function initChrome() {
     history.replaceState(null, '', id);
   });
 
-  // — Sticky CTA (mobile): visible after the hero, hidden over [data-hide-sticky] sections —
+  // — Sticky CTA (mobile): visible once the first screen has left (#top, or the first block of
+  //   a page without one), hidden over [data-hide-sticky] sections —
   if (sticky) {
-    const hero = document.querySelector('#top');
+    const hero = document.querySelector('#top') ?? document.querySelector('main > :not(script)');
     let pastHero = false;
     const hiders = new Set<Element>();
     const update = () => sticky.classList.toggle('is-visible', pastHero && hiders.size === 0);

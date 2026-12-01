@@ -3,6 +3,9 @@
    Mobile-first (390px is the primary surface); desktop composition at 900px.
    Prefix: .wk-   Motion: var(--ease) + var(--dur-*) only.
    ========================================================================== */
+/* Deferred CSS: everything in this wrapper styles content below the first screen, so the build
+   moves it to the deferred stylesheet (integrations/css-split.mjs). Keep every rule inside. */
+@supports (--lu-later: 1) {
 
 /* Same rule as the configurator sheet: keeps the page still while the lightbox is open
    (duplicated so the section also works on its own lab page). */
@@ -631,3 +634,4 @@ html.rv .wk-tile[data-pending] { clip-path: inset(100% 0 0 0); }
 .reveal-off .wk-stage[data-pre],
 .reveal-off .wk-tile[data-pending] { clip-path: none !important; }
 .reveal-off .wk-stage[data-pre] .wk-divider { opacity: 1 !important; }
+} /* @supports (--lu-later: 1) */

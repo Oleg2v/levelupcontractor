@@ -50,8 +50,7 @@ function drawLines(svg: SVGSVGElement, drawing: Drawing) {
       .join('')}</g>`;
 }
 
-export function initProcess() {
-  const root = document.querySelector<HTMLElement>('[data-pr]');
+export function initProcess(root = document.querySelector<HTMLElement>('[data-pr]')) {
   if (!root || root.dataset.prReady) return;
   root.dataset.prReady = '1';
   const svg = root.querySelector<SVGSVGElement>('[data-pv-svg]');

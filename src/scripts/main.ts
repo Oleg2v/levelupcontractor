@@ -3,9 +3,19 @@
  *
  * Order, one small task per step (yields in between keep every task short on phones):
  *   every section has joined the page with its styles (inline boot script, sections-css.ts) →
- *   reveals armed (only for sections below the screen) → smooth scroll + chrome → cursor →
- *   hero + services → `ready` callbacks → reveal hooks → every other section sets itself up
- *   when it comes near the screen → taps made before the scripts ran are replayed.
+ *   reveals armed (only for blocks below the screen) → smooth scroll + chrome → cursor →
+ *   hero + services → `ready` callbacks → reveal hooks → every other block sets itself up when
+ *   it comes near the screen → taps made before the scripts ran are replayed.
+ *
+ * Behaviors attach to component roots, never to a page's ids or layout, so a component works on
+ * any page, inside any block, under any id:
+ * - the existing sections' behaviors are listed in `behaviors` (static imports: they are part of
+ *   the start-up chunk, as on the homepage);
+ * - anything new is a data-init module: `src/components/<name>/<name>.init.ts` exporting
+ *   `init(root: HTMLElement)`, declared in markup with `data-init="<name>"` on its root (several
+ *   names: space-separated). Each module is its own lazy chunk, fetched only by pages that
+ *   declare it, when its block comes near; nobody edits this file per page.
+ * A block (a direct child of <main>, or the page footer) sets up all of its roots together.
  */
 import { ScrollTrigger, initReveals, markReady, armReveals, drained, ready, loadSplitText } from './motion';
 import { initSmoothScroll } from './smooth';
@@ -16,7 +26,8 @@ import { sectionsShown } from './sections-css';
 import { initHero } from '../components/hero/hero';
 import { initServices } from '../components/services/services';
 import { initConfigurator } from '../components/configurator/ui';
-import { initWork } from '../components/work/work';
+import { initCompare } from '../components/work/compare';
+import { initGallery } from '../components/work/gallery';
 import { initProcess } from '../components/process/process';
 import { initReviews } from '../components/people/marquee';
 import { countRating } from '../components/people/rating';
@@ -24,20 +35,52 @@ import { initFaq } from '../components/closing/faq';
 import { initContact } from '../components/closing/contact';
 import { initFooter } from '../components/closing/footer';
 
-const each = (sel: string, fn: (el: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(sel).forEach(fn);
+type Init = (root: HTMLElement) => unknown;
 
-const run = (fn: () => void) => {
+const run = (fn: () => unknown): unknown => {
   try {
-    fn();
+    return fn();
   } catch (err) {
     console.error(err);
   }
 };
 
-/** 07 Service area: MapLibre (and its CSS) load only when the section approaches. */
-function initArea() {
-  const section = document.getElementById('area');
-  if (!section) return;
+/** The block an element belongs to: a direct child of <main>, or the page footer. */
+const BLOCK = 'main > :not(script), body > footer';
+const blockOf = (el: Element): Element => el.closest(BLOCK) ?? el;
+
+/**
+ * The existing sections' behaviors, by component root. Each runs in the `ready` queue (its own
+ * task); the ones that wait on `ready` again inside start one more task later, as they always did.
+ */
+const behaviors: Array<[string, Init]> = [
+  ['[data-cfg]', (el) => ready.then(() => initConfigurator(el))],
+  ['[data-compare]', (el) => ready.then(() => initCompare(el))],
+  ['[data-gallery]', (el) => ready.then(() => initGallery(el))],
+  ['[data-pr]', (el) => initProcess(el)],
+  [
+    '[data-rv]',
+    (el) =>
+      ready.then(() => {
+        initReviews(el);
+        countRating(el);
+      }),
+  ],
+  ['[data-faq]', initFaq],
+  ['[data-ct]', initContact],
+  ['[data-ft]', initFooter],
+];
+
+/** data-init modules, by name (src/components/**\/<name>.init.ts). */
+const modules = new Map<string, () => Promise<{ init: Init }>>();
+for (const [file, load] of Object.entries(import.meta.glob<{ init: Init }>('../components/**/*.init.ts'))) {
+  const name = file.slice(file.lastIndexOf('/') + 1, -'.init.ts'.length);
+  if (modules.has(name)) console.error(`[init] two modules are named ${name}.init.ts`);
+  modules.set(name, load);
+}
+
+/** Service area: MapLibre (and its CSS) load only when the section approaches. */
+function initArea(section: HTMLElement) {
   whenNear(
     section,
     async () => {
@@ -61,30 +104,41 @@ function initArea() {
 }
 
 /**
- * Sections below the first screen set themselves up when they come within ~1.5 screens of
- * the viewport (a fast scroll or an anchor jump still lands on a ready section). Their reveal
- * start states are already in place (html.rv), so nothing shows before it should.
+ * Blocks below the first screen set themselves up when they come within ~1.5 screens of the
+ * viewport (a fast scroll or an anchor jump still lands on a ready block). Their reveal start
+ * states are already in place (html.rv), so nothing shows before it should.
+ * Block → "set it up now" (for a replayed tap); resolves once every root of the block has run
+ * its setup, including a data-init module that had to be fetched first.
  */
-const later: Array<[string, () => void]> = [
-  ['#design-your-adu', () => ready.then(() => each('[data-cfg]', initConfigurator))],
-  ['#work', initWork],
-  ['#process', initProcess],
-  [
-    '#reviews',
-    () =>
-      ready.then(() => {
-        const section = document.querySelector<HTMLElement>('[data-rv]');
-        if (!section) return;
-        initReviews(section);
-        countRating(section);
-      }),
-  ],
-  ['#faq', () => each('[data-faq]', initFaq)],
-  ['#contact', () => each('[data-ct]', initContact)],
-  ['body > footer', () => each('[data-ft]', initFooter)],
-];
-/** Section element → "set it up now" (for a replayed tap). */
-const setUpNow = new Map<Element, () => void>();
+const setUpNow = new Map<Element, () => Promise<unknown>>();
+
+function armBlocks() {
+  const blocks = new Map<Element, Array<() => unknown>>();
+  const add = (el: HTMLElement, setup: () => unknown) => {
+    const b = blockOf(el);
+    if (!blocks.has(b)) blocks.set(b, []);
+    blocks.get(b)!.push(setup);
+  };
+  for (const [sel, init] of behaviors) document.querySelectorAll<HTMLElement>(sel).forEach((el) => add(el, () => init(el)));
+  document.querySelectorAll<HTMLElement>('[data-init]').forEach((el) => {
+    for (const name of (el.dataset.init || '').split(/\s+/).filter(Boolean)) {
+      const load = modules.get(name);
+      if (!load) {
+        console.error(`[init] no module ${name}.init.ts for`, el);
+        continue;
+      }
+      // fetched when the block comes near, then run in the `ready` queue like the others
+      add(el, () => load().then((m) => new Promise<unknown>((resolve) => ready.then(() => resolve(run(() => m.init(el)))))));
+    }
+  });
+  for (const [block, setups] of blocks) {
+    let started: Promise<unknown> | null = null;
+    // (through the `ready` queue: blocks that arrive together still set up one per task)
+    const go = () => (started ??= new Promise((resolve) => ready.then(() => resolve(Promise.all(setups.map((s) => Promise.resolve(run(s)).catch(console.error)))))));
+    whenNear(block, go, '150% 0px');
+    setUpNow.set(block, go);
+  }
+}
 
 /** Resolves after the next frame has been rendered (its style and layout done). */
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -103,20 +157,16 @@ export async function start() {
   await nextFrame();
   run(initReveals);
   await yieldToMain();
-  for (const [sel, init] of later) {
-    const el = document.querySelector(sel);
-    // (through the `ready` queue: sections that arrive together still set up one per task)
-    if (el) setUpNow.set(el, whenNear(el, () => ready.then(() => run(init)), '150% 0px'));
-  }
-  run(initArea);
+  armBlocks();
+  document.querySelectorAll<HTMLElement>('[data-area]').forEach((el) => run(() => initArea(el)));
   await yieldToMain();
 
   // Taps on controls made before the scripts ran, kept by the inline boot in Base.astro (each
-  // control once; only a tap under 1.5 s old with no scroll since): their section is set up
-  // first, then the tap is replayed.
+  // control once; only a tap under 1.5 s old with no scroll since): their block is set up
+  // first (a data-init module is fetched and run), then the tap is replayed.
   const taps = (window as unknown as { __luTapsOff?: () => HTMLElement[] }).__luTapsOff?.() ?? [];
   if (taps.length) {
-    taps.forEach((el) => setUpNow.get(el.closest('main > section, body > footer') as Element)?.());
+    await Promise.all(taps.map((el) => setUpNow.get(blockOf(el))?.()));
     await drained();
     taps.forEach((el) => el.isConnected && el.click());
   }

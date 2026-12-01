@@ -7,6 +7,9 @@
    corners on controls and chips, 8px on cards and sheets.
    Motion: var(--ease) + var(--dur-*) only. All classes are prefixed cfg-.
    ========================================================================== */
+/* Deferred CSS: everything in this wrapper styles content below the first screen, so the build
+   moves it to the deferred stylesheet (integrations/css-split.mjs). Keep every rule inside. */
+@supports (--lu-later: 1) {
 
 @property --cfg-p { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --cfg-f { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -1068,3 +1071,4 @@ html.scroll-locked { overflow: clip; }
   .cfg-panel input,
   .cfg-panel button { scroll-margin-top: calc(var(--cfg-view-h) + 2.5rem); scroll-margin-bottom: 2rem; }
 }
+} /* @supports (--lu-later: 1) */

@@ -122,6 +122,8 @@ const year = 2026;
 </footer>
 
 <style>
+  /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
   .ft {
     position: relative;
     padding-bottom: calc(1rem + env(safe-area-inset-bottom));
@@ -324,4 +326,5 @@ const year = 2026;
     }
     .ft__meta { gap: 2.5rem; }
   }
+  } /* @supports (--lu-later: 1) */
 </style>

@@ -55,7 +55,8 @@ export function loadSplitText(): Promise<SplitTextPlugin> {
  */
 export function armReveals() {
   const vh = window.innerHeight;
-  document.querySelectorAll<HTMLElement>('main > section, body > footer').forEach((s) => {
+  // (every block of the page, whatever its element: a section, an article, a wrapper)
+  document.querySelectorAll<HTMLElement>('main > :not(script), body > footer').forEach((s) => {
     if (s.getBoundingClientRect().top < vh - 1) s.classList.add('reveal-off');
   });
   document.documentElement.classList.add('rv');

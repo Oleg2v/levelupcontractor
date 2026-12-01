@@ -1,18 +1,23 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import hosting from './integrations/hosting.mjs';
 import firstPaint from './integrations/first-paint.mjs';
 
-// Concept demo for Level Up Contractor Inc. — deployed as a static site to Cloudflare Pages.
+// Concept site for Level Up Contractor Inc. — deployed as a static site to Cloudflare Pages.
 export default defineConfig({
   site: 'https://levelup.kikkey.com',
   output: 'static',
-  trailingSlash: 'ignore',
+  // Every page lives at /<slug>/ as on their WordPress site (about-us/index.html → /about-us/).
+  // Links without the slash 404 in dev (catches mistakes); Pages redirects them in production.
+  trailingSlash: 'always',
   prefetch: false,
   devToolbar: { enabled: false },
-  // First-screen CSS stays inline (the sections further down load right after the first paint);
-  // the entry script is fetched at low priority. See integrations/first-paint.mjs.
-  integrations: [firstPaint()],
+  // After the build: hosting files and checks (_redirects from src/data/routes.ts, the URL map
+  // against the pages, asset fixes), then the first-paint step on every page (inline first-screen
+  // CSS, deferred app and stylesheet, budget table, lints). See integrations/*.mjs.
+  integrations: [hosting(), firstPaint()],
   build: {
+    format: 'directory',
     // All CSS inlined into the HTML: no render-blocking stylesheet requests. (The first-paint
     // integration then moves the below-the-fold part to a file loaded after the first paint.)
     inlineStylesheets: 'always',

@@ -6,6 +6,9 @@
    html.js + prefers-reduced-motion: no-preference, so it is there from the
    first paint and nothing shifts when the script starts.
    ========================================================================== */
+/* Deferred CSS: everything in this wrapper styles content below the first screen, so the build
+   moves it to the deferred stylesheet (integrations/css-split.mjs). Keep every rule inside. */
+@supports (--lu-later: 1) {
 
 .pr {
   /* picture height on phones; the steps scroll in the space left below it */
@@ -337,3 +340,4 @@
 
 /* AA contrast for the review attribution on sand */
 .pr-quote figcaption { color: var(--c-ink-2); opacity: 1; }
+} /* @supports (--lu-later: 1) */

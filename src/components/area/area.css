@@ -4,6 +4,9 @@
    the camera flies. Layers, bottom → top: placeholder · map · shade · veil · overlay.
    Mobile-first; desktop enhancements in min-width queries.
    ========================================================================== */
+/* Deferred CSS: everything in this wrapper styles content below the first screen, so the build
+   moves it to the deferred stylesheet (integrations/css-split.mjs). Keep every rule inside. */
+@supports (--lu-later: 1) {
 
 .area {
   --run: 220svh;
@@ -507,3 +510,4 @@ html:not(.js) .area__hud { display: none; }
   .area-pin__ring { animation: none !important; }
   .area-pin--home .area-pin__ring { opacity: 0; }
 }
+} /* @supports (--lu-later: 1) */
