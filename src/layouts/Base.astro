@@ -132,12 +132,22 @@ const jsonLd = [business, ...schema];
         The entry module (app.ts) is requested once the first contentful paint has happened and
         the document is parsed (data-app; without it, as in dev, the normal module <script> loads
         it). A tap on a control that needs the scripts before they run (a <button> or tab) is kept
-        and replayed once they do (main.ts). The Meta Pixel stub above queues fbq() calls until
-        fbevents.js arrives. */}
+        and replayed once they do (main.ts). The header gets its frosted bar from here once the page
+        is scrolled (not while the menu is open), from the first frame on: a reader who scrolls
+        before the scripts run (or comes back to a scrolled position) gets a readable header over
+        any section, light text on the dark bar until chrome.ts switches its tone to the section
+        under it. (Only a class toggle: no observer and no repaints while the page is flung.) The
+        Meta Pixel stub above queues fbq() calls until fbevents.js arrives. */}
     <script is:inline id="lu-boot">
       (function () {
         var d = document, h = d.documentElement, w = window, me = d.currentScript, app = me && me.dataset.app, css = me && me.dataset.css;
         h.classList.add('js', 'is-loaded');
+
+        var nav;
+        w.addEventListener('scroll', function () {
+          var n = nav || (nav = d.querySelector('.nav'));
+          if (n && !n.classList.contains('is-open')) n.classList.toggle('is-scrolled', w.scrollY > 40);
+        }, { passive: true });
         d.addEventListener('DOMContentLoaded', function () { d.dispatchEvent(new Event('lu:loaded')); }, { once: true });
 
         var nav = w.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
@@ -160,25 +170,35 @@ const jsonLd = [business, ...schema];
           if (parsed()) finish();
           else d.addEventListener('DOMContentLoaded', joinAll, { once: true });
         };
+        // A face the stylesheet declares and a section needs (.cv[data-font], e.g. the body font's
+        // italic for a quote) is fetched as soon as the stylesheet applies, and that section joins
+        // once it is in (at most 0.8 s later), so it never re-wraps lines the reader may be on.
+        var fonts = {};
+        var face = function (font) {
+          if (font in fonts) return;
+          fonts[font] = 0;
+          var go = function () { if (!fonts[font]) { fonts[font] = 1; next(); } };
+          if (!d.fonts || !d.fonts.load) return go();
+          setTimeout(go, 800);
+          d.fonts.load(font).then(go, go);
+        };
         // one section per frame, in page order
         var step = function () {
           raf = 0;
           if (all || jump) return;
-          var s = d.querySelector('.cv:not(.cv-on)');
+          var s = d.querySelector('.cv:not(.cv-on)'), font = s && s.getAttribute('data-font');
           if (!s) return parsed() ? finish() : d.addEventListener('DOMContentLoaded', next, { once: true });
           if (sheet < 2 && s.hasAttribute('data-sheet')) return; // resumes once the stylesheet has applied
+          if (font && fonts[font] !== 1) return face(font); // resumes once the face is in
           s.classList.add('cv-on');
           next();
         };
         var next = function () { if (!raf && !all) raf = requestAnimationFrame(step); };
-        var ready = function () { sheet = 2; jump || held ? joinAll() : next(); }; // (a reader waiting on a link's target gets everything at once)
-        // The body font's italic (later.css, a quote further down) comes in before those sections
-        // join, so its arrival never re-wraps lines the reader may already be looking at (bounded).
         var applied = function () {
-          var f = d.fonts, done = 0, go = function () { if (!done) { done = 1; ready(); } };
-          if (jump || held || !f || !f.load) return go();
-          setTimeout(go, 800);
-          f.load('italic 400 1em "Glacial Indifference"').then(go, go);
+          sheet = 2;
+          if (jump || held) return joinAll(); // (a reader waiting on a link's target gets everything at once)
+          d.querySelectorAll('.cv[data-font]').forEach(function (s) { face(s.getAttribute('data-font')); });
+          next();
         };
         var request = function () {
           if (sheet || !css) return;
@@ -219,6 +239,9 @@ const jsonLd = [business, ...schema];
         };
         d.addEventListener('click', keep, true);
         w.__luTapsOff = function () { d.removeEventListener('click', keep, true); return taps; };
+        // The scripts did not arrive (flaky network): once every section is in, the page becomes
+        // its no-JS self (every answer open, the static services grid…) and taps work natively.
+        w.__luFail = function () { w.__luShown(function () { h.classList.remove('js', 'rv'); w.__luTapsOff(); }); };
         var done = 0, painted = 0;
         var load = function () {
           if (done || !app) return;
@@ -227,6 +250,7 @@ const jsonLd = [business, ...schema];
           var s = d.createElement('script');
           s.type = 'module';
           s.src = app;
+          s.onerror = w.__luFail;
           d.head.appendChild(s);
         };
         // After the first contentful paint: the stylesheet is requested, the sections start

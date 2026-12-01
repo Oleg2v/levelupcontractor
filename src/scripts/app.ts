@@ -18,7 +18,11 @@ function start() {
     setTimeout(() => {
       import('./boot')
         .then((m) => m.boot())
-        .catch((e) => console.error('[boot]', e))
+        .catch((e) => {
+          console.error('[boot]', e);
+          // (a chunk that did not arrive: the page falls back to its no-JS self, Base.astro)
+          (window as unknown as { __luFail?: () => void }).__luFail?.();
+        })
         .finally(() => resolve(undefined));
     }, 0),
   );

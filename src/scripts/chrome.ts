@@ -1,6 +1,7 @@
 /**
  * Site chrome behavior: nav tone switching over light/dark sections, hide-on-scroll,
- * mobile menu overlay, sticky CTA visibility, in-page anchor links.
+ * mobile menu overlay, sticky CTA visibility, in-page anchor links. (The nav's frosted bar once
+ * the page is scrolled is set by the inline boot script, Base.astro, from the first frame on.)
  *
  * Sections opt in with attributes:
  *   data-nav-tone="light"  — section background is dark → nav text light (default for hero)
@@ -15,25 +16,10 @@ export function initChrome() {
   const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const sticky = document.querySelector<HTMLElement>('.sticky-cta');
 
-  // — Nav tone: watch a thin strip at the top of the viewport —
-  if (nav) {
-    const toned = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-tone]'));
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) nav.dataset.tone = (e.target as HTMLElement).dataset.navTone || 'light';
-        }
-      },
-      { rootMargin: '0px 0px -94% 0px', threshold: 0 },
-    );
-    toned.forEach((s) => io.observe(s));
-  }
-
   // — Hide nav when scrolling down (after the first screen), show when scrolling up —
   let lastY = window.scrollY;
   const onScroll = (y: number) => {
     if (!nav || nav.classList.contains('is-open')) return;
-    nav.classList.toggle('is-scrolled', y > 40);
     const down = y > lastY + 4;
     const up = y < lastY - 4;
     if (y > window.innerHeight * 0.9 && down) nav.classList.add('is-hidden');
@@ -46,13 +32,15 @@ export function initChrome() {
 
   // — Mobile menu —
   const setMenu = (open: boolean) => {
-    if (!menu || !menuBtn || !nav) return;
+    if (!menu || !menuBtn || !nav || menu.classList.contains('is-open') === open) return;
     menu.classList.toggle('is-open', open);
     nav.classList.toggle('is-open', open);
     nav.classList.remove('is-hidden');
     menuBtn.setAttribute('aria-expanded', String(open));
     menuBtn.querySelector('[data-menu-label]')!.textContent = open ? 'Close' : 'Menu';
     menu.toggleAttribute('inert', !open);
+    // On the dark menu the nav is light. The tone of the section under it is kept meanwhile (the
+    // boot script's observer writes it there while the menu is open), and restored on close.
     if (open) nav.dataset.toneBeforeMenu = nav.dataset.tone || 'light';
     nav.dataset.tone = open ? 'light' : nav.dataset.toneBeforeMenu || nav.dataset.tone;
     lockScroll(open);

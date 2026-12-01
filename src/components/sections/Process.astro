@@ -10,6 +10,8 @@
  * Desktop: steps on the left, the picture sticky on the right.
  * Reduced motion / no JS: the finished photo with the drawing as a thin overlay, steps as a list.
  * Behavior: ../process/process.ts (starts after `ready`).
+ * data-font: the quote's face (the body font's italic, declared in the below-the-fold CSS); the
+ * section joins the page once it is in, so it never re-wraps under the reader (Base.astro boot).
  */
 import '../process/process.css';
 import Visual from '../process/Visual.astro';
@@ -21,7 +23,7 @@ const gena = testimonials.find((t) => t.name === 'Gena F.');
 if (!gena || !gena.text.includes(QUOTE)) throw new Error('Process: Gena F. sentence is no longer verbatim in content.ts');
 const pad = (i: number) => String(i + 1).padStart(2, '0');
 ---
-<section id="process" class="section pr cv" data-sheet data-theme="sand" data-nav-tone="dark" aria-labelledby="process-title" data-hide-sticky data-pr>
+<section id="process" class="section pr cv" data-sheet data-font={'italic 400 1em "Glacial Indifference"'} data-theme="sand" data-nav-tone="dark" aria-labelledby="process-title" data-hide-sticky data-pr>
   <div class="container">
     <header class="section-head pr-head">
       <div class="pr-head__main">
