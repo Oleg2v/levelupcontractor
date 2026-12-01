@@ -11,24 +11,47 @@
  *   bath-oak-vanity      ← 2026_06_Bathroom-2-1.jpeg
  *   adu-orange-tree      ← 2025_01_adu_gallery-13.webp
  *   garage-adu-living    ← 2025_01_adu_gallery-10.webp  (the finished unit of their garage-to-ADU set)
- *   addition-great-room  ← 2025_01_room_addition_gallery-5-1.webp
+ *   additions-4x5        ← room_addition_gallery-7 (m2467), the series' Room additions cover crop
+ *                          (design spec Q2: the vaulted great room m2486 is General remodeling's)
  *   backyard-pergola     ← 2025_01_backyard-gallery-14.webp
+ *
+ * Links (design spec 1.5): each card goes to its service page once that page is built, as a door
+ * (data-vt="deeper": its photo and title become the page's cover photo and word). Until then it
+ * keeps a fallback: the services hub once that is built, else its link of before (the live page
+ * for kitchens, bathrooms, room additions and backyards; the 3D studio for ADUs and garages).
+ * Services.astro resolves them (src/layouts/links.ts).
  */
 import type { ImageMetadata } from 'astro';
 import { services } from '../../data/content';
 import { aduTypes, company } from '../../data/site';
+import { coverPortrait, seriesItem, type SeriesKey } from '../../data/series';
 
 import kitchen from '../../assets/photos/services/kitchen-island.jpg';
 import bath from '../../assets/photos/services/bath-oak-vanity.jpg';
 import adu from '../../assets/photos/services/adu-orange-tree.jpg';
 import garage from '../../assets/photos/services/garage-adu-living.jpg';
-import addition from '../../assets/photos/services/addition-great-room.jpg';
 import backyard from '../../assets/photos/services/backyard-pergola.jpg';
+
+// Room additions: the series' 4:5 cover crop of m2467 (covers/additions-4x5.jpg)
+const additionsCrop = coverPortrait(seriesItem('additions'))!;
 
 type Key = (typeof services)[number]['key'];
 
-export interface ServiceCard {
+/** Where a card links: the service page, or one of the fallbacks of the header comment. */
+export interface CardLink {
+  href: string;
+  external: boolean;
+  cta: string;
+  /** spoken after the title for screen readers, e.g. "kitchen remodeling page, opens in a new tab" */
+  srHint: string;
+  /** a door to the service page (spec 1.12): data-vt="deeper", photo and title named */
+  door?: boolean;
+}
+
+export interface ServiceCard extends CardLink {
   key: Key;
+  /** The series item the card stands for (its page: series.ts path) */
+  series: SeriesKey;
   index: string;
   title: string;
   text: string;
@@ -36,13 +59,10 @@ export interface ServiceCard {
   alt: string;
   /** object-position (focal point) inside the card frame */
   position: string;
-  href: string;
-  external: boolean;
-  cta: string;
-  /** spoken after the title for screen readers, e.g. "kitchen remodeling page, opens in a new tab" */
-  srHint: string;
   /** published figures only (never prices); rendered as a small spec table */
   spec?: { label?: string; rows: { k: string; v: string }[] };
+  /** The link once the service page is built */
+  page: CardLink;
 }
 
 const months = ([a, b]: readonly [number, number]) => `${a}–${b} months`;
@@ -77,9 +97,9 @@ const media: Record<Key, { img: ImageMetadata; alt: string; position: string }> 
     position: '50% 50%',
   },
   addition: {
-    img: addition,
-    alt: 'Vaulted living room with a black marble-look fireplace wall, two sofas and sliding doors to the pool',
-    position: '50% 50%',
+    img: additionsCrop.src,
+    alt: 'Tan stucco room addition with white trim, a two-pane window and white French doors opening onto a paver patio',
+    position: '50% 45%',
   },
   backyard: {
     img: backyard,
@@ -90,17 +110,24 @@ const media: Record<Key, { img: ImageMetadata; alt: string; position: string }> 
 
 const copy = Object.fromEntries(services.map((s) => [s.key, s])) as Record<Key, (typeof services)[number]>;
 
-const card = (key: Key, i: number, link: Pick<ServiceCard, 'href' | 'external' | 'cta' | 'srHint' | 'spec'>): ServiceCard => ({
+/** The series item of each card (its service page). */
+const SERIES: Record<Key, SeriesKey> = { kitchen: 'kitchens', bath: 'bathrooms', adu: 'adus', garage: 'garage', addition: 'additions', backyard: 'backyards' };
+
+const card = (key: Key, i: number, link: CardLink & Pick<ServiceCard, 'spec'>): ServiceCard => ({
   key,
+  series: SERIES[key],
   index: String(i + 1).padStart(2, '0'),
   title: copy[key].title,
   text: copy[key].text,
   ...media[key],
   ...link,
+  // once the page is built: an internal door, "Explore <the series word>" with the arrow
+  page: { href: seriesItem(SERIES[key]).path, external: false, cta: `Explore ${seriesItem(SERIES[key]).word.replace(/^(?!ADU)\w/, (c) => c.toLowerCase())}`, srHint: '', door: true },
 });
 
 const design3d = { href: '#design-your-adu', external: false, cta: 'Design yours in 3D' } as const;
 
+/** The cards with their fallback links (Services.astro switches each to its page once built). */
 export const cards: ServiceCard[] = [
   card('kitchen', 0, { href: pages.kitchen, external: true, cta: 'Explore kitchens', srHint: 'kitchen remodeling page, opens in a new tab' }),
   card('bath', 1, { href: pages.bath, external: true, cta: 'Explore bathrooms', srHint: 'bathroom remodeling page, opens in a new tab' }),

@@ -16,7 +16,18 @@
  */
 import '../services/services.css';
 import Card from '../services/Card.astro';
-import { cards, total } from '../services/data';
+import { cards as all, total, type ServiceCard } from '../services/data';
+import { seriesItem } from '../../data/series';
+import { isBuilt } from '../../layouts/links';
+
+// Each card goes to its service page once that is built (a door, design spec 1.5, 1.12), else to
+// the services hub once that is built, else keeps its link of before (services/data.ts).
+const hub = isBuilt('/our-services/');
+const cards: (ServiceCard & { named: boolean })[] = all.map((c) => {
+  if (isBuilt(seriesItem(c.series).path)) return { ...c, ...c.page, named: true };
+  if (hub) return { ...c, href: '/our-services/', external: false, srHint: '', door: true, named: false };
+  return { ...c, named: false };
+});
 ---
 <section id="services" class="section sv cv" data-nav-tone="dark" aria-labelledby="services-title" data-sv style={`--sv-n:${cards.length}`}>
   <div class="sv-stage" data-sv-stage>

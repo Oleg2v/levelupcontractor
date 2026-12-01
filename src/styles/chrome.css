@@ -1,9 +1,10 @@
 /* ==========================================================================
-   Site chrome: nav, menu overlay, mobile sticky CTA. (The desktop cursor's styles live in
+   Site chrome (design spec 1.5): the bar, the services panel (desktop), the menu overlay
+   (phones and tablets), the mobile sticky CTA. (The desktop cursor's styles live in
    styles/later.css: the cursor only exists once the scripts have started.)
    ========================================================================== */
 
-/* — Navigation — */
+/* — The bar — */
 .nav {
   position: fixed;
   top: 0;
@@ -35,7 +36,8 @@
 }
 .nav[data-tone='dark']::before { background: rgb(248 245 244 / 0.78); }
 .nav.is-scrolled::before { opacity: 1; }
-.nav.is-open::before { opacity: 0; }
+/* over the open menu or services panel the bar is theirs: no tint of its own */
+.nav:is(.is-open, .is-svc)::before { opacity: 0; }
 /* Without the scripts (JS off, or they failed to arrive) nothing follows the scroll or the tone:
    the bar stays on, so the light header text is readable over light sections too. With no frost
    to soften what shows through, its tint is denser: the light text keeps 7.5:1 even over a white
@@ -53,8 +55,7 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
   height: 100%;
   gap: 1rem;
 }
-.nav__logo { display: block; width: 8.25rem; height: auto; }
-.nav__logo svg, .nav__logo img { width: 100%; height: auto; }
+.nav__logo { display: block; width: 8.25rem; }
 .nav__links { display: none; }
 .nav__actions { display: flex; align-items: center; gap: 0.5rem; }
 .nav__call {
@@ -95,10 +96,18 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
 .nav.is-open .nav__menu-lines::after { transform: translateY(-2.9px) rotate(-45deg); }
 .nav__cta { display: none; }
 
+/* 900–1199: logo, the button, call, Menu (the overlay serves these widths) */
 @media (min-width: 900px) {
   .nav__logo { width: 9.5rem; }
+  .nav__cta { display: inline-flex; }
+}
+
+/* From 1200: the links. Services is a link with the panel's chevron beside it (44 × 44). */
+@media (min-width: 1200px) {
+  .nav__call, .nav__menu-btn { display: none; }
   .nav__links {
     display: flex;
+    align-items: center;
     gap: 2rem;
     font-family: var(--f-heading);
     font-size: var(--fs-small);
@@ -112,12 +121,196 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
     transition: background-size var(--dur-ui) var(--ease);
   }
   .nav__links a:hover { background-size: 100% 1px; background-position: 0 100%; }
-  .nav__cta { display: inline-flex; }
-  .nav__call { display: none; }
-  .nav__menu-btn { display: none; }
+  /* this page (aria-current) or a page under it (.is-active): a 2-px orange dot under the label */
+  .nav__links a:is([aria-current='page'], .is-active)::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -0.3rem;
+    width: 2px;
+    height: 2px;
+    margin-left: -1px;
+    border-radius: 50%;
+    background: var(--c-brand);
+  }
+  .nav__svc { position: relative; display: flex; align-items: center; margin-right: -0.9rem; }
+  /* (the hover zone reaches down to the bar's edge, so the pointer never crosses a gap on its way
+     to the panel) */
+  .nav__svc::after { content: ''; position: absolute; left: -0.5rem; right: 0; top: 100%; height: 1.25rem; }
+  .nav__chev {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-left: -0.45rem;
+    border-radius: var(--radius);
+  }
+  .nav__chev::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border: solid currentColor;
+    border-width: 0 1.25px 1.25px 0;
+    transform: translateY(-0.1rem) rotate(45deg);
+    transition: transform var(--dur-ui) var(--ease);
+  }
+  .nav__chev[aria-expanded='true']::before,
+  .nav:not(.is-live) .nav__svc:is(:hover, :focus-within) .nav__chev::before { transform: translateY(0.1rem) rotate(225deg); }
 }
 
-/* — Menu overlay (mobile) — */
+/* — The services panel (from 1200 px; design spec 1.5, motion 20) — */
+.svc-panel { display: none; }
+@media (min-width: 1200px) {
+  /* The page under it dims (a 35 % ink scrim) and the graphite sheet drops from the top edge,
+     behind the bar, which turns light over it; the services rise into place one after another.
+     One state drives it all: --o (0 closed, 1 open), with the open transitions (0.8 s, after the
+     hover intent) or the closing ones (0.45 s, after the grace). Hidden, it is visibility: hidden
+     (out of the tab order) and its photos are display: none (none loads before the first open). */
+  .svc-panel {
+    --o: 0;
+    --svc-d: var(--dur-micro);
+    --svc-w: var(--svc-out, 0s);
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-nav) - 1);
+    background: rgb(11 11 11 / 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--svc-d) var(--ease) var(--svc-w), visibility 0s linear calc(var(--svc-d) + var(--svc-w));
+  }
+  /* open: by the scripts (.is-open: they time the hover intent and the grace), or before them and
+     without them on hover and keyboard focus (a 120-ms hover intent, 300 ms of grace; the sheet
+     holds it open, not the dimmed page around it) */
+  .nav:not(.is-live) + .svc-panel { --svc-in: 0.12s; --svc-out: 0.3s; }
+  .svc-panel.is-open,
+  .nav:not(.is-live):has(.nav__svc:is(:hover, :focus-within)) + .svc-panel,
+  .nav:not(.is-live) + .svc-panel:is(:has(.svc-panel__sheet:hover), :focus-within) {
+    --o: 1;
+    --svc-d: var(--dur-ui);
+    --svc-w: var(--svc-in, 0s);
+    opacity: 1;
+    visibility: visible;
+    transition-delay: var(--svc-w), 0s;
+  }
+  .svc-panel__sheet {
+    padding-top: calc(var(--nav-h) + env(safe-area-inset-top));
+    background: var(--c-graphite);
+    color: var(--c-on-dark);
+    clip-path: inset(0 0 calc(100% - var(--o) * 100%) 0);
+    transition: clip-path var(--svc-d) var(--ease) var(--svc-w);
+  }
+  .svc-panel__list a {
+    transform: translateY(calc(110% - var(--o) * 110%));
+    transition: transform var(--svc-d) var(--ease) calc(var(--svc-w) + var(--o) * var(--i) * 0.04s), color var(--dur-micro) var(--ease);
+  }
+  .svc-panel__prev img { display: none; }
+  .svc-panel.is-seen .svc-panel__prev img,
+  .nav:not(.is-live):has(.nav__svc:is(:hover, :focus-within)) + .svc-panel .svc-panel__prev img,
+  .nav:not(.is-live) + .svc-panel:is(:has(.svc-panel__sheet:hover), :focus-within) .svc-panel__prev img { display: block; }
+  /* the bar over the open panel: light, no tint (the scripts set it through .is-svc) */
+  .nav:not(.is-live):has(.nav__svc:is(:hover, :focus-within)) { color: var(--c-on-dark); }
+  .nav:not(.is-live):has(.nav__svc:is(:hover, :focus-within))::before { opacity: 0; }
+
+  .svc-panel__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    padding-block: 2.5rem 2.25rem;
+  }
+  .svc-panel__list {
+    grid-column: 1 / span 8;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
+    column-gap: var(--gutter);
+    align-content: start;
+  }
+  /* (the rows clip their rise, not the focus ring beside the text) */
+  .svc-panel__list li { overflow: visible clip; }
+  .svc-panel__list a {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    min-height: 3.5rem;
+    margin-inline: -0.75rem;
+    padding: 0.35rem 0.75rem;
+    font-family: var(--f-heading);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--c-on-dark);
+  }
+  .svc-panel__idx {
+    flex: none;
+    min-width: 1.4rem;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    font-variant-numeric: tabular-nums;
+    color: var(--c-brand);
+    transform: translateY(-0.5rem);
+  }
+  .svc-panel__w {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+    transition: background-size var(--dur-ui) var(--ease);
+  }
+  .svc-panel__list a:is(:hover, :focus-visible) .svc-panel__w,
+  .svc-panel__list a[aria-current='page'] .svc-panel__w { background-size: 100% 1px; }
+  .svc-panel__list a:focus-visible { outline-offset: -2px; }
+  /* the hovered or focused service's photo (preview.init.ts; the first, or this page's, before) */
+  .svc-panel__prev {
+    position: relative;
+    overflow: clip;
+    grid-column: 10 / -1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    width: min(100%, 18.75rem);
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-l);
+    background: var(--c-graphite-3);
+  }
+  .svc-panel__prev img { object-fit: cover; }
+  .svc-panel__tile { display: grid; place-items: center; width: 100%; height: 100%; background: var(--c-brand); }
+  .svc-panel__tile svg { width: 46%; overflow: visible; }
+  .svc-panel__tile path { fill: none; stroke: var(--c-ink); stroke-width: 22; }
+  .svc-panel__foot {
+    grid-column: 1 / span 8;
+    grid-row: 2;
+    align-self: end;
+    display: flex;
+    align-items: center;
+    gap: 2.5rem;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--c-line-dark);
+    font-family: var(--f-heading);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .svc-panel__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+  .svc-panel__more > span {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    padding-bottom: 0.1em;
+    transition: background-size var(--dur-ui) var(--ease);
+  }
+  .svc-panel__more:hover > span { background-size: 0% 1px; background-position: 100% 100%; }
+  .svc-panel__more .icon { width: 1rem; height: 1rem; color: var(--c-brand); transition: transform var(--dur-ui) var(--ease); }
+  .svc-panel__more:hover .icon { transform: translateX(0.25rem); }
+  .svc-panel__tel { margin-left: auto; display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--c-on-dark-2); }
+  .svc-panel__tel:hover { color: var(--c-on-dark); }
+}
+
+/* — Menu overlay (phones and tablets, under 1200 px) — */
 .menu {
   position: fixed;
   inset: 0;
@@ -125,7 +318,10 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(var(--nav-h) + env(safe-area-inset-top) + 1.5rem) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+  gap: 2rem;
+  padding: calc(var(--nav-h) + env(safe-area-inset-top) + 1.25rem) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--c-graphite);
   color: var(--c-on-dark);
   clip-path: inset(0 0 100% 0);
@@ -138,7 +334,8 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
   transition: clip-path var(--dur-reveal) var(--ease), visibility 0s;
 }
 .menu__list { display: grid; gap: 0.1rem; }
-.menu__list a {
+.menu__mask { display: block; overflow: clip; }
+.menu__top {
   display: flex;
   align-items: baseline;
   gap: 1rem;
@@ -148,29 +345,59 @@ html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 /
   line-height: 1.16;
   letter-spacing: -0.035em;
 }
-.menu__list a small {
+.menu__top small {
   flex: none;
   min-width: 1.4rem; /* the links line up whatever the digits' widths */
   font-family: var(--f-heading);
   font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: var(--tracking-micro);
-  color: var(--c-brand);
+  color: var(--c-on-dark-2);
   font-variant-numeric: tabular-nums;
+  transition: color var(--dur-micro) var(--ease);
 }
-.menu__item { overflow: clip; }
-.menu__item > a { transform: translateY(110%); transition: transform var(--dur-reveal) var(--ease); }
-.menu.is-open .menu__item > a { transform: none; }
-.menu.is-open .menu__item:nth-child(2) > a { transition-delay: 0.04s; }
-.menu.is-open .menu__item:nth-child(3) > a { transition-delay: 0.08s; }
-.menu.is-open .menu__item:nth-child(4) > a { transition-delay: 0.12s; }
-.menu.is-open .menu__item:nth-child(5) > a { transition-delay: 0.16s; }
-.menu.is-open .menu__item:nth-child(6) > a { transition-delay: 0.2s; }
-.menu.is-open .menu__item:nth-child(7) > a { transition-delay: 0.24s; }
+/* this page, or a page under this item: its index turns orange */
+.menu__top:is([aria-current='page'], .is-active) small { color: var(--c-brand); }
+/* under 01 Services: the seven services, two columns read down (01–04, 05–07), rows of 44 px;
+   Garage conversions has the last row to itself, so no word wraps on a 390-px phone */
+.menu__sub {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  column-gap: 1rem;
+  margin: 0.4rem 0 0.75rem calc(1.4rem + 1rem);
+}
+.menu__sub li:nth-child(4) { grid-column: 1 / -1; }
+.menu__sub li:nth-child(n + 5) { grid-column: 2; }
+.menu__sub li:nth-child(5) { grid-row: 1; }
+.menu__sub li:nth-child(6) { grid-row: 2; }
+.menu__sub li:nth-child(7) { grid-row: 3; }
+.menu__sub li { overflow: clip; }
+.menu__sub a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-family: var(--f-heading);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--c-on-dark-2);
+  transition: color var(--dur-micro) var(--ease);
+}
+.menu__sub a[aria-current='page'] { color: var(--c-brand); }
+@media (hover: hover) and (pointer: fine) {
+  .menu__sub a:hover { color: var(--c-on-dark); }
+}
+.menu__top, .menu__sub a { transform: translateY(110%); transition: transform var(--dur-reveal) var(--ease); }
+.menu.is-open :is(.menu__top, .menu__sub a) { transform: none; transition-delay: calc(var(--i) * 0.04s); }
 .menu__foot { display: grid; gap: 1.25rem; font-size: var(--fs-small); color: var(--c-on-dark-2); }
 .menu__cta { justify-self: stretch; margin-bottom: 0.5rem; }
 .menu__foot a:not(.btn) { color: var(--c-on-dark); }
-@media (min-width: 900px) { .menu { display: none; } }
+@media (min-width: 600px) {
+  .menu__sub { max-width: 34rem; }
+  .menu__cta { justify-self: start; }
+}
+@media (min-width: 1200px) { .menu { display: none; } }
 
 /* — Mobile sticky CTA — */
 .sticky-cta {
