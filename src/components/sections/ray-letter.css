@@ -1,0 +1,62 @@
+/* Ray's letter (sections/Ray.astro variant="letter"; design spec 3.1 "01 Founder"). Imported by
+   the page that shows the letter (About), never by the homepage. Deferred: the letter is never in
+   the first screen. The statement style (spec 1.3): DM Sans 300 at 24 → 34 px, a hanging
+   terracotta quote mark; the signature in the brand script, written in by the `ink` reveal
+   (motion.ts), Ray's title as a label under it. Cols 4–10 from 1200 px (the text column and one
+   more), the text column below. */
+@supports (--lu-later: 1) {
+.ray-letter { --letter: clamp(1.5rem, 0.95rem + 1.5vw, 2.125rem); grid-column: text; margin: 0; min-width: 0; }
+@media (min-width: 1200px) {
+  .ray-letter { grid-column: text-start / span 7; }
+}
+.ray-letter__title {
+  max-width: 20ch;
+  margin-bottom: 2rem;
+  font-family: var(--f-heading);
+  font-size: var(--fs-chapter);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+.ray-letter__quote { position: relative; }
+/* the hanging quote mark: outside the column, so every line starts flush */
+.ray-letter__quote::before {
+  content: '\201C' / '';
+  position: absolute;
+  top: 0;
+  right: 100%;
+  margin-right: 0.08em;
+  font-family: var(--f-heading);
+  font-size: var(--letter);
+  font-weight: 300;
+  line-height: 1.32;
+  color: var(--c-terracotta);
+}
+.ray-letter__text {
+  font-family: var(--f-heading);
+  font-size: var(--letter);
+  font-weight: 300;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+
+.ray-letter__sign {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  margin-top: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+}
+/* the page's one script line; the box leaves room for the script's swashes, so the ink wipe
+   covers them all */
+.ray-letter__name {
+  display: block;
+  margin: -0.1em -0.3em -0.2em -0.12em;
+  padding: 0.1em 0.3em 0.2em 0.12em;
+  font-size: clamp(2.75rem, 2.3rem + 1.3vw, 3.5rem);
+  line-height: 1;
+  color: var(--c-ink);
+}
+.ray-letter__role { color: var(--c-ink-2); }
+html.rv .ray-letter__name[data-reveal='ink'] { clip-path: inset(0 100% 0 0); }
+} /* @supports (--lu-later: 1) */

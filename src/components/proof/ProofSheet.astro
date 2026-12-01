@@ -1,0 +1,86 @@
+---
+/**
+ * The proof sheet (design spec 2.1, 3.1 "04 Credentials", 3.6 "01 Credentials"): the company's
+ * credentials as ruled rows beside the photo of their yard sign. The license on the lawn and the
+ * license on the record meet where the visitor decides.
+ *
+ * It sits in a Chapter without a title (the chapter's label row names the section) and renders the
+ * chapter's heading itself, so the photo can stand beside the heading and the rows (cols 4–8 and
+ * 9–12 from 1200 px; the full frame from 900; on phones heading → rows → photo). Give `headingId`
+ * as `<chapter id>-title`: the contents land on it as on any chapter H2 (tabindex -1).
+ *
+ * Rows: a label (the homepage's fact labels) and a value from site.ts / content.ts (a line break in
+ * a value starts a new line). A linked value opens its record in a new tab, and the whole row is
+ * its hit area (as in the cover's fact row); `verify` adds the Verify tag in the label line (fine
+ * pointers, on hover or keyboard focus; it repeats the screen-reader text, as the fact row does).
+ * `link` adds a separate text link after the value (the office's "Open in Google Maps"). Nothing animates: credentials never count or move
+ * (spec 1.13). Deferred CSS (proof.css); no JS.
+ */
+import Img from '../Img.astro';
+import { capVars } from '../image';
+import type { ProofSheetProps } from './proof';
+import '../../styles/tokens-inner.css';
+import './proof.css';
+
+export type Props = ProofSheetProps;
+
+const { title, rows, photo, headingId } = Astro.props;
+const external = (href: string) => /^https?:/.test(href);
+// The stars are drawn here (as cover/FactRow.astro draws them: an outlined row and a filled row
+// clipped to value / 5): importing people/Stars.astro would reorder the homepage's deferred sheet.
+const FIVE = [0, 1, 2, 3, 4];
+const starsStyle = (value: string) => {
+  const v = Math.max(0, Math.min(5, Number(value) || 5));
+  const full = Math.floor(v);
+  return `--full:${full};--frac:${+(v - full).toFixed(3)}`;
+};
+const SR: Record<'cslb' | 'yelp', string> = {
+  cslb: ' (verify on the Contractors State License Board website, opens in a new tab)',
+  yelp: ' (opens in a new tab)',
+};
+---
+<div class="proof">
+  <div class="proof__main">
+    <h2 id={headingId} class="proof__title" tabindex="-1" data-reveal="lines">{title}</h2>
+    <dl class="proof__rows">
+      {rows.map((r) => (
+        <div class="proof__row">
+          <dt class="label proof__label">
+            {r.label}
+            {r.verify && <span class="proof__verify" aria-hidden="true">Verify</span>}
+          </dt>
+          <dd class="proof__value">
+            {r.href ? (
+              <a class="proof__link" href={r.href} target={external(r.href) ? '_blank' : undefined} rel={external(r.href) ? 'noopener' : undefined}>
+                <span class="proof__text">{r.value}</span>
+                {r.verify === 'yelp' && <span class="sr-only"> on Yelp</span>}
+                {r.stars && (
+                  <span class="proof__stars" style={starsStyle(r.value)} aria-hidden="true">
+                    <span class="proof__stars-row">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                    <span class="proof__stars-row proof__stars-row--fill">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                  </span>
+                )}
+                <svg class="icon proof__go" aria-hidden="true"><use href={external(r.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
+                {r.verify ? <span class="sr-only">{SR[r.verify]}</span> : external(r.href) && <span class="sr-only"> (opens in a new tab)</span>}
+              </a>
+            ) : (
+              <span class="proof__text">{r.value}</span>
+            )}
+            {r.link && (
+              <a class="proof__more" href={r.link.href} target={external(r.link.href) ? '_blank' : undefined} rel={external(r.link.href) ? 'noopener' : undefined}>
+                <span>{r.link.label}</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+                {external(r.link.href) && <span class="sr-only">(opens in a new tab)</span>}
+              </a>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+  <figure class="proof__photo">
+    <div class="proof__frame" style={`${capVars(photo.cropW)};--fp:${photo.fp ?? '50% 50%'}`}>
+      <Img src={photo.src} alt={photo.alt} cropW={photo.cropW} span="half" position="var(--fp)" class="proof__pic" imgClass="proof__img" />
+    </div>
+  </figure>
+</div>

@@ -1,0 +1,109 @@
+---
+/**
+ * Services hub (/our-services/; design spec 3.2): route to the right volume in one glance. Short
+ * by design; the depth lives in the service pages. What goes where: src/data/fills/our-services.ts.
+ *
+ * #top: the Type cover (their H1 as a label over the word "Services.", their standfirst r3, the
+ * LCP; the fact row; the actions) with the services index as its aside (cols 7–12 from 900 px,
+ * after the text on phones; from 900 px the cover text holds still while the index scrolls by)
+ * → 01 How we work (sand, Steps) → 02 Why homeowners (paper, Rows) → the contact band → footer.
+ *
+ * Index rows link to the service pages that exist: routes.ts href() with the hub itself as the
+ * fallback. routes.ts counts every service as built as soon as a [service] route file exists,
+ * while the service template only generates the services that have a fills file
+ * (src/data/fills/<slug>.ts, track K), so a row also waits for that file: this round only
+ * Kitchens links out, and no row ever leads to a missing page.
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import Prose from '../components/prose/Prose.astro';
+import Rows from '../components/rows/Rows.astro';
+import ServiceIndex from '../components/index/ServiceIndex.astro';
+import Steps from '../components/steps/Steps.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import { serviceFacts } from '../components/cover/cover';
+import type { ServiceIndexRow } from '../components/index/service-index';
+import { hub as fill } from '../data/fills/our-services';
+import { escapeHtml, sentencesOf, slugOf } from '../data/holds';
+import { process, threeD } from '../data/content';
+import { href } from '../data/routes';
+import { coverPortrait, seriesItem } from '../data/series';
+
+const PATH = '/our-services/';
+const page = await getEntry('pages', 'our-services');
+if (!page) throw new Error('our-services.astro: no "our-services" entry in the pages collection');
+
+/** The text of block n of a page entry. */
+const textIn = (entry: NonNullable<typeof page>, n: number): string => {
+  const b = entry.data.blocks[n];
+  if (!b || !('text' in b)) throw new Error(`our-services.astro: ${entry.id} block ${n} has no text`);
+  return b.text;
+};
+const textOf = (n: number) => textIn(page, n);
+
+// — Which service pages exist (see the note above) —
+const fills = Object.keys(import.meta.glob('/src/data/fills/*.ts'));
+const linkOf = (path: string) => (href(path, PATH) === path && fills.some((f) => f.endsWith(`/${slugOf(path)}.ts`)) ? path : PATH);
+
+// — The index —
+const rows: ServiceIndexRow[] = [];
+for (const r of fill.rows) {
+  const s = seriesItem(r.key);
+  const entry = r.blurb.page ? await getEntry('pages', r.blurb.page) : page;
+  if (!entry) throw new Error(`our-services.astro: no "${r.blurb.page}" entry in the pages collection`);
+  const full = textIn(entry, r.blurb.block);
+  const blurb = r.blurb.sentences ? r.blurb.sentences.map((i) => sentencesOf(full)[i - 1]).join(' ') : full;
+  const p = coverPortrait(s);
+  rows.push({ href: linkOf(s.path), word: s.word, blurb, thumb: p ? p.src : 'roof', cropW: p ? p.cropW : 0, fp: p?.fpM });
+}
+
+// — 02 Why homeowners: b71 as rows (item 1 splits at its colon; the text is unchanged) —
+const whyRows = fill.why.rows.map((item) => {
+  const m = /^([^:]+):\s+(.+)$/.exec(item);
+  return m ? { title: m[1], text: m[2] } : { title: item };
+});
+---
+<Base navTone="dark" themeColor="#f8f5f4">
+  <Cover
+    variant="type"
+    h1={textOf(fill.cover.h1)}
+    h1Style="label"
+    word="Services"
+    standfirst={textOf(fill.cover.standfirst)}
+    facts={serviceFacts}
+    actions="consult+phone"
+    aside="index"
+    height="screen"
+    class="hub-cover"
+    data-review-name="Services index"
+  >
+    <ServiceIndex slot="aside" title={textOf(fill.cover.indexTitle)} rows={rows} current={PATH} />
+  </Cover>
+
+  <Chapter id="how-we-work" index="01" label="How we work" title={fill.process.title} theme="sand" lead={escapeHtml(fill.process.lead)} sheet>
+    <Steps steps={process} note={threeD.about} link={fill.process.link} />
+  </Chapter>
+
+  <Chapter id="why-us" index="02" label="Why us" title={fill.why.title} theme="paper" lead={escapeHtml(fill.why.lead)} sheet>
+    <Prose html={`<p>${escapeHtml(fill.why.intro)}</p>`} />
+    <Rows items={whyRows} />
+    <Prose html={`<p>${escapeHtml(fill.why.close)}</p>`} />
+  </Chapter>
+
+  <Contact index={null} page={PATH} />
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* From 900 px the cover's text holds still beside the index while its rows go by (first-screen
+     CSS: the cover is #top). */
+  @media (min-width: 900px) {
+    :global(.hub-cover .cover__text) {
+      position: sticky;
+      top: calc(var(--nav-h) + env(safe-area-inset-top) + 2.5rem);
+    }
+  }
+</style>

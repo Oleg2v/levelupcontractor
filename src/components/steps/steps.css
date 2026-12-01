@@ -1,0 +1,85 @@
+/* Steps (design spec 3.2 "01 How we work"). Deferred: never in the first screen.
+   Phones: rows (numeral | title and text). From 900 px: five columns on one hairline that draws
+   across them as the chapter comes into view (scroll-driven, linear like all scrubbed motion). */
+@supports (--lu-later: 1) {
+.steps { grid-column: wide; min-width: 0; }
+.steps__track { position: relative; }
+.steps__line { display: none; }
+.steps__step {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  padding-block: 1.25rem 1.4rem;
+  border-top: 1px solid var(--c-line);
+}
+.steps__step:last-child { border-bottom: 1px solid var(--c-line); }
+.steps__num {
+  grid-row: 1 / span 2;
+  font-family: var(--f-heading);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-terracotta);
+}
+.steps__tick { display: none; }
+.steps__title {
+  font-family: var(--f-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.steps__text { margin-top: 0.45rem; font-size: 0.9375rem; line-height: 1.5; color: var(--c-ink-2); text-wrap: pretty; }
+
+.steps__foot {
+  display: grid;
+  justify-items: start;
+  gap: 1.1rem;
+  max-width: var(--measure-prose);
+  margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+}
+.steps__note { font-size: var(--fs-prose); line-height: var(--lh-prose); }
+.steps__link { font-family: var(--f-heading); font-size: 1rem; font-weight: 500; }
+.steps__link .icon { width: 1rem; height: 1rem; }
+
+@media (min-width: 900px) {
+  .steps__list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: var(--gutter); }
+  .steps__step { display: block; padding: 0; border: 0; }
+  .steps__step:last-child { border: 0; }
+  .steps__num { display: block; font-size: 2.5rem; }
+  /* a station on the line under each numeral */
+  .steps__tick {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    margin: 1.25rem 0 1.5rem;
+    border-radius: 50%;
+    background: var(--c-sand);
+    box-shadow: inset 0 0 0 1.5px var(--c-terracotta);
+  }
+  .steps__line {
+    position: absolute;
+    top: calc(2.5rem + 1.25rem + 0.21875rem - 0.5px);
+    left: 0;
+    right: 0;
+    display: block;
+    height: 1px;
+    background: var(--c-line-strong);
+    transform-origin: 0 50%;
+  }
+  .steps__text { margin-top: 0.6rem; max-width: 24ch; }
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .steps__line {
+      animation: steps-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 45%;
+    }
+  }
+}
+@keyframes steps-draw { from { transform: scaleX(0); } }
+} /* @supports (--lu-later: 1) */
