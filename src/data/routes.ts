@@ -16,6 +16,7 @@
  *   deleted ('' when the live page has none). Deletions only, these and no others:
  *     /general-contractor-los-angeles/  title "#1 "; description "Looking for the best general
  *       contractor in Los Angeles? "
+ *     /about-us/  description "top-quality " (as the pages collection already does)
  *     /kitchen-remodeling-los-angeles/  description "Top-rated kitchen remodeling Los Angeles. "
  *     /how-much-does-it-cost-to-convert-a-garage-into-an-adu-in-los-angeles/  description "Garage
  *       to ADU conversion costs in Los Angeles range from $80K–$150K. "
@@ -80,7 +81,7 @@ const entries: Entry[] = [
     description: 'Home remodeling Los Angeles for kitchens, baths, ADUs & full renovations. Licensed, insured contractors. Quality work. Get your free estimate today.' },
   { path: '/about-us/', label: 'About Us', parent: '/', template: 'about', confirmed: true,
     title: 'About Level Up Contractor | Family-Owned LA Remodeling Experts',
-    description: 'Meet Ray Kalini and our team at Level Up Contractor — 10+ years transforming LA homes with 3D designs, dedicated project managers and top-quality craftsmanship across Los Angeles.' },
+    description: 'Meet Ray Kalini and our team at Level Up Contractor — 10+ years transforming LA homes with 3D designs, dedicated project managers and craftsmanship across Los Angeles.' },
   { path: '/blog/', label: 'Blog', parent: '/', template: 'blog', confirmed: true,
     title: 'Remodeling Blog | LA Home Tips & Contractor Insights',
     description: 'Expert advice on kitchen/bathroom remodeling, ADU construction, backyard ideas and home additions from Level Up Contractor serving Los Angeles, CA' },
