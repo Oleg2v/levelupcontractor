@@ -27,7 +27,7 @@ export interface FactCell {
 }
 
 export interface FactRowProps {
-  cells: FactCell[];
+  cells: readonly FactCell[];
   /** Cells per row where the column is wide enough (default: all in one row); 2 keeps 2 × 2 */
   cols?: 2 | 4;
 }
@@ -73,6 +73,9 @@ export interface CoverProps {
   eyebrow?: string;
   /** Their H1 after the section-4 trims, verbatim otherwise */
   h1: string;
+  /** A word of the H1 set in <em> (orange, spec 1.3): only a word already in their heading,
+   *  "us!" in "Contact us!" (its first occurrence; the accessible text is unchanged) */
+  h1Em?: string;
   /** label: the small uppercase H1 over a series word · cover: the cover line (--fs-cover) ·
    *  chapter: Short covers · article · legal (--fs-h2) */
   h1Style: 'label' | 'cover' | 'chapter' | 'article' | 'legal';
@@ -87,7 +90,7 @@ export interface CoverProps {
   standfirst?: string;
   /** Articles: "{byline} · {date} · {n} min read" */
   meta?: string;
-  facts?: FactCell[];
+  facts?: readonly FactCell[];
   /** FactRow `cols` */
   factCols?: 2 | 4;
   /** consult+phone: "Book a free consultation" (→ #contact) and, from 900 px, the phone ·
@@ -98,6 +101,8 @@ export interface CoverProps {
    *  404) · index (slot "aside", cols 7–12: the services hub) · routes (slot "text" for the routes,
    *  slot "aside" for the form card: /contact-us/) · blog, tiles (slot "below", full width) · none */
   aside?: 'roof' | 'index' | 'routes' | 'blog' | 'tiles' | 'none';
+  /** aside 'roof': the first-frame draw's duration in seconds (default 1.6, Garage; the 404: 1.2) */
+  roofDur?: number;
   /** View-transition targets (spec 1.12; default true): data-vt-target="word" on the series word
    *  (else the H1) and "plate" on the plate */
   vt?: boolean;
@@ -106,6 +111,10 @@ export interface CoverProps {
    *  100svh at every width (chapter 01 holds more than Chapter + Prose: About, Backyards, 404) ·
    *  auto (default otherwise): as tall as its content */
   height?: 'peek' | 'screen' | 'auto';
+  /** An extra class on the section (a page's own first-screen CSS hook, e.g. the contact sheet) */
+  class?: string;
+  /** data-* attributes for the section: data-review-name, data-hide-sticky (/contact-us/)… */
+  [key: `data-${string}`]: string | undefined;
 }
 
 // — Fact cells (spec 1.2: values only from site.ts, content.ts and page data) —
@@ -139,11 +148,16 @@ export interface TrailStep {
 
 /** A trail from real paths: the visible crumbs (`current`, when given, is the last crumb: the page
  *  itself, not linked) and the same trail for Base `breadcrumbs`, home first, on the real paths
- *  (the JSON-LD BreadcrumbList uses the visible labels). */
-export function crumbTrail(steps: TrailStep[], current?: { label: string; path: string }): { items: CrumbItem[]; seo: Crumb[] } {
+ *  (the JSON-LD BreadcrumbList uses the visible labels). `current.visible: false` keeps the page
+ *  out of the visible crumbs but ends the JSON-LD trail with it (spec 1.6: a category page shows
+ *  the one crumb "BLOG", an article "BLOG / {category}"; their H1 names the page). */
+export function crumbTrail(
+  steps: TrailStep[],
+  current?: { label: string; path: string; visible?: boolean },
+): { items: CrumbItem[]; seo: Crumb[] } {
   return {
-    items: [...steps.map((s) => ({ label: s.label, href: s.fallback ? href(s.path, s.fallback) : s.path })), ...(current ? [{ label: current.label }] : [])],
-    seo: [{ label: route('/').label, path: '/' }, ...steps.map((s) => ({ label: s.label, path: s.path })), ...(current ? [current] : [])],
+    items: [...steps.map((s) => ({ label: s.label, href: s.fallback ? href(s.path, s.fallback) : s.path })), ...(current && current.visible !== false ? [{ label: current.label }] : [])],
+    seo: [{ label: route('/').label, path: '/' }, ...steps.map((s) => ({ label: s.label, path: s.path })), ...(current ? [{ label: current.label, path: current.path }] : [])],
   };
 }
 

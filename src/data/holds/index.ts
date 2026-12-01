@@ -4,10 +4,11 @@
  * rewording), and the sentences the copy lint lets pass (allow).
  *
  * One file per page, src/data/holds/<slug>.ts, so parallel tracks never edit the same file. The
- * slug is the page's path without its slashes ('/kitchen-remodeling-los-angeles/' →
- * kitchen-remodeling-los-angeles.ts, a post '/<slug>/' → <slug>.ts, '/' → home.ts). A file
- * exports plain data only (scripts/lint-copy.mjs reads it without Astro or Vite; `import type`
- * is fine):
+ * slug (slugOf below, the rule scripts/lint-copy.mjs uses too) is the page's path segments joined
+ * by '-': '/kitchen-remodeling-los-angeles/' → kitchen-remodeling-los-angeles.ts, a post
+ * '/<slug>/' → <slug>.ts, '/category/kitchen-remodeling/' → category-kitchen-remodeling.ts,
+ * '/blog/page/2/' → blog-page-2.ts; '/' → home.ts; the 404 page → 404.ts. A file exports plain
+ * data only (scripts/lint-copy.mjs reads it without Astro or Vite; `import type` is fine):
  *
  *   import type { Hold, Allow } from './index';
  *   export const holds: Hold[] = [
@@ -30,7 +31,9 @@
  * - `part: 'text'` (rows): the item's text after its title is held, the title stays;
  * - `clause: '…'`: a trim, that exact substring (first occurrence) is deleted; `capitalize` then
  *   upper-cases the letter that now starts the text (room additions q4, "However, ").
- * `page` may be given (a path), else the file's page. `reason` is for Ray (the ?review layer),
+ * `page` may be given (a path or a slug), else the file's page. Allow entries also apply to the
+ * pages under their page, as the lint applies them (blog.ts covers /blog/page/2/ too); holds and
+ * trims apply to their page only. `reason` is for Ray (the ?review layer),
  * `ask` the open question that decides it. When Ray confirms, the entry is deleted and the text
  * appears in place. FAQPage JSON-LD is built only from the items shown.
  *
@@ -38,13 +41,13 @@
  * count as rendered copy: ship them inside a <template> (scripts/lint-copy.mjs reads everything
  * else as visible text).
  */
-import { route } from '../routes';
+import { route, routes } from '../routes';
 
 /** An open question for Ray (spec 11): 'Q1'…'Q18' */
 export type Question = `Q${number}`;
 
 export interface Hold {
-  /** The page's path ('/kitchen-remodeling-los-angeles/'); default: the file's page */
+  /** The page, as a path ('/kitchen-remodeling-los-angeles/') or a slug; default: the file's page */
   page?: string;
   /** blocks[block] of the page's collection entry */
   block?: number;
@@ -71,7 +74,8 @@ export interface Allow {
   /** The exact sentence (at least three words) */
   sentence: string;
   reason: string;
-  /** default: the file's page */
+  /** The page, as a path or a slug (default: the file's page); the entry also covers the pages
+   *  under it ('/blog/' covers '/blog/page/2/') */
   page?: string;
 }
 
@@ -91,15 +95,33 @@ export interface TextLink {
 // — Loader —
 const files = import.meta.glob<HoldsFile>(['./*.ts', '!./index.ts', '!./_*.ts'], { eager: true });
 
-/** The page a holds file belongs to: 'home' → '/', '<slug>' → '/<slug>/'. */
-const pageOfFile = (file: string) => {
-  const slug = file.replace(/^\.\//, '').replace(/\.ts$/, '');
-  return slug === 'home' ? '/' : `/${slug}/`;
-};
-
 const fail = (where: string, msg: string): never => {
   throw new Error(`src/data/holds/${where}: ${msg}`);
 };
+
+/** The 404 page: outside the URL map, at /404/ inside Astro (dist/404.html). */
+const NOT_FOUND = '/404/';
+
+/** The holds-file slug of a page (shared with scripts/lint-copy.mjs): its path segments joined by
+ *  '-' ('/blog/page/2/' → 'blog-page-2'), 'home' for '/', '404' for the 404 page. */
+export const slugOf = (path: string): string =>
+  path === '/' ? 'home' : path.replace(/\.html$/, '').split('/').filter(Boolean).join('-');
+
+// slug → page, over the URL map (a slug two paths share is refused when a file uses it)
+const bySlug = new Map<string, string | null>([['404', NOT_FOUND]]);
+for (const r of routes) {
+  const k = slugOf(r.path);
+  bySlug.set(k, bySlug.has(k) && bySlug.get(k) !== r.path ? null : r.path);
+}
+
+/** A page given as a path or a slug → its path ('/404.html', '/404', '404' → '/404/'). */
+function pageOf(p: string, where: string): string {
+  if (p.startsWith('/')) return /^\/404(?:\.html|\/)?$/.test(p) ? NOT_FOUND : p;
+  const page = bySlug.get(p);
+  if (page === undefined) fail(where, `no page has the slug "${p}" (its path segments joined by "-"; "home" is /)`);
+  if (page === null) fail(where, `the slug "${p}" names two pages: give \`page\` as a path`);
+  return page as string;
+}
 
 const isIndexList = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every((n) => Number.isInteger(n) && n > 0);
 
@@ -121,21 +143,26 @@ function check(h: Hold, where: string) {
 
 const byPage = new Map<string, { holds: Hold[]; allow: Allow[] }>();
 for (const [file, mod] of Object.entries(files)) {
-  const own = pageOfFile(file);
   const name = file.slice(2);
-  const add = (page: string) => {
-    route(page); // (throws on a path that is not in src/data/routes.ts)
+  const own = pageOf(name.replace(/\.ts$/, ''), name);
+  const add = (given: string | undefined, where: string) => {
+    const page = given === undefined ? own : pageOf(given, where);
+    if (page !== NOT_FOUND) route(page); // (throws on a path that is not in src/data/routes.ts)
     if (!byPage.has(page)) byPage.set(page, { holds: [], allow: [] });
-    return byPage.get(page)!;
+    return { page, lists: byPage.get(page)! };
   };
   (mod.holds ?? []).forEach((h, i) => {
-    check(h, `${name} holds[${i}]`);
-    add(h.page ?? own).holds.push(Object.freeze({ ...h, page: h.page ?? own }));
+    const where = `${name} holds[${i}]`;
+    check(h, where);
+    const { page, lists } = add(h.page, where);
+    lists.holds.push(Object.freeze({ ...h, page }));
   });
   (mod.allow ?? []).forEach((a, i) => {
-    if (!a.sentence || a.sentence.trim().split(/\s+/).length < 3) fail(`${name} allow[${i}]`, 'an allow entry is the exact sentence (three words or more)');
-    if (!a.reason?.trim()) fail(`${name} allow[${i}]`, 'every allow entry needs a reason');
-    add(a.page ?? own).allow.push(Object.freeze({ ...a, page: a.page ?? own }));
+    const where = `${name} allow[${i}]`;
+    if (!a.sentence || a.sentence.trim().split(/\s+/).length < 3) fail(where, 'an allow entry is the exact sentence (three words or more)');
+    if (!a.reason?.trim()) fail(where, 'every allow entry needs a reason');
+    const { page, lists } = add(a.page, where);
+    lists.allow.push(Object.freeze({ ...a, page }));
   });
 }
 
@@ -146,8 +173,13 @@ export const allow: readonly Allow[] = [...byPage.values()].flatMap((p) => p.all
 
 /** The holds and trims of a page. */
 export const holdsFor = (path: string): Hold[] => byPage.get(path)?.holds ?? [];
-/** The allow entries of a page. */
-export const allowFor = (path: string): Allow[] => byPage.get(path)?.allow ?? [];
+/** The allow entries that apply to a page: its own, then those of the pages above it in its path
+ *  ('/blog/page/2/' also takes those of '/blog/'), as scripts/lint-copy.mjs applies them. */
+export function allowFor(path: string): Allow[] {
+  const segs = path.split('/').filter(Boolean);
+  const pages = segs.length ? segs.map((_, i) => `/${segs.slice(0, segs.length - i).join('/')}/`) : ['/'];
+  return pages.flatMap((p) => byPage.get(p)?.allow ?? []);
+}
 
 /** Is the whole page held (not built, not listed)? */
 export const isHeldPage = (path: string): boolean => holdsFor(path).some((h) => h.block === undefined && h.faq === undefined);

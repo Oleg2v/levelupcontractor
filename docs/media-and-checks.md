@@ -27,7 +27,7 @@ Re-run order after a change: `redact-photos` → `crop-covers` → `video-poster
 | backyards | m2418 | 1600 | 1280 × 1600 | 800 / 533 |
 | general | m2486 | 1800 | 1440 × 1800 | 900 / 600 |
 
-Garage conversions has no cover photo (Type cover with the roof mark, Q1). Room additions departs from the spec's boxes, which keep folding chairs, tools and a planter in frame: its square is exactly the Bleed minimum (1392), so at 1440 px it has no headroom for the plate's 1.08 parallax overscale.
+Garage conversions has no cover photo (Type cover with the roof mark, Q1). Room additions departs from the spec's boxes, which keep folding chairs, tools and a planter in frame: its square is exactly the Bleed minimum (1392). The Cover caps every Bleed frame at `--cap-d ÷ 1.08` so that the plate's 1.08 parallax overscale stays inside the ÷ 2 rule: at 1440 px the Room additions frame is 644 px wide (right-aligned at the viewport edge, about 57 px short of col 7) and the photo renders at its 696-px cap.
 
 ### Video posters
 
@@ -75,4 +75,4 @@ Every track runs it before merging; it is not part of `npm run build`. `tests/si
 - an `img` inside `<main>` has no `data-crop-w` (the homepage's existing photos and SVG images are exempt);
 - a section never joined the page.
 
-Options: `SIZING_PAGES=/about-us/,/gallery/` checks only those pages, `SIZING_VERBOSE=1` prints what was measured, `SIZING_DIST=<dir>` reads another build, and `-- --workers=1` spares a busy machine. It runs on the Playwright installed globally in this environment (`playwright test`), or on `@playwright/test` once the project adds it. Every inner page but `/contact-us/` ends with the contact band (`sections/Contact.astro`), so none of them passes until the band's photo carries `cropW`.
+Options: `SIZING_PAGES=/about-us/,/gallery/` checks only those pages, `SIZING_VERBOSE=1` prints what was measured, `SIZING_DIST=<dir>` reads another build, and `-- --workers=1` spares a busy machine. It runs on the Playwright installed globally in this environment (`playwright test`), or on `@playwright/test` once the project adds it. The script scopes Playwright to `tests/` (`-c tests`), so copies of the spec in other worktrees under `.claude/worktrees/` never run with it. Every inner page but `/contact-us/` ends with the contact band (`sections/Contact.astro`), so none of them passes until the band's photo carries `cropW`; the default photo (the open door, 853 px wide) also needs its frame capped: measured on the homepage it renders 430 px at 1440 and 500 px at 1920 (cap 426), and 272 px at 412 (cap 284), 299 px once its own 1.1 parallax applies.

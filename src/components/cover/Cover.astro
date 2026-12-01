@@ -18,10 +18,12 @@
  * "text-end" (in the text column after the actions), "title-after" (right after the H1 and the
  * word: the contact slogan).
  *
- * The sizing rule (spec 1.14): the plate never renders wider than its crop ÷ 2 from 900 px and
- * ÷ 3 below; the settle (scale 1.04, phones and desktop) and the parallax (scale 1.08, desktop)
- * stay inside those caps, so a bleed plate stops bleeding and right-aligns once a wide viewport
- * reaches its cap.
+ * The sizing rule (spec 1.14): at rest the plate never renders wider than its crop ÷ 2 from 900 px
+ * and ÷ 3 below (the frame's max-inline-size: --cap-d / --cap-m; the Bleed frame --cap-d ÷ 1.08,
+ * so the parallax's 1.08 overscale stays inside the cap). A capped Bleed plate right-aligns at
+ * the viewport's edge with a limestone margin on its left (from about 1,710 px for an 1,800-px
+ * crop, 1,325 px for Room additions' 1,392); other capped frames left-align. The settle (scale
+ * 1.04 → 1) is an entrance: the sizing check measures the plate at rest.
  */
 import Img from '../Img.astro';
 import Crumbs from './Crumbs.astro';
@@ -30,6 +32,7 @@ import RoofMark from '../roof/RoofMark.astro';
 import { company } from '../../data/site';
 import { capVars } from '../image';
 import { plateSpan, type CoverProps } from './cover';
+import '../../styles/tokens-inner.css';
 import './cover.css';
 
 export type Props = CoverProps;
@@ -39,6 +42,7 @@ const {
   crumbs,
   eyebrow,
   h1,
+  h1Em,
   h1Style,
   h1Upper = false,
   word,
@@ -50,12 +54,18 @@ const {
   actions = 'none',
   plate,
   aside = 'none',
+  roofDur,
   vt = true,
   height = variant === 'bleed' ? 'peek' : 'auto',
+  class: cls,
+  ...data
 } = Astro.props;
 
 if ((variant === 'bleed' || variant === 'plate') && !plate) throw new Error(`Cover: the ${variant} variant needs a plate`);
 if (word && h1Style !== 'label') throw new Error('Cover: a series word goes with h1Style "label"');
+// (an <em> only on a word of their own heading, spec 1.3)
+const emAt = h1Em ? h1.indexOf(h1Em) : -1;
+if (h1Em && emAt < 0) throw new Error(`Cover: h1Em "${h1Em}" is not in the H1 "${h1}"`);
 
 const dark = tone === 'graphite';
 const has = (name: string) => Astro.slots.has(name);
@@ -71,12 +81,14 @@ const asideKind = aside === 'roof' ? 'roof' : has('aside') ? aside : 'none';
 const frameStyle = plate ? `${capVars(plate.cropW)};--fp-m:${plate.fpM};--fp-d:${plate.fpD}` : undefined;
 ---
 <section
+  {...data}
   id="top"
   class:list={[
     'cover',
     `cover--${variant}`,
     `cover--h-${height}`,
     { 'cover--dark': dark, 'cover--wide': h1Style === 'article', 'cover--print': print, 'cover--top': asideKind === 'index' || asideKind === 'routes' },
+    cls,
   ]}
   data-theme={dark ? 'dark' : 'limestone'}
   data-nav-tone={dark ? 'light' : 'dark'}
@@ -114,7 +126,7 @@ const frameStyle = plate ? `${capVars(plate.cropW)};--fp-m:${plate.fpM};--fp-d:$
         ]}
         style="--i:1"
         data-vt-target={vt && !word ? 'word' : undefined}
-      >{h1}{h1Stop && <span class="stop" aria-hidden="true">.</span>}</h1>
+      >{emAt < 0 ? h1 : <>{h1.slice(0, emAt)}<em>{h1Em}</em>{h1.slice(emAt + h1Em!.length)}</>}{h1Stop && <span class="stop" aria-hidden="true">.</span>}</h1>
       {word && (
         <p class="cover__word cover__rise" style="--i:2" data-vt-target={vt ? 'word' : undefined}>{word}{stop && <span class="stop" aria-hidden="true">.</span>}</p>
       )}
@@ -164,7 +176,7 @@ const frameStyle = plate ? `${capVars(plate.cropW)};--fp-m:${plate.fpM};--fp-d:$
 
     {asideKind === 'roof' ? (
       <div class="cover__side cover__aside cover__aside--roof">
-        <RoofMark size={280} sizeM={160} tone={dark ? 'line-light' : 'line'} draw="load" />
+        <RoofMark size={280} sizeM={160} tone={dark ? 'line-light' : 'line'} draw="load" dur={roofDur} />
       </div>
     ) : asideKind !== 'none' && (
       <div class:list={['cover__side', 'cover__aside', `cover__aside--${asideKind}`]}><slot name="aside" /></div>

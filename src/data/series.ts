@@ -36,7 +36,8 @@ export type HomeCardKey = (typeof services)[number]['key'];
 /** The project chips of the contact band (sections/Contact.astro `types`), one per service. */
 export type Chip = 'Kitchen' | 'Bath' | 'ADU' | 'Garage conversion' | 'Addition' | 'Backyard' | 'Whole home';
 
-/** Where a cover crop is cut from (spec 4.0): the repo copy and the two boxes, in source pixels. */
+/** Where a cover crop is cut from (spec 4.0): the repo copy and the two boxes, in source pixels, as
+ *  scripts/crop-covers.mjs cuts them (keep the two in step). */
 export interface CoverCrop {
   /** WordPress media id of the photo */
   media: number;
@@ -100,7 +101,8 @@ const entries: Entry[] = [
     fpM: '50% 50%', fpD: '50% 50%', gallery: null, categories: [], homeCard: 'garage', crop: null },
   { key: 'additions', word: 'Room additions', path: '/room-addition-los-angeles/', chip: 'Addition',
     fpM: '55% 50%', fpD: '55% 50%', gallery: '/room-addition-gallery/', categories: [], homeCard: 'addition',
-    crop: { media: 2467, from: additionsSrc, square: { x: 600, y: 0, side: 1800 }, portrait: { x: 960, y: 0, w: 1440, h: 1800 } } },
+    // (not the spec's boxes, which keep folding chairs, tools and a planter: scripts/crop-covers.mjs)
+    crop: { media: 2467, from: additionsSrc, square: { x: 1008, y: 83, side: 1392 }, portrait: { x: 1133, y: 108, w: 1267, h: 1584 } } },
   { key: 'backyards', word: 'Backyards', path: '/backyard-remodeling/', chip: 'Backyard',
     fpM: '50% 45%', fpD: '50% 45%', gallery: '/backyard-remodeling-gallery/', categories: ['backyard-remodeling'], homeCard: 'backyard',
     crop: { media: 2418, from: backyardsSrc, square: { x: 520, y: 0, side: 1600 }, portrait: { x: 680, y: 0, w: 1280, h: 1600 } } },

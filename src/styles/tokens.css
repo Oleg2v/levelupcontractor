@@ -145,20 +145,6 @@
   --tracking-display: -0.035em;
   --tracking-micro: 0.09em;
 
-  /* Inner pages (design spec 1.3). --fs-cover sizes from the cover's text column: that column sets
-     container-type: inline-size, so 15cqi resolves against it where the token is used (52px at
-     390, about 100px in cols 1-6 at 1440, 120px at most). */
-  --fs-cover: clamp(3.25rem, 15cqi, 7.5rem);
-  --fs-chapter: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);        /* their H2s: 28px → 51px */
-  --fs-article-title: clamp(2.125rem, 1.5rem + 2.6vw, 3.75rem); /* 34px → 60px */
-  --fs-prose: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);       /* 17px → 19px */
-  --fs-prose-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);        /* 20px → 24px */
-  --fs-numeral: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);            /* the contents rail's numeral */
-  --lh-prose: 1.65;
-  --measure-prose: 38rem;                                       /* ≈ 66–72 characters of Glacial at 19px */
-  --chapter-y: clamp(4rem, 2.8rem + 5vw, 8rem);                 /* chapter padding: 64px → 117px at 1440 */
-  --bar-h: 2.25rem;                                             /* the phone chapter bar: 36px */
-
   /* — Space & layout — */
   --gutter: clamp(1.25rem, 0.9rem + 1.6vw, 3rem);          /* 20px → 48px */
   --section-y: clamp(6rem, 3.5rem + 11vw, 13rem);

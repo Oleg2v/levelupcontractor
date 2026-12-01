@@ -112,14 +112,15 @@
 [data-theme='dark'] .cover__meta,
 [data-theme='dark'] .cover__caption-label { color: var(--c-on-dark-2); }
 
-/* — Plates. The frame clips; the picture settles inside it (scale 1.04 → 1); the Bleed photo
-     also drifts with the scroll on desktop (data-parallax, scale 1.08). The caps keep the
-     scaled image inside the sizing rule (--cap-m below 900, --cap-d from 900). — */
+/* — Plates. The frame clips; the picture settles inside it with the first frame (scale 1.04 → 1,
+     an entrance: the sizing rule measures the plate at rest); the Bleed photo also drifts with the
+     scroll on desktop (data-parallax="4": a 1.08 overscale, kept inside the cap). The caps are
+     the sizing rule's (spec 1.14): --cap-m below 900, --cap-d from 900. — */
 .cover__frame {
   --fp: var(--fp-m);
   position: relative;
   width: 100%;
-  max-inline-size: calc(var(--cap-m) / 1.04);
+  max-inline-size: var(--cap-m);
   overflow: clip;
 }
 .cover__pic {
@@ -140,17 +141,20 @@
 }
 .cover__bleed .cover__frame { aspect-ratio: 1; }
 
-/* Plate (About): a matted print (paper, a hairline keyline, 6 % of the column around the photo),
-   its caption under it. The figure is a size container: the print is sized from its column. */
-.cover__print { container-type: inline-size; }
+/* Plate (About): a matted print (paper, a hairline keyline, a mat of 6 % of the column, at least
+   16 px, around the photo), its caption under it. The figure is a size container: the print is
+   sized from its column. Phones: the print and its mat inside the column (298 px at 390). From
+   900 px the photo itself fills cols 9–12 (416 px at 1440, capped at 448) and its mat lies
+   around it, over the gutters. */
+.cover__print { --mat: max(1rem, 6cqi); container-type: inline-size; }
 .cover__mat {
   display: inline-block;
-  padding: max(1rem, 6cqi);
+  padding: var(--mat);
   background: var(--c-paper);
   box-shadow: inset 0 0 0 1px var(--c-line);
   vertical-align: top;
 }
-.cover__frame--print { width: min(calc(100cqi - 2 * max(1rem, 6cqi)), calc(var(--cap-m) / 1.04)); }
+.cover__frame--print { width: min(calc(100cqi - 2 * var(--mat)), var(--cap-m)); }
 .cover__caption { display: grid; gap: 0.3rem; margin-top: 0.9rem; }
 .cover__caption-text { font-family: var(--f-heading); font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; }
 .cover__caption-label { color: var(--c-ink-2); }
@@ -213,8 +217,9 @@
   .cover__call { display: inline-flex; }
   .cover__below { margin-top: 3.5rem; }
 
-  .cover__frame { --fp: var(--fp-d); max-inline-size: calc(var(--cap-d) / 1.04); }
-  .cover__frame--print { width: min(calc(100cqi - 2 * max(1rem, 6cqi)), calc(var(--cap-d) / 1.04)); }
+  .cover__frame { --fp: var(--fp-d); max-inline-size: var(--cap-d); }
+  .cover__mat { margin-inline-start: calc(-1 * var(--mat)); }
+  .cover__frame--print { width: min(100cqi, var(--cap-d)); }
 
   /* Bleed: from col 7 to the viewport's right edge, from under the nav to the cover's foot;
      col 7 starts half a gutter right of the middle whatever the width. */
@@ -227,8 +232,8 @@
   .cover__bleed .cover__frame {
     aspect-ratio: auto;
     height: 100%;
-    /* (settle × parallax: 1.04 × 1.08) */
-    max-inline-size: calc(var(--cap-d) / 1.1232);
+    /* (the parallax's 1.08 overscale stays inside the cap) */
+    max-inline-size: calc(var(--cap-d) / 1.08);
   }
 }
 @media (min-width: 1200px) {
