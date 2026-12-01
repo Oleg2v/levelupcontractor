@@ -9,20 +9,85 @@
  * text length so long and short reviews keep a similar measure and height.
  * Behavior: ../people/marquee.ts (after `ready`). No JS / reduced motion: a static,
  * horizontally scrollable list of the same four reviews (no clones, no movement).
+ *
+ * variant="list" (inner pages, design spec 2.2, 3.3): a chapter on the document frame (paper):
+ * the hairline, the label row, their H2 and lead, the Yelp 4.9 badge (linked, no count-up: a
+ * credential never counts up off the homepage), then the reviews of the page's project type as a
+ * static list (2 × 1 for two, 2 × 2 for four; stacked on phones). No JS.
  */
 import Stars from '../people/Stars.astro';
 import { testimonials, links } from '../../data/content';
 import { company } from '../../data/site';
+import './doc.css';
 
+export interface ReviewsProps {
+  variant?: 'marquee' | 'list';
+  /** The reviews (content.ts wording; default the homepage's four) */
+  items?: readonly { name: string; project: string; text: string }[];
+  /** list: their H2 */
+  title?: string;
+  /** list: their standfirst, or null */
+  lead?: string | null;
+  /** The chapter number (default '06') */
+  index?: string;
+  /** The section id (default 'reviews'; the H2 is `{id}-title`) */
+  id?: string;
+}
+export type Props = ReviewsProps;
+
+const { variant = 'marquee', items = testimonials, title, lead, index = '06', id = 'reviews' } = Astro.props;
+const list = variant === 'list';
+if (list && !title) throw new Error('Reviews: the list variant needs their H2 (title)');
 const pad = (n: number) => String(n).padStart(2, '0');
-const total = pad(testimonials.length);
+const total = pad(items.length);
 const rating = Number(company.yelpRating);
 ---
+{list ? (
+<section id={id} class="doc rv-list cv" data-sheet data-theme="paper" data-nav-tone="dark" aria-labelledby={`${id}-title`} data-review-name="Reviews">
+  <div class="container doc__grid">
+    <header class="doc__head rv-list__head">
+      <span class="doc__rule" aria-hidden="true"></span>
+      <p class="label label--index doc__label" data-index={index} aria-hidden="true">Reviews</p>
+      <div class="rv-list__titles">
+        <h2 id={`${id}-title`} class="doc__title rv-list__title" tabindex="-1" data-reveal="lines">{title}</h2>
+        {lead && <p class="doc__lead" data-reveal="fade" data-delay="0.1">{lead}</p>}
+      </div>
+      <a class="rv-yelp rv-list__yelp" href={links.yelp} target="_blank" rel="noopener">
+        <span class="rv-yelp__num tnum" aria-hidden="true">{company.yelpRating}</span><span class="sr-only">{company.yelpRating} out of 5 stars</span>
+        <span class="rv-yelp__meta">
+          <Stars value={rating} decorative class="rv-yelp__stars" />
+          <span class="rv-yelp__on">
+            <span class="rv-yelp__txt">on Yelp<span class="sr-only"> — read our reviews (opens in a new tab)</span></span>
+            <svg class="icon rv-yelp__icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+          </span>
+        </span>
+      </a>
+    </header>
+    <ul class:list={['doc__wide', 'rv-list__cards', { 'rv-list__cards--pair': items.length % 2 === 0 }]} role="list">
+      {items.map((t, i) => (
+        <li class="rv-list__card">
+          <figure class="rv-list__fig">
+            <div class="rv-list__top">
+              <span class="rv-list__idx tnum" aria-hidden="true">{pad(i + 1)}</span>
+              <Stars value={5} label="5 out of 5 stars" class="rv-list__stars" />
+            </div>
+            <blockquote class="rv-list__quote"><p>&ldquo;{t.text}&rdquo;</p></blockquote>
+            <figcaption class="rv-list__by">
+              <span class="rv-list__name">{t.name}</span>
+              <span class="rv-list__project">{t.project}</span>
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+) : (
 <section id="reviews" class="section rv cv" data-sheet data-theme="paper" data-nav-tone="dark" aria-labelledby="reviews-title" data-rv>
   <div class="container">
     <header class="section-head rv-head">
       <div class="rv-head__main">
-        <p class="label label--index" data-index="06">Reviews</p>
+        <p class="label label--index" data-index={index}>Reviews</p>
         <h2 id="reviews-title" class="h2 rv-head__title" data-reveal="lines">Homeowners, <em>in their words</em></h2>
       </div>
       <a class="rv-yelp" href={links.yelp} target="_blank" rel="noopener" data-reveal="fade" data-delay="0.15" data-rv-yelp>
@@ -51,7 +116,7 @@ const rating = Number(company.yelpRating);
     <div class="rv-intro" data-rv-intro>
       <div class="rv-track" data-rv-track>
         <ul class="rv-set" role="list" data-rv-set>
-          {testimonials.map((t, i) => (
+          {items.map((t, i) => (
             <li class="rv-card" style={`--len:${t.text.length}`}>
               <figure class="rv-card__fig">
                 <figcaption class="rv-card__by">
@@ -76,7 +141,7 @@ const rating = Number(company.yelpRating);
     <div class="rv-rail__meta" aria-hidden="true">
       <p class="rv-rail__now tnum"><span class="rv-rail__num" data-rv-num>01</span><span class="rv-rail__of">/ {total}</span></p>
       <ol class="rv-rail__bars" role="list">
-        {testimonials.map(() => <li><i data-rv-bar></i></li>)}
+        {items.map(() => <li><i data-rv-bar></i></li>)}
       </ol>
     </div>
     <button class="rv-rail__pause" type="button" data-rv-pause>
@@ -85,6 +150,7 @@ const rating = Number(company.yelpRating);
     </button>
   </div>
 </section>
+)}
 
 <style>
   /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
@@ -354,6 +420,72 @@ const rating = Number(company.yelpRating);
   @media (prefers-reduced-motion: reduce) {
     .rv-viewport { scrollbar-width: thin; scrollbar-color: var(--c-line-strong) transparent; }
     .rv-viewport::-webkit-scrollbar { display: initial; height: 4px; }
+  }
+
+  /* — variant="list" (inner pages): a chapter on the document frame (sections/doc.css) — */
+  .rv-list__head { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; }
+  .rv-list__head .doc__rule,
+  .rv-list__head .doc__label { grid-column: 1 / -1; }
+  .rv-list__yelp { margin-top: 2rem; }
+  .rv-list__cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: clamp(2.5rem, 2rem + 2vw, 4rem);
+    border-bottom: 1px solid var(--c-line);
+  }
+  .rv-list__card { border-top: 1px solid var(--c-line); min-width: 0; }
+  .rv-list__fig { display: grid; align-content: start; gap: 1.5rem; height: 100%; padding-block: 1.75rem 2.25rem; }
+  .rv-list__top { display: flex; align-items: center; justify-content: space-between; }
+  .rv-list__idx {
+    font-family: var(--f-heading);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    color: var(--c-terracotta);
+  }
+  .rv-list__card :global(.rv-list__stars) { --s: 0.75rem; --g: 0.16rem; color: var(--c-brand); }
+  .rv-list__quote p {
+    font-family: var(--f-body);
+    font-size: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
+    line-height: 1.5;
+    text-indent: -0.36em;
+    text-wrap: pretty;
+  }
+  .rv-list__by { display: grid; gap: 0.3rem; }
+  .rv-list__name {
+    font-family: var(--f-heading);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+  .rv-list__project {
+    font-family: var(--f-heading);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--c-ink-3);
+  }
+  @media (min-width: 900px) {
+    .rv-list__head { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gutter); }
+    .rv-list__head .rv-list__titles { grid-column: 1; grid-row: 3; }
+    .rv-list__head .rv-list__yelp { grid-column: 2; grid-row: 3; margin-top: 0; padding-bottom: 0.4rem; justify-self: end; }
+    .rv-list__cards--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+    /* (a vertical hairline between the two columns, as between the homepage's review columns) */
+    .rv-list__cards--pair .rv-list__card:nth-child(even) { position: relative; }
+    .rv-list__cards--pair .rv-list__card:nth-child(even)::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--gutter) / -2);
+      width: 1px;
+      background: var(--c-line);
+    }
+    .rv-list__fig { padding-block: 2.25rem 2.75rem; }
+    .rv-list__cards--pair .rv-list__fig { padding-right: clamp(0rem, 2vw, 2rem); }
   }
   } /* @supports (--lu-later: 1) */
 </style>

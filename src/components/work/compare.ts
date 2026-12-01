@@ -32,7 +32,8 @@ export function initCompare(root: HTMLElement) {
   if (root.dataset.ready) return;
   root.dataset.ready = '1';
 
-  const tablist = root.querySelector<HTMLElement>('[data-tabs]')!;
+  // (a frame of Compare layout "stack" has one pair and no tab list)
+  const tablist = root.querySelector<HTMLElement>('[data-tabs]');
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
   const line = root.querySelector<HTMLElement>('[data-tabs-line]');
   const stage = root.querySelector<HTMLElement>('[data-stage]')!;
@@ -211,17 +212,17 @@ export function initCompare(root: HTMLElement) {
 
   // ——— Tabs ———
   const moveLine = () => {
-    if (!line) return;
     const t = tabs[current];
+    if (!line || !t) return;
     line.style.setProperty('--x', `${t.offsetLeft}px`);
     line.style.setProperty('--w', String(t.offsetWidth));
   };
   const revealTab = (t: HTMLElement) => {
-    if (tablist.scrollWidth <= tablist.clientWidth + 1) return;
+    if (!tablist || tablist.scrollWidth <= tablist.clientWidth + 1) return;
     const left = t.offsetLeft - (tablist.clientWidth - t.offsetWidth) / 2;
     tablist.scrollTo({ left: Math.max(0, left), behavior: rm ? 'auto' : 'smooth' });
   };
-  const syncOrientation = () => tablist.setAttribute('aria-orientation', isDesktop() ? 'vertical' : 'horizontal');
+  const syncOrientation = () => tablist?.setAttribute('aria-orientation', isDesktop() ? 'vertical' : 'horizontal');
 
   const setChrome = (i: number) => {
     const m = modeOf(i);
@@ -233,7 +234,7 @@ export function initCompare(root: HTMLElement) {
     swapBtn.hidden = m !== 'pip';
     if (hint) hint.dataset.mode = m;
     handle.setAttribute('aria-label', `Compare before and after: ${title}`);
-    stage.setAttribute('aria-labelledby', tabs[i].id);
+    if (tabs[i]) stage.setAttribute('aria-labelledby', tabs[i].id);
     if (countEl) countEl.textContent = pad(i + 1);
     updateSwapLabel();
   };
@@ -324,7 +325,7 @@ export function initCompare(root: HTMLElement) {
   }
 
   tabs.forEach((t, i) => t.addEventListener('click', () => activate(i)));
-  tablist.addEventListener('keydown', (e) => {
+  tablist?.addEventListener('keydown', (e) => {
     const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
     if (i < 0) return;
     let n: number | null = null;
@@ -431,8 +432,8 @@ export function initCompare(root: HTMLElement) {
     onEnter: () => void revealDone.then(() => gsap.delayedCall(0.15, wiggle)),
   });
   // Anyone heading for the tabs before the reveal finished gets the other pairs loading right away.
-  tablist.addEventListener('pointerenter', arm, { once: true });
-  tablist.addEventListener('focusin', arm, { once: true });
+  tablist?.addEventListener('pointerenter', arm, { once: true });
+  tablist?.addEventListener('focusin', arm, { once: true });
   // Load Flip before anyone can reach a then/now tab.
   ScrollTrigger.create({ trigger: root, start: 'top bottom', once: true, onEnter: () => void loadFlip() });
 }

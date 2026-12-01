@@ -1,38 +1,336 @@
 ---
 /**
- * STUB (phase 0): the service template belongs to track B (design spec 3.3, 4), which replaces
- * this file. It builds one entry, the first service of the URL map (Kitchens), as a minimal valid
- * page of the page contract: the Bleed cover (`#top`: first-screen CSS inline, the cover photo
- * preloaded as the LCP, the H1 as a label over the series word, the fact row, the actions).
- * It proves that a root-level [service] route builds, and coexists with [subgallery] and [post]
- * in `astro dev` and `astro build` (routes.ts derives `built` from the parameter's name).
+ * The service pages (design spec 3.3, 4): seven volumes of one series, one template. A page is
+ * built once its fill exists (src/data/fills/<slug>.ts; this round: Kitchens), so nothing renders
+ * a page nobody has filled.
+ *
+ * Slots, in canonical order (numbered 01…N after the empty ones are removed; labels spec 9):
+ *   Cover (Bleed) · Overview · Why us · Services · Before & after · Process (+ CTA band) ·
+ *   Gallery · Reviews · FAQ · Turn (+ All services) · the contact band · the footer.
+ * (Design your ADU, Permits / Local knowledge and the build sequence belong to the ADU, Garage,
+ * Room additions and General pages: they join this template with those pages.)
+ *
+ * Copy comes only from the page's collection entry, placed by its fill; every hold and trim of
+ * src/data/holds/<slug>.ts applies to every block rendered (a row whose text is held keeps its
+ * title, a row or chapter left empty disappears, the FAQ JSON-LD lists only the questions shown).
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Cover from '../components/cover/Cover.astro';
 import CoverPreload from '../components/cover/CoverPreload.astro';
+import Contents from '../components/contents/Contents.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import Prose from '../components/prose/Prose.astro';
+import Rows from '../components/rows/Rows.astro';
+import Plate from '../components/plate/Plate.astro';
+import VideoFacade from '../components/video/VideoFacade.astro';
+import CtaBand from '../components/cta/CtaBand.astro';
+import Turn from '../components/turn/Turn.astro';
+import Faq from '../components/sections/Faq.astro';
+import Reviews from '../components/sections/Reviews.astro';
+import Process from '../components/sections/Process.astro';
+import Compare from '../components/work/Compare.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
 import { serviceFacts, seriesTrail, type CoverPlate } from '../components/cover/cover';
-import { staticPathsOf, type Route } from '../data/routes';
-import { coverPlate, seriesOfPath } from '../data/series';
+import { splitLead, type Row } from '../components/rows/rows';
+import type { TurnPlate, TurnSeriesItem } from '../components/turn/turn';
+import type { ComparePair } from '../components/work/compare-types';
+import { testimonials } from '../data/content';
+import { href, route, staticPathsOf, type Route } from '../data/routes';
+import { coverPlate, coverPortrait, nextInSeries, series, seriesOfPath, seriesTotal, type SeriesItem } from '../data/series';
+import { holdsOf, holdsWhole, holdsRowText, segments, segmentsHtml, sentenceSpans, type Hold, type TextLink } from '../data/holds';
+import { hasServiceFill, serviceFill, type RowsFill, type TextRef } from '../data/fills/_service';
+import type { ImageMetadata } from 'astro';
 
-export const getStaticPaths = () => staticPathsOf('service').slice(0, 1);
+// The videos' own stills, committed once (scripts/video-posters.mjs): src/assets/photos/video/<id>.jpg
+const stills = import.meta.glob<ImageMetadata>('../assets/photos/video/*.jpg', { eager: true, import: 'default' });
+const posters: Record<string, ImageMetadata> = Object.fromEntries(Object.entries(stills).map(([f, img]) => [f.slice(f.lastIndexOf('/') + 1, -4), img]));
 
-const { route } = Astro.props as { route: Route };
-const service = seriesOfPath(route.path);
-const page = await getEntry('pages', route.path.slice(1, -1));
-const cover = service && coverPlate(service);
-if (!service || !page || !cover) throw new Error(`[service] stub: no service page for ${route.path}`);
+export const getStaticPaths = () => staticPathsOf('service').filter((p) => hasServiceFill(p.props.route.path));
 
-const plate: CoverPlate = {
-  src: cover.src,
-  alt: 'Kitchen with white upper and wood lower cabinets, a white waterfall island with three bar stools and three glass pendant lights',
-  cropW: cover.cropW,
-  fpM: cover.fpM,
-  fpD: cover.fpD,
+const { route: here } = Astro.props as { route: Route };
+const path = here.path;
+const service = seriesOfPath(path);
+const fill = await serviceFill(path);
+const entry = await getEntry('pages', path.slice(1, -1));
+if (!service || !fill || !entry) throw new Error(`[service] ${path}: no series entry, fill or collection entry`);
+const blocks = entry.data.blocks;
+
+// — Text, holds applied —
+type Block = (typeof blocks)[number];
+const blockAt = (n: number): Block => {
+  const b = blocks[n];
+  if (!b) throw new Error(`[service] ${path}: r${n} does not exist`);
+  return b;
 };
+const textOfBlock = (b: Block, n: number): { text: string; links: TextLink[] } => {
+  if (b.type === 'paragraph') return { text: b.text, links: b.links ?? [] };
+  if (b.type === 'heading') return { text: b.text, links: [] };
+  throw new Error(`[service] ${path}: r${n} is a ${b.type}, not text`);
+};
+/** Internal links go through the URL map (a page not built yet falls back to home); others as they are. */
+const linkTo = (u: string) => (u.startsWith('/') ? href(u, '/') : u);
+/** The entries of a TextRef: the block's holds and trims, plus (for a sentence selection) the
+ *  sentences not selected. */
+const entriesOf = (ref: TextRef): { n: number; entries: Hold[] } => {
+  const n = typeof ref === 'number' ? ref : ref.block;
+  const entries = holdsOf(path, { block: n });
+  if (typeof ref === 'number') return { n, entries };
+  const { text } = textOfBlock(blockAt(n), n);
+  const others = sentenceSpans(text).map((_, i) => i + 1).filter((s) => !ref.sentences.includes(s));
+  return { n, entries: others.length ? [...entries, { block: n, sentences: others, reason: '(not selected by the fill)' }] : entries };
+};
+/** A block (or some of its sentences) as inline HTML; '' when held. */
+const html = (ref: TextRef | undefined): string => {
+  if (ref === undefined) return '';
+  const { n, entries } = entriesOf(ref);
+  if (holdsWhole(entries)) return '';
+  const { text, links } = textOfBlock(blockAt(n), n);
+  return segmentsHtml(segments(text, links, entries), { href: linkTo });
+};
+/** A block (or some of its sentences) as plain text (headings, titles, the band's line); '' when held. */
+const plain = (ref: TextRef | undefined): string => {
+  if (ref === undefined) return '';
+  const { n, entries } = entriesOf(ref);
+  if (holdsWhole(entries)) return '';
+  const { text } = textOfBlock(blockAt(n), n);
+  return segments(text, [], entries)
+    .filter((s) => !s.held)
+    .map((s) => s.text)
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+const paragraphs = (refs: TextRef[] = []) => refs.map(html).filter(Boolean);
+
+/** Rows: a bold-led list split at each item's lead, or H3 + paragraph pairs. */
+const rowsOf = (rows: RowsFill | undefined): Row[] => {
+  if (!rows) return [];
+  if ('list' in rows) {
+    const b = blockAt(rows.list);
+    if (b.type !== 'list') throw new Error(`[service] ${path}: r${rows.list} is not a list`);
+    if (holdsWhole(holdsOf(path, { block: rows.list }))) return [];
+    return b.items.flatMap((item, k) => {
+      const entries = holdsOf(path, { block: rows.list, row: k + 1 });
+      if (holdsWhole(entries)) return [];
+      const lead = splitLead(item);
+      if (!lead) throw new Error(`[service] ${path}: r${rows.list} item ${k + 1} has no lead to split ("${item.slice(0, 40)}…")`);
+      // (sentence holds count the sentences of the text after the lead: the title always stays)
+      const text = holdsRowText(entries) ? '' : segmentsHtml(segments(lead.text, b.links ?? [], entries), { href: linkTo });
+      return [{ title: lead.title, html: text || undefined, href: rows.links?.[k + 1] }];
+    });
+  }
+  return rows.items.flatMap((it) => {
+    const title = plain(it.title);
+    if (!title) return [];
+    const text = paragraphs(it.text).join(' ');
+    return [{ title, html: text || undefined, href: it.href }];
+  });
+};
+
+// — The cover —
+const cover = coverPlate(service);
+if (!cover) throw new Error(`[service] ${path}: the Type cover (Garage) joins with its page`);
+const plate: CoverPlate = { src: cover.src, alt: fill.cover.alt, cropW: cover.cropW, fpM: cover.fpM, fpD: cover.fpD };
 const trail = seriesTrail(service, 'service');
+
+// — The slots —
+const overview = fill.overview && { lead: html(fill.overview.lead), prose: paragraphs(fill.overview.prose) };
+const why = fill.why && {
+  title: plain(fill.why.title),
+  lead: html(fill.why.lead),
+  rows: rowsOf(fill.why.rows),
+  prose: paragraphs(fill.why.prose),
+  video: fill.why.video && (() => {
+    const b = blockAt(fill.why!.video!.block);
+    if (b.type !== 'video' || !b.youtubeId) throw new Error(`[service] ${path}: r${fill.why!.video!.block} is not a YouTube video`);
+    const poster = posters[b.youtubeId];
+    if (!poster) throw new Error(`[service] ${path}: no committed still for ${b.youtubeId} (src/assets/photos/video/)`);
+    return { id: b.youtubeId, start: b.start, poster, card: fill.why!.video!.card };
+  })(),
+};
+const services = fill.services && (() => {
+  const rows = rowsOf(fill.services!.rows);
+  const at = fill.services!.plate ? Math.min(fill.services!.plate.after, rows.length) : rows.length;
+  return {
+    title: plain(fill.services!.title),
+    lead: html(fill.services!.lead),
+    before: rows.slice(0, at),
+    after: rows.slice(at),
+    plate: fill.services!.plate,
+    prose: paragraphs(fill.services!.prose),
+  };
+})();
+const beforeAfter = fill.beforeAfter && {
+  title: plain(fill.beforeAfter.title),
+  pairs: fill.beforeAfter.pairs.map((p): ComparePair => ({ mode: p.mode, before: p.before, after: p.after })),
+};
+const processSlot = fill.process && {
+  title: plain(fill.process.title),
+  lead: html(fill.process.lead),
+  steps: fill.process.steps.map((s) => ({ title: plain(s.title), text: plain(s.text) })).filter((s) => s.title),
+  visual: fill.process.visual,
+  coda: plain(fill.process.coda),
+  band: plain(fill.process.band),
+};
+const gallery = fill.gallery && service.gallery && route(service.gallery).built ? { ...fill.gallery, title: plain(fill.gallery.title), href: service.gallery } : null;
+/** Plain text of this page's block, or of another page's (Bathrooms' reviews take About's H2). */
+const plainOf = async (ref: TextRef | { page: string; block: number } | undefined): Promise<string> => {
+  if (ref === undefined || typeof ref === 'number' || !('page' in ref)) return plain(ref);
+  const other = await getEntry('pages', ref.page.split('/').filter(Boolean).join('-'));
+  const b = other?.data.blocks[ref.block];
+  if (!b || (b.type !== 'heading' && b.type !== 'paragraph')) throw new Error(`[service] ${path}: ${ref.page} r${ref.block} is not text`);
+  const entries = holdsOf(ref.page, { block: ref.block });
+  if (holdsWhole(entries)) return '';
+  return segments(b.text, [], entries).filter((s) => !s.held).map((s) => s.text).join('').replace(/\s+/g, ' ').trim();
+};
+const reviews = fill.reviews && {
+  title: await plainOf(fill.reviews.title),
+  lead: await plainOf(fill.reviews.lead),
+  items: fill.reviews.names.map((name) => {
+    const t = testimonials.find((x) => x.name === name);
+    if (!t) throw new Error(`[service] ${path}: no review by ${name} in content.ts`);
+    return t;
+  }),
+};
+// FAQ: the page's questions minus the held ones; answers with their sentence holds
+const faqItems = (entry.data.faq ?? []).flatMap((f, i) => {
+  const entries = holdsOf(path, { faq: i + 1 });
+  if (holdsWhole(entries)) return [];
+  const segs = segments(f.a, [], entries);
+  return [{ q: f.q, a: segmentsHtml(segs), text: segs.filter((s) => !s.held).map((s) => s.text).join('').replace(/\s+/g, ' ').trim() }];
+});
+const faq = fill.faq && faqItems.length ? { title: plain(fill.faq.title), max: fill.faq.max } : null;
+
+// — Chapters: the slots that have something, numbered in order —
+type Theme = 'limestone' | 'paper' | 'sand';
+const slots: { id: string; label: string; theme: Theme; on: boolean }[] = [
+  { id: 'overview', label: 'Overview', theme: 'limestone', on: !!overview && !!(overview.lead || overview.prose.length) },
+  { id: 'why-us', label: 'Why us', theme: 'limestone', on: !!why && !!(why.title && (why.rows.length || why.prose.length || why.video)) },
+  { id: 'services', label: 'Services', theme: services?.plate ? 'paper' : 'limestone', on: !!services && services.before.length + services.after.length + services.prose.length > 0 },
+  { id: 'before-after', label: 'Before & after', theme: 'paper', on: !!beforeAfter?.pairs.length },
+  { id: 'process', label: 'Process', theme: 'sand', on: !!processSlot?.steps.length },
+  { id: 'gallery', label: 'Gallery', theme: 'paper', on: !!gallery },
+  { id: 'reviews', label: 'Reviews', theme: 'paper', on: !!reviews?.items.length && !!reviews.title },
+  { id: 'faq', label: 'FAQ', theme: 'limestone', on: !!faq },
+];
+const chapters = slots.filter((s) => s.on).map((s, i) => ({ ...s, index: String(i + 1).padStart(2, '0') }));
+// (spec 1.1 rule 3: never more than three limestone chapters in a row; the fourth takes paper)
+let run = 0;
+for (const c of chapters) {
+  run = c.theme === 'limestone' ? run + 1 : 0;
+  if (run > 3 && ['overview', 'why-us', 'services'].includes(c.id)) {
+    c.theme = 'paper';
+    run = 0;
+  }
+}
+const ch = (id: string) => chapters.find((c) => c.id === id);
+// The cover's height (spec 1.2): "peek" when chapter 01 is Chapter + Prose alone, else a full screen
+const firstIsProse = chapters[0]?.id === 'overview';
+
+// — The turn: the next volume; a page not built yet is reached through the services hub —
+const built = (s: SeriesItem) => hasServiceFill(s.path) && route(s.path).built;
+const hub = href('/our-services/', '/#services');
+const next = nextInSeries(service.key);
+const nextPlate: TurnPlate | 'roof' = coverPortrait(next) ?? 'roof';
+const seriesIndex: TurnSeriesItem[] = series.map((s) => ({ word: s.word, href: s.path === path ? path : built(s) ? s.path : hub, current: s.path === path }));
+
+// — The contact band: the service's chip and photo —
+const bandPhoto = fill.band?.photo;
 ---
-<Base navTone="dark" themeColor="#f8f5f4" image={cover.src} breadcrumbs={trail.seo}>
+<Base navTone="dark" themeColor="#f8f5f4" image={cover.src} breadcrumbs={trail.seo} faq={faqItems.map((f) => ({ q: f.q, a: f.text }))} hasContents={chapters.length >= 4}>
   <Fragment slot="head"><CoverPreload variant="bleed" plate={plate} /></Fragment>
-  <Cover variant="bleed" crumbs={trail.items} h1={page.data.h1} h1Style="label" word={service.word} facts={[...serviceFacts]} actions="consult+phone" plate={plate} />
+
+  <Cover
+    variant="bleed"
+    crumbs={trail.items}
+    h1={entry.data.h1}
+    h1Style="label"
+    word={service.word}
+    facts={serviceFacts}
+    actions="consult+phone"
+    plate={plate}
+    height={firstIsProse ? 'peek' : 'screen'}
+  />
+
+  {chapters.length >= 4 && <Contents chapters={chapters.map((c) => ({ id: c.id, index: c.index, label: c.label }))} title="Contents" />}
+
+  {ch('overview') && overview && (
+    <Chapter id="overview" index={ch('overview')!.index} label="Overview" theme={ch('overview')!.theme} lead={overview.lead || undefined} reviewName="Overview">
+      {overview.prose.length > 0 && <Prose html={overview.prose.map((p) => `<p>${p}</p>`).join('')} />}
+    </Chapter>
+  )}
+
+  {ch('why-us') && why && (
+    <Chapter id="why-us" index={ch('why-us')!.index} label="Why us" title={why.title} theme={ch('why-us')!.theme} lead={why.lead || undefined} sheet reviewName="Why us">
+      {why.rows.length > 0 && <Rows items={why.rows} />}
+      {why.prose.length > 0 && <Prose html={why.prose.map((p) => `<p>${p}</p>`).join('')} />}
+      {why.video && <VideoFacade id={why.video.id} start={why.video.start} word={service.word} poster={why.video.poster} card={why.video.card} />}
+    </Chapter>
+  )}
+
+  {ch('services') && services && (
+    <Chapter id="services" index={ch('services')!.index} label="Services" title={services.title || undefined} theme={ch('services')!.theme} lead={services.lead || undefined} sheet reviewName="Services">
+      {services.before.length > 0 && <Rows items={services.before} />}
+      {services.plate && <Plate src={services.plate.src} alt={services.plate.alt} cropW={services.plate.cropW} span="wide" ratio={services.plate.ratio} fp={services.plate.fp} fpD={services.plate.fpD} />}
+      {services.after.length > 0 && <Rows items={services.after} start={services.before.length + 1} />}
+      {services.prose.length > 0 && <Prose html={services.prose.map((p) => `<p>${p}</p>`).join('')} />}
+    </Chapter>
+  )}
+
+  {ch('before-after') && beforeAfter && (
+    <Chapter id="before-after" index={ch('before-after')!.index} label="Before & after" title={beforeAfter.title} theme="paper" sheet reviewName="Before & after">
+      <Compare pairs={beforeAfter.pairs} layout="stack" showText={false} word={service.word} />
+    </Chapter>
+  )}
+
+  {ch('process') && processSlot && (
+    <Process
+      id="process"
+      index={ch('process')!.index}
+      label="Process"
+      title={processSlot.title}
+      lead={processSlot.lead || null}
+      steps={processSlot.steps}
+      visual={processSlot.visual}
+      coda={processSlot.coda || undefined}
+    >
+      {processSlot.band && <CtaBand slot="band" line={processSlot.band} tone="sand" />}
+    </Process>
+  )}
+
+  {ch('gallery') && gallery && (
+    <Chapter id="gallery" index={ch('gallery')!.index} label="Gallery" title={gallery.title} theme="paper" sheet reviewName="Gallery">
+      <Plate src={gallery.wide.src} alt={gallery.wide.alt} cropW={gallery.wide.cropW} span="wide" ratio={gallery.wide.ratio} fp={gallery.wide.fp} fpD={gallery.wide.fpD} />
+      <div class="plates">
+        {gallery.halves.map((h) => <Plate src={h.src} alt={h.alt} cropW={h.cropW} span="half" ratio={h.ratio} fp={h.fp} fpD={h.fpD} />)}
+      </div>
+      <p class="see-all"><a class="link" href={gallery.href} data-vt="deeper">See all {gallery.count} photos<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a></p>
+    </Chapter>
+  )}
+
+  {ch('reviews') && reviews && <Reviews variant="list" id="reviews" index={ch('reviews')!.index} items={reviews.items} title={reviews.title} lead={reviews.lead || null} />}
+
+  {ch('faq') && faq && (
+    <Faq frame="doc" id="faq" index={ch('faq')!.index} label="FAQ" title={faq.title} lead={null} items={faqItems.map((f) => ({ q: f.q, a: f.a }))} max={faq.max} />
+  )}
+
+  <Turn
+    kind="service"
+    next={{ href: built(next) ? next.path : hub, word: next.word, plate: nextPlate, index: next.index, total: seriesTotal, door: built(next) }}
+    series={seriesIndex}
+  />
+
+  <Contact index={null} preselect={service.chip} photo={bandPhoto} caption={service.word} page={path} />
+  <Footer slot="footer" />
 </Base>
+
+<style>
+  /* Deferred: the Gallery chapter's link to the sub-gallery */
+  @supports (--lu-later: 1) {
+  .see-all { grid-column: wide; display: flex; margin-top: 0.25rem; }
+  .see-all .link { font-family: var(--f-heading); font-size: 1rem; font-weight: 500; letter-spacing: -0.005em; }
+  .see-all .icon { width: 1rem; height: 1rem; }
+  }
+</style>

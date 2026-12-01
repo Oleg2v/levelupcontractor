@@ -228,8 +228,9 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
         scrollTrigger: {
           trigger: step,
           start: desk ? 'top center' : 'top 85%',
-          // phone: done when the step's top reaches the bottom edge of the sticky picture
-          end: desk ? 'bottom center' : () => `top ${Math.round(stage.getBoundingClientRect().height)}px`,
+          // phone: done when the step's top reaches the bottom edge of the sticky picture (its
+          // sticky top: 0 on the homepage, under the nav on the inner pages' StepFrame)
+          end: desk ? 'bottom center' : () => `top ${Math.round((parseFloat(getComputedStyle(stage).top) || 0) + stage.getBoundingClientRect().height)}px`,
           scrub: 0.8,
           invalidateOnRefresh: true,
           onRefresh: touch,

@@ -1,14 +1,31 @@
 ---
 /**
- * Before / after stage: project tabs, one frame, one shared handle.
- * - "slider" pairs: drag-to-compare (pointer, touch with pan-y kept for page scroll, keyboard).
- * - "pip" pairs (shot from different spots): the after fills the frame, the before sits in a
- *   corner inset; tapping the inset swaps them.
- * Behavior: ./compare.ts. Images are lazy; inactive slides stay laid out (visibility:hidden)
- * so their photos are already decoded when a tab is chosen.
+ * Before / after (design spec 2.2, 1.14). Three layouts:
+ * - layout "tabs" (default; the homepage, unchanged): project tabs, one frame, one shared handle,
+ *   the pair's caption (showText);
+ * - layout "stack" (service pages, sub-galleries): each pair its own frame, one under the other,
+ *   in the text-plus-margin width (cols 4–11), capped by the sizing rule; frames follow the
+ *   "after" photo's ratio; image labels "Before" / "After" only (./CompareFrame.astro);
+ * - layout "tabs" with `tabs` (the gallery hub): the homepage tab list (an index on the left from
+ *   900 px, a scroll row on phones), each tab a panel of that tab's pairs stacked; without JS every
+ *   panel shows, one after another. Behavior: ./compare-tabs.init.ts.
+ * In every frame: "slider" pairs (viewpoint-matched, registered crops) drag to compare (pointer,
+ * touch with pan-y kept for page scroll, keyboard); "pip" pairs: the after fills the frame, the
+ * before sits in a corner inset, a tap swaps them. Behavior: ./compare.ts (each frame is a
+ * [data-compare] root). Images are lazy.
  */
 import Img from '../Img.astro';
-import { pairs } from './data';
+import CompareFrame from './CompareFrame.astro';
+import { pairs as homePairs } from './data';
+import type { CompareProps } from './compare-types';
+// (the stage's styles: imported by Work.astro on the homepage too, so nothing moves there)
+import './work.css';
+import './compare.css';
+
+export type Props = CompareProps;
+const { pairs: given, layout = 'tabs', showText = true, tabs: tabLabels, word } = Astro.props;
+const pairs = given ?? homePairs;
+const home = layout === 'tabs' && !tabLabels;
 
 const sizes = '(min-width: 900px) 56vw, calc(100vw - 2.5rem)';
 // The aligned pairs are crops (1100–1260 px wide): include their full width so phones at 3x
@@ -16,7 +33,14 @@ const sizes = '(min-width: 900px) 56vw, calc(100vw - 2.5rem)';
 const stageWidths = (w: number) => [...[480, 720, 960, 1280, 1600].filter((x) => x < w), Math.min(w, 2000)];
 const pad = (n: number) => String(n).padStart(2, '0');
 const first = pairs[0];
+
+// stack / grouped tabs: the slider's accessible name, and the panels
+const nameOf = (p: (typeof pairs)[number]) => p.title ?? word ?? p.tab ?? '';
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const groups = (tabLabels ?? []).map((t) => ({ label: t, id: slug(t), pairs: pairs.filter((p) => p.tab === t) })).filter((g) => g.pairs.length);
+if (!home && !showText && pairs.some((p) => !nameOf(p))) throw new Error('Compare: give each pair a title (or the page word) for the slider names');
 ---
+{home ? (
 <div class="wk-compare" data-compare>
   <div class="wk-tabs-wrap">
     <div class="wk-tabs" role="tablist" aria-label="Before and after, by project" data-tabs>
@@ -127,3 +151,41 @@ const first = pairs[0];
     </p>
   </div>
 </div>
+) : layout === 'stack' ? (
+<div class="wk-stack">
+  {pairs.map((p) => <CompareFrame pair={p} name={nameOf(p)} />)}
+</div>
+) : (
+<div class="wk-tabbed" data-init="compare-tabs">
+  <div class="wk-tabs-wrap">
+    <div class="wk-tabs" role="tablist" aria-label="Before and after, by project" data-tabs>
+      {groups.map((g, i) => (
+        <button
+          class="wk-tab"
+          type="button"
+          role="tab"
+          id={`wk-tab-${g.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          aria-controls={`wk-panel-${g.id}`}
+          tabindex={i === 0 ? 0 : -1}
+          data-tab={i}
+        >
+          <span class="wk-tab__idx" aria-hidden="true">{pad(i + 1)}</span>
+          <span class="wk-tab__name">{g.label}</span>
+          <svg class="icon wk-tab__arrow" aria-hidden="true"><use href="#i-arrow" /></svg>
+        </button>
+      ))}
+      <span class="wk-tabs__line" aria-hidden="true" data-tabs-line></span>
+    </div>
+  </div>
+  <div class="wk-panels">
+    {groups.map((g, i) => (
+      <div class:list={['wk-panel', { 'is-active': i === 0 }]} id={`wk-panel-${g.id}`} role="tabpanel" aria-labelledby={`wk-tab-${g.id}`} data-panel={i}>
+        <div class="wk-stack">
+          {g.pairs.map((p) => <CompareFrame pair={p} name={nameOf(p)} />)}
+        </div>
+      </div>
+    ))}
+  </div>
+</div>
+)}

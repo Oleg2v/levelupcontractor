@@ -14,8 +14,56 @@
  * section joins the page once it is in, so it never re-wraps under the reader (Base.astro boot).
  */
 import '../process/process.css';
+import './doc.css';
+import '../process/process-doc.css';
+import type { ImageMetadata } from 'astro';
+import Img from '../Img.astro';
 import Visual from '../process/Visual.astro';
-import { process as steps, testimonials, threeD } from '../../data/content';
+import { capVars } from '../image';
+import { process as homeSteps, testimonials, threeD } from '../../data/content';
+
+/**
+ * The inner-page frame (design spec 2.2, 3.3): pass `title` (their H2) and `index`. A chapter on
+ * the document frame (sand): the hairline, the label row, their H2 and standfirst; the numbered
+ * steps (cols 4–8 at 1440) beside a sticky visual in cols 9–12 (4:5) with the 01 / 05 counter
+ * and its bars: 'kitchen' = the homepage's drawing → 3D → photo (Visual.astro, ../process/
+ * process.ts; no quote, no homepage H2), a photo (../process/stepframe.init.ts), or none (steps
+ * only). Phones: the visual is a sticky StepFrame (46svh, under the nav) and the steps scroll
+ * under it. `coda`: their timeline sentence after the steps. Slot "band": the CtaBand that
+ * closes the chapter on the same sand. Without `title` it is the homepage section, unchanged.
+ */
+export interface ProcessVisual {
+  src: ImageMetadata;
+  alt: string;
+  /** Width in source pixels of what the 4:5 frame shows */
+  cropW: number;
+  fp: string;
+  fpD?: string;
+}
+export interface ProcessProps {
+  /** Their steps (titles without "Step N:" or trailing colons); default the homepage's five */
+  steps?: readonly { title: string; text: string }[];
+  /** Their H2: the inner-page frame */
+  title?: string;
+  /** Their intro as standfirst (inline HTML), or null */
+  lead?: string | null;
+  /** Their timeline sentence */
+  coda?: string;
+  visual?: 'kitchen' | ProcessVisual | null;
+  /** The chapter number ('05') */
+  index?: string;
+  /** The chapter label (default 'Process') */
+  label?: string;
+  /** The section id (default 'process') */
+  id?: string;
+}
+export type Props = ProcessProps;
+
+const { steps = homeSteps, title, lead, coda, visual = null, index = '04', label = 'Process', id = 'process' } = Astro.props;
+const doc = title !== undefined;
+const kitchen = visual === 'kitchen';
+const photo = visual && visual !== 'kitchen' ? visual : null;
+const hasBand = Astro.slots.has('band');
 
 // One sentence from Gena F.'s review, verbatim. Fail the build if content.ts ever drifts.
 const QUOTE = 'We were amazed when at the next meeting he showed up with an amazing 3D design of our kitchen that we loved.';
@@ -23,6 +71,64 @@ const gena = testimonials.find((t) => t.name === 'Gena F.');
 if (!gena || !gena.text.includes(QUOTE)) throw new Error('Process: Gena F. sentence is no longer verbatim in content.ts');
 const pad = (i: number) => String(i + 1).padStart(2, '0');
 ---
+{doc ? (
+<section
+  id={id}
+  class:list={['doc', 'pr', 'pr--doc', 'cv', { 'pr--visual': !!visual }]}
+  data-sheet
+  data-theme="sand"
+  data-nav-tone="dark"
+  aria-labelledby={`${id}-title`}
+  data-review-name={label}
+  data-hide-sticky
+  data-pr={kitchen ? '' : undefined}
+  data-init={photo ? 'stepframe' : undefined}
+>
+  <div class="container doc__grid">
+    <header class="doc__head">
+      <span class="doc__rule" aria-hidden="true"></span>
+      <p class="label label--index doc__label" data-index={index} aria-hidden="true">{label}</p>
+      <h2 id={`${id}-title`} class="doc__title" tabindex="-1" data-reveal="lines">{title}</h2>
+      {lead && <p class="doc__lead" data-reveal="fade" data-delay="0.1" set:html={lead} />}
+    </header>
+    <div class="doc__wide pr-doc">
+      {visual && (
+        <div class="pr-stage" data-pr-stage>
+          {kitchen ? (
+            <Visual />
+          ) : photo && (
+            <figure class="pr-doc__photo" style={`${capVars(photo.cropW)};--fp-m:${photo.fp};--fp-d:${photo.fpD ?? photo.fp}`}>
+              <Img src={photo.src} alt={photo.alt} cropW={photo.cropW} span="process" position="var(--fp)" class="pr-doc__pic" />
+            </figure>
+          )}
+          <div class="pr-meta" aria-hidden="true">
+            <p class="pr-meta__now">
+              <span class="pr-meta__num" data-pr-num>01</span>
+              <span class="pr-meta__of">/ {pad(steps.length - 1)}</span>
+            </p>
+            <ol class="pr-meta__bars" role="list">
+              {steps.map(() => <li><i data-pr-bar></i></li>)}
+            </ol>
+          </div>
+        </div>
+      )}
+      <ol class="pr-steps" role="list">
+        {steps.map((s, i) => (
+          <li class="pr-step" data-pr-step={i}>
+            <div class="pr-step__inner">
+              <p class="pr-step__num" aria-hidden="true">{pad(i)}</p>
+              <h3 class="pr-step__title"><span class="sr-only">Step {i + 1}: </span>{s.title}</h3>
+              <p class="pr-step__text">{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {coda && <p class="pr-doc__coda">{coda}</p>}
+    </div>
+    {hasBand && <slot name="band" />}
+  </div>
+</section>
+) : (
 <section id="process" class="section pr cv" data-sheet data-font={'italic 400 1em "Glacial Indifference"'} data-theme="sand" data-nav-tone="dark" aria-labelledby="process-title" data-hide-sticky data-pr>
   <div class="container">
     <header class="section-head pr-head">
@@ -75,3 +181,4 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
     </div>
   </div>
 </section>
+)}

@@ -1,0 +1,101 @@
+---
+/**
+ * Plate (design spec 1.8, 1.14): one mounted photo in a chapter. Radius 8, the dominant-colour
+ * placeholder behind it, cropped to its ratio around its focal points (fp on phones, fpD from
+ * 900 px). `mat`: a print on paper with a 1-px keyline and a mat of 6 % of its width (16 px at
+ * least). No caption.
+ *
+ * Span (where it sits in the document frame, spec 1.4): text (cols 4–9, ≤ 38rem), wide (cols
+ * 4–12), half (half of the wide zone: put two in a `<div class="plates">`, which Plate styles:
+ * side by side from 900 px, stacked below), margin (cols 10–12). Phones: full width.
+ *
+ * The sizing rule (spec 1.14): the frame never renders wider than cropW ÷ 2 from 900 px and ÷ 3
+ * below; a capped frame left-aligns in its span. `cropW` is the width in source pixels of what
+ * the frame shows (a 3:2 frame on a 4:3 photo shows its full width; on a 16:9 photo, height × 1.5).
+ *
+ * Entrance: Tier 1–2 plates (a crop of 1,600 px or more) wipe up with the image reveal; prints and
+ * smaller crops rise and fade (spec 6, rows 12–13). Deferred CSS. No JS.
+ */
+import type { ImageMetadata } from 'astro';
+import Img from '../Img.astro';
+import { capVars, type Span } from '../image';
+
+export interface PlateProps {
+  src: ImageMetadata;
+  /** What is visible (spec 1.14) */
+  alt: string;
+  /** Width in source pixels of what the frame shows */
+  cropW: number;
+  span: 'text' | 'wide' | 'half' | 'margin';
+  ratio: '3:2' | '4:5' | '21:9' | '4:3' | 'native';
+  /** Focal point (object-position) on phones */
+  fp: string;
+  /** Focal point from 900 px (default fp) */
+  fpD?: string;
+  mat?: boolean;
+  /** Load it eagerly (a plate in the first screen; default lazy) */
+  eager?: boolean;
+  class?: string;
+}
+export type Props = PlateProps;
+
+const { src, alt, cropW, span, ratio, fp, fpD, mat = false, eager = false, class: cls } = Astro.props;
+const RATIOS: Record<Exclude<PlateProps['ratio'], 'native'>, [number, number]> = { '3:2': [3, 2], '4:5': [4, 5], '21:9': [21, 9], '4:3': [4, 3] };
+const [rw, rh] = ratio === 'native' ? [src.width, src.height] : RATIOS[ratio];
+const aspect = `${rw} / ${rh}`;
+// (the long side of what is shown decides the tier: 1,600 px and more wipe in like a plate)
+const shownH = Math.round((cropW * rh) / rw);
+const tier12 = !mat && Math.max(cropW, shownH) >= 1600;
+const style = `${capVars(cropW)};--fp-m:${fp};--fp-d:${fpD ?? fp};aspect-ratio:${aspect}`;
+const imgSpan: Span = span;
+---
+<figure class:list={['plate', `plate--${span}`, { 'plate--mat': mat }, cls]} data-reveal={tier12 ? undefined : 'fade'}>
+  <div class="plate__mat">
+    <div class="plate__frame" style={style} data-reveal={tier12 ? 'image' : undefined}>
+      <Img src={src} alt={alt} cropW={cropW} span={imgSpan} position="var(--fp)" loading={eager ? 'eager' : 'lazy'} class="plate__pic" imgClass="plate__img" />
+    </div>
+  </div>
+</figure>
+
+<style>
+  /* Deferred CSS (integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
+  .plate { min-width: 0; margin: 0; }
+  .plate--wide { grid-column: wide; }
+  .plate--margin { grid-column: margin; }
+  .plate__frame {
+    --fp: var(--fp-m);
+    position: relative;
+    max-inline-size: var(--cap-m);
+    overflow: clip;
+    border-radius: var(--radius-l);
+    background: var(--c-sand);
+  }
+  .plate__pic,
+  .plate__pic :global(img) { display: block; width: 100%; height: 100%; }
+  .plate__pic :global(img) { object-fit: cover; }
+  /* text span: never wider than the measure */
+  .plate--text .plate__frame { max-inline-size: min(var(--cap-m), var(--measure-prose, 38rem)); }
+
+  /* A print: paper, a hairline keyline, a mat of 6 % of the span (16 px at least) */
+  .plate--mat .plate__mat {
+    display: inline-block;
+    max-width: 100%;
+    padding: max(1rem, 6%);
+    background: var(--c-paper);
+    box-shadow: inset 0 0 0 1px var(--c-line);
+    vertical-align: top;
+  }
+  .plate--mat .plate__frame { border-radius: 0; width: var(--cap-m); max-width: 100%; }
+
+  /* Two halves side by side (one shared ratio); the wrapper is the page's, so not scoped here */
+  :global(.plates) { grid-column: wide; display: grid; gap: clamp(1.25rem, 0.9rem + 1.6vw, 3rem); min-width: 0; }
+
+  @media (min-width: 900px) {
+    .plate__frame { --fp: var(--fp-d); max-inline-size: var(--cap-d); }
+    .plate--text .plate__frame { max-inline-size: min(var(--cap-d), var(--measure-prose, 38rem)); }
+    .plate--mat .plate__frame { width: var(--cap-d); }
+    :global(.plates) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+  }
+  } /* @supports (--lu-later: 1) */
+</style>

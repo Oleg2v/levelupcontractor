@@ -1,0 +1,50 @@
+/* ==========================================================================
+   The inner-page frame of the homepage sections (design spec 2.2): Faq
+   frame="doc", Reviews variant="list", Process with an index (the service
+   pages). They open like a chapter (spec 1.8: hairline → label row → their H2
+   → their standfirst) on the document frame (spec 1.4: cols 1–3 are the
+   contents rail's from 1200 px). The values mirror chapter/chapter.css, which
+   these sections cannot import (it is first-screen CSS, and the homepage must
+   not grow): keep the two in step. Deferred (integrations/css-split.mjs).
+   ========================================================================== */
+@supports (--lu-later: 1) {
+.doc { position: relative; padding-block: var(--chapter-y, clamp(4rem, 2.8rem + 5vw, 8rem)); }
+.doc__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--gutter);
+  align-items: start;
+}
+.doc__head,
+.doc__wide { grid-column: 1 / -1; min-width: 0; }
+.doc__rule { display: block; height: 1px; background: var(--c-line); transform-origin: 0 50%; }
+.doc__label { margin-top: 1.5rem; color: var(--c-ink-2); }
+.doc__title {
+  max-width: 20ch;
+  margin-top: 1.25rem;
+  font-family: var(--f-heading);
+  font-size: var(--fs-chapter, clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem));
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+.doc__title:focus { outline: none; }
+.doc__lead {
+  max-width: var(--measure-prose, 38rem);
+  margin-top: 2rem;
+  font-size: var(--fs-lead);
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+}
+[data-theme='dark'] .doc__rule { background: var(--c-line-dark); }
+[data-theme='dark'] .doc__label { color: var(--c-on-dark-2); }
+
+@media (min-width: 900px) {
+  .doc__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  /* (cols 1–3 belong to the contents rail) */
+  .doc__head,
+  .doc__wide { grid-column: 4 / -1; }
+}
+} /* @supports (--lu-later: 1) */

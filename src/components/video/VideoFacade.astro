@@ -1,0 +1,115 @@
+---
+/**
+ * VideoFacade (design spec 1.8, 2.1, 7): their YouTube video as a 16:9 poster in the text
+ * column. Nothing is requested from YouTube before the click: the poster is the video's own still,
+ * committed (src/assets/photos/video/<id>.jpg) and served through Img, and the 64-px orange play
+ * square (the FAQ box's shape) sits on it. A click loads the player in place
+ * (youtube-nocookie.com, autoplay, `start`), named "Play video: {word}". Without JS the facade is a
+ * link to the video on YouTube (new tab). Behavior: ./video.init.ts (data-init="video").
+ *
+ * The graphite card (a 16:9 graphite field with the roof mark) stands in for the still when the
+ * still cannot fill the text column under the sizing rule (spec 1.14: a still under 1,216 px wide
+ * would render wider than half its pixels at 608 px; Kitchens' is 480 px), or when `card` asks for
+ * it (a still with baked-in text). Deferred CSS.
+ */
+import type { ImageMetadata } from 'astro';
+import Img from '../Img.astro';
+import RoofMark from '../roof/RoofMark.astro';
+
+export interface VideoFacadeProps {
+  /** The YouTube id */
+  id: string;
+  /** Seconds into the video */
+  start?: number;
+  /** The page's series word: the play control is "Play video: {word}" */
+  word: string;
+  /** The video's own still (src/assets/photos/video/<id>.jpg) */
+  poster: ImageMetadata;
+  /** The graphite card instead of the still (default: when the still is under 1,216 px wide) */
+  card?: boolean;
+  class?: string;
+}
+export type Props = VideoFacadeProps;
+
+const { id, start, word, poster, card, class: cls } = Astro.props;
+// (the text column is 608 px at most: a still needs twice that, spec 1.14)
+const MIN_POSTER = 1216;
+const asCard = card ?? poster.width < MIN_POSTER;
+const watch = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start ? `&t=${start}s` : ''}`;
+---
+<figure class:list={['video', { 'video--card': asCard }, cls]} data-init="video" data-video={id} data-start={start ? String(start) : undefined} data-word={word} data-reveal="image">
+  <a class="video__facade" href={watch} target="_blank" rel="noopener" data-cursor="Play" data-video-play>
+    {asCard ? (
+      <span class="video__card" aria-hidden="true"><RoofMark size={120} sizeM={72} tone="line-light" draw="none" /></span>
+    ) : (
+      <Img src={poster} alt="" cropW={poster.width} span="text" position="50% 50%" class="video__pic" imgClass="video__img" />
+    )}
+    <span class="video__play" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-play" /></svg></span>
+    <span class="sr-only">Play video: {word}<span data-video-tab> (opens in a new tab)</span></span>
+  </a>
+</figure>
+
+<style>
+  /* Deferred CSS (integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
+  .video {
+    position: relative;
+    width: 100%;
+    max-inline-size: var(--measure-prose, 38rem);
+    margin: 0;
+    aspect-ratio: 16 / 9;
+    overflow: clip;
+    border-radius: var(--radius-l);
+    background: var(--c-graphite);
+    isolation: isolate;
+  }
+  .video__facade,
+  .video :global(.video__frame) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .video__facade { color: var(--c-ink); }
+  .video__facade:focus-visible { outline: 2px solid var(--c-terracotta); outline-offset: 3px; border-radius: var(--radius-l); }
+  .video__pic,
+  .video__pic :global(img) { display: block; width: 100%; height: 100%; }
+  .video__pic :global(img) { object-fit: cover; }
+
+  /* the graphite card: the roof mark, drawn in light hairlines */
+  .video__card {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(120% 90% at 50% 110%, rgb(255 110 0 / 0.1), transparent 60%),
+      var(--c-graphite);
+    color: var(--c-on-dark);
+  }
+  .video__card :global(.roof) { opacity: 0.9; transform: translateY(-6%); }
+
+  /* the play square: the FAQ box's shape, orange with the ink triangle */
+  .video__play {
+    position: absolute;
+    left: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+    bottom: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: var(--radius);
+    background: var(--c-brand);
+    color: var(--c-ink);
+    transition: transform var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease);
+  }
+  .video__play .icon { width: 1.375rem; height: 1.375rem; margin-left: 2px; fill: currentColor; stroke-width: 1.5; }
+  /* (no hover zoom on the still: spec 1.14) */
+  @media (hover: hover) and (pointer: fine) {
+    .video__facade:hover .video__play { transform: scale(1.06); background: var(--c-ink); color: var(--c-brand); }
+  }
+  .video.is-playing { background: #000; }
+  } /* @supports (--lu-later: 1) */
+</style>

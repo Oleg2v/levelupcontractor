@@ -1,0 +1,111 @@
+---
+/**
+ * The CTA band (design spec 1.10): the price question answered in each page's own price-free
+ * words, where the cost chapter used to stand. It closes the Process chapter on its sand (ADU: a
+ * standalone sand band; articles: limestone after the body), inside that section (an <aside>, no
+ * new landmark of its own beyond the aside, named by its line).
+ *
+ * The roof mark (64 px, 48 on phones) draws in once as it enters (RoofMark draw="once": a
+ * scroll-driven draw, no JS), the line in the statement style (DM Sans 300, max 28ch), then
+ * "Book a free consultation" (→ #contact) with the phone as a link under it. 1440: roof · line ·
+ * actions across the wide zone; phones: stacked, the button full width.
+ * Deferred CSS. No JS.
+ */
+import RoofMark from '../roof/RoofMark.astro';
+import { company } from '../../data/site';
+
+export interface CtaBandProps {
+  /** Their sentence (spec 1.10 table), verbatim */
+  line: string;
+  /** sand: closes Process (and ADU's standalone band) · limestone: articles */
+  tone: 'sand' | 'limestone';
+  /** The line's id (the aside's name; default 'cta-line', one band per page) */
+  id?: string;
+  class?: string;
+}
+export type Props = CtaBandProps;
+const { line, tone, id = 'cta-line', class: cls } = Astro.props;
+---
+<aside class:list={['cta', `cta--${tone}`, cls]} aria-labelledby={id}>
+  <span class="cta__rule" aria-hidden="true"></span>
+  <div class="cta__roof"><RoofMark size={64} sizeM={48} tone="line" draw="once" /></div>
+  <p class="cta__line" id={id}>{line}</p>
+  <div class="cta__actions">
+    <a class="btn btn--accent cta__btn" href="#contact" data-magnetic>
+      <span class="btn__label">Book a free consultation</span>
+      <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+    </a>
+    <a class="link cta__call" href={company.phoneHref}>{company.phone}</a>
+  </div>
+</aside>
+
+<style>
+  /* Deferred CSS (integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
+  .cta {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.5rem;
+    padding-top: clamp(2.25rem, 1.75rem + 2vw, 3.5rem);
+    min-width: 0;
+  }
+  .cta--sand { background: var(--c-sand); }
+  .cta--limestone { background: var(--c-bg); }
+  .cta__rule {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--c-line-strong);
+    transform-origin: 0 50%;
+  }
+  .cta__roof { display: flex; color: var(--c-ink); }
+  .cta__line {
+    max-width: 28ch;
+    font-family: var(--f-heading);
+    font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2.5rem);
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--c-ink);
+    text-wrap: pretty;
+  }
+  .cta__actions { display: grid; gap: 1.25rem; justify-items: start; }
+  .cta__btn { width: 100%; }
+  .cta__call {
+    font-family: var(--f-heading);
+    font-size: 1rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    min-height: 1.5rem;
+  }
+
+  /* Closing a chapter: after its body, on the chapter's columns (Chapter's body, or the frame of
+     the inner-page sections: sections/doc.css) */
+  :global(.doc__grid) > .cta { grid-column: 1 / -1; margin-top: clamp(3rem, 2rem + 3vw, 5rem); }
+
+  /* From 900 px: roof · line · actions on one row (12 columns on their own; inside a chapter, on
+     the chapter's columns: roof col 4, line cols 5–9, actions cols 10–12 at 1440) */
+  @media (min-width: 900px) {
+    .cta {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: start;
+    }
+    .cta__roof { grid-column: 1 / span 2; padding-top: 0.35rem; }
+    .cta__line { grid-column: 3 / span 6; }
+    .cta__actions { grid-column: 9 / -1; justify-items: start; padding-top: 0.25rem; }
+    .cta__btn { width: auto; }
+    :global(.chapter__body) > .cta { grid-column: wide; }
+    :global(:is(.chapter__body, .doc__grid)) > .cta { grid-template-columns: subgrid; }
+    :global(:is(.chapter__body, .doc__grid)) > .cta .cta__roof { grid-column: 1; }
+    :global(:is(.chapter__body, .doc__grid)) > .cta .cta__line { grid-column: 2 / span 7; }
+    :global(:is(.chapter__body, .doc__grid)) > .cta .cta__actions { grid-column: 9 / -1; }
+  }
+  @media (min-width: 1200px) {
+    :global(.doc__grid) > .cta { grid-column: 4 / -1; }
+    :global(:is(.chapter__body, .doc__grid)) > .cta .cta__line { grid-column: 2 / span 5; }
+    :global(:is(.chapter__body, .doc__grid)) > .cta .cta__actions { grid-column: 7 / -1; }
+  }
+  } /* @supports (--lu-later: 1) */
+</style>

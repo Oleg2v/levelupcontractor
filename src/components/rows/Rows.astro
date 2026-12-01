@@ -1,0 +1,202 @@
+---
+/**
+ * Rows (design spec 1.8): their bold-led lists and H3 sub-services as numbered rows. A hairline
+ * above each row (drawn in as the row enters, where the browser has scroll-driven animations;
+ * simply drawn elsewhere, and with reduced motion), a 3-rem index column (12 px, terracotta,
+ * tabular, counted from `start`), the title at --fs-prose-h3 and the text at --fs-prose in
+ * --c-ink-2. An end hairline closes the list.
+ * - A row whose text is held shows its title alone (the caller passes no text); a row held
+ *   entirely is not passed at all, so the indices close up.
+ * - Headings: row titles are H3 (their sub-services); in groups the group title is the H3 and the
+ *   row titles H4, so no level is ever skipped.
+ * - `details`: a row over 80 words becomes a <details> (its text stays in the DOM, open).
+ * Deferred CSS (chapter 01 never holds rows: spec 1.2 height rule). No JS.
+ */
+import { escapeHtml } from '../../data/holds';
+import type { Row, RowsProps } from './rows';
+
+export type Props = RowsProps;
+const { items, start = 1, details = false, groups = [] } = Astro.props;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const htmlOf = (r: Row) => r.html ?? (r.text ? escapeHtml(r.text) : '');
+const words = (r: Row) => htmlOf(r).replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+const lists: { title?: string; items: Row[]; start: number }[] = [
+  ...(items.length ? [{ items, start }] : []),
+  ...groups.map((g) => ({ title: g.title, items: g.items, start: 1 })),
+];
+---
+{lists.map((list) => (
+  <div class:list={['rows-list', { 'rows-group': !!list.title }]}>
+    {list.title && <h3 class="rows-group__title">{list.title}</h3>}
+    <ol class="rows" role="list" start={list.start}>
+      {list.items.map((r, i) => {
+        const body = htmlOf(r);
+        const long = details && words(r) > 80;
+        const title = r.href ? <a class="rows__link" href={r.href}>{r.title}</a> : r.title;
+        const heading = list.title ? <h4 class="rows__title">{title}</h4> : <h3 class="rows__title">{title}</h3>;
+        return (
+          <li class="rows__row">
+            <span class="rows__idx" aria-hidden="true">{pad(list.start + i)}</span>
+            {long ? (
+              <details class="rows__details" open>
+                <summary class="rows__summary">{heading}</summary>
+                <div class="rows__text"><p set:html={body} /></div>
+              </details>
+            ) : (
+              <div class="rows__main">
+                {heading}
+                {body && <div class="rows__text"><p set:html={body} /></div>}
+              </div>
+            )}
+            {r.sub && (
+              <div class="rows__sub">
+                <p class="label rows__sub-label">{r.sub.label}</p>
+                <ul class="rows__sub-list" role="list">
+                  {r.sub.items.map((s) => (
+                    <li>{s.title && <strong>{s.title}</strong>}{s.title && ' '}{s.text}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+))}
+
+<style>
+  /* Deferred CSS (integrations/css-split.mjs): rows never sit in the first screen */
+  @supports (--lu-later: 1) {
+  .rows {
+    --rows-idx: 2.5rem;
+    position: relative;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .rows__row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--rows-idx) minmax(0, 1fr);
+    padding-block: 1.375rem 1.625rem;
+    view-timeline: --rows-row block;
+  }
+  /* the hairline above the row */
+  .rows__row::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--c-line);
+    transform-origin: 0 50%;
+  }
+  .rows__idx {
+    grid-column: 1;
+    font-family: var(--f-heading);
+    font-size: 0.75rem;
+    font-weight: 600;
+    /* (one line of the title: the index sits on the title's first line) */
+    line-height: calc(var(--fs-prose-h3, 1.375rem) * 1.2);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-terracotta);
+  }
+  .rows__main,
+  .rows__details,
+  .rows__sub { grid-column: 2; min-width: 0; }
+  .rows__title {
+    font-family: var(--f-heading);
+    font-size: var(--fs-prose-h3, 1.375rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--c-ink);
+    text-wrap: balance;
+  }
+  .rows__link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: rgb(11 11 11 / 0.3);
+    transition: text-decoration-color var(--dur-micro) var(--ease);
+  }
+  .rows__link:hover { text-decoration-color: currentColor; }
+  .rows__text {
+    max-width: 34rem;
+    margin-top: 0.5rem;
+    font-family: var(--f-body);
+    font-size: var(--fs-prose, 1.0625rem);
+    line-height: var(--lh-prose, 1.65);
+    color: var(--c-ink-2);
+  }
+  .rows__text :global(a) {
+    color: var(--c-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgb(11 11 11 / 0.35);
+  }
+  .rows__text :global(strong) { font-weight: 700; color: var(--c-ink); }
+  .rows__summary { list-style: none; cursor: pointer; }
+  .rows__summary::-webkit-details-marker { display: none; }
+
+  .rows__sub { margin-top: 1rem; }
+  .rows__sub-label { color: var(--c-ink-2); }
+  .rows__sub-list {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: var(--fs-prose, 1.0625rem);
+    line-height: var(--lh-prose, 1.65);
+    color: var(--c-ink-2);
+  }
+  .rows__sub-list li { position: relative; padding-left: 1.5em; }
+  .rows__sub-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.82em;
+    width: 0.5em;
+    height: 1px;
+    background: var(--c-terracotta);
+  }
+  .rows__sub-list strong { font-weight: 700; color: var(--c-ink); }
+
+  .rows-group + .rows-group { margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); }
+  .rows-group__title {
+    margin-bottom: 1.25rem;
+    font-family: var(--f-heading);
+    font-size: var(--fs-prose-h3, 1.375rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .rows-group .rows__title { font-size: calc(var(--fs-prose-h3, 1.375rem) * 0.9); }
+
+  [data-theme='dark'] .rows,
+  [data-theme='dark'] .rows__row::before { border-color: var(--c-line-dark); background: var(--c-line-dark); }
+  [data-theme='dark'] .rows__idx { color: var(--c-brand); }
+  [data-theme='dark'] .rows__title { color: var(--c-on-dark); }
+  [data-theme='dark'] .rows__text { color: var(--c-on-dark-2); }
+
+  @media (min-width: 900px) {
+    .rows { --rows-idx: 3rem; }
+    .rows__row { padding-block: 1.625rem 1.875rem; }
+  }
+
+  /* The hairline draws in as its row enters (scrubbed, linear: spec 1.13, motion 11); drawn
+     where scroll-driven animations are missing, and with reduced motion */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .rows__row::before {
+        animation: rows-rule linear both;
+        animation-timeline: --rows-row;
+        animation-range: entry 0% entry 80%;
+      }
+    }
+  }
+  @keyframes rows-rule { from { transform: scaleX(0); } }
+  } /* @supports (--lu-later: 1) */
+</style>
