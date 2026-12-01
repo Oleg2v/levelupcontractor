@@ -6,8 +6,10 @@
   "description": "Concept homepage demo for Level Up Contractor Inc. (not affiliated live site)",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview"
+    "build": "astro build && node scripts/lint-copy.mjs",
+    "preview": "astro preview",
+    "lint:copy": "node scripts/lint-copy.mjs",
+    "test:sizing": "playwright test tests/sizing.spec.ts --workers=2 --output=node_modules/.cache/sizing"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
