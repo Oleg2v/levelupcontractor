@@ -394,7 +394,8 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         var done = 0, painted = 0;
         var load = function () {
           if (done || !app) return;
-          if (!parsed()) return onParsed(load);
+          // (a task later: run straight from a Stop's readystatechange, the requests would be torn down with it)
+          if (!parsed()) return onParsed(function () { setTimeout(load); });
           done = 1;
           // (with it, the modules it then imports one after another, fetched together: data-pre)
           (me.getAttribute('data-pre') || '').split(' ').forEach(function (u) {
