@@ -132,7 +132,12 @@ export const textOf = (html: string): string =>
     .replace(/&#39;/g, "'");
 
 /** A title set for display: a one-letter word ("A", "a", "&") is bound to the word after it with
- *  a no-break space, so it never ends a line ("…in Los Angeles: A / Complete Guide"). Display only:
- *  JSON-LD, meta and the accessible text keep the title as written (a no-break space reads the
- *  same). */
-export const bindShort = (title: string): string => title.replace(/(^|\s)([\p{L}\p{N}&])\s+(?=\S)/gu, '$1$2\u00a0');
+ *  a no-break space, so it never ends a line ("…in Los Angeles: A / Complete Guide"), and a short
+ *  last word (6 characters at most) to the word before it, when the two stay short (under 16
+ *  characters), so it never stands alone on the last line ("…You Need to / Know"), whether or not
+ *  the browser balances the lines. Display only: JSON-LD, meta and the accessible text keep the
+ *  title as written (a no-break space reads the same). */
+export const bindShort = (title: string): string =>
+  title
+    .replace(/(^|\s)([\p{L}\p{N}&])\s+(?=\S)/gu, '$1$2\u00a0')
+    .replace(/(^|\s)(\S+)\s+(\S{1,6})$/u, (m, sp: string, a: string, b: string) => (a.length + b.length < 16 ? `${sp}${a}\u00a0${b}` : m));

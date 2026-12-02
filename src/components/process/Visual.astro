@@ -25,7 +25,9 @@ interface Props {
 }
 const { capped = false } = Astro.props;
 // (capped: never wider than the caps, so ask for no more than that)
-const sizes = capped ? `(min-width: 900px) ${kitchen.width / 2}px, ${Math.round(kitchen.width / 3)}px` : '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
+// (600–899: the phone StepFrame spans the column, 772 px at 820, so the photo is drawn as wide as
+// the screen there, not at the phone cap)
+const sizes = capped ? `(min-width: 900px) ${kitchen.width / 2}px, (min-width: 600px) 100vw, ${Math.round(kitchen.width / 3)}px` : '(min-width: 1200px) 68vw, (min-width: 900px) 60vw, 160vw';
 const crop = (w: number) => (capped ? { cropW: w, ph: false } : {});
 ---
 <figure class="pv" data-pv>

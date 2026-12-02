@@ -187,6 +187,10 @@
   /* a peek cover ends close under its button: on a 412 × 823 phone, chapter 01's hairline is in
      the first screen */
   .cover--h-peek { padding-bottom: 0.5rem; }
+  /* a Bleed plate narrower than the screen (its cap: tablets, a narrow desktop window) stands on
+     the text column's left edge, with the logo and the H1, instead of against the right edge with
+     a strip of limestone on its left that lines up with nothing; on phones it still bleeds */
+  .cover__bleed .cover__frame { margin-inline: clamp(0px, 100% - var(--cap-m), var(--gutter)) auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -245,6 +249,10 @@
     height: 100%;
     /* (the parallax's 1.08 overscale stays inside the cap) */
     max-inline-size: calc(var(--cap-d) / 1.08);
+    /* (and no taller than the cap: on a portrait iPad the frame would be twice as high as it is
+       wide, and the square photo drawn at 1.9× its pixels; the frame then ends above the cover's
+       foot, under the nav) */
+    max-block-size: var(--cap-d);
   }
 }
 @media (min-width: 1200px) {

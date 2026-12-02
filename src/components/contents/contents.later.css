@@ -12,7 +12,13 @@
      over the cover, the 3D studio, the turn, the band and the footer.
    - Below 1200: a 36-px chapter bar under the nav (slides in once the cover
      has left), thinning to a 3-px segmented line while the nav is hidden; a
-     tap opens the list as a bottom sheet (<dialog>).
+     tap opens the list as a bottom sheet (<dialog>). Departures from spec 1.7,
+     for how they read on a phone: the bar slides in already opaque (only a
+     0.2-s fade: a slow fade showed the paragraph under it through its label,
+     text over text); when it leaves while thinned to its line (the turn, the
+     band, the footer) the line goes up off the screen, never down into the
+     page as it fades; and the 6 × 5 roof ticks at the segments' starts are
+     left out (they read as stray carets typed over the page).
    ========================================================================== */
 @supports (--lu-later: 1) {
 
@@ -205,7 +211,7 @@ html:not(.js) .contents__roof { display: none; }
     transform: translateY(-100%);
     transition:
       transform var(--dur-ui) var(--ease),
-      opacity var(--dur-ui) var(--ease),
+      opacity 0.2s linear,
       background-color var(--dur-micro) var(--ease),
       box-shadow var(--dur-micro) var(--ease);
   }
@@ -243,8 +249,7 @@ html:not(.js) .contents__roof { display: none; }
   .contents__now span { margin-left: 0.6rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.875rem; font-weight: 500; letter-spacing: -0.005em; }
   .contents__now small { font-size: inherit; color: var(--c-ink-3); }
 
-  /* the segmented line: one segment per chapter, filled in orange as the chapter is read, a roof
-     tick at its start (done ink, current terracotta, ahead faint) */
+  /* the segmented line: one segment per chapter, filled in orange as the chapter is read */
   .contents.is-ready .contents__segs {
     position: absolute;
     left: var(--gutter);
@@ -265,22 +270,11 @@ html:not(.js) .contents__roof { display: none; }
   }
   .contents__segs i.is-done::after,
   .contents__segs i.is-now::after { transform: none; }
-  .contents__segs i::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 2px);
-    width: 6px;
-    height: 5px;
-    background: rgb(11 11 11 / 0.28);
-    clip-path: polygon(0 100%, 50% 0, 100% 100%, 76% 100%, 50% 38%, 24% 100%);
-    transition: opacity var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
-  }
-  .contents__segs i.is-done::before { background: var(--c-ink); }
-  .contents__segs i.is-now::before { background: var(--c-terracotta); }
 
-  /* reading down (the nav hidden): only the 3-px line stays, at the top */
-  .contents.is-ready.is-up.is-shown .contents__bar {
+  /* reading down (the nav hidden): only the 3-px line stays, at the top; hidden meanwhile (the
+     turn, the band, the footer), the line leaves upward, off the screen */
+  .contents.is-ready.is-up.is-shown .contents__bar,
+  .contents.is-ready.is-up:not(.is-shown) .contents__bar:not(:focus-visible) {
     transform: translateY(calc(-1 * (var(--nav-h) + var(--bar-h)) + 3px));
     background-color: transparent;
     box-shadow: none;
@@ -288,20 +282,19 @@ html:not(.js) .contents__roof { display: none; }
     backdrop-filter: none;
     transition:
       transform var(--dur-micro) var(--ease),
-      opacity var(--dur-ui) var(--ease),
+      opacity 0.2s linear,
       background-color var(--dur-micro) var(--ease),
       box-shadow var(--dur-micro) var(--ease);
   }
+  .contents.is-ready.is-up:not(.is-shown) .contents__bar:not(:focus-visible) { transform: translateY(calc(-1 * (var(--nav-h) + var(--bar-h)))); }
   .contents.is-up .contents__now,
-  .contents.is-up .contents__bar::after,
-  .contents.is-up .contents__segs i::before { opacity: 0; }
+  .contents.is-up .contents__bar::after { opacity: 0; }
 
   /* over a dark block: graphite with light text */
   .contents.is-ready[data-tone='dark'] .contents__bar { background-color: rgb(11 11 11 / 0.82); color: var(--c-on-dark); box-shadow: inset 0 -1px 0 var(--c-line-dark); }
   .contents.is-ready[data-tone='dark'] .contents__now b { color: var(--c-brand); }
   .contents.is-ready[data-tone='dark'] .contents__now small { color: var(--c-on-dark-2); }
   .contents.is-ready[data-tone='dark'] .contents__segs i { background: rgb(245 245 243 / 0.22); }
-  .contents.is-ready[data-tone='dark'] .contents__segs i.is-done::before { background: var(--c-on-dark); }
 
   /* — The sheet: the same list, moved into a bottom sheet — */
   .contents__sheet {

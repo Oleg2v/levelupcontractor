@@ -15,7 +15,9 @@
  *   body, its H2 their heading; FAQPage JSON-LD from the items shown (Base `faq`).
  * - The CTA band (limestone): their `cta.label` as the line; posts without a CTA get none.
  * - The end matter (paper): author, related service, related articles (built ones only).
- * - The Turn: "Next article", the next older built post (the oldest wraps to the newest).
+ * - The Turn: "Next article", the next older built post (the oldest wraps to the newest); its
+ *   featured photo when eligible, else the roof tile (spec 1.9 says typographic: the title alone
+ *   left the turn's right half empty).
  * - The contact band (preselect by the category map) and the footer.
  * JSON-LD: BlogPosting and BreadcrumbList (src/data/seo.ts), FAQPage.
  */
@@ -122,7 +124,9 @@ const og = ogImageOf(post) ?? service?.cover ?? hero.desktop;
       next={{
         href: next.path,
         title: bindShort(next.title),
-        plate: nextPhoto ? { src: nextPhoto.src, cropW: cropWidth(nextPhoto, 4 / 5), fpM: nextPhoto.fpM, fpD: nextPhoto.fpD } : undefined,
+        // (a next article without an eligible photo gets the roof tile in the plate slot, as About's
+        // turn does: a title alone left the turn's right half empty, unlike every other ending)
+        plate: nextPhoto ? { src: nextPhoto.src, cropW: cropWidth(nextPhoto, 4 / 5), fpM: nextPhoto.fpM, fpD: nextPhoto.fpD } : 'roof',
       }}
     />
   )}

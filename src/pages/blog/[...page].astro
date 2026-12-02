@@ -7,7 +7,9 @@
  * #top (limestone, CSS inline) holds everything: the Type cover, their H1 "Blog" as the cover line
  * with its stop and no standfirst (their meta description is not promoted), the fact row ARTICLES ·
  * TOPICS · PAGE, then (slot "below") the topic chips, the featured row (page 1 only; its photo is
- * the LCP, preloaded), the rows and the pagination. Then the contact band and the footer.
+ * the LCP, preloaded), the rows and the pagination. Then the contact band and the footer. While
+ * page 1 is the only one built, the PAGE fact and the pagination stay out (a page count with no
+ * way to the next page reads as broken).
  */
 import { getEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
@@ -37,10 +39,11 @@ const feat = withFeatured ? listPhotoOf(featured!) : null;
 // excluded outside the ADU pages, spec 1.14)
 const ogPhoto = feat ?? rows.map(listPhotoOf).find(Boolean) ?? null;
 
+// (the page count shows once there is another page to go to: Pagination.astro)
 const facts: FactCell[] = [
   { label: 'Articles', value: String(posts.length) },
   { label: 'Topics', value: String(topics.length) },
-  { label: 'Page', value: `${pad2(page)} / ${pad2(pages)}` },
+  ...(Math.min(LIST_PAGES_BUILT, pages) > 1 ? [{ label: 'Page', value: `${pad2(page)} / ${pad2(pages)}` }] : []),
 ];
 const chips = [
   { label: 'All', count: posts.length, href: listPath(1), current: true },

@@ -64,6 +64,13 @@ const home = given === undefined;
 
 // ——— The homepage ———
 const items = gallery;
+// A tall tile is 4:5 (rows are 1.25 columns high): a landscape photo fills it by its height, so it
+// is drawn wider than the tile by its ratio ÷ 0.8 (a 16:9 photo, 2.2×), and `sizes` says so, or
+// the browser picks a file two times too small for what it shows.
+const tallSizes = (src: ImageMetadata) => {
+  const k = Math.max(1, src.width / src.height / 0.8);
+  return `(min-width: 700px) ${Math.ceil(25 * k)}vw, ${Math.ceil(50 * k)}vw`;
+};
 
 const counts: Record<string, number> = { all: gallery.length };
 for (const g of gallery) counts[g.cat] = (counts[g.cat] || 0) + 1;
@@ -132,7 +139,7 @@ const formId = 'gx-full';
             <Img
               src={g.src}
               alt={g.alt}
-              sizes={g.shape === 'wide' ? '(min-width: 700px) 50vw, calc(100vw - 2.5rem)' : '(min-width: 700px) 25vw, 50vw'}
+              sizes={g.shape === 'wide' ? '(min-width: 700px) 50vw, calc(100vw - 2.5rem)' : tallSizes(g.src)}
               position={g.fp}
               draggable={false}
               class="wk-tile__pic"

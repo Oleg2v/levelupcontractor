@@ -10,12 +10,15 @@
  *   full width above the text on phones) is the page's LCP: preload it (FeaturedPreload).
  * - Rows: one link per row. Desktop: the date (cols 1–2), the title (cols 3–6), the first category
  *   and "{n} min read" (cols 7–8); a 3:2 preview frame in cols 9–12 follows the hovered or focused
- *   row on fine pointers and shows the post's photo when it passes the featured rule's image test
- *   (otherwise the last photo stays). The first row with a photo shows it from the start, so the
- *   column is never empty. Phones: "category · date", the title, "{n} min read". Each row is a
- *   door (data-vt="deeper"): the preview it shows (named by id from the link,
- *   data-vt-plate="<id>") becomes the article's plate; the chrome names the preview only when it
- *   is visible, so on touch screens the page simply moves (spec 1.12).
+ *   row on fine pointers and shows the article's own cover photo (its plate, plateOf: the photo
+ *   the door carries into the article; a post with a Type cover has none, and the last photo
+ *   stays). The first row with a photo shows it from the start, so the column is never empty.
+ *   (The rows used the featured rule's stricter test, which only two of nine passed: hovering the
+ *   other seven changed nothing although their articles open on a photo.) Phones: "category ·
+ *   date", the title, "{n} min read". Each row is a door (data-vt="deeper"): the preview it shows
+ *   (named by id from the link, data-vt-plate="<id>") becomes the article's plate; the chrome
+ *   names the preview only when it is visible, so on touch screens the page simply moves (spec
+ *   1.12).
  *
  * The preview is the shared `preview` behavior (src/components/preview/preview.init.ts, track A)
  * on this markup: the root [data-init~=preview][data-preview], the rows [data-preview-key], the
@@ -25,7 +28,7 @@
  */
 import Img from '../Img.astro';
 import { bindShort, cropWidth } from './rules';
-import { dateOf, isoOf, listPhotoOf, readOf, type Post } from '../../data/blog';
+import { dateOf, isoOf, listPhotoOf, plateOf, readOf, type Post } from '../../data/blog';
 import './list.css';
 
 export interface Props {
@@ -38,7 +41,7 @@ const { posts, featured } = Astro.props;
 
 const feat = featured ? listPhotoOf(featured) : null;
 if (featured && !feat) throw new Error(`PostList: the featured post ${featured.slug} has no photo that passes the featured rule`);
-const rows = posts.map((p, i) => ({ p, key: String(i), photo: listPhotoOf(p) }));
+const rows = posts.map((p, i) => ({ p, key: String(i), photo: plateOf(p) }));
 const previews = rows.filter((r) => r.photo);
 // (declared only where the behavior exists, so a page never asks for a missing module)
 const hasPreview = previews.length > 0 && Object.keys(import.meta.glob('../preview/preview.init.ts')).length > 0;

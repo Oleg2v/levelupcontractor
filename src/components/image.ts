@@ -34,7 +34,10 @@ export type Span =
 
 /** Each span as [min-width, size] from the widest; 0 = the default. */
 const SPANS: Record<Span, readonly [number, string][]> = {
-  bleed: [[900, '50vw'], [0, '100vw']],
+  // (from 900 px the square photo covers a frame from col 7 to the edge and from under the nav to
+  // the cover's foot, 100vh − 188 px tall: on a tall screen, a portrait iPad, it is drawn as wide
+  // as the frame is high)
+  bleed: [[900, 'max(50vw, 100vh - 188px)'], [0, '100vw']],
   print: [[900, '448px'], [0, '298px']],
   article: [[900, '800px'], [0, '100vw']],
   text: [[1200, '608px'], [900, '66vw'], [0, 'calc(100vw - 40px)']],

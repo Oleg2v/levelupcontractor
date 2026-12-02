@@ -32,18 +32,21 @@
 }
 @keyframes roof-draw { from { stroke-dashoffset: 1; } }
 
-/* once / scroll: in thirds along a scroll timeline (bottom 0–33 %, middle 33–66 %, top 66–100 %),
-   linear, as all scrubbed motion is */
+/* once: drawn in when it reaches the screen, bottom chevron first, always to the end (roof.init.ts
+   arms it below the screen; on screen already, or without JS, it stands drawn) */
+.roof--once.is-armed path { transition: stroke-dashoffset var(--dur-reveal) var(--ease) calc(0.1s + var(--i) * 0.12s); }
+.roof--once.is-armed:not(.is-in) path { stroke-dashoffset: 1; }
+
+/* scroll: in thirds along a scroll timeline the parent names (bottom 0–33 %, middle 33–66 %, top
+   66–100 %), linear, as all scrubbed motion is */
 @supports (animation-timeline: view()) {
-  .roof--once { view-timeline: --roof block; }
-  .roof--once path,
   .roof--scroll path {
     animation: roof-third-0 linear both;
     animation-timeline: var(--roof-tl, --roof);
     animation-range: var(--roof-range, entry 25% cover 50%);
   }
-  .roof--once path:nth-child(2), .roof--scroll path:nth-child(2) { animation-name: roof-third-1; }
-  .roof--once path:nth-child(3), .roof--scroll path:nth-child(3) { animation-name: roof-third-2; }
+  .roof--scroll path:nth-child(2) { animation-name: roof-third-1; }
+  .roof--scroll path:nth-child(3) { animation-name: roof-third-2; }
 }
 @keyframes roof-third-0 { 0% { stroke-dashoffset: 1; } 33.3%, 100% { stroke-dashoffset: 0; } }
 @keyframes roof-third-1 { 0%, 33.3% { stroke-dashoffset: 1; } 66.6%, 100% { stroke-dashoffset: 0; } }

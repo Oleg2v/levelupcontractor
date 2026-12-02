@@ -5,11 +5,11 @@
  * standalone sand band; articles: limestone after the body), inside that section (an <aside>, no
  * new landmark of its own beyond the aside, named by its line).
  *
- * The roof mark (64 px, 48 on phones) draws in once as it enters (RoofMark draw="once": a
- * scroll-driven draw, no JS), the line in the statement style (DM Sans 300, max 28ch), then
- * "Book a free consultation" (→ #contact) with the phone as a link under it. 1440: roof · line ·
- * actions across the wide zone; phones: stacked, the button full width.
- * Deferred CSS. No JS.
+ * The roof mark (64 px, 48 on phones) draws in once as it reaches the screen (RoofMark
+ * draw="once": 1.2 s, always to the end, roof.init.ts), the line in the statement style (DM Sans
+ * 300, max 28ch), then "Book a free consultation" (→ #contact) with the phone as a link under it.
+ * 1440: roof · line · actions across the wide zone; phones: stacked, the button full width.
+ * Deferred CSS; the roof's draw is the only script.
  */
 import RoofMark from '../roof/RoofMark.astro';
 import { company } from '../../data/site';

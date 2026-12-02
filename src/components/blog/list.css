@@ -185,14 +185,14 @@
   .pl-preview__item.is-on .pl-preview__pic { transform: none; }
 }
 
-/* — The list's fact row (ARTICLES · TOPICS · PAGE): three short cells, one row at every width
-     (FactRow sets 2 × 2 below a 34rem column, for its four-cell rows) — */
-.cover--blog .facts { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+/* — The list's fact row (ARTICLES · TOPICS · PAGE; PAGE only once another page is built): short
+     cells, one row at every width (FactRow sets 2 × 2 below a 34rem column, for its four-cell
+     rows) — */
+.cover--blog .facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .cover--blog .facts .fact { padding-left: 1rem; border: 0; }
 .cover--blog .facts .fact + .fact { border-left: 1px solid var(--c-line); }
 .cover--blog .facts .fact:first-child { padding-left: 0; }
 .cover--blog .facts .fact:last-child { padding-right: 0; }
 @media (max-width: 899px) {
   .cover--blog .facts .fact { flex: none; min-width: 0; padding-right: 1rem; }
-  .cover--blog .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

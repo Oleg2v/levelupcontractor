@@ -389,7 +389,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .ct-form { display: grid; gap: 0.5rem; }
   .ct-form__fields { display: grid; column-gap: var(--gutter); row-gap: 0.85rem; }
 
-  .ct-field { display: grid; min-width: 0; }
+  /* (its rows never stretch: when a neighbour's error wraps onto a second line and the row grows,
+     the label, the input and its focus line stay where the neighbours' are) */
+  .ct-field { display: grid; align-content: start; min-width: 0; }
   .ct-field__label {
     display: block;
     padding: 0;

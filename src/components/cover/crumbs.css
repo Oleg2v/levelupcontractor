@@ -10,7 +10,7 @@
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
 }
-.crumbs li { display: inline-flex; align-items: center; white-space: nowrap; }
+.crumbs li { display: inline-flex; align-items: center; }
 /* (the separator is drawn, never read; it ends its crumb, so a line never starts with it) */
 .crumbs li:not(:last-child)::after { content: '/' / ''; margin-inline: 0.65em; color: var(--c-ink-3); }
 .crumbs a {

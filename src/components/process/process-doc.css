@@ -102,7 +102,9 @@
   html.js .pr--doc .pr-meta { display: flex; padding-inline: 0; }
   html.js .pr--doc .pr-step { border-top: 1px solid var(--c-line-strong); padding-block: 1.5rem 1.875rem; }
   html.js .pr--doc.pr--visual .pr-step { min-height: calc(100svh - var(--frame-top) - var(--pv-h) - var(--meta-h)); }
-  html.js .pr--doc.pr--visual .pr-step:last-child { min-height: calc(100svh - var(--frame-top) - var(--pv-h) - var(--meta-h) + 4rem); }
+  /* (the last step keeps its own height: once it has played, what follows comes up under the
+     frame, never a screen of empty sand under the finished room) */
+  html.js .pr--doc.pr--visual .pr-step:last-child { min-height: 0; }
   html.js .pr--doc:not(.pr--visual) .pr-step { min-height: 0; }
 }
 

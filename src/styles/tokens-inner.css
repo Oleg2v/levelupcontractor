@@ -14,7 +14,9 @@
      1440, 120px at most). */
   --fs-cover: clamp(3.25rem, 15cqi, 7.5rem);
   --fs-chapter: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);        /* their H2s: 28px → 51px */
-  --fs-article-title: clamp(2.125rem, 1.5rem + 2.6vw, 3.75rem); /* 34px → 60px */
+  /* (32px at 320: there a long title would take 7 lines at 34px, more than balancing handles,
+     and end on one word alone) */
+  --fs-article-title: clamp(1.875rem, 1.5rem + 2.6vw, 3.75rem); /* 32px at 320, 34px → 60px from 390 */
   --fs-prose: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);       /* 17px → 19px */
   --fs-prose-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);        /* 20px → 24px */
   --fs-numeral: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);            /* the contents rail's numeral */

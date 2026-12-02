@@ -379,6 +379,8 @@ const cut = doc && max && items.length > max ? max : 0;
   .faq--doc .faq__top { grid-column: 1 / -1; }
   .faq--doc .faq__head { margin-bottom: 2rem; }
   .faq--doc .faq__title { max-width: 20ch; }
+  /* (its hairline runs as wide as the questions' rules, never stopping half way across) */
+  .faq--doc .faq__more { max-width: none; }
   /* "Show all {N} questions": the rest wait behind the button (all shown without JS) */
   :global(html.js) .faq__list:not(.is-all) [data-faq-extra] { display: none; }
   :global(html.js) .faq__list:not(.is-all) [data-faq-cut]::after {
@@ -402,7 +404,6 @@ const cut = doc && max && items.length > max ? max : 0;
     .faq--doc .faq__top { grid-column: 4 / -1; }
     .faq--doc .faq__head { grid-column: 4 / span 3; }
     .faq--doc .faq__list { grid-column: 7 / -1; }
-    .faq--doc .faq__more { max-width: none; }
   }
   } /* @supports (--lu-later: 1) */
 </style>

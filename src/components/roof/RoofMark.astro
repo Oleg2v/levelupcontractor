@@ -8,8 +8,8 @@
  * line-light (the same on dark), ink-on-orange (ink chevrons on the orange tile; size = the tile).
  * draw:
  * - load: draws in on the first paint, bottom chevron first (dur, default 1.6 s; 0.12-s stagger);
- * - once: draws in as it scrolls into view (a scroll-driven timeline, compositor-friendly, no JS;
- *   drawn where scroll timelines are unsupported);
+ * - once: draws in, once and to the end, when it reaches the screen (./roof.init.ts, data-init;
+ *   1.2 s, 0.12-s stagger; drawn without JS, and when already on screen as the page sets up);
  * - scroll: in thirds on a timeline the parent names: --roof-tl (a view-timeline of the parent,
  *   e.g. the page turn's) and --roof-range (default entry 25% cover 50%);
  * - none: drawn.
@@ -37,6 +37,7 @@ const chevrons = ['M0 176 L104 96 L208 176', 'M0 128 L104 48 L208 128', 'M0 80 L
   class:list={['roof', `roof--${tone}`, `roof--${draw}`, cls]}
   style={`--roof-s:${size};--roof-sm:${sizeM ?? size}${dur ? `;--roof-dur:${dur}s` : ''}`}
   aria-hidden="true"
+  data-init={draw === 'once' ? 'roof' : undefined}
 >
   <svg viewBox="-8 -12 224 200" focusable="false">
     {chevrons.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}

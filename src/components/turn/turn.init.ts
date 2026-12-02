@@ -1,24 +1,37 @@
 /**
- * The Page Turn's fallback (design spec 1.9, motion row 30): where the browser has no
- * scroll-driven animations, the topping out plays as 1.2-s transitions once a quarter of the turn
- * is in view (Turn.astro: .is-armed → .is-in). Nothing to do where the CSS timeline runs it, with
- * reduced motion (everything stands drawn), or when the turn is already on screen.
+ * The Page Turn's topping out (design spec 1.9, motion row 30; Turn.astro): each piece, the head
+ * (its hairline and roof mark), the plate and the word, plays its 1.2-s transition once, from its
+ * start state to the end, as it reaches the screen (.is-armed on the turn, .is-in on the piece).
+ * Never scrubbed by the scroll, so a reader who stops with the turn half in view never finds a
+ * hairline drawn part way or a roof with one chevron: what has reached the screen finishes drawing.
+ * A piece that is already on screen when this runs stands drawn (no entrance on what the reader is
+ * looking at). Reduced motion, or no IntersectionObserver: everything stands drawn.
  */
 export function init(root: HTMLElement) {
   if (root.dataset.turnReady) return;
   root.dataset.turnReady = '1';
-  if (CSS.supports('animation-timeline: view()')) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!('IntersectionObserver' in window)) return;
-  if (root.getBoundingClientRect().top < window.innerHeight * 0.9) return;
+  // what each watched piece sets going (the hairline goes with the head under it)
+  const plays = new Map<Element, Element[]>();
+  const head = root.querySelector('.turn__head');
+  if (head) plays.set(head, [head, ...root.querySelectorAll('.turn__rule')]);
+  for (const el of root.querySelectorAll('.turn__plate, .turn__word')) plays.set(el, [el]);
+  const vh = window.innerHeight;
+  const waiting: Element[] = [];
+  for (const [el, set] of plays) {
+    // (on screen, or above it, already: it stays as it is)
+    if (el.getBoundingClientRect().top < vh) set.forEach((x) => x.classList.add('is-in'));
+    else waiting.push(el);
+  }
+  if (!waiting.length) return;
   root.classList.add('is-armed');
-  const io = new IntersectionObserver(
-    ([e]) => {
-      if (!e?.isIntersecting) return;
-      io.disconnect();
-      root.classList.add('is-in');
-    },
-    { threshold: 0.25 },
-  );
-  io.observe(root);
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      plays.get(e.target)?.forEach((x) => x.classList.add('is-in'));
+      io.unobserve(e.target);
+    }
+  });
+  waiting.forEach((el) => io.observe(el));
 }

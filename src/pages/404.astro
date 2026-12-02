@@ -70,8 +70,11 @@ const pages = [m.gallery, m.about, ...(m.blog ? [m.blog] : []), m.contact];
   @media (hover: hover) and (pointer: fine) {
     .nf__w:hover { color: var(--c-ink); background-size: 100% 1px; }
   }
-  /* (phones too: the phone beside "Go Back Home", spec 3.10) */
+  /* (phones too: the phone beside "Go Back Home", spec 3.10; the button never narrower than its
+     label, so on the narrowest phones the phone wraps under it) */
   :global(.nf-cover .cover__call) { display: inline-flex; flex: none; }
+  :global(.nf-cover .cover__actions) { flex-wrap: wrap; row-gap: 1rem; }
+  :global(.nf-cover .cover__actions .btn) { min-width: max-content; }
   @media (min-width: 900px) {
     .nf { padding-top: 2rem; }
     .nf__words { column-gap: 2.25rem; }

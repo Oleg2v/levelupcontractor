@@ -6,14 +6,19 @@
  * running over the text, above all on phones, where no hover lifts it), and the plate sits in
  * cols 9–12 (4:5; phones 1:1, full width).
  *
- * Topping out, as the section comes in (scroll-driven on the section's view timeline, entry 10 %
- * → entry 100 %, so it is done when the section's edge reaches the bottom of the screen and the
- * word never rests cut; linear, compositor-only): the hairline draws, the roof mark's chevrons draw in
- * thirds (bottom first), the plate's window rises over its image (two transforms) and the word
- * rises from below the edge (60 % of its line hidden) into place. Without scroll-driven animations ./turn.init.ts plays the same
- * values as 1.2-s transitions when a quarter of the section is in; with reduced motion, or without
- * JS, everything stands drawn and in place. Hover / keyboard focus: the word lifts a little, the
- * plate settles from 1.04 to 1 (reduced motion: an underline).
+ * Topping out, piece by piece as each one reaches the screen (./turn.init.ts: one
+ * IntersectionObserver, 1.2-s transitions, compositor-only): the hairline draws, the roof mark's
+ * chevrons draw in thirds (bottom first), the plate's window rises over its image (two transforms)
+ * and the word rises from below the edge (60 % of its line hidden) into place. Each piece plays
+ * once and always to its end. (Departure from spec 1.9, which scrubs them on the section's view
+ * timeline: a reader who stopped with the turn half in view was left with a hairline drawn part
+ * way and one chevron of the roof, which reads as a page that stopped loading. A piece already on
+ * screen when the page sets up stands drawn.) With reduced motion, or without JS, everything stands
+ * drawn and in place. Hover / keyboard focus: the word lifts a little, the plate settles from 1.04
+ * to 1 (reduced motion: an underline).
+ *
+ * The phone's sticky CTA steps aside over the turn (data-hide-sticky, as over the contact band):
+ * the word rests just above the band, exactly where the bar would cover it.
  *
  * A door (spec 1.12): the plate and the word take the next cover's names. An article's title is
  * not named: it wraps differently in the next H1, and a morph between two wrappings shows both.
@@ -45,6 +50,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
   data-theme="limestone"
   data-nav-tone="dark"
   data-rail="hide"
+  data-hide-sticky
   data-review-name={label}
   aria-label={label}
   data-init="turn"
@@ -64,7 +70,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
     <a class="turn__link" href={next.href} aria-label={name} data-cursor="Next" data-vt={door ? 'next' : undefined}>
       <span class="turn__rule" aria-hidden="true"></span>
       <span class="turn__head" aria-hidden="true">
-        <RoofMark size={40} sizeM={32} tone="line" draw="scroll" class="turn__roof" />
+        <RoofMark size={40} sizeM={32} tone="line" draw="none" class="turn__roof" />
         <span class="label turn__label">{label}</span>
         {next.index && next.total && <span class="turn__count"><b>{next.index}</b> / {next.total}</span>}
       </span>
@@ -181,7 +187,7 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
   .turn__word--title .turn__cut {
     --pad: 0.12em;
     --rise: calc(1.04em * 0.6 + var(--pad));
-    font-size: var(--fs-article-title, clamp(2.125rem, 1.5rem + 2.6vw, 3.75rem));
+    font-size: var(--fs-article-title, clamp(1.875rem, 1.5rem + 2.6vw, 3.75rem));
     font-weight: 600;
     line-height: 1.04;
     letter-spacing: -0.025em;
@@ -211,43 +217,19 @@ const frameStyle = photo ? `${capVars(photo.cropW)};--fp-m:${photo.fpM ?? '50% 5
   .turn__link:focus-visible .turn__word-in { transform: translateY(-0.06em); }
   .turn__link:focus-visible .turn__pic :global(img) { transform: none; }
 
-  /* Topping out: scrubbed on the section's view timeline (linear: spec 1.13) */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .turn { view-timeline: --turn block; --roof-tl: --turn; --roof-range: entry 10% entry 100%; }
-      .turn__rule,
-      .turn__window,
-      .turn__pic,
-      .turn__cut {
-        animation-duration: auto;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: --turn;
-        animation-range: entry 10% entry 100%;
-      }
-      .turn__rule { animation-name: turn-rule; }
-      .turn__window { animation-name: turn-window; }
-      .turn__pic { animation-name: turn-pic; }
-      .turn__cut { animation-name: turn-word; }
-    }
-  }
-  @keyframes turn-rule { 0% { transform: scaleX(0); } 40%, 100% { transform: none; } }
-  @keyframes turn-window { 0%, 20% { transform: translateY(100%); } 90%, 100% { transform: none; } }
-  @keyframes turn-pic { 0%, 20% { transform: translateY(-100%); } 90%, 100% { transform: none; } }
-  /* (from 60 % of the last line hidden below the edge to whole) */
-  @keyframes turn-word { 0%, 30% { transform: translateY(var(--rise)); } 100% { transform: none; } }
-
-  /* The fallback (turn.init.ts, no scroll-driven animations): the same values as transitions */
+  /* Topping out (turn.init.ts): each piece waits in its start state until it reaches the screen
+     (.is-in), then plays to its end: the hairline, the roof's chevrons in thirds, the plate's
+     window over its image, the word from 60 % of its last line hidden below the edge to whole */
   .turn.is-armed .turn__rule,
   .turn.is-armed .turn__window,
   .turn.is-armed .turn__pic,
   .turn.is-armed .turn__cut { transition: transform var(--dur-reveal) var(--ease); }
-  .turn.is-armed :global(.turn__roof path) { transition: stroke-dashoffset var(--dur-reveal) var(--ease) calc(var(--i) * 0.12s); }
-  .turn.is-armed:not(.is-in) .turn__rule { transform: scaleX(0); }
-  .turn.is-armed:not(.is-in) .turn__window { transform: translateY(100%); }
-  .turn.is-armed:not(.is-in) .turn__pic { transform: translateY(-100%); }
-  .turn.is-armed:not(.is-in) .turn__cut { transform: translateY(var(--rise)); }
-  .turn.is-armed:not(.is-in) :global(.turn__roof path) { stroke-dashoffset: 1; }
+  .turn.is-armed :global(.turn__roof path) { transition: stroke-dashoffset var(--dur-reveal) var(--ease) calc(0.1s + var(--i) * 0.12s); }
+  .turn.is-armed .turn__rule:not(.is-in) { transform: scaleX(0); }
+  .turn.is-armed .turn__head:not(.is-in) :global(.turn__roof path) { stroke-dashoffset: 1; }
+  .turn.is-armed .turn__plate:not(.is-in) .turn__window { transform: translateY(100%); }
+  .turn.is-armed .turn__plate:not(.is-in) .turn__pic { transform: translateY(-100%); }
+  .turn.is-armed .turn__word:not(.is-in) .turn__cut { transform: translateY(var(--rise)); }
 
   @media (prefers-reduced-motion: reduce) {
     .turn__word-in,

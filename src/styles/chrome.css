@@ -40,10 +40,12 @@
 .nav:is(.is-open, .is-svc)::before { opacity: 0; }
 /* Without the scripts (JS off, or they failed to arrive) nothing follows the scroll or the tone:
    the bar stays on, so the light header text is readable over light sections too. With no frost
-   to soften what shows through, its tint is denser: the light text keeps 7.5:1 even over a white
-   section (the scripted bar is unchanged). */
+   to soften what shows through (no JS, or the scripts not started yet after a first quick scroll),
+   its tint is denser: the light text keeps 7.5:1 even over a white section, and a heading or a
+   button scrolling under the bar never reads through it. */
 html:not(.js) .nav::before { opacity: 1; }
-html:not(.js) .nav[data-tone='light']::before { background-color: rgb(11 11 11 / 0.72); }
+.nav:not(.is-live)[data-tone='light']::before { background-color: rgb(11 11 11 / 0.72); }
+.nav:not(.is-live)[data-tone='dark']::before { background-color: rgb(248 245 244 / 0.94); }
 /* over dark sections (light nav text) and on the dark sticky bar, the focus ring takes
    the bright brand orange; over light sections it keeps the deeper text orange */
 .nav[data-tone='light'] :focus-visible,

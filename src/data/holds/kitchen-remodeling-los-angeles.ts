@@ -33,6 +33,7 @@ export const holds: Hold[] = [
   { block: 42, reason: '"5-star reviews" claim, a value promise and a garbled question' },
   // 08 FAQ
   { faq: [3], reason: 'The answer reads backwards ("Yes, for electrical, plumbing, or structural work.")', ask: 'Q13' },
+  { faq: [4], clause: 'Remodeling ', reason: 'The company is "Level Up Contractor", not "Level Up Remodeling Contractor" (deletion only)' },
   { faq: [5], reason: 'Garbled answer ("Indeed, brilliant across the board for any budget.")', ask: 'Q13' },
 ];
 

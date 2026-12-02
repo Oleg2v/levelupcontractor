@@ -65,8 +65,11 @@ const blockAt = (n: number): Block => {
   if (!b) throw new Error(`[service] ${path}: r${n} does not exist`);
   return b;
 };
+/** Their links, less the ones to a dictionary ("quaint" → en.wiktionary.org, an SEO
+ *  leftover that sends a reader off the site mid-sentence; Kitchens r4): those words stay, as plain text. */
+const linksOf = (links: TextLink[] | undefined): TextLink[] => (links ?? []).filter((l) => !/^https?:\/\/[^/]*wiktionary\.org\//.test(l.href));
 const textOfBlock = (b: Block, n: number): { text: string; links: TextLink[] } => {
-  if (b.type === 'paragraph') return { text: b.text, links: b.links ?? [] };
+  if (b.type === 'paragraph') return { text: b.text, links: linksOf(b.links) };
   if (b.type === 'heading') return { text: b.text, links: [] };
   throw new Error(`[service] ${path}: r${n} is a ${b.type}, not text`);
 };
@@ -118,7 +121,7 @@ const rowsOf = (rows: RowsFill | undefined): Row[] => {
       const lead = splitLead(item);
       if (!lead) throw new Error(`[service] ${path}: r${rows.list} item ${k + 1} has no lead to split ("${item.slice(0, 40)}…")`);
       // (sentence holds count the sentences of the text after the lead: the title always stays)
-      const text = holdsRowText(entries) ? '' : segmentsHtml(segments(lead.text, b.links ?? [], entries), { href: linkTo });
+      const text = holdsRowText(entries) ? '' : segmentsHtml(segments(lead.text, linksOf(b.links), entries), { href: linkTo });
       return [{ title: lead.title, html: text || undefined, href: rows.links?.[k + 1] }];
     });
   }
@@ -180,6 +183,9 @@ const gallery = fill.gallery && service.gallery && route(service.gallery).built 
 // plate's cap, or two halves at theirs and a 48-px gutter), so every edge lines up (spec 1.14:
 // a capped frame never sits beside a wider one)
 const gallerySet = gallery ? Math.floor(Math.min(gallery.wide.cropW / 2, 2 * Math.min(...gallery.halves.map((h) => h.cropW / 2)) + 48)) : 0;
+// (below 900 the three are stacked, each at its phone cap: they share the smallest one, so a
+// tablet never shows three plates with three different right edges)
+const gallerySetM = gallery ? Math.floor(Math.min(gallery.wide.cropW, ...gallery.halves.map((h) => h.cropW)) / 3) : 0;
 /** Plain text of this page's block, or of another page's (Bathrooms' reviews take About's H2). */
 const plainOf = async (ref: TextRef | { page: string; block: number } | undefined): Promise<string> => {
   if (ref === undefined || typeof ref === 'number' || !('page' in ref)) return plain(ref);
@@ -312,7 +318,7 @@ const bandPhoto = fill.band?.photo;
 
   {ch('gallery') && gallery && (
     <Chapter id="gallery" index={ch('gallery')!.index} label="Gallery" title={gallery.title} theme="paper" sheet reviewName="Gallery">
-      <div class="plate-set" style={`max-inline-size:${gallerySet}px`}>
+      <div class="plate-set" style={`--set-d:${gallerySet}px;--set-m:${gallerySetM}px`}>
         <Plate src={gallery.wide.src} alt={gallery.wide.alt} cropW={gallery.wide.cropW} span="wide" ratio={gallery.wide.ratio} fp={gallery.wide.fp} fpD={gallery.wide.fpD} />
         <div class="plates">
           {gallery.halves.map((h) => <Plate src={h.src} alt={h.alt} cropW={h.cropW} span="half" ratio={h.ratio} fp={h.fp} fpD={h.fpD} />)}
@@ -337,7 +343,8 @@ const bandPhoto = fill.band?.photo;
 <style>
   /* Deferred: the Gallery chapter's plates (one measure) and its link to the sub-gallery */
   @supports (--lu-later: 1) {
-  .plate-set { grid-column: wide; display: flex; flex-direction: column; gap: clamp(1.25rem, 0.9rem + 1.6vw, 3rem); min-width: 0; }
+  .plate-set { grid-column: wide; display: flex; flex-direction: column; gap: clamp(1.25rem, 0.9rem + 1.6vw, 3rem); min-width: 0; max-inline-size: var(--set-m); }
+  @media (min-width: 900px) { .plate-set { max-inline-size: var(--set-d); } }
   .see-all { grid-column: wide; display: flex; margin-top: 0.25rem; }
   .see-all .link { font-family: var(--f-heading); font-size: 1rem; font-weight: 500; letter-spacing: -0.005em; }
   .see-all .icon { width: 1rem; height: 1rem; }

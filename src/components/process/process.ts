@@ -1,20 +1,27 @@
 /**
- * Process — scroll story. Each step scrubs its own small timeline over one shared state;
- * one ticker callback writes that state to the DOM (only what changed).
+ * Process — scroll story. Each step has its own small scene over one shared state; one ticker
+ * callback writes that state to the DOM (only what changed).
  *
  *   01 Consultation       horizon + vanishing point, then the room's structure draws itself
  *   02 Design & Planning  cabinets, fixtures, details → the 3D model fades in under the lines
  *   03 Permits            their plan set slides in over the model
  *   04 Construction       the real photo wipes in from the left (lines stay on the model side)
  *   05 Walkthrough        the finished room; the drawing-sheet marks go away
- * Under it all, a slow dolly toward the vanishing point.
+ * Under it all, a slow dolly toward the vanishing point (it follows the scroll).
  *
- * Mobile: a step plays while its top travels from low on the screen up to the picture (a short
- * hold follows before the next one starts).
- * Desktop: a step plays while it crosses the middle of the screen.
+ * The scenes play, in order, as the steps are reached: step 01's drawing when the picture comes
+ * into view (1.6 s), then each next step's scene when that step becomes the current one (1.2 s; a
+ * jump over several steps plays them all, in order, in 1.6 s at most), backward when reading back
+ * up. The picture always comes to rest at the end of a step. (They were scrubbed by the scroll:
+ * the picture stood blank until its first step reached the screen's middle, and a reader who
+ * stopped between two steps was left with a half-faded, half-cut plan set over the model, which
+ * reads as a rendering glitch.) The counter, the bars and the dolly still follow the scroll.
+ *
+ * Mobile: a step is current once its top has travelled a third of the way from low on the screen
+ * up to the picture. Desktop: once it has crossed a third of the screen's middle band.
  * Reduced motion: nothing runs; the CSS static presentation stays.
  */
-import { ready, gsap, reducedMotion, seen } from '../../scripts/motion';
+import { ready, gsap, ScrollTrigger, DUR, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
 
 type GroupName = 'guide' | 'room' | 'cab' | 'fix' | 'det';
@@ -133,6 +140,9 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
   let active = -1;
   let stageName = '';
   let dirty = true;
+  // the step the picture plays to (-1: not yet in view, blank), and whether it has come into view
+  let goal = -1;
+  let inView = false;
 
   const apply = () => {
     if (!dirty) return;
@@ -180,6 +190,8 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
     progress.forEach((p, i) => {
       if (p >= ACTIVE_AT) now = i;
     });
+    // the picture plays to the end of the current step (once it has come into view)
+    if (inView && now !== goal) play(now);
     if (now !== active) {
       steps[active]?.classList.remove('is-active');
       steps[now].classList.add('is-active');
@@ -215,28 +227,51 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
     (tl) => tl.to(S, { settle: 1, duration: 0.6 }, 0.2).to({}, { duration: 0.2 }, 0.8),
   ];
 
-  // Re-run on layout change (same query as the CSS split layout); `any` keeps one always on.
+  // — the story: the scenes in order on one paused timeline (step i's scene from i on); it is
+  //   only ever played to the end of a step, never left between two —
+  const story = gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: touch });
+  const ends = scenes.map((scene, i) => {
+    const tl = gsap.timeline({ defaults: { ease: 'none' } });
+    scene(tl);
+    story.add(tl, i);
+    return i + tl.duration();
+  });
+  function play(i: number) {
+    const from = goal;
+    goal = i;
+    const dur = from < 0 ? DUR.hero : Math.min(DUR.hero, DUR.reveal + 0.2 * (Math.abs(i - from) - 1));
+    // (an even pace: a drawing, not a reveal)
+    gsap.to(story, { time: ends[i], duration: dur, ease: 'power1.inOut', overwrite: true });
+  }
+  // step 01 draws once the picture comes into view (never blank at rest on screen)
+  const io = new IntersectionObserver(([e]) => {
+    if (!e?.isIntersecting) return;
+    io.disconnect();
+    inView = true;
+    touch();
+  });
+  io.observe(pv);
+
+  // — where the reader is: each step's progress through its scroll range (the counter, the bars,
+  //   the dolly, and which step is current). Re-run on layout change (same query as the CSS split
+  //   layout); `any` keeps one always on. —
   gsap.matchMedia().add({ split: SPLIT, any: 'all' }, (ctx) => {
     const desk = !!ctx.conditions?.split;
     steps.forEach((step, i) => {
-      const tl: gsap.core.Timeline = gsap.timeline({
-        defaults: { ease: 'none' },
-        onUpdate: () => {
-          progress[i] = tl.progress();
-          touch();
-        },
-        scrollTrigger: {
-          trigger: step,
-          start: desk ? 'top center' : 'top 85%',
-          // phone: done when the step's top reaches the bottom edge of the sticky picture (its
-          // sticky top: 0 on the homepage, under the nav on the inner pages' StepFrame)
-          end: desk ? 'bottom center' : () => `top ${Math.round((parseFloat(getComputedStyle(stage).top) || 0) + stage.getBoundingClientRect().height)}px`,
-          scrub: 0.8,
-          invalidateOnRefresh: true,
-          onRefresh: touch,
-        },
+      const track = (self: ScrollTrigger) => {
+        progress[i] = self.progress;
+        touch();
+      };
+      ScrollTrigger.create({
+        trigger: step,
+        start: desk ? 'top center' : 'top 85%',
+        // phone: done when the step's top reaches the bottom edge of the sticky picture (its
+        // sticky top: 0 on the homepage, under the nav on the inner pages' StepFrame)
+        end: desk ? 'bottom center' : () => `top ${Math.round((parseFloat(getComputedStyle(stage).top) || 0) + stage.getBoundingClientRect().height)}px`,
+        invalidateOnRefresh: true,
+        onUpdate: track,
+        onRefresh: track,
       });
-      scenes[i](tl);
     });
   });
 

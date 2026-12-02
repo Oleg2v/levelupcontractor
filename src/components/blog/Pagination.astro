@@ -5,7 +5,9 @@
  * 44 px, the links are doors of type `next` (spec 1.12) to the real URLs (/blog/page/<n>/,
  * /category/<slug>/page/<n>/). Only the pages that are built appear (`built`: pages 1…built):
  * no number, Previous or Next is shown for a page that does not exist yet, so nothing looks like
- * a button that is not one. With page 1 alone built, only "01 / 09" shows. First-screen CSS.
+ * a button that is not one. With page 1 alone built there is no pagination at all (a lone
+ * "01 / 09" told a reader there were nine pages and gave no way to reach the second). First-screen
+ * CSS.
  */
 import { pad2 } from './rules';
 
@@ -28,28 +30,28 @@ const next = current < total ? hrefOf(current + 1) : null;
 const pages = Array.from({ length: total }, (_, i) => i + 1).filter((n) => n === current || hrefOf(n));
 const alone = pages.length < 2;
 ---
-<nav class:list={['pager', { 'pager--alone': alone }]} aria-label="Pagination">
+{!alone && (
+<nav class="pager" aria-label="Pagination">
   <div class="pager__side">
     {prev && <a class="pager__step" href={prev} rel="prev" data-vt="next"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>Previous</a>}
   </div>
-  {!alone && (
-    <ol class="pager__nums" role="list">
-      {pages.map((n) => (
-        <li>
-          {n === current ? (
-            <a class="pager__num" href={pathOf(n)} aria-current="page" aria-label={`Page ${n}`}>{pad2(n)}</a>
-          ) : (
-            <a class="pager__num" href={hrefOf(n)!} data-vt="next" aria-label={`Page ${n}`}>{pad2(n)}</a>
-          )}
-        </li>
-      ))}
-    </ol>
-  )}
+  <ol class="pager__nums" role="list">
+    {pages.map((n) => (
+      <li>
+        {n === current ? (
+          <a class="pager__num" href={pathOf(n)} aria-current="page" aria-label={`Page ${n}`}>{pad2(n)}</a>
+        ) : (
+          <a class="pager__num" href={hrefOf(n)!} data-vt="next" aria-label={`Page ${n}`}>{pad2(n)}</a>
+        )}
+      </li>
+    ))}
+  </ol>
   <p class="pager__count">{pad2(current)} / {pad2(total)}</p>
   <div class="pager__side pager__side--end">
     {next && <a class="pager__step" href={next} rel="next" data-vt="next">Next<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a>}
   </div>
 </nav>
+)}
 
 <style>
   /* First-screen CSS (inline): the pagination closes the list's #top. */
@@ -103,6 +105,6 @@ const alone = pages.length < 2;
     /* (as wide as the rows: cols 1–8 of the list's grid) */
     .pager { width: calc((100% - 11 * var(--gutter)) / 12 * 8 + 7 * var(--gutter)); margin-top: 2.5rem; }
     .pager__nums { display: flex; gap: 0.25rem; grid-column: 2; }
-    .pager:not(.pager--alone) .pager__count { display: none; }
+    .pager__count { display: none; }
   }
 </style>

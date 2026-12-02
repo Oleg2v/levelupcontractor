@@ -134,7 +134,8 @@
 .pv-mark--br::before { bottom: 0; }
 .pv-mark--br::after { right: 0; }
 
-/* Stage caption: one chip per stage, cross-faded (each sized to its own text) */
+/* Stage caption: one chip per stage (each sized to its own text): the old one goes at once, the
+   new one comes once it has gone, so two labels are never read on top of each other */
 /* (seated inside the bottom-left registration bracket, a few px clear of its lines) */
 .pv-chip {
   position: absolute;
@@ -160,7 +161,7 @@
   color: var(--c-ink);
   opacity: 0;
   transform: translateY(0.35rem);
-  transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
+  transition: opacity 0.15s linear, transform 0.15s linear;
 }
 /* the moment the section is about: the 3D model gets the brand fill (ink on orange, 7:1) */
 .pv-chip__t[data-chip='model'] { background: var(--c-brand); }
@@ -171,7 +172,7 @@
 .pv[data-stage='built'] [data-chip='built'] {
   opacity: 1;
   transform: none;
-  transition: opacity var(--dur-ui) var(--ease) 0.1s, transform var(--dur-ui) var(--ease) 0.1s;
+  transition: opacity var(--dur-ui) var(--ease) 0.2s, transform var(--dur-ui) var(--ease) 0.2s;
 }
 
 /* — Progress: 01–05 — */
@@ -256,7 +257,9 @@
     transition: opacity var(--dur-ui) var(--ease);
   }
   html.js .pr-step.is-active { opacity: 1; }
-  html.js .pr-step:last-child { min-height: calc(100svh - var(--stage-h) + 6rem); }
+  /* (phones: the last step keeps its own height; once it has played, what follows comes up under
+     the picture, never most of a screen of empty sand under the finished room) */
+  html.js .pr-step:last-child { min-height: 0; }
 
   /* the picture's story layers arm with the scripts (html.rv); before that, and in a section
      the reader had already reached, the static presentation (finished photo) stays */
