@@ -1,0 +1,588 @@
+// — The panel (/admin/): people, passkeys, projects and their photos —
+// Sessions: an HttpOnly cookie (Path=/api/adm) signed with a key derived from TOKEN_SECRET.
+// Every change also needs the header x-lu-admin: 1 (with SameSite=Strict: no cross-site writes).
+
+const ADM_COOKIE = 'lu_adm';
+const ADM_DAYS = 30;
+const INVITE_DAYS = 7;
+const CHALLENGE_MS = 5 * 60e3;
+const ADM_FAILS = 20;
+const PHOTO_MAX = 6 * 1024 * 1024;
+const THUMB_MAX = 1024 * 1024;
+const JSON_MAX = 64 * 1024;
+const TYPES = ['kitchen', 'bathroom', 'adu', 'garage', 'addition', 'backyard', 'whole-home', 'other'];
+const ROLES = ['owner', 'editor'];
+const PROJECT_FIELDS = ['status', 'type', 'title', 'address', 'street', 'city', 'lat', 'lng', 'year', 'text', 'photos', 'cover'];
+
+let admKey = null;
+let admKeyFor = '';
+async function admHmac(env) {
+  if (!admKey || admKeyFor !== env.TOKEN_SECRET) {
+    admKey = await crypto.subtle.importKey('raw', enc.encode(env.TOKEN_SECRET + '|panel'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    admKeyFor = env.TOKEN_SECRET;
+  }
+  return admKey;
+}
+
+let admReady = false;
+async function admInit(env) {
+  if (admReady) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS adm_users (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT NOT NULL, created_at TEXT NOT NULL)'),
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS adm_creds (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, alg INTEGER NOT NULL, jwk TEXT NOT NULL, counter INTEGER NOT NULL DEFAULT 0, device TEXT, created_at TEXT NOT NULL, used_at TEXT)',
+    ),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_adm_creds_user ON adm_creds(user_id)'),
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS adm_invites (hash TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT NOT NULL, user_id TEXT, created_by TEXT, created_at TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at TEXT)',
+    ),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS adm_challenges (id TEXT PRIMARY KEY, challenge TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT, expires_at INTEGER NOT NULL)'),
+    env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'draft', type TEXT, title TEXT, address TEXT, street TEXT, city TEXT, lat REAL, lng REAL, year INTEGER, text TEXT, photos TEXT NOT NULL DEFAULT '[]', cover TEXT, created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, published_at TEXT)",
+    ),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_projects_status ON projects(status)'),
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, project_id TEXT, w INTEGER, h INTEGER, bytes INTEGER, mime TEXT, lat REAL, lng REAL, taken_at TEXT, created_at TEXT NOT NULL)',
+    ),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS auth_attempts (ip TEXT NOT NULL, at INTEGER NOT NULL)'),
+  ]);
+  admReady = true;
+}
+
+// — Sessions —
+async function admToken(env, uid) {
+  const body = toB64u(enc.encode(JSON.stringify({ u: uid, e: Date.now() + ADM_DAYS * DAY })));
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await admHmac(env), enc.encode(body)));
+  return body + '.' + toB64u(sig);
+}
+function admCookie(value, maxAge) {
+  return ADM_COOKIE + '=' + value + '; Path=/api/adm; HttpOnly; Secure; SameSite=Strict; Max-Age=' + maxAge;
+}
+function readCookie(req, name) {
+  const all = req.headers.get('cookie') || '';
+  const parts = all.split(/;\s*/);
+  for (let i = 0; i < parts.length; i++) {
+    const eq = parts[i].indexOf('=');
+    if (eq > 0 && parts[i].slice(0, eq) === name) return parts[i].slice(eq + 1);
+  }
+  return '';
+}
+async function admUser(env, req) {
+  const token = readCookie(req, ADM_COOKIE);
+  const parts = token.split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await admHmac(env), fromB64u(parts[1]), enc.encode(parts[0]));
+    if (!ok) return null;
+    const p = JSON.parse(dec.decode(fromB64u(parts[0])));
+    if (!(p.e > Date.now())) return null;
+    return await env.DB.prepare('SELECT id, name, email, role FROM adm_users WHERE id = ?').bind(String(p.u)).first();
+  } catch (e) {
+    return null;
+  }
+}
+async function signedIn(env, user, body, status) {
+  return json(body, status || 200, { 'set-cookie': admCookie(await admToken(env, user.id), ADM_DAYS * 86400) });
+}
+
+async function tooMany(env, ip) {
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM auth_attempts WHERE ip = ? AND at > ?').bind('adm:' + ip, Date.now() - FAIL_WINDOW).first();
+  return (row ? row.n : 0) >= ADM_FAILS;
+}
+async function failed(env, ip) {
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO auth_attempts (ip, at) VALUES (?, ?)').bind('adm:' + ip, now),
+    env.DB.prepare('DELETE FROM auth_attempts WHERE at < ?').bind(now - DAY),
+  ]);
+}
+
+async function inviteFor(env, token) {
+  const t = clean(token, 100);
+  if (t.length < 20) return null;
+  const h = hex(await sha256(t));
+  const inv = await env.DB.prepare('SELECT * FROM adm_invites WHERE hash = ?').bind(h).first();
+  if (!inv || inv.used_at || inv.expires_at < Date.now()) return null;
+  return inv;
+}
+
+async function newChallenge(env, kind, ref) {
+  const id = crypto.randomUUID();
+  const challenge = toB64u(randomBytes(32));
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM adm_challenges WHERE expires_at < ?').bind(now),
+    env.DB.prepare('INSERT INTO adm_challenges (id, challenge, kind, ref, expires_at) VALUES (?, ?, ?, ?, ?)').bind(id, challenge, kind, ref || null, now + CHALLENGE_MS),
+  ]);
+  return { id: id, challenge: challenge };
+}
+async function takeChallenge(env, id, kind) {
+  const row = await env.DB.prepare('SELECT * FROM adm_challenges WHERE id = ?').bind(clean(id, 64)).first();
+  if (!row) return null;
+  await env.DB.prepare('DELETE FROM adm_challenges WHERE id = ?').bind(row.id).run();
+  if (row.kind !== kind || row.expires_at < Date.now()) return null;
+  return row;
+}
+
+// — Projects —
+const num = function (v) {
+  return v == null || v === '' || !Number.isFinite(+v) ? null : +v;
+};
+function projectFields(b) {
+  const out = {};
+  if ('status' in b) out.status = b.status === 'published' ? 'published' : 'draft';
+  if ('type' in b) out.type = TYPES.indexOf(b.type) >= 0 ? b.type : 'other';
+  if ('title' in b) out.title = clean(b.title, 80) || null;
+  if ('address' in b) out.address = clean(b.address, 160) || null;
+  if ('street' in b) out.street = clean(b.street, 80) || null;
+  if ('city' in b) out.city = clean(b.city, 60) || null;
+  if ('lat' in b) {
+    const v = num(b.lat);
+    out.lat = v != null && v >= -90 && v <= 90 ? v : null;
+  }
+  if ('lng' in b) {
+    const v = num(b.lng);
+    out.lng = v != null && v >= -180 && v <= 180 ? v : null;
+  }
+  if ('year' in b) {
+    const y = num(b.year);
+    out.year = y != null && y >= 1990 && y <= 2100 ? Math.round(y) : null;
+  }
+  if ('text' in b) out.text = clean(b.text, 700) || null;
+  if ('photos' in b) {
+    const ids = Array.isArray(b.photos) ? b.photos : [];
+    out.photos = JSON.stringify(
+      ids
+        .map(function (x) {
+          return clean(x, 40);
+        })
+        .filter(function (x) {
+          return /^[0-9a-f-]{36}$/.test(x);
+        })
+        .slice(0, 12),
+    );
+  }
+  if ('cover' in b) out.cover = /^[0-9a-f-]{36}$/.test(String(b.cover || '')) ? b.cover : null;
+  return out;
+}
+
+// The public point: about 60-180 m from the real one, the same every time for a project, so the
+// map shows the neighborhood and never the house.
+async function fuzz(id, lat, lng) {
+  const h = await sha256('lu-project|' + id);
+  const angle = ((h[0] * 256 + h[1]) / 65536) * 2 * Math.PI;
+  const d = 60 + (h[2] / 255) * 120;
+  const dLat = (d * Math.cos(angle)) / 111320;
+  const dLng = (d * Math.sin(angle)) / (111320 * Math.cos((lat * Math.PI) / 180));
+  return [Math.round((lat + dLat) * 1e5) / 1e5, Math.round((lng + dLng) * 1e5) / 1e5];
+}
+
+async function photoRows(env, ids) {
+  if (!ids.length) return {};
+  const marks = ids
+    .map(function () {
+      return '?';
+    })
+    .join(',');
+  const st = env.DB.prepare('SELECT id, w, h FROM photos WHERE id IN (' + marks + ')');
+  const res = await st.bind.apply(st, ids).all();
+  const map = {};
+  (res.results || []).forEach(function (r) {
+    map[r.id] = { id: r.id, w: r.w, h: r.h };
+  });
+  return map;
+}
+
+async function publicProjects(env) {
+  const res = await env.DB.prepare("SELECT * FROM projects WHERE status = 'published' AND lat IS NOT NULL AND lng IS NOT NULL ORDER BY COALESCE(year, 0) DESC, published_at DESC").all();
+  const rows = res.results || [];
+  const ids = [];
+  rows.forEach(function (r) {
+    JSON.parse(r.photos || '[]').forEach(function (p) {
+      ids.push(p);
+    });
+  });
+  const photos = await photoRows(env, ids);
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const at = await fuzz(r.id, r.lat, r.lng);
+    const list = JSON.parse(r.photos || '[]')
+      .map(function (p) {
+        return photos[p];
+      })
+      .filter(Boolean);
+    out.push({ id: r.id, type: r.type, title: r.title, street: r.street, city: r.city, year: r.year, text: r.text, lat: at[0], lng: at[1], photos: list, cover: r.cover });
+  }
+  return out;
+}
+
+async function deleteProjectPhotos(env, ids) {
+  for (let i = 0; i < ids.length; i++) {
+    await env.PHOTOS.delete('p:' + ids[i]);
+    await env.PHOTOS.delete('t:' + ids[i]);
+    await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(ids[i]).run();
+  }
+}
+
+// — Address search and naming a point (OpenStreetMap data through Photon; low volume, the
+//   panel's own use) —
+const GEO_UA = 'LevelUpPanel/1.0 (+https://levelup.kikkey.com)';
+function geoPlace(f) {
+  const p = f.properties || {};
+  const c = (f.geometry && f.geometry.coordinates) || [];
+  const street = p.street || (p.type === 'street' ? p.name : '') || '';
+  // (in Los Angeles the neighborhood says more than the city: Encino, not Los Angeles)
+  const city = p.district || p.city || p.locality || p.county || '';
+  const line = [p.housenumber ? p.housenumber + ' ' + street : street || p.name || '', city, p.state].filter(Boolean).join(', ');
+  return { label: line, street: street, house: p.housenumber || '', city: city, lat: c[1], lng: c[0] };
+}
+async function geo(url) {
+  const r = await fetch(url, { headers: { 'user-agent': GEO_UA, accept: 'application/json' } });
+  if (!r.ok) throw new Error('geo ' + r.status);
+  const d = await r.json();
+  return (d.features || []).map(geoPlace);
+}
+
+async function adminApi(req, env, url, path, method) {
+  if (!env.TOKEN_SECRET) return json({ error: 'Panel not configured' }, 503);
+  await admInit(env);
+  const origin = url.origin;
+  const rpId = url.hostname;
+  const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+
+  // — Public: published projects and photos —
+  if (path === '/api/projects' && method === 'GET') {
+    return json({ projects: await publicProjects(env) }, 200, { 'cache-control': 'public, max-age=60' });
+  }
+  const ph = path.match(/^\/api\/photo\/([0-9a-f-]{36})(\/t)?$/);
+  if (ph && method === 'GET') {
+    if (!env.PHOTOS) return json({ error: 'Not found' }, 404);
+    const r = await env.PHOTOS.getWithMetadata((ph[2] ? 't:' : 'p:') + ph[1], { type: 'stream' });
+    if (!r || !r.value) return json({ error: 'Not found' }, 404);
+    return new Response(r.value, {
+      headers: {
+        'content-type': (r.metadata && r.metadata.mime) || 'image/jpeg',
+        'cache-control': 'public, max-age=31536000, immutable',
+        'x-content-type-options': 'nosniff',
+      },
+    });
+  }
+
+  if (!path.startsWith('/api/adm/')) return json({ error: 'Not found' }, 404);
+  const write = method !== 'GET' && method !== 'HEAD';
+  if (write && req.headers.get('x-lu-admin') !== '1') return json({ error: 'Forbidden' }, 403);
+
+  // photos are binary (multipart); everything else is a small JSON body
+  let b = {};
+  if (write && path !== '/api/adm/photos') {
+    if (+(req.headers.get('content-length') || 0) > JSON_MAX) return json({ error: 'Request too large' }, 413);
+    const raw = await req.text();
+    if (raw.length > JSON_MAX) return json({ error: 'Request too large' }, 413);
+    b = parse(raw);
+  }
+
+  // — Invites, sign-up and sign-in (no session needed) —
+  if (path === '/api/adm/invite' && method === 'POST') {
+    const inv = await inviteFor(env, b.token);
+    if (!inv) return json({ error: 'This invite link has expired or was already used. Ask for a new one.' }, 404);
+    return json({ name: inv.name, email: inv.email, role: inv.role, device: !!inv.user_id });
+  }
+
+  if (path === '/api/adm/register/start' && method === 'POST') {
+    const inv = await inviteFor(env, b.token);
+    if (!inv) return json({ error: 'This invite link has expired or was already used. Ask for a new one.' }, 404);
+    const uid = inv.user_id || crypto.randomUUID();
+    const ch = await newChallenge(env, 'register', JSON.stringify({ invite: inv.hash, uid: uid }));
+    const others = await env.DB.prepare('SELECT id FROM adm_creds WHERE user_id = ?').bind(uid).all();
+    return json({
+      challengeId: ch.id,
+      publicKey: {
+        challenge: ch.challenge,
+        rp: { id: rpId, name: 'Level Up Contractor' },
+        user: { id: toB64u(enc.encode(uid)), name: inv.email || inv.name, displayName: inv.name },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 },
+        ],
+        authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+        attestation: 'none',
+        timeout: 120000,
+        excludeCredentials: (others.results || []).map(function (c) {
+          return { type: 'public-key', id: c.id };
+        }),
+      },
+    });
+  }
+
+  if (path === '/api/adm/register/finish' && method === 'POST') {
+    if (await tooMany(env, ip)) return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
+    const ch = await takeChallenge(env, b.challengeId, 'register');
+    if (!ch) return json({ error: 'This sign-up took too long. Please try again.' }, 400);
+    const ref = parse(ch.ref);
+    const inv = await env.DB.prepare('SELECT * FROM adm_invites WHERE hash = ?').bind(String(ref.invite || '')).first();
+    if (!inv || inv.used_at || inv.expires_at < Date.now()) return json({ error: 'This invite link has expired or was already used.' }, 404);
+    const cred = b.credential || {};
+    const resp = cred.response || {};
+    try {
+      const cdj = fromB64u(resp.clientDataJSON || '');
+      const bad = checkClientData(cdj, 'webauthn.create', ch.challenge, origin);
+      if (bad) throw new Error(bad);
+      const att = cborDecode(fromB64u(resp.attestationObject || '')).value;
+      const ad = parseAuthData(att.get('authData'));
+      const bad2 = await checkAuthData(ad, rpId);
+      if (bad2) throw new Error(bad2);
+      if (!ad.credId || !ad.cose) throw new Error('no passkey in the response');
+      const credId = toB64u(ad.credId);
+      if (credId !== clean(cred.rawId || cred.id, 1400)) throw new Error('passkey id mismatch');
+      const key = coseToJwk(ad.cose);
+      await importPasskey(key.alg, key.jwk);
+      const now = isoNow();
+      const uid = String(ref.uid);
+      const ops = [];
+      const exists = await env.DB.prepare('SELECT id FROM adm_users WHERE id = ?').bind(uid).first();
+      if (!exists) ops.push(env.DB.prepare('INSERT INTO adm_users (id, name, email, role, created_at) VALUES (?, ?, ?, ?, ?)').bind(uid, inv.name, inv.email, inv.role, now));
+      ops.push(
+        env.DB.prepare('INSERT INTO adm_creds (id, user_id, alg, jwk, counter, device, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(
+          credId,
+          uid,
+          key.alg,
+          JSON.stringify(key.jwk),
+          ad.counter,
+          clean(b.device, 60) || null,
+          now,
+        ),
+      );
+      ops.push(env.DB.prepare('UPDATE adm_invites SET used_at = ? WHERE hash = ?').bind(now, inv.hash));
+      await env.DB.batch(ops);
+      const user = await env.DB.prepare('SELECT id, name, email, role FROM adm_users WHERE id = ?').bind(uid).first();
+      return signedIn(env, user, { user: user }, 201);
+    } catch (e) {
+      await failed(env, ip);
+      return json({ error: 'Could not save this passkey (' + (e && e.message ? e.message : 'error') + '). Please try again.' }, 400);
+    }
+  }
+
+  if (path === '/api/adm/login/start' && method === 'POST') {
+    const ch = await newChallenge(env, 'login', null);
+    return json({ challengeId: ch.id, publicKey: { challenge: ch.challenge, rpId: rpId, userVerification: 'required', timeout: 120000, allowCredentials: [] } });
+  }
+
+  if (path === '/api/adm/login/finish' && method === 'POST') {
+    if (await tooMany(env, ip)) return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
+    const ch = await takeChallenge(env, b.challengeId, 'login');
+    if (!ch) return json({ error: 'Sign-in took too long. Please try again.' }, 400);
+    const cred = b.credential || {};
+    const resp = cred.response || {};
+    const row = await env.DB.prepare('SELECT * FROM adm_creds WHERE id = ?').bind(clean(cred.rawId || cred.id, 1400)).first();
+    if (!row) {
+      await failed(env, ip);
+      return json({ error: 'This passkey is not registered here. Use your invite link first.' }, 401);
+    }
+    try {
+      const cdj = fromB64u(resp.clientDataJSON || '');
+      const bad = checkClientData(cdj, 'webauthn.get', ch.challenge, origin);
+      if (bad) throw new Error(bad);
+      const adBytes = fromB64u(resp.authenticatorData || '');
+      const ad = parseAuthData(adBytes);
+      const bad2 = await checkAuthData(ad, rpId);
+      if (bad2) throw new Error(bad2);
+      const data = concatBytes(adBytes, await sha256(cdj));
+      const ok = await verifyPasskey(row.alg, JSON.parse(row.jwk), fromB64u(resp.signature || ''), data);
+      if (!ok) throw new Error('signature');
+      // (many authenticators always report 0; a counter that goes backwards means a copied key)
+      if (ad.counter !== 0 && ad.counter <= row.counter) throw new Error('counter');
+      await env.DB.prepare('UPDATE adm_creds SET counter = ?, used_at = ? WHERE id = ?').bind(ad.counter, isoNow(), row.id).run();
+      const user = await env.DB.prepare('SELECT id, name, email, role FROM adm_users WHERE id = ?').bind(row.user_id).first();
+      if (!user) throw new Error('no user');
+      return signedIn(env, user, { user: user });
+    } catch (e) {
+      await failed(env, ip);
+      return json({ error: 'Sign-in did not go through. Please try again.' }, 401);
+    }
+  }
+
+  if (path === '/api/adm/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': admCookie('', 0) });
+
+  // — Everything below needs a session —
+  const me = await admUser(env, req);
+  if (!me) return json({ error: 'Signed out' }, 401);
+  const owner = me.role === 'owner';
+
+  if (path === '/api/adm/me' && method === 'GET') return json({ user: me });
+
+  // — Team (owners) —
+  if (path === '/api/adm/team' && method === 'GET') {
+    const users = await env.DB.prepare('SELECT u.id, u.name, u.email, u.role, u.created_at, COUNT(c.id) AS devices, MAX(c.used_at) AS last_seen FROM adm_users u LEFT JOIN adm_creds c ON c.user_id = u.id GROUP BY u.id ORDER BY u.created_at').all();
+    const invites = owner
+      ? await env.DB.prepare('SELECT hash, name, email, role, user_id, created_at, expires_at FROM adm_invites WHERE used_at IS NULL AND expires_at > ? ORDER BY created_at DESC').bind(Date.now()).all()
+      : { results: [] };
+    return json({ users: users.results || [], invites: invites.results || [], me: me });
+  }
+  if (path === '/api/adm/invites' && method === 'POST') {
+    // an owner invites a person; anyone may invite their own new device
+    const device = !!b.device;
+    if (!device && !owner) return json({ error: 'Only an owner can invite people' }, 403);
+    const name = device ? me.name : clean(b.name, 60);
+    if (!name) return json({ error: 'Add a name' }, 400);
+    const role = device ? me.role : ROLES.indexOf(b.role) >= 0 ? b.role : 'editor';
+    const token = toB64u(randomBytes(24));
+    const now = Date.now();
+    await env.DB.prepare('INSERT INTO adm_invites (hash, name, email, role, user_id, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(hex(await sha256(token)), name, device ? me.email : clean(b.email, 120) || null, role, device ? me.id : null, me.id, isoNow(), now + INVITE_DAYS * DAY)
+      .run();
+    return json({ link: origin + '/admin/#invite=' + token, expires: now + INVITE_DAYS * DAY, name: name }, 201);
+  }
+  const invDel = path.match(/^\/api\/adm\/invites\/([0-9a-f]{64})$/);
+  if (invDel && method === 'DELETE') {
+    if (!owner) return json({ error: 'Only an owner can do that' }, 403);
+    await env.DB.prepare('DELETE FROM adm_invites WHERE hash = ? AND used_at IS NULL').bind(invDel[1]).run();
+    return json({ ok: true });
+  }
+  const userDel = path.match(/^\/api\/adm\/users\/([0-9a-f-]{36})$/);
+  if (userDel && method === 'DELETE') {
+    if (!owner) return json({ error: 'Only an owner can do that' }, 403);
+    if (userDel[1] === me.id) return json({ error: 'You cannot remove yourself' }, 400);
+    await env.DB.batch([env.DB.prepare('DELETE FROM adm_creds WHERE user_id = ?').bind(userDel[1]), env.DB.prepare('DELETE FROM adm_users WHERE id = ?').bind(userDel[1])]);
+    return json({ ok: true });
+  }
+
+  // — Projects —
+  if (path === '/api/adm/projects' && method === 'GET') {
+    const res = await env.DB.prepare('SELECT * FROM projects ORDER BY updated_at DESC').all();
+    const rows = res.results || [];
+    const ids = [];
+    rows.forEach(function (r) {
+      JSON.parse(r.photos || '[]').forEach(function (p) {
+        ids.push(p);
+      });
+    });
+    const photos = await photoRows(env, ids);
+    return json({
+      projects: rows.map(function (r) {
+        return Object.assign({}, r, {
+          photos: JSON.parse(r.photos || '[]')
+            .map(function (p) {
+              return photos[p];
+            })
+            .filter(Boolean),
+        });
+      }),
+      types: TYPES,
+    });
+  }
+  if (path === '/api/adm/projects' && method === 'POST') {
+    const f = projectFields(b);
+    const id = crypto.randomUUID();
+    const now = isoNow();
+    await env.DB.prepare('INSERT INTO projects (id, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?)').bind(id, 'draft', me.id, now, now).run();
+    if (Object.keys(f).length) await updateProject(env, id, f);
+    return json({ id: id }, 201);
+  }
+  const pm = path.match(/^\/api\/adm\/projects\/([0-9a-f-]{36})$/);
+  if (pm && method === 'PATCH') {
+    const cur = await env.DB.prepare('SELECT * FROM projects WHERE id = ?').bind(pm[1]).first();
+    if (!cur) return json({ error: 'Not found' }, 404);
+    const f = projectFields(b);
+    if (f.status === 'published') {
+      const lat = 'lat' in f ? f.lat : cur.lat;
+      const lng = 'lng' in f ? f.lng : cur.lng;
+      if (lat == null || lng == null) return json({ error: 'Place the project on the map before publishing' }, 400);
+      if (cur.status !== 'published') f.published_at = isoNow();
+    }
+    await updateProject(env, pm[1], f);
+    return json({ ok: true });
+  }
+  if (pm && method === 'DELETE') {
+    const cur = await env.DB.prepare('SELECT photos FROM projects WHERE id = ?').bind(pm[1]).first();
+    if (!cur) return json({ error: 'Not found' }, 404);
+    await deleteProjectPhotos(env, JSON.parse(cur.photos || '[]'));
+    await env.DB.prepare('DELETE FROM projects WHERE id = ?').bind(pm[1]).run();
+    return json({ ok: true });
+  }
+
+  // — Photos: the panel sends a resized full image and a thumbnail (multipart) —
+  if (path === '/api/adm/photos' && method === 'POST') {
+    if (!env.PHOTOS) return json({ error: 'Photo storage is not set up' }, 503);
+    if (+(req.headers.get('content-length') || 0) > PHOTO_MAX + THUMB_MAX + 65536) return json({ error: 'Photo too large' }, 413);
+    let form;
+    try {
+      form = await req.formData();
+    } catch (e) {
+      return json({ error: 'Bad upload' }, 400);
+    }
+    const full = form.get('full');
+    const thumb = form.get('thumb');
+    if (!full || typeof full === 'string' || !thumb || typeof thumb === 'string') return json({ error: 'Bad upload' }, 400);
+    const mime = /^image\/(jpeg|webp)$/.test(full.type) ? full.type : '';
+    if (!mime || full.size > PHOTO_MAX || thumb.size > THUMB_MAX) return json({ error: 'Use a JPEG photo up to 6 MB' }, 400);
+    const id = crypto.randomUUID();
+    await env.PHOTOS.put('p:' + id, await full.arrayBuffer(), { metadata: { mime: mime } });
+    await env.PHOTOS.put('t:' + id, await thumb.arrayBuffer(), { metadata: { mime: /^image\/(jpeg|webp)$/.test(thumb.type) ? thumb.type : mime } });
+    const lat = num(form.get('lat'));
+    const lng = num(form.get('lng'));
+    await env.DB.prepare('INSERT INTO photos (id, project_id, w, h, bytes, mime, lat, lng, taken_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(
+        id,
+        clean(form.get('project'), 40) || null,
+        Math.round(num(form.get('w')) || 0),
+        Math.round(num(form.get('h')) || 0),
+        full.size,
+        mime,
+        lat,
+        lng,
+        clean(form.get('taken'), 40) || null,
+        isoNow(),
+      )
+      .run();
+    return json({ id: id }, 201);
+  }
+  const phd = path.match(/^\/api\/adm\/photos\/([0-9a-f-]{36})$/);
+  if (phd && method === 'DELETE') {
+    await deleteProjectPhotos(env, [phd[1]]);
+    return json({ ok: true });
+  }
+
+  // — Address search / naming a point —
+  if (path === '/api/adm/geo/search' && method === 'GET') {
+    const q = clean(url.searchParams.get('q'), 120);
+    if (q.length < 3) return json({ places: [] });
+    try {
+      const places = await geo('https://photon.komoot.io/api/?limit=6&lang=en&lat=34.2&lon=-118.5&q=' + encodeURIComponent(q));
+      return json({ places: places });
+    } catch (e) {
+      return json({ error: 'Address search is not answering right now. Place the point by tapping the map.' }, 502);
+    }
+  }
+  if (path === '/api/adm/geo/reverse' && method === 'GET') {
+    const lat = num(url.searchParams.get('lat'));
+    const lng = num(url.searchParams.get('lng'));
+    if (lat == null || lng == null) return json({ error: 'Bad point' }, 400);
+    try {
+      const places = await geo('https://photon.komoot.io/reverse?lang=en&lat=' + lat + '&lon=' + lng);
+      return json({ place: places[0] || null });
+    } catch (e) {
+      return json({ place: null });
+    }
+  }
+
+  return json({ error: 'Not found' }, 404);
+}
+
+async function updateProject(env, id, f) {
+  const keys = Object.keys(f).filter(function (k) {
+    return PROJECT_FIELDS.indexOf(k) >= 0 || k === 'published_at';
+  });
+  if (!keys.length) return;
+  const sets = keys
+    .map(function (k) {
+      return k + ' = ?';
+    })
+    .join(', ');
+  const vals = keys.map(function (k) {
+    return f[k];
+  });
+  vals.push(isoNow(), id);
+  const st = env.DB.prepare('UPDATE projects SET ' + sets + ', updated_at = ? WHERE id = ?');
+  await st.bind.apply(st, vals).run();
+}
