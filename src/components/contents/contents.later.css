@@ -73,7 +73,8 @@ html:not(.js) .contents {
 html:not(.js) .contents__numeral { display: none; }
 html:not(.js) .contents__list ol { margin-top: 1rem; border-top: 1px solid var(--c-line); }
 html:not(.js) .contents__list li { break-inside: avoid; border-bottom: 1px solid var(--c-line); }
-html:not(.js) .contents__list li a { min-height: 2.75rem; }
+/* room above and below so a title of three or more lines never sits on the hairline between rows */
+html:not(.js) .contents__list li a { min-height: 2.75rem; padding-block: 0.55rem; }
 html:not(.js) .contents__roof { display: none; }
 @media (min-width: 900px) {
   html:not(.js) .contents__list ol { columns: 2; column-gap: var(--gutter); }
@@ -146,14 +147,13 @@ html:not(.js) .contents__roof { display: none; }
     top: calc(var(--nav-h) + env(safe-area-inset-top) + 2.5rem);
     left: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
     width: calc((min(100%, var(--max-w)) - 13 * var(--gutter)) / 12 * 3 + 2 * var(--gutter));
+    /* a bounded box: the chapter list scrolls inside it, the numeral, label and foot link stay put
+       (a long list of full titles used to push the whole rail past this height and cut the link) */
+    display: flex;
     max-height: calc(100svh - var(--nav-h) - 5rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
     transform: translateY(calc(var(--c-rise) + var(--c-up)));
     transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease);
   }
-  html.js .contents.is-ready::-webkit-scrollbar { display: none; }
   html.js .contents.is-ready.is-shown,
   html.js .contents.is-ready:focus-within { --c-rise: 0px; opacity: 1; pointer-events: auto; }
   html.js .contents.is-ready.is-up { --c-up: calc(-1 * var(--nav-h)); }
@@ -161,10 +161,25 @@ html:not(.js) .contents__roof { display: none; }
   html.js .contents.is-ready:focus-within:not(.is-shown) { background: var(--c-bg); box-shadow: 0 0 0 1.25rem var(--c-bg); }
   .contents.is-ready .contents__bar,
   .contents.is-ready .contents__sheet { display: none; }
-  .contents.is-ready .contents__list { display: flex; flex-direction: column; align-items: flex-start; }
-  .contents.is-ready .contents__numeral { order: -1; }
-  .contents.is-ready .contents__title { margin-top: 1rem; color: var(--c-ink-2); }
-  .contents.is-ready .contents__list ol { align-self: stretch; margin-top: 1rem; }
+  .contents.is-ready .contents__list { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; max-height: 100%; width: 100%; }
+  .contents.is-ready .contents__numeral { order: -1; flex: none; }
+  .contents.is-ready .contents__title { margin-top: 1rem; flex: none; color: var(--c-ink-2); }
+  .contents.is-ready .contents__foot { flex: none; }
+  /* the one scroller: the chapter list. Its wheel is kept off the page (data-lenis-prevent in the
+     markup), the scrollbar hidden; a soft fade marks that there is more above or below. */
+  .contents.is-ready .contents__list ol {
+    align-self: stretch;
+    margin-top: 1rem;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .contents.is-ready .contents__list ol::-webkit-scrollbar { display: none; }
+  .contents.is-ready.is-rail-top.is-rail-end .contents__list ol { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to bottom, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent); }
+  .contents.is-ready.is-rail-top:not(.is-rail-end) .contents__list ol { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.5rem); mask-image: linear-gradient(to bottom, transparent, #000 1.5rem); }
+  .contents.is-ready.is-rail-end:not(.is-rail-top) .contents__list ol { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
   .contents.is-ready[data-tone='dark'] { color: var(--c-on-dark); }
   .contents.is-ready[data-tone='dark'] .contents__roll,
   .contents.is-ready[data-tone='dark'] .contents__list a[aria-current],
@@ -337,7 +352,8 @@ html:not(.js) .contents__roof { display: none; }
   .contents__sheet .contents__title { color: var(--c-ink-2); }
   .contents__sheet ol { margin-top: 0.75rem; border-top: 1px solid var(--c-line); }
   .contents__sheet li { border-bottom: 1px solid var(--c-line); overflow: clip; }
-  .contents__sheet li a { min-height: 3rem; font-size: 1.0625rem; grid-template-columns: 2.25rem minmax(0, 1fr) 0.875rem; }
+  /* padding, not just min-height, so a three-line title keeps air above and below the hairlines */
+  .contents__sheet li a { min-height: 3rem; padding-block: 0.6rem; font-size: 1.0625rem; grid-template-columns: 2.25rem minmax(0, 1fr) 0.875rem; }
   .contents__sheet[open] li a { animation: contents-rise var(--dur-ui) var(--ease) both; animation-delay: calc(var(--n, 0) * 0.04s); }
   .contents__sheet .contents__foot { margin-top: 1.25rem; min-height: 2.75rem; }
   @keyframes contents-rise { from { transform: translateY(110%); } }

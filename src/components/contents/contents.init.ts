@@ -41,6 +41,7 @@ export function init(root: HTMLElement) {
   const sheet = root.querySelector<HTMLDialogElement>('.contents__sheet');
   const numeral = root.querySelector<HTMLElement>('.contents__numeral');
   const now = root.querySelector<HTMLElement>('.contents__now');
+  const ol = root.querySelector<HTMLOListElement>('.contents__list ol');
   if (!list || !bar || !sheet) return;
   root.dataset.contentsReady = '1';
 
@@ -172,14 +173,25 @@ export function init(root: HTMLElement) {
       now.replaceChildren(b, small, span);
     }
     bar.setAttribute('aria-label', `Chapter ${i + 1} of ${chapters.length}: ${c.label}. Show all chapters`);
-    // (a long list scrolls inside the rail: keep the current row in view)
-    if (window.matchMedia(DESKTOP).matches && root.scrollHeight > root.clientHeight) {
+    // (a long list of full titles scrolls inside the rail's own <ol>: keep the current row centred,
+    // whichever way the reader is going, and the numeral/label/foot never move)
+    if (ol && window.matchMedia(DESKTOP).matches && ol.scrollHeight > ol.clientHeight) {
       const r = c.link.getBoundingClientRect();
-      const box = root.getBoundingClientRect();
-      if (r.top < box.top || r.bottom > box.bottom) root.scrollTop += r.top - box.top - box.height / 2;
+      const box = ol.getBoundingClientRect();
+      if (r.top < box.top || r.bottom > box.bottom) ol.scrollTop += r.top + r.height / 2 - (box.top + box.height / 2);
+      railFade();
     }
   };
+  // Mark which edges of the rail list have more beyond them, so the fade shows only there.
+  const railFade = () => {
+    if (!ol) return;
+    const scroll = ol.scrollHeight > ol.clientHeight + 1;
+    root.classList.toggle('is-rail-top', scroll && ol.scrollTop > 1);
+    root.classList.toggle('is-rail-end', scroll && ol.scrollTop < ol.scrollHeight - ol.clientHeight - 1);
+  };
+  ol?.addEventListener('scroll', railFade, { passive: true });
   setCurrent(0);
+  railFade();
 
   // — What is under the reading line (35 % down the screen): a chapter, or a zone the rail leaves
   //   (the cover, a data-rail="hide" block, the turn, the band, the footer) —
@@ -232,7 +244,7 @@ export function init(root: HTMLElement) {
   let resizing = 0;
   window.addEventListener('resize', () => {
     window.clearTimeout(resizing);
-    resizing = window.setTimeout(watchRail, 200);
+    resizing = window.setTimeout(() => { watchRail(); railFade(); }, 200);
   });
   const apply = () => {
     const desk = window.matchMedia(DESKTOP).matches;
@@ -339,7 +351,10 @@ export function init(root: HTMLElement) {
     sheet.classList.remove('is-closing');
     sheet.showModal();
     bar.setAttribute('aria-expanded', 'true');
-    (chapters[current]?.link ?? chapters[0].link).focus({ preventScroll: true });
+    const cur = chapters[current]?.link ?? chapters[0].link;
+    cur.focus({ preventScroll: true });
+    // the sheet opens on the current chapter, not at the top: a late chapter is otherwise below the fold
+    if (sheet.scrollHeight > sheet.clientHeight + 1) cur.scrollIntoView({ block: 'center' });
   };
   let closing = 0;
   const close = (now = false) => {

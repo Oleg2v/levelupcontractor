@@ -912,6 +912,17 @@ html.scroll-locked { overflow: clip; }
   box-shadow: inset 0 0 0 1px var(--c-line-strong);
   transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease);
 }
+/* A soft paper halo to the left of the button, so a line of the form scrolling up under it fades
+   into the page instead of being sliced at the crisp circle (the button is sticky, so content
+   passes behind it). Invisible over the panel's own paper; only softens content underneath. */
+.cfg-lead__close::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -0.4rem -0.5rem -1.4rem;
+  z-index: -1;
+  background: radial-gradient(130% 120% at 78% 50%, var(--c-paper) 42%, transparent 72%);
+  pointer-events: none;
+}
 @media (hover: hover) and (pointer: fine) {
   .cfg-lead__close:hover { background: var(--c-ink); color: var(--c-paper); box-shadow: inset 0 0 0 1px var(--c-ink); }
 }

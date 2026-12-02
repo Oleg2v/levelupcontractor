@@ -40,7 +40,8 @@ const first = chapters[0];
   <div class="contents__list">
     <p class="label contents__title" aria-hidden="true">{title}</p>
     <p class="contents__numeral" aria-hidden="true"><span>{first.index}</span> / {total}</p>
-    <ol role="list">
+    {/* the desktop rail's one scroller (contents.later.css): its wheel stays off the page */}
+    <ol role="list" data-lenis-prevent>
       {chapters.map((c) => (
         <li>
           <a href={`#${c.id}`}>
