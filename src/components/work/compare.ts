@@ -36,12 +36,16 @@ export function initCompare(root: HTMLElement) {
   const tablist = root.querySelector<HTMLElement>('[data-tabs]');
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
   const line = root.querySelector<HTMLElement>('[data-tabs-line]');
-  const stage = root.querySelector<HTMLElement>('[data-stage]')!;
+  // The core nodes may be absent when a Stop aborts parsing mid-frame: bail, don't throw (the boot
+  // runs the scripts on a truncated document, so start() must survive a half-built Compare).
+  const stage = root.querySelector<HTMLElement>('[data-stage]');
+  if (!stage) return;
   const slides = Array.from(stage.querySelectorAll<HTMLElement>('[data-slide]'));
   const caps = Array.from(root.querySelectorAll<HTMLElement>('[data-cap]'));
-  const divider = stage.querySelector<HTMLElement>('[data-divider]')!;
-  const handle = stage.querySelector<HTMLElement>('[data-handle]')!;
-  const swapBtn = stage.querySelector<HTMLButtonElement>('[data-swap]')!;
+  const divider = stage.querySelector<HTMLElement>('[data-divider]');
+  const handle = stage.querySelector<HTMLElement>('[data-handle]');
+  const swapBtn = stage.querySelector<HTMLButtonElement>('[data-swap]');
+  if (!divider || !handle || !swapBtn) return;
   const countEl = root.querySelector<HTMLElement>('[data-count]');
   const hint = root.querySelector<HTMLElement>('[data-hint]');
   const rm = reducedMotion();

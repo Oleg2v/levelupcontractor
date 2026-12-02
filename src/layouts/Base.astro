@@ -177,7 +177,11 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         and would restore the saved offset against unstyled sections, then clamp it to the end of
         the page when the stylesheet applies (the first frames showed the footer). With the
         sections still held back at that point the saved offset does not fit yet, and the browser
-        waits for the finished layout to restore it.
+        waits for the finished layout to restore it. One exception keeps a slow or failing
+        stylesheet from stranding the reader: if it still has not applied at the very end of
+        loading (readyState 'complete'), the sections are revealed unstyled then, so the page has
+        its full height for the browser's restore — the reader's place on a plain page, not the top
+        of a hero-only one — and they style in when the stylesheet finally arrives.
         Coming back to a page whose address carries a #fragment (an in-page jump writes it: a
         "Book a free consultation" tap, a chapter, a link tapped before its section joined, see
         the click handler below; or the reader arrived by a link with one), the reader's saved
@@ -194,7 +198,10 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         fragment, in the address and in that history entry. (#review stays: the review layer
         reads it. Both calls build the address from location.href, since a path that starts
         with "//" would read as another host, and a refused call never stops the boot.)
-        window.__luShown(fn) runs fn once every section has joined (main.ts).
+        window.__luShown(fn) runs fn once every section has joined (main.ts). Everything that waits
+        on the parse keys off 'complete' as well as DOMContentLoaded, so a Stop mid-parse renders
+        the page and still wires it up (menu, form, section reveal, replayed taps), never a page
+        that shows but does nothing.
         The entry module (app.ts) is requested once the first contentful paint has happened and
         the document is parsed (data-app; without it, as in dev, the normal module <script> loads
         it), and with it the modules it imports one after another at start-up (data-pre:
@@ -237,9 +244,25 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         var jump = back || location.hash.length > 1;
         var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0, moved = 0, rb = 0, hop = 0;
         // (hop: coming back, an in-page link was followed before the load event and the reader has not
-        // touched, scrolled or typed since; see the load listener below)
-        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { w.addEventListener(e, function () { moved = 1; hop = 0; }, { passive: true }); });
+        // scrolled since; see the load listener below)
+        // Any input means the reader has taken over, so the held-target auto-jump is off (see finish).
+        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { w.addEventListener(e, function () { moved = 1; }, { passive: true }); });
+        // hop (keep the reader where an in-page link took them before load) is given up only once the
+        // reader actually scrolls — a tap, or a key that does not scroll, is not that, and Chromium
+        // keeps its own restore pending until a real scroll too, so clearing on a tap would desync us.
+        ['wheel', 'touchmove'].forEach(function (e) { w.addEventListener(e, function () { hop = 0; }, { passive: true }); });
+        w.addEventListener('keydown', function (e) { if (/^(Arrow|Page|Home|End)|^ $/.test(e.key)) hop = 0; }, { passive: true });
         var parsed = function () { return d.readyState !== 'loading'; };
+        // run fn once the document is parsed — on DOMContentLoaded, or at readyState 'complete' when
+        // a Stop/Esc aborted the parse (DOMContentLoaded never fires then, yet the page is 'complete').
+        // Everything waiting on the parse goes through here, or a stopped page renders but stays inert:
+        // no menu, no form, early taps swallowed for ever.
+        var onParsed = function (fn) {
+          if (parsed()) return fn();
+          var ran = 0, go = function () { if (!ran) { ran = 1; fn(); } };
+          d.addEventListener('DOMContentLoaded', go, { once: true });
+          d.addEventListener('readystatechange', function () { parsed() && go(); });
+        };
         var finish = function () {
           if (all) return;
           all = 1;
@@ -251,8 +274,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         };
         var joinAll = function () {
           d.querySelectorAll('.cv').forEach(function (s) { s.classList.add('cv-on'); });
-          if (parsed()) finish();
-          else d.addEventListener('DOMContentLoaded', joinAll, { once: true });
+          onParsed(finish);
         };
         // A face the stylesheet declares and a section needs (.cv[data-font], e.g. the body font's
         // italic for a quote) is fetched as soon as the stylesheet applies, and that section joins
@@ -271,7 +293,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
           raf = 0;
           if (all || jump) return;
           var s = d.querySelector('.cv:not(.cv-on)'), font = s && s.getAttribute('data-font');
-          if (!s) return parsed() ? finish() : d.addEventListener('DOMContentLoaded', next, { once: true });
+          if (!s) return onParsed(finish);
           if (sheet < 2 && s.hasAttribute('data-sheet')) return; // resumes once the stylesheet has applied
           if (font && fonts[font] !== 1) return face(font); // resumes once the face is in
           s.classList.add('cv-on');
@@ -297,9 +319,10 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
           l.onerror = function () {
             l.remove();
             sheet = 0;
-            h.classList.remove('cv-all'); // (never an unstyled section: they wait for the retry)
+            // (cv-all is added only on a real load, or by the end-of-load fallback below, so there is
+            // nothing to take back here; a failed sheet is never mistaken for an applied one)
             if (++tries < 3) setTimeout(request, tries * 1500);
-            else applied(); // never wait for ever
+            else applied(); // never wait for ever; applied() reveals the sections unstyled
           };
           d.head.appendChild(l); // (after the inline first-screen styles: the original cascade order)
         };
@@ -313,8 +336,10 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
             d.head.appendChild(x);
             // (a load stopped before the sticky bar is parsed, by the Stop button, would hold it for ever)
             d.addEventListener('readystatechange', function () { d.readyState == 'complete' && x.remove(); });
-            // (the stylesheet can be in before its load event has run: the first frame shows it all)
-            requestAnimationFrame(function () { var s = d.querySelector('link[data-sections-css]'); s && s.sheet && h.classList.add('cv-all'); });
+            // (the stylesheet can be in before its load event has run: the first frame shows it all.
+            // A link whose request failed also gets a sheet object in Chromium, but with no rules —
+            // reading cssRules on it throws — so require real rules before taking it as applied.)
+            requestAnimationFrame(function () { var s = d.querySelector('link[data-sections-css]'); try { if (s && s.sheet && s.sheet.cssRules.length) h.classList.add('cv-all'); } catch (e) {} });
           }
           sheet === 2 ? applied() : request();
         }
@@ -340,6 +365,15 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
           var y = w.scrollY;
           hop && setTimeout(function () { Math.abs(w.scrollY - y) > 1 && w.scrollTo(0, y); });
         }, true);
+        // At the very end of loading (readyState 'complete' — reached after the load event, or after
+        // a Stop that fired no load) the sections stylesheet may still not have resolved: a slow or
+        // failing request, or a Stop. Reveal the sections then, unstyled, so the page has its full
+        // height for Chromium's restore of the saved position, instead of a hero-only page that
+        // clamps the reader to the top for good (they style in when the sheet finally applies). The
+        // common fast return never reaches here — the sheet is in long before.
+        if (back) d.addEventListener('readystatechange', function () {
+          if (d.readyState === 'complete' && sheet < 2) h.classList.add('cv-all');
+        });
 
         var taps = [];
         var keep = function (e) {
@@ -360,7 +394,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         var done = 0, painted = 0;
         var load = function () {
           if (done || !app) return;
-          if (d.readyState === 'loading') return d.addEventListener('DOMContentLoaded', load, { once: true });
+          if (!parsed()) return onParsed(load);
           done = 1;
           // (with it, the modules it then imports one after another, fetched together: data-pre)
           (me.getAttribute('data-pre') || '').split(' ').forEach(function (u) {
