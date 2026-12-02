@@ -61,6 +61,16 @@
   transition: background-size var(--dur-ui) var(--ease);
 }
 .proof__go { flex: none; width: 0.875rem; height: 0.875rem; color: var(--c-terracotta); transition: transform var(--dur-micro) var(--ease); }
+/* a text value (the license): prose that wraps line by line, the arrow tied to its last word; the
+   underline runs under every line and stops short of the arrow (--go: the arrow and its gap), and
+   it draws away toward the arrow on hover */
+.proof__link--text { --go: 1.275rem; display: inline; }
+.proof__link--text .proof__text {
+  background-size: calc(100% - var(--go)) 1px;
+  background-position: calc(100% - var(--go)) 100%;
+}
+.proof__end { white-space: nowrap; }
+.proof__link--text .proof__go { display: inline-block; margin-left: 0.4rem; vertical-align: -0.0625em; }
 /* the stars: an outlined row, and a filled row clipped to value / 5 (gaps counted) */
 .proof__stars {
   --s: 0.8125rem;
@@ -123,6 +133,7 @@
   .proof__row:has(.proof__link:focus-visible) .proof__verify { opacity: 1; transform: none; }
   .proof__row:hover .proof__link .proof__text,
   .proof__more:hover > span:first-child { background-size: 0% 1px; background-position: 100% 100%; }
+  .proof__row:hover .proof__link--text .proof__text { background-position: calc(100% - var(--go)) 100%; }
   .proof__row:hover .proof__go { transform: translate(2px, -2px); }
   .proof__more:hover { color: var(--c-ink); }
 }

@@ -46,13 +46,9 @@
   color: var(--c-ink-3);
   transition: color var(--dur-micro) var(--ease);
 }
-.contents__lbl {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
+/* the whole chapter title, however many lines it takes: never cut short with an ellipsis (a
+   long rail scrolls itself to keep the current chapter in view, contents.init.ts) */
+.contents__lbl { min-width: 0; overflow-wrap: break-word; }
 .contents__roof { width: 0.875rem; height: 0.75rem; overflow: visible; color: var(--c-ink); }
 .contents__roof .contents__track { opacity: 0.2; }
 .contents__list a[aria-current] { color: var(--c-ink); }
@@ -176,9 +172,9 @@ html:not(.js) .contents__roof { display: none; }
   .contents.is-ready[data-tone='dark'] .contents__roof { color: var(--c-on-dark); }
   .contents.is-ready[data-tone='dark'] .contents__list li a,
   .contents.is-ready[data-tone='dark'] .contents__title { color: var(--c-on-dark-2); }
-  /* Articles (spec 1.7): the rows list their H2s at 14 px, two lines at most (the full heading is
-     the link's title); a two-line row keeps space above and below, so it never reads as one with
-     the next */
+  /* Articles (spec 1.7): the rows list their H2s at 14 px, in full (a heading cut at two lines
+     hid its point: "…Needs Before…"); a row of two lines or more keeps space above and below, so
+     it never reads as one with the next */
   .contents[aria-label='In this article'] .contents__list li a { font-size: 0.875rem; padding-block: 0.3125rem; }
 }
 

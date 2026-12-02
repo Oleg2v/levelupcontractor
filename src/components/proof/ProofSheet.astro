@@ -38,6 +38,12 @@ const SR: Record<'cslb' | 'yelp', string> = {
   cslb: ' (verify on the Contractors State License Board website, opens in a new tab)',
   yelp: ' (opens in a new tab)',
 };
+// A linked text value wraps like prose, and its arrow travels with the last word: never alone on
+// a line of its own (CSLB #… · B — General / Building ↗ on a narrow phone or a 1280 screen).
+const lastWord = (v: string): [string, string] => {
+  const m = /^([\s\S]*\s)(\S+)$/.exec(v);
+  return m ? [m[1], m[2]] : ['', v];
+};
 ---
 <div class="proof">
   <div class="proof__main">
@@ -51,16 +57,25 @@ const SR: Record<'cslb' | 'yelp', string> = {
           </dt>
           <dd class="proof__value">
             {r.href ? (
-              <a class="proof__link" href={r.href} target={external(r.href) ? '_blank' : undefined} rel={external(r.href) ? 'noopener' : undefined}>
-                <span class="proof__text">{r.value}</span>
-                {r.verify === 'yelp' && <span class="sr-only"> on Yelp</span>}
-                {r.stars && (
-                  <span class="proof__stars" style={starsStyle(r.value)} aria-hidden="true">
-                    <span class="proof__stars-row">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
-                    <span class="proof__stars-row proof__stars-row--fill">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
-                  </span>
+              <a class:list={['proof__link', { 'proof__link--text': !r.stars }]} href={r.href} target={external(r.href) ? '_blank' : undefined} rel={external(r.href) ? 'noopener' : undefined}>
+                {r.stars ? (
+                  <>
+                    <span class="proof__text">{r.value}</span>
+                    <span class="proof__stars" style={starsStyle(r.value)} aria-hidden="true">
+                      <span class="proof__stars-row">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                      <span class="proof__stars-row proof__stars-row--fill">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                    </span>
+                    <svg class="icon proof__go" aria-hidden="true"><use href={external(r.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
+                  </>
+                ) : (
+                  (() => {
+                    const [head, last] = lastWord(r.value);
+                    return (
+                      <span class="proof__text">{head}<span class="proof__end">{last}<svg class="icon proof__go" aria-hidden="true"><use href={external(r.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg></span></span>
+                    );
+                  })()
                 )}
-                <svg class="icon proof__go" aria-hidden="true"><use href={external(r.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
+                {r.verify === 'yelp' && <span class="sr-only"> on Yelp</span>}
                 {r.verify ? <span class="sr-only">{SR[r.verify]}</span> : external(r.href) && <span class="sr-only"> (opens in a new tab)</span>}
               </a>
             ) : (
