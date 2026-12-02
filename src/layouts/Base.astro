@@ -167,10 +167,17 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         back/forward cache), the browser is about to jump into the page: then the stylesheet is
         requested right away, render-blocking, and every section joins at once when it has
         applied, so the jump (and the browser's own scroll restoration) only ever meets the
-        finished layout. Where render-blocking is supported, the sections are not held back at all
-        then (html.cv-all) and the first frame also waits for the rest of the document
-        (rel=expect on the sticky bar, the last element), so it already shows the restored
-        position or the target instead of the top of the page first.
+        finished layout. Where render-blocking is supported, the first frame also waits for the
+        rest of the document (rel=expect on the sticky bar, the last element; let go once loading
+        has ended in any way, so a Stop before the bar was parsed never holds it), and once the
+        stylesheet has applied the sections are not held back at all (html.cv-all, also checked
+        when the first frame starts), so that frame already shows the restored position or the
+        target instead of the top of the page first. Never before the stylesheet: Chrome lays the
+        page out once right after DOMContentLoaded (its form handling), before the first frame,
+        and would restore the saved offset against unstyled sections, then clamp it to the end of
+        the page when the stylesheet applies (the first frames showed the footer). With the
+        sections still held back at that point the saved offset does not fit yet, and the browser
+        waits for the finished layout to restore it.
         Coming back to a page whose address carries a #fragment (an in-page jump writes it: a
         "Book a free consultation" tap, a chapter, a link tapped before its section joined, see
         the click handler below; or the reader arrived by a link with one), the reader's saved
@@ -228,8 +235,10 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
           d.addEventListener('readystatechange', function () { d.readyState == 'complete' && put(); });
         } catch (err) {}
         var jump = back || location.hash.length > 1;
-        var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0, moved = 0;
-        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { w.addEventListener(e, function () { moved = 1; }, { passive: true, once: true }); });
+        var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0, moved = 0, rb = 0, hop = 0;
+        // (hop: coming back, an in-page link was followed before the load event and the reader has not
+        // touched, scrolled or typed since; see the load listener below)
+        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { w.addEventListener(e, function () { moved = 1; hop = 0; }, { passive: true }); });
         var parsed = function () { return d.readyState !== 'loading'; };
         var finish = function () {
           if (all) return;
@@ -271,6 +280,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         var next = function () { if (!raf && !all) raf = requestAnimationFrame(step); };
         var applied = function () {
           sheet = 2;
+          if (rb) h.classList.add('cv-all');
           if (jump || held) return joinAll(); // (a reader waiting on a link's target gets everything at once)
           d.querySelectorAll('.cv[data-font]').forEach(function (s) { face(s.getAttribute('data-font')); });
           next();
@@ -296,26 +306,39 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         if (jump) {
           var x = d.createElement('link');
           if (x.blocking && x.blocking.supports && x.blocking.supports('render')) {
-            h.classList.add('cv-all');
+            rb = 1;
             x.rel = 'expect';
             x.href = '#quick-contact';
             x.setAttribute('blocking', 'render');
             d.head.appendChild(x);
+            // (a load stopped before the sticky bar is parsed, by the Stop button, would hold it for ever)
+            d.addEventListener('readystatechange', function () { d.readyState == 'complete' && x.remove(); });
+            // (the stylesheet can be in before its load event has run: the first frame shows it all)
+            requestAnimationFrame(function () { var s = d.querySelector('link[data-sections-css]'); s && s.sheet && h.classList.add('cv-all'); });
           }
-          sheet === 2 ? joinAll() : request();
+          sheet === 2 ? applied() : request();
         }
         w.__luShown = function (f) { all ? f() : waiting.push(f); };
         // A link to a section that has not joined yet: with the stylesheet in, everything joins now
         // and the browser's own jump lands on the real layout; before it, the jump happens on arrival.
         d.addEventListener('click', function (e) {
-          var a = !all && e.target && e.target.closest && e.target.closest('a[href^="#"]');
-          var t = a && d.getElementById(a.getAttribute('href').slice(1));
+          var a = e.target && e.target.closest && e.target.closest('a[href^="#"]');
+          if (a && back && d.readyState != 'complete') hop = 1;
+          var t = a && !all && d.getElementById(a.getAttribute('href').slice(1));
           if (!t || !t.closest('.cv:not(.cv-on)')) return;
           if (sheet === 2) return joinAll();
           e.preventDefault();
           held = t;
           heldY = w.scrollY;
           history.replaceState(history.state, '', a.getAttribute('href'));
+        }, true);
+        // Coming back, Chromium puts the saved position back once more right after the load event,
+        // over any jump made since (only the reader's own scrolling stops it): an in-page link they
+        // followed before then keeps them where it took them. (Capture: read before the scripts' own
+        // load handlers; the timer runs after the browser's restore.)
+        back && w.addEventListener('load', function () {
+          var y = w.scrollY;
+          hop && setTimeout(function () { Math.abs(w.scrollY - y) > 1 && w.scrollTo(0, y); });
         }, true);
 
         var taps = [];
