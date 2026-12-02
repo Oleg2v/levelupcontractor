@@ -43,9 +43,12 @@ answer `404` with that page instead of `200` with the homepage.
    which exist); they are never uploaded as assets. The worker source is inlined in the MCP code as
    a `String.raw` template, which is why `_worker.js` must not contain backticks or `${`. Return
    `sha256(worker source)` from the MCP call and compare it with `sha256sum deploy/_worker.js`:
-   `a9072640e70c81d9a7d1f7065079827ee262b267a5d6ac513e4a6a1dc50f509d` for the current file
-   (page-aware review sections, up to 200 characters). Recompute and update this line whenever
-   the worker changes.
+   `1147a6a53ec02017fa768b190eb90f8b3d7b7914146fa1df00a2c7beb51f7b08` for the current file
+   (review comments plus the panel API, built from `deploy/worker/*.js` by
+   `node deploy/build-worker.mjs`). Recompute and update this line whenever the worker changes.
+   Bindings (`DB`, `PHOTOS`) come from the project's production deployment config and apply to
+   deployments made after they change; a Direct Upload deployment cannot be retried, so a new
+   binding takes effect with the next deploy.
 6. After the deploy, check the wire size of every page (below) and that an unknown path answers
    `404`, `/about-us` (no slash) and `/index.html` redirect, and a retired URL answers `301`.
 
