@@ -171,6 +171,15 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         then (html.cv-all) and the first frame also waits for the rest of the document
         (rel=expect on the sticky bar, the last element), so it already shows the restored
         position or the target instead of the top of the page first.
+        Coming back to a page whose address carries a #fragment (an in-page jump writes it: a
+        "Book a free consultation" tap, a chapter, a link tapped before its section joined, see
+        the click handler below; or the reader arrived by a link with one), the reader's saved
+        position wins, as on any page. With the first frame held for the whole document,
+        Chromium handles the address's fragment before it has restored the saved offset, and
+        would land on the contact band or the chapter instead of where the reader was. So the
+        fragment leaves the address here, before the document is parsed (there is then nothing
+        to jump to), and chrome.ts puts it back once the page has loaded (replaceState never
+        scrolls), so the address reads as it did. (#review stays: the review layer reads it.)
         window.__luShown(fn) runs fn once every section has joined (main.ts).
         The entry module (app.ts) is requested once the first contentful paint has happened and
         the document is parsed (data-app; without it, as in dev, the normal module <script> loads
@@ -201,6 +210,13 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
 
         var nav = w.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
         var back = !!(nav && /^(reload|back_forward)$/.test(nav.type));
+        // Coming back, the reader's saved position wins over a #fragment in the address (written by
+        // an in-page jump, or the link they came by): the fragment leaves the address before the
+        // document is parsed, and comes back once the page has loaded (chrome.ts).
+        if (back && location.hash.length > 1 && location.hash !== '#review') {
+          w.__luHash = location.hash;
+          history.replaceState(history.state, '', location.pathname + location.search);
+        }
         var jump = back || location.hash.length > 1;
         var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0, moved = 0;
         ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { w.addEventListener(e, function () { moved = 1; }, { passive: true, once: true }); });

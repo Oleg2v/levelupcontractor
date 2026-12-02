@@ -1,9 +1,10 @@
 /**
  * Site chrome behavior (design spec 1.5, 1.7, 1.10): the bar's tone over light and dark blocks,
  * hide-on-scroll, the services panel (desktop), the menu overlay (phones and tablets), the sticky
- * CTA (phones), in-page anchor links. (The bar's tint once the page is scrolled is set by the
- * inline boot script, Base.astro, from the first frame on; its frosted blur and the tone over
- * light and dark blocks start here.)
+ * CTA (phones), in-page anchor links, and the address's #fragment after a return (the boot takes
+ * it out so that the reader's position wins; it comes back here). (The bar's tint once the page
+ * is scrolled is set by the inline boot script, Base.astro, from the first frame on; its frosted
+ * blur and the tone over light and dark blocks start here.)
  *
  * Blocks opt in with attributes:
  *   data-nav-tone="light"  — the block is dark → the bar's text is light (the homepage hero)
@@ -300,4 +301,16 @@ export function initChrome() {
     }, wasOpen ? 350 : 0);
     history.replaceState(null, '', id);
   });
+
+  // — Coming back (reload, back/forward), the boot took the address's #fragment out before the
+  //   document was parsed, so the browser restores the reader's position instead of jumping to it
+  //   (Base.astro). It goes back into the address once the page has loaded (the browser has
+  //   restored the position by then, and replaceState never scrolls), unless a jump has written
+  //   its own meanwhile. —
+  const hash = (window as unknown as { __luHash?: string }).__luHash;
+  if (hash) {
+    const putBack = () => location.hash || history.replaceState(history.state, '', location.pathname + location.search + hash);
+    if (document.readyState === 'complete') setTimeout(putBack);
+    else window.addEventListener('load', () => setTimeout(putBack), { once: true });
+  }
 }

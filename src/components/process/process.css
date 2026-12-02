@@ -177,7 +177,8 @@
 
 /* — Progress: 01–05 — */
 .pr-meta {
-  /* shown only with the scroll story */
+  /* shown only with the scripts and motion allowed (process.ts drives it, whether or not the
+     picture tells the story) */
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -249,7 +250,10 @@
     background: linear-gradient(var(--c-sand), rgb(255 239 226 / 0));
     pointer-events: none;
   }
-  html.js .pr-meta { display: flex; }
+  html.js .pr-meta { display: flex; transition: opacity var(--dur-ui) var(--ease); }
+  /* (the kitchen story's counter shows once process.ts has set it to the reader's step: after a
+     reload at step 03 it fades in reading 03, never a stale "01 / 05" first) */
+  html.js [data-pr]:not([data-pr-live]) .pr-meta { opacity: 0; }
   html.js .pr-step {
     min-height: calc(100svh - var(--stage-h));
     border-top: 0;
@@ -262,18 +266,19 @@
   html.js .pr-step:last-child { min-height: 0; }
 
   /* the picture's story layers arm with the scripts (html.rv); before that, and in a section
-     the reader had already reached, the static presentation (finished photo) stays */
-  html.rv .pr:not(.reveal-off) .pv-svg path, html.rv .pr:not(.reveal-off) .pv-svg circle { stroke-width: calc(var(--u) * 0.9px); stroke-dashoffset: 1.05; }
-  html.rv .pr:not(.reveal-off) .pv-svg .w1 { stroke-width: calc(var(--u) * 0.7px); }
-  html.rv .pr:not(.reveal-off) .pv-svg .w3 { stroke-width: calc(var(--u) * 1.1px); }
-  html.rv .pr:not(.reveal-off) .pv-g--det { display: inline; }
-  html.rv .pr:not(.reveal-off) .pv-svg .w1 { stroke-opacity: 0.8; }
-  html.rv .pr:not(.reveal-off) .pv-g--guide { display: inline; }
-  html.rv .pr:not(.reveal-off) .pv-g--guide path, html.rv .pr:not(.reveal-off) .pv-svg .pv-vp { stroke-width: calc(var(--u) * 0.7px); stroke-opacity: 0.6; }
-  html.rv .pr:not(.reveal-off) .pv-ink { opacity: 1; }
-  html.rv .pr:not(.reveal-off) .pv-photo { clip-path: inset(0 100% 0 0); }
-  html.rv .pr:not(.reveal-off) .pv-inset { display: block; clip-path: inset(100% 0 0 0); }
-  html.rv .pr:not(.reveal-off) .pv-plate { will-change: transform; }
+     the reader had already reached, the static presentation (finished photo) stays, until
+     process.ts arms the story there while the picture is off the screen ([data-story]) */
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) :is(.pv-svg path, .pv-svg circle) { stroke-width: calc(var(--u) * 0.9px); stroke-dashoffset: 1.05; }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-svg .w1 { stroke-width: calc(var(--u) * 0.7px); }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-svg .w3 { stroke-width: calc(var(--u) * 1.1px); }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-g--det { display: inline; }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-svg .w1 { stroke-opacity: 0.8; }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-g--guide { display: inline; }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) :is(.pv-g--guide path, .pv-svg .pv-vp) { stroke-width: calc(var(--u) * 0.7px); stroke-opacity: 0.6; }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-ink { opacity: 1; }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-photo { clip-path: inset(0 100% 0 0); }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-inset { display: block; clip-path: inset(100% 0 0 0); }
+  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-plate { will-change: transform; }
 }
 
 /* ==========================================================================

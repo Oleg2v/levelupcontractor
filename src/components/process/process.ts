@@ -17,9 +17,26 @@
  * stopped between two steps was left with a half-faded, half-cut plan set over the model, which
  * reads as a rendering glitch.) The counter, the bars and the dolly still follow the scroll.
  *
+ * Coming back to a page already at or past the Process (a reload, iOS reopening a discarded tab,
+ * Back without the back/forward cache, or a reader who scrolled there before the scripts started:
+ * motion.ts marks the section .reveal-off), the picture the reader may be looking at is never
+ * swapped under their eyes: it keeps the static presentation (the finished room) while it is on
+ * screen, and the story arms, unseen, the first time it is off the screen ([data-story]):
+ * blank when it is below the screen (step 01 draws as it comes into view, as on a first visit),
+ * at the end of the current step when it is above (reading back up into it plays it backward).
+ * The counter, the bars and the current step follow the scroll whatever the picture does, as on
+ * the photo StepFrame pages (spec motion row 26), and the counter row fades in once it shows the
+ * reader's step ([data-pr-live]). (Before, a section already reached kept everything static,
+ * the counter included, which then read a frozen "01 / 05" with empty bars beside every step.)
+ * Departures from the site-wide rules, for this section only: a section already reached keeps
+ * its content exactly as it is (motion.ts armReveals), but this picture arms its story once it
+ * is off the screen, where the change cannot be seen; and nothing is hidden before the scripts
+ * start (base.css), but the counter row (decorative, aria-hidden) stays transparent until it
+ * reads the reader's step, since before the scripts it can only read "01".
+ *
  * Mobile: a step is current once its top has travelled a third of the way from low on the screen
  * up to the picture. Desktop: once it has crossed a third of the screen's middle band.
- * Reduced motion: nothing runs; the CSS static presentation stays.
+ * Reduced motion: nothing runs; the CSS static presentation stays (without the counter).
  */
 import { ready, gsap, ScrollTrigger, DUR, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
@@ -57,14 +74,21 @@ function drawLines(svg: SVGSVGElement, drawing: Drawing) {
       .join('')}</g>`;
 }
 
+/** The photo and the plan set wait behind clip-paths while the story runs, which keeps native
+ *  lazy-loading from ever firing for them: start all of the section's images. */
+const eager = (root: HTMLElement) =>
+  root.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+
 export function initProcess(root = document.querySelector<HTMLElement>('[data-pr]')) {
   if (!root || root.dataset.prReady) return;
   root.dataset.prReady = '1';
   const svg = root.querySelector<SVGSVGElement>('[data-pv-svg]');
   if (!svg) return;
+  // (offline / blocked chunk: the finished photo stays, without the drawing, and the counter row
+  // stays hidden rather than read a step it does not follow)
   import('./kitchen-lines.json')
     .then(({ default: drawing }) => setUp(root, svg, drawing as Drawing))
-    .catch(() => {}); // offline / blocked chunk: the finished photo stays, without the drawing
+    .catch(() => {});
 }
 
 function setUp(root: HTMLElement, svg: SVGSVGElement, drawing: Drawing) {
@@ -78,18 +102,16 @@ function setUp(root: HTMLElement, svg: SVGSVGElement, drawing: Drawing) {
   setUnit();
   new ResizeObserver(setUnit).observe(svg);
 
-  // Reduced motion, or the reader was already here when the scripts started: the static
-  // presentation stays (process.css arms the story layers only outside .reveal-off).
-  if (reducedMotion() || seen(root)) return;
-  // The photo and the plan set wait behind clip-paths, which keeps native lazy-loading from
-  // ever firing for them: start all of the section's images once it is about a screen away.
-  whenNear(root, () => {
-    root.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
-  }, '150% 0px');
-  ready.then(() => build(root, svg));
+  // Reduced motion: the static presentation stays (process.css arms the story layers and shows
+  // the counter only with motion allowed).
+  if (reducedMotion()) return;
+  // (a section the reader had already reached starts its images when its story arms: build())
+  const told = !seen(root);
+  if (told) whenNear(root, () => eager(root), '150% 0px');
+  ready.then(() => build(root, svg, told));
 }
 
-function build(root: HTMLElement, svg: SVGSVGElement) {
+function build(root: HTMLElement, svg: SVGSVGElement, armed: boolean) {
   const pv = root.querySelector<HTMLElement>('[data-pv]')!;
   const plate = root.querySelector<HTMLElement>('[data-pv-plate]')!;
   const model = root.querySelector<HTMLElement>('[data-pv-model]')!;
@@ -140,14 +162,15 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
   let active = -1;
   let stageName = '';
   let dirty = true;
-  // the step the picture plays to (-1: not yet in view, blank), and whether it has come into view
+  // whether the picture tells the story (its layers armed; else it is the static presentation, and
+  // only the counter, the bars and the current step follow), the step it plays to (-1: not yet in
+  // view, blank), and whether it has come into view since the story armed
+  let told = armed;
   let goal = -1;
   let inView = false;
 
-  const apply = () => {
-    if (!dirty) return;
-    dirty = false;
-
+  // the picture, from the shared state
+  const paint = () => {
     for (const g of GROUPS) {
       const p = S[g];
       const D = STROKE[g];
@@ -184,12 +207,18 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
       stageName = name;
       pv.dataset.stage = name;
     }
+  };
+
+  // the current step: the last one this far into its scroll
+  const current = () => progress.reduce((now, p, i) => (p >= ACTIVE_AT ? i : now), 0);
+
+  const apply = () => {
+    if (!dirty) return;
+    dirty = false;
+    if (told) paint();
 
     progress.forEach((p, i) => set(bars[i], 'transform', `scaleX(${p.toFixed(3)})`, `bar${i}`));
-    let now = 0;
-    progress.forEach((p, i) => {
-      if (p >= ACTIVE_AT) now = i;
-    });
+    const now = current();
     // the picture plays to the end of the current step (once it has come into view)
     if (inView && now !== goal) play(now);
     if (now !== active) {
@@ -198,7 +227,10 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
       const first = active === -1;
       active = now;
       num.textContent = String(now + 1).padStart(2, '0');
-      if (!first) {
+      if (first) {
+        // (the counter row shows once it reads the reader's step: process.css)
+        root.setAttribute('data-pr-live', '');
+      } else {
         num.classList.remove('is-swap');
         void num.offsetWidth; // restart the swap animation
         num.classList.add('is-swap');
@@ -243,9 +275,30 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
     // (an even pace: a drawing, not a reveal)
     gsap.to(story, { time: ends[i], duration: dur, ease: 'power1.inOut', overwrite: true });
   }
-  // step 01 draws once the picture comes into view (never blank at rest on screen)
-  const io = new IntersectionObserver(([e]) => {
-    if (!e?.isIntersecting) return;
+  // A static picture arms the story where nobody sees it change: off the screen. Below the screen
+  // it waits blank (step 01 draws as it comes into view); above it (the reader is past it), it is
+  // set, without a tween, to the end of the current step (the last one), so reading back up into
+  // it plays the story backward from the finished room.
+  const arm = () => {
+    const r = pv.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight) return; // (back on screen meanwhile: it stays as it is)
+    told = true;
+    root.setAttribute('data-story', ''); // (process.css: the story's layers)
+    eager(root);
+    if (r.top < 0) {
+      goal = current();
+      story.time(ends[goal]);
+    }
+    touch();
+  };
+  // step 01 draws once the picture comes into view (never blank at rest on screen); a static
+  // picture first waits to be off the screen (the latest entry: where the picture is now)
+  const io = new IntersectionObserver((entries) => {
+    if (!told) {
+      if (entries.length && !entries[entries.length - 1].isIntersecting) arm();
+      return;
+    }
+    if (!entries.some((e) => e.isIntersecting)) return;
     io.disconnect();
     inView = true;
     touch();
@@ -275,5 +328,6 @@ function build(root: HTMLElement, svg: SVGSVGElement) {
     });
   });
 
-  pv.dataset.stage = 'sketch';
+  // (the static presentation keeps its own chip, the finished room's, until the story arms)
+  if (told) pv.dataset.stage = 'sketch';
 }
