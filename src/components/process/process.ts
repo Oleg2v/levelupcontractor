@@ -34,6 +34,14 @@
  * start (base.css), but the counter row (decorative, aria-hidden) stays transparent until it
  * reads the reader's step, since before the scripts it can only read "01".
  *
+ * No drawing (its chunk blocked, or offline when it was asked for): the picture stays the static
+ * presentation for good, the finished room, and the counter, the bars and the current step still
+ * follow the scroll. In a section not reached yet the story's start states (process.css, from
+ * html.rv on) hide that photo behind a clip, where native lazy loading never fetches it: it is
+ * fetched now, and the start states give way ([data-pr-static]) once it is decoded, with a short
+ * fade in case the picture is on screen then. A photo that cannot load either leaves the blank
+ * sheet as it is, never a broken image.
+ *
  * Mobile: a step is current once its top has travelled a third of the way from low on the screen
  * up to the picture. Desktop: once it has crossed a third of the screen's middle band.
  * Reduced motion: nothing runs; the CSS static presentation stays (without the counter).
@@ -79,39 +87,50 @@ function drawLines(svg: SVGSVGElement, drawing: Drawing) {
 const eager = (root: HTMLElement) =>
   root.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
 
+/** No drawing: the finished room for good. Behind the start states' clip (a section not reached
+ *  yet), its photo is fetched now and they give way once it is decoded (process.css). */
+function still(root: HTMLElement) {
+  const img = root.querySelector<HTMLImageElement>('[data-pv-photo] img');
+  if (!img || seen(root)) return; // (a section already reached shows it already)
+  img.loading = 'eager';
+  img.decode().then(() => root.setAttribute('data-pr-static', ''), () => {});
+}
+
 export function initProcess(root = document.querySelector<HTMLElement>('[data-pr]')) {
   if (!root || root.dataset.prReady) return;
   root.dataset.prReady = '1';
   const svg = root.querySelector<SVGSVGElement>('[data-pv-svg]');
   if (!svg) return;
-  // (offline / blocked chunk: the finished photo stays, without the drawing, and the counter row
-  // stays hidden rather than read a step it does not follow)
+  // (offline / blocked chunk: no drawing, see setUp)
   import('./kitchen-lines.json')
     .then(({ default: drawing }) => setUp(root, svg, drawing as Drawing))
-    .catch(() => {});
+    .catch(() => setUp(root, svg, null));
 }
 
-function setUp(root: HTMLElement, svg: SVGSVGElement, drawing: Drawing) {
-  drawLines(svg, drawing);
-
-  // Stroke widths are authored in CSS px: --u converts them to the drawing's user units.
-  const setUnit = () => {
-    const w = svg.getBoundingClientRect().width;
-    if (w > 0) svg.style.setProperty('--u', (svg.viewBox.baseVal.width / w).toFixed(3));
-  };
-  setUnit();
-  new ResizeObserver(setUnit).observe(svg);
+function setUp(root: HTMLElement, svg: SVGSVGElement, drawing: Drawing | null) {
+  if (drawing) {
+    drawLines(svg, drawing);
+    // Stroke widths are authored in CSS px: --u converts them to the drawing's user units.
+    const setUnit = () => {
+      const w = svg.getBoundingClientRect().width;
+      if (w > 0) svg.style.setProperty('--u', (svg.viewBox.baseVal.width / w).toFixed(3));
+    };
+    setUnit();
+    new ResizeObserver(setUnit).observe(svg);
+  }
 
   // Reduced motion: the static presentation stays (process.css arms the story layers and shows
   // the counter only with motion allowed).
   if (reducedMotion()) return;
+  // No drawing: the picture stays the static presentation, the counter still follows.
+  if (!drawing) still(root);
   // (a section the reader had already reached starts its images when its story arms: build())
-  const told = !seen(root);
+  const told = !!drawing && !seen(root);
   if (told) whenNear(root, () => eager(root), '150% 0px');
-  ready.then(() => build(root, svg, told));
+  ready.then(() => build(root, svg, told, !!drawing));
 }
 
-function build(root: HTMLElement, svg: SVGSVGElement, armed: boolean) {
+function build(root: HTMLElement, svg: SVGSVGElement, armed: boolean, drawn: boolean) {
   const pv = root.querySelector<HTMLElement>('[data-pv]')!;
   const plate = root.querySelector<HTMLElement>('[data-pv-plate]')!;
   const model = root.querySelector<HTMLElement>('[data-pv-model]')!;
@@ -125,10 +144,11 @@ function build(root: HTMLElement, svg: SVGSVGElement, armed: boolean) {
   const bars = Array.from(root.querySelectorAll<HTMLElement>('[data-pr-bar]'));
   const num = root.querySelector<HTMLElement>('[data-pr-num]')!;
 
-  // — strokes: per group, ordered outward from the vanishing point (export order) —
+  // — strokes: per group, ordered outward from the vanishing point (export order); none without
+  //   the drawing, whose picture never tells the story —
   type Stroke = { el: SVGGeometryElement; s: number; last: number };
   const groups = {} as Record<GroupName, { el: SVGGElement; strokes: Stroke[] }>;
-  for (const g of GROUPS) {
+  for (const g of drawn ? GROUPS : []) {
     const el = svg.querySelector<SVGGElement>(`[data-pv-group="${g}"]`)!;
     const list = Array.from(el.querySelectorAll<SVGGeometryElement>('path, circle'));
     const span = 1 - STROKE[g];
@@ -292,7 +312,8 @@ function build(root: HTMLElement, svg: SVGSVGElement, armed: boolean) {
     touch();
   };
   // step 01 draws once the picture comes into view (never blank at rest on screen); a static
-  // picture first waits to be off the screen (the latest entry: where the picture is now)
+  // picture first waits to be off the screen (the latest entry: where the picture is now);
+  // without the drawing it stays static
   const io = new IntersectionObserver((entries) => {
     if (!told) {
       if (entries.length && !entries[entries.length - 1].isIntersecting) arm();
@@ -303,7 +324,7 @@ function build(root: HTMLElement, svg: SVGSVGElement, armed: boolean) {
     inView = true;
     touch();
   });
-  io.observe(pv);
+  if (drawn) io.observe(pv);
 
   // — where the reader is: each step's progress through its scroll range (the counter, the bars,
   //   the dolly, and which step is current). Re-run on layout change (same query as the CSS split

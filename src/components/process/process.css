@@ -267,18 +267,22 @@
 
   /* the picture's story layers arm with the scripts (html.rv); before that, and in a section
      the reader had already reached, the static presentation (finished photo) stays, until
-     process.ts arms the story there while the picture is off the screen ([data-story]) */
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) :is(.pv-svg path, .pv-svg circle) { stroke-width: calc(var(--u) * 0.9px); stroke-dashoffset: 1.05; }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-svg .w1 { stroke-width: calc(var(--u) * 0.7px); }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-svg .w3 { stroke-width: calc(var(--u) * 1.1px); }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-g--det { display: inline; }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-svg .w1 { stroke-opacity: 0.8; }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-g--guide { display: inline; }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) :is(.pv-g--guide path, .pv-svg .pv-vp) { stroke-width: calc(var(--u) * 0.7px); stroke-opacity: 0.6; }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-ink { opacity: 1; }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-photo { clip-path: inset(0 100% 0 0); }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-inset { display: block; clip-path: inset(100% 0 0 0); }
-  :is(html.rv .pr:not(.reveal-off), .pr[data-story]) .pv-plate { will-change: transform; }
+     process.ts arms the story there while the picture is off the screen ([data-story]); without
+     the drawing (its chunk did not arrive) they give way to it for good once its photo is in
+     ([data-pr-static]), faded in, in case the picture is on screen then */
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) :is(.pv-svg path, .pv-svg circle) { stroke-width: calc(var(--u) * 0.9px); stroke-dashoffset: 1.05; }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-svg .w1 { stroke-width: calc(var(--u) * 0.7px); }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-svg .w3 { stroke-width: calc(var(--u) * 1.1px); }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-g--det { display: inline; }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-svg .w1 { stroke-opacity: 0.8; }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-g--guide { display: inline; }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) :is(.pv-g--guide path, .pv-svg .pv-vp) { stroke-width: calc(var(--u) * 0.7px); stroke-opacity: 0.6; }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-ink { opacity: 1; }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-photo { clip-path: inset(0 100% 0 0); }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-inset { display: block; clip-path: inset(100% 0 0 0); }
+  :is(html.rv .pr:not(.reveal-off, [data-pr-static]), .pr[data-story]) .pv-plate { will-change: transform; }
+  .pr[data-pr-static] .pv-photo { animation: pv-still var(--dur-ui) var(--ease); }
+  @keyframes pv-still { from { opacity: 0; } }
 }
 
 /* ==========================================================================

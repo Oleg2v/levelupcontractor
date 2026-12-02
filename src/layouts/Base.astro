@@ -178,8 +178,15 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         Chromium handles the address's fragment before it has restored the saved offset, and
         would land on the contact band or the chapter instead of where the reader was. So the
         fragment leaves the address here, before the document is parsed (there is then nothing
-        to jump to), and chrome.ts puts it back once the page has loaded (replaceState never
-        scrolls), so the address reads as it did. (#review stays: the review layer reads it.)
+        to jump to), and it comes back from here too, one task after DOMContentLoaded: the
+        browser (Chromium, Safari) looks at the address's fragment for its jump as the parsing
+        ends, right after that event, and not again, and replaceState never scrolls. (Never in
+        that event itself: the put-back always waits a task.) Nothing else has to run for
+        it, so a reload or a page left before the load event, the Stop button (the page then
+        reaches 'complete' without DOMContentLoaded) or scripts that never arrive all keep the
+        fragment, in the address and in that history entry. (#review stays: the review layer
+        reads it. Both calls build the address from location.href, since a path that starts
+        with "//" would read as another host, and a refused call never stops the boot.)
         window.__luShown(fn) runs fn once every section has joined (main.ts).
         The entry module (app.ts) is requested once the first contentful paint has happened and
         the document is parsed (data-app; without it, as in dev, the normal module <script> loads
@@ -212,11 +219,14 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         var back = !!(nav && /^(reload|back_forward)$/.test(nav.type));
         // Coming back, the reader's saved position wins over a #fragment in the address (written by
         // an in-page jump, or the link they came by): the fragment leaves the address before the
-        // document is parsed, and comes back once the page has loaded (chrome.ts).
-        if (back && location.hash.length > 1 && location.hash !== '#review') {
-          w.__luHash = location.hash;
-          history.replaceState(history.state, '', location.pathname + location.search);
-        }
+        // document is parsed, and comes back once it is parsed, unless a jump has written its own.
+        var frag = back && location.hash.length > 1 && location.hash !== '#review' && location.hash;
+        if (frag) try {
+          history.replaceState(history.state, '', location.href.split('#')[0]);
+          var put = function () { setTimeout(function () { location.hash || history.replaceState(history.state, '', location.href.split('#')[0] + frag); }); };
+          d.addEventListener('DOMContentLoaded', put, { once: true });
+          d.addEventListener('readystatechange', function () { d.readyState == 'complete' && put(); });
+        } catch (err) {}
         var jump = back || location.hash.length > 1;
         var sheet = css ? 0 : 2, tries = 0, all = 0, raf = 0, waiting = [], held = null, heldY = 0, moved = 0;
         ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { w.addEventListener(e, function () { moved = 1; }, { passive: true, once: true }); });
