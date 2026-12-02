@@ -250,10 +250,13 @@
     background: linear-gradient(var(--c-sand), rgb(255 239 226 / 0));
     pointer-events: none;
   }
-  html.js .pr-meta { display: flex; transition: opacity var(--dur-ui) var(--ease); }
+  html.js .pr-meta { display: flex; }
   /* (the kitchen story's counter shows once process.ts has set it to the reader's step: after a
-     reload at step 03 it fades in reading 03, never a stale "01 / 05" first) */
+     reload at step 03 it fades in reading 03, never a stale "01 / 05" first. The fade belongs to
+     the live state only: a counter whose style was read before this sheet arrived goes straight
+     to hidden, never fades out from "01" on screen) */
   html.js [data-pr]:not([data-pr-live]) .pr-meta { opacity: 0; }
+  html.js [data-pr][data-pr-live] .pr-meta { transition: opacity var(--dur-ui) var(--ease); }
   html.js .pr-step {
     min-height: calc(100svh - var(--stage-h));
     border-top: 0;
