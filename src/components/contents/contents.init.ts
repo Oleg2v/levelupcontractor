@@ -423,6 +423,8 @@ export function init(root: HTMLElement) {
   window.addEventListener('pagehide', () => close(true));
 
   root.classList.add('is-ready');
+  // (only now is the list the bounded scroller: mark its fades for the first chapter too)
+  railFade();
   watchRail();
   update();
 }
