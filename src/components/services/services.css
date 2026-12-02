@@ -378,13 +378,15 @@ html.rv .sv [data-sv-mark] path { stroke-dashoffset: 1; }
     --sv-end-gap: clamp(3rem, 6vw, 7rem);
     padding-block: 0;
   }
-  /* The run, after the stage and inside the section (a sticky box only travels within its
+  /* The run, after the stage and inside the section (plus 40svh after the track has arrived: the
+     closing panel holds the screen a little longer, so a fast scroll or a hard fling does not carry
+     the reader past its "Book a free consultation") (a sticky box only travels within its
      parent's content box): the track's width minus the stage's. 100% of a padding is the
      section's width; --sv-n, the number of cards, comes from Services.astro. */
   html.js .sv::after {
     content: '';
     display: block;
-    padding-bottom: max(0px, calc(var(--sv-pad) * 2 + var(--sv-head-w) + var(--sv-head-gap) + var(--sv-n, 6) * var(--sv-card-w) + (var(--sv-n, 6) - 1) * var(--sv-gap) + var(--sv-end-gap) + var(--sv-end-w) - 100%));
+    padding-bottom: calc(max(0px, calc(var(--sv-pad) * 2 + var(--sv-head-w) + var(--sv-head-gap) + var(--sv-n, 6) * var(--sv-card-w) + (var(--sv-n, 6) - 1) * var(--sv-gap) + var(--sv-end-gap) + var(--sv-end-w) - 100%)) + 40svh);
   }
   html.js .sv-stage {
     display: block;

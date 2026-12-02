@@ -183,6 +183,9 @@ function build(
     const distance = () => Math.max(0, track.offsetWidth - stage.clientWidth);
     /** The scroll distance the stage stays on screen (the run reserved after it, services.css). */
     const run = () => Math.max(0, root.offsetHeight - stage.offsetHeight) || distance();
+    /** The part of the run that slides the track; the rest (the 40svh hold, services.css) keeps the closing panel on
+     *  screen a little longer, so a fast scroll does not carry the reader straight past it. */
+    const slideRun = () => Math.max(1, Math.min(run(), distance()));
     // Layout is read once per refresh, never per frame.
     let lefts: number[] = [];
     let endLeft = Infinity;
@@ -220,7 +223,7 @@ function build(
       scrollTrigger: {
         trigger: root,
         start: 'top top',
-        end: () => `+=${run()}`,
+        end: () => `+=${slideRun()}`,
         scrub: 0.8,
         invalidateOnRefresh: true,
         onRefresh: () => {
@@ -269,8 +272,90 @@ function build(
     };
     root.addEventListener('focusin', onFocus);
 
+    // Sideways gestures move the track too (a tablet's finger, a trackpad's two-finger swipe): the
+    // page scrolls by the matching amount, so the track, counter and line follow as usual. A flick
+    // glides on and comes to rest at the first card or the closing panel, never past them.
+    const lenis = getLenis();
+    const goTo = (y: number) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y));
+    const bounds = () => (slide ? [slide.start, slide.end] : [0, 0]);
+    /** Page scroll per pixel of track movement. */
+    const ratio = () => (dist ? (bounds()[1] - bounds()[0]) / dist : 1);
+    const clampY = (y: number) => gsap.utils.clamp(bounds()[0], bounds()[1], y);
+    const now = () => (lenis ? lenis.scroll : window.scrollY);
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || !slide) return;
+      e.preventDefault(); // (also keeps a trackpad's sideways swipe from going Back)
+      const y = clampY((lenis ? lenis.targetScroll : window.scrollY) + e.deltaX * ratio());
+      if (lenis) lenis.scrollTo(y);
+      else window.scrollTo(0, y);
+    };
+    stage.addEventListener('wheel', onWheel, { passive: false });
+
+    let drag: { id: number; x: number; y: number; from: number; on: boolean; vx: number; lx: number; lt: number } | null = null;
+    let glide: gsap.core.Tween | null = null;
+    let moved = false;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' || !slide) return;
+      glide?.kill();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: now(), on: false, vx: 0, lx: e.clientX, lt: e.timeStamp };
+      moved = false;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.on) {
+        // (an up/down start belongs to the page: touch-action pan-y lets the browser take it)
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        drag.on = moved = true;
+      }
+      const dt = Math.max(1, e.timeStamp - drag.lt);
+      drag.vx = 0.8 * ((e.clientX - drag.lx) / dt) + 0.2 * drag.vx; // px/ms, smoothed
+      drag.lx = e.clientX;
+      drag.lt = e.timeStamp;
+      goTo(clampY(drag.from - dx * ratio()));
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag;
+      drag = null;
+      if (!d.on || Math.abs(d.vx) < 0.05) return;
+      // momentum: about 300 ms worth of the release speed, eased out, held inside the run
+      const from = now();
+      const to = clampY(from - d.vx * 300 * ratio());
+      const p = { y: from };
+      glide = gsap.to(p, { y: to, duration: 0.7, ease: 'power3.out', onUpdate: () => goTo(p.y) });
+    };
+    // (a sideways drag that ends on a card's link is not a tap on it)
+    const onClick = (e: MouseEvent) => {
+      if (!moved) return;
+      moved = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const stopGlide = () => glide?.kill();
+    // (set here, not in the inlined CSS: a sideways swipe is ours, up/down stays the page's scroll)
+    stage.style.touchAction = 'pan-y pinch-zoom';
+    stage.addEventListener('pointerdown', onDown);
+    stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerup', onUp);
+    stage.addEventListener('pointercancel', onUp);
+    stage.addEventListener('click', onClick, true);
+    window.addEventListener('wheel', stopGlide, { passive: true });
+    window.addEventListener('touchstart', stopGlide, { passive: true });
+
     return () => {
       root.removeEventListener('focusin', onFocus);
+      stage.removeEventListener('wheel', onWheel);
+      stage.removeEventListener('pointerdown', onDown);
+      stage.removeEventListener('pointermove', onMove);
+      stage.removeEventListener('pointerup', onUp);
+      stage.removeEventListener('pointercancel', onUp);
+      stage.removeEventListener('click', onClick, true);
+      window.removeEventListener('wheel', stopGlide);
+      window.removeEventListener('touchstart', stopGlide);
+      glide?.kill();
+      stage.style.touchAction = '';
       ui.setFill(0);
       ui.setActive(0);
     };
