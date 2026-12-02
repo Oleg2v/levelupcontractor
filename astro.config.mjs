@@ -15,7 +15,8 @@ export default defineConfig({
   // After the build: hosting files and checks (_redirects from src/data/routes.ts, the URL map
   // against the pages, asset fixes), then the first-paint step on every page (inline first-screen
   // CSS, deferred app and stylesheet, budget table, lints). See integrations/*.mjs.
-  integrations: [hosting(), firstPaint()],
+  // /admin/ (the panel, src/admin/) is an app, not a site page: the first-paint step leaves it alone.
+  integrations: [hosting(), firstPaint({ ignore: ['admin/index.html'] })],
   build: {
     format: 'directory',
     // All CSS inlined into the HTML: no render-blocking stylesheet requests. (The first-paint

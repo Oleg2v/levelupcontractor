@@ -49,6 +49,9 @@ async function walk(dir) {
 }
 
 /** @returns {import('astro').AstroIntegration} */
+/** Built pages that are not part of the site's URL map (the panel: never linked, always noindex). */
+const PRIVATE = ['admin/index.html'];
+
 export default function hosting() {
   let root = process.cwd();
   return {
@@ -111,7 +114,7 @@ export default function hosting() {
           (await walk(out))
             .filter((p) => p.endsWith('.html'))
             .map((p) => path.relative(out, p).split(path.sep).join('/'))
-            .filter((p) => p !== '404.html')
+            .filter((p) => p !== '404.html' && !PRIVATE.includes(p))
             .map((p) => '/' + p.replace(/(^|\/)index\.html$/, '$1')),
         );
         const known = new Map(routes.map((r) => [r.path, r]));
