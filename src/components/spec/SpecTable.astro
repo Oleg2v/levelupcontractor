@@ -1,0 +1,70 @@
+---
+/**
+ * SpecTable (design spec 1.8, 2.1): their small table, verbatim (ADU: type, size range, typical
+ * timeline; no price column, they have none). DM Sans 500, tabular numerals, hairline rows, the
+ * head in .label. Never scrolls sideways: three columns fit 350 px at 13-px type, the cells wrap.
+ * In the text column of a chapter. Deferred CSS. No JS.
+ */
+export interface SpecTableProps {
+  /** The head cells, as they wrote them */
+  head: string[];
+  /** The rows, cell by cell, as they wrote them */
+  rows: string[][];
+  /** An accessible name for the table (default: none; the chapter names it) */
+  label?: string;
+}
+export type Props = SpecTableProps;
+const { head, rows, label } = Astro.props;
+---
+<div class="spec" data-reveal="fade">
+  <table class="spec__table" aria-label={label}>
+    <thead>
+      <tr>{head.map((h) => <th scope="col" class="label">{h}</th>)}</tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          {r.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  /* Deferred CSS (integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
+  .spec { min-width: 0; margin-top: clamp(2rem, 1.5rem + 2vw, 3rem); }
+  .spec__table {
+    width: 100%;
+    max-width: var(--measure-prose, 38rem);
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-family: var(--f-heading);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink);
+  }
+  .spec__table :is(th, td) {
+    padding: 0.875rem 0.75rem 0.875rem 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--c-line);
+    overflow-wrap: anywhere;
+  }
+  .spec__table :is(th, td):last-child { padding-right: 0; }
+  .spec__table thead th {
+    padding-block: 0 0.75rem;
+    color: var(--c-ink-2);
+    border-bottom-color: var(--c-line-strong, var(--c-line));
+  }
+  .spec__table tbody th { font-weight: 600; }
+  .spec__table tbody td { color: var(--c-ink-2); }
+  @media (min-width: 600px) {
+    .spec__table { font-size: 0.9375rem; }
+    .spec__table :is(th, td) { padding-block: 1rem; }
+  }
+  } /* @supports (--lu-later: 1) */
+</style>
