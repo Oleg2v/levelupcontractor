@@ -14,7 +14,14 @@
  */
 
 /** The sub-galleries built this round (track C): raise as their photos are described. */
-export const GALLERIES_BUILT: readonly string[] = ['/kitchen-remodeling-gallery/'];
+export const GALLERIES_BUILT: readonly string[] = [
+  '/kitchen-remodeling-gallery/',
+  '/bathroom-remodeling-gallery/',
+  '/adu-gallery/',
+  '/room-addition-gallery/',
+  '/backyard-remodeling-gallery/',
+  '/general-remodeling-gallery/',
+];
 
 /** The blog list pages built (track D): all nine since the owner's review (Dec 2026), so every
  *  listed post and every category page is built too. */
