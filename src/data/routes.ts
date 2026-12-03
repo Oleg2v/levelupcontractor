@@ -61,7 +61,7 @@ import { GALLERIES_BUILT, LIST_PAGES_BUILT } from './scope';
 
 export type Template =
   | 'home' | 'about' | 'blog' | 'services' | 'service' | 'gallery' | 'subgallery' | 'video'
-  | 'contact' | 'thankyou' | 'legal' | 'location' | 'category' | 'post';
+  | 'contact' | 'thankyou' | 'legal' | 'areas' | 'location' | 'category' | 'post';
 
 export interface Route {
   /** '/about-us/' (always with both slashes) */
@@ -164,58 +164,65 @@ const entries: Entry[] = [
   { path: '/terms-and-conditions/', label: 'Terms and Conditions', parent: '/', template: 'legal', confirmed: true,
     title: 'Terms & Conditions | Level Up Contractor Services',
     description: 'Review our Terms of Service for Level Up Contractor: site usage, privacy, SMS messaging, arbitration, liability disclaimer and California jurisdiction details.' },
-  { path: '/home-remodeling-sherman-oaks/', label: 'Sherman Oaks', parent: '/', template: 'location', confirmed: false,
+  // (not on the live site: their city pages link to /service-areas/, which answers 404 there; the
+  // new site builds it as the hub of the city pages. Title and description: their own words, from
+  // the Burbank and Glendale pages' H2 "Service Areas" and the Calabasas and Sherman Oaks pages'
+  // service-area sentence, verbatim.)
+  { path: '/service-areas/', label: 'Service Areas', parent: '/', template: 'areas', confirmed: true,
+    title: 'Service Areas | Level Up Contractor',
+    description: 'We proudly serve the Greater Los Angeles area, covering communities from Camarillo and Oxnard in the west to Ontario in the east, and from Santa Clarita in the north to Long Beach in the south.' },
+  { path: '/home-remodeling-sherman-oaks/', label: 'Sherman Oaks', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Sherman Oaks | Upgrade Your Space',
     description: 'Transform your space with expert home remodeling Sherman Oaks, CA. Fast, quality service. Get your free quote today!' },
-  { path: '/home-remodeling-calabasas-ca/', label: 'Calabasas', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-calabasas-ca/', label: 'Calabasas', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Calabasas, CA | Get Your Free Quote',
     description: 'Transform your estate with luxury home remodeling Calabasas. Claim your free estimate today!' },
-  { path: '/home-remodeling-encino-ca/', label: 'Encino', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-encino-ca/', label: 'Encino', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Encino, CA | Custom Home Renovations',
     description: 'Transform your home with expert home remodeling services in Encino, CA. Custom kitchens, luxury baths & full home makeovers. Call (855) 665-0708!' },
-  { path: '/home-remodeling-pasadena-ca/', label: 'Pasadena', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-pasadena-ca/', label: 'Pasadena', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Pasadena, CA',
     description: 'Transform your space with expert home remodeling Pasadena, CA. Custom kitchens, luxury baths & full builds. Call for a free quote: (855) 665-0708!' },
-  { path: '/home-remodeling-malibu-ca/', label: 'Malibu', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-malibu-ca/', label: 'Malibu', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Malibu, CA | Design & Build',
     description: 'Full-service Home Remodeling Malibu, CA. Custom architectural designs, luxury kitchens, baths & complete estate builds. Call (855) 665-0708 today!' },
-  { path: '/home-remodeling-woodland-hills-ca/', label: 'Woodland Hills', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-woodland-hills-ca/', label: 'Woodland Hills', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Woodland Hills, CA | Design & Build',
     description: 'Full-service Home Remodeling Woodland Hills, CA. Custom kitchens, luxury baths & full-home transformations. Call for a free quote: (855) 665-0708!' },
-  { path: '/home-remodeling-burbank-ca/', label: 'Burbank', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-burbank-ca/', label: 'Burbank', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Burbank, CA | Level Up Contractor',
     description: 'Licensed Home Remodeling Burbank, CA experts. Level Up Contractor delivers custom kitchens, baths & ADU builds. Call now: (855) 665-0708!' },
-  { path: '/home-remodeling-glendale-ca/', label: 'Glendale', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-glendale-ca/', label: 'Glendale', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Glendale, CA | Level Up Contractor',
     description: 'Licensed Home Remodeling Glendale, CA experts. Level Up Contractor specializes in custom kitchens, baths & ADUs. Call today: (855) 665-0708!' },
-  { path: '/home-remodeling-thousand-oaks-ca/', label: 'Thousand Oaks', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-thousand-oaks-ca/', label: 'Thousand Oaks', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Thousand Oaks, CA | Call Today',
     description: 'Transform your space with home remodeling in Thousand Oaks, CA. Custom kitchens, baths & full home renovations. Call (855) 665-0708 today!' },
-  { path: '/home-remodeling-santa-clarita-ca/', label: 'Santa Clarita', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-santa-clarita-ca/', label: 'Santa Clarita', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Santa Clarita, CA | Free Estimates',
     description: 'Transform your house with home remodeling in Santa Clarita, CA. Custom kitchens, baths & additions. Call (855) 665-0708 today for a free quote!' },
-  { path: '/home-remodeling-simi-valley-ca/', label: 'Simi Valley', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-simi-valley-ca/', label: 'Simi Valley', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Simi Valley, CA | Local Experts',
     description: 'Transform your space with home remodeling in Simi Valley, CA. Custom kitchens, baths & additions. Call (855) 665-0708 today for a free quote!' },
-  { path: '/home-remodeling-oak-park-ca/', label: 'Oak Park', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-oak-park-ca/', label: 'Oak Park', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Oak Park, CA | Level Up Contractor',
     description: 'Licensed home remodeling Oak Park, CA. Kitchens, baths, ADUs, room additions & whole-house renovations. Ventura County permits handled. Free estimate.' },
-  { path: '/home-remodeling-agoura-hills-ca/', label: 'Agoura Hills', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-agoura-hills-ca/', label: 'Agoura Hills', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Agoura Hills, CA | Level Up Contractor',
     description: 'Licensed design-build home remodeling Agoura Hills, CA. Kitchens, bathrooms, room additions, ADUs and backyards. Itemized estimates. Call (855) 665-0708.' },
-  { path: '/home-remodeling-westlake-village-ca/', label: 'Westlake Village', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-westlake-village-ca/', label: 'Westlake Village', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Westlake Village, CA | Level Up Contractor',
     description: 'Home Remodeling Westlake Village, CA. Custom renovations, kitchens, baths, & total makeovers. Free estimate! Call (855) 665-0708 today.' },
-  { path: '/home-remodeling-northridge-ca/', label: 'Northridge', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-northridge-ca/', label: 'Northridge', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Northridge CA | Level Up Contractor',
     description: 'Need home remodeling in Northridge? Level Up Contractor transforms kitchens, bathrooms and homes. Call (855) 665-0708 for your project today!' },
-  { path: '/home-remodeling-granada-hills-ca/', label: 'Granada Hills', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-granada-hills-ca/', label: 'Granada Hills', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Granada Hills, CA | Level Up Contractor',
     description: 'Plan your home remodel in Granada Hills, CA with Level Up Contractor. See kitchen and bath remodeling, ADUs, and room additions. Call (855) 665-0708.' },
-  { path: '/home-remodeling-chatsworth-ca/', label: 'Chatsworth', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-chatsworth-ca/', label: 'Chatsworth', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Chatsworth, CA | Level Up Contractor',
     description: 'Licensed home remodeling in Chatsworth, CA. Kitchens, baths, ADUs, additions & garage conversions. Design to construction. Call (855) 665-0708 today.' },
-  { path: '/home-remodeling-porter-ranch-ca/', label: 'Porter Ranch', parent: '/', template: 'location', confirmed: false,
+  { path: '/home-remodeling-porter-ranch-ca/', label: 'Porter Ranch', parent: '/service-areas/', template: 'location', confirmed: false,
     title: 'Home Remodeling Porter Ranch, CA | Level Up Contractor',
     description: 'Home remodeling in Porter Ranch, CA: Kitchens, baths, additions & ADUs. We handle HOA & permits with one team. Call for a free estimate!' },
   { path: '/category/adu-room-addition-garage-conversion/', label: 'Adu / Room Addition / Garage conversion', parent: '/blog/', template: 'category', confirmed: false,
@@ -531,6 +538,8 @@ export const redirects: readonly Redirect[] = [
   { from: '/tag/full-home-remodeling/', to: '/category/full-home-remodeling/', confirmed: true, why: 'Only tag on the site; 0 posts; noindex.' },
   { from: '/author/admin/', to: '/blog/', confirmed: true, why: 'Author archive; noindex; not in the sitemap.' },
   { from: '/author/muhit/', to: '/blog/', confirmed: true, why: 'Author archive; noindex; not in the sitemap.' },
+  { from: '/feed/', to: '/feed.xml', confirmed: true, why: 'WordPress feed address; the RSS is built as /feed.xml (integrations/hosting.mjs), Pages serves a folder only as HTML.' },
+  { from: '/sitemap.xml', to: '/sitemap_index.xml', confirmed: true, why: 'WordPress core sitemap address; Yoast already redirected it to the index, which is built at the same path.' },
   { from: '/home/', to: '/', confirmed: true, why: 'Slug of the WordPress front page; keep the redirect.' },
   { from: '/garage-conversion-contractor/', to: '/garage-conversion-los-angeles/', confirmed: true, why: 'Fix the link in the new menu; add the 301 to catch any outside links to it.' },
 ];
@@ -669,7 +678,8 @@ const byPath = new Map(routes.map((r) => [r.path, r]));
     if (from.has(x.from)) fail(`two redirects from ${x.from}`);
     from.add(x.from);
     if (byPath.has(x.from)) fail(`${x.from} is both a page and a redirect`);
-    if (!byPath.has(x.to)) fail(`redirect ${x.from} → ${x.to}: unknown target`);
+    // (a target ending in .xml is a file the build writes, not a page: the feed, the sitemap index)
+    if (!byPath.has(x.to) && !/\.xml$/.test(x.to)) fail(`redirect ${x.from} → ${x.to}: unknown target`);
   }
 }
 

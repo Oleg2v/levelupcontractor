@@ -1,0 +1,47 @@
+---
+/**
+ * /service-areas/: the hub of the 18 city pages. Not on their live site, where every city page
+ * links to it ("View all service areas", "View Locations") and it answers 404; built here so those
+ * links land and the city pages have a parent (crumbs, BreadcrumbList).
+ *
+ * Copy is theirs: the H1 is the Burbank and Glendale pages' H2 "Service Areas", the eyebrow their
+ * "Locations We Serve", the standfirst the Calabasas and Sherman Oaks pages' service-area sentence;
+ * each row is a city page's own H1. (Their city search's line, "Search the nearby cities…", is
+ * left out: there is no search here.)
+ */
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import Rows from '../components/rows/Rows.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import { crumbTrail, serviceFacts } from '../components/cover/cover';
+import locations from '../data/locations.json';
+import { route } from '../data/routes';
+
+const PATH = '/service-areas/';
+const here = route(PATH);
+const trail = crumbTrail([], { label: here.label, path: PATH });
+const rows = [...locations].sort((a, b) => a.city.localeCompare(b.city)).map((l) => ({ title: l.h1, href: l.path }));
+---
+<Base navTone="dark" themeColor="#f8f5f4" breadcrumbs={trail.seo}>
+  <Cover
+    variant="type"
+    crumbs={trail.items}
+    eyebrow="Locations We Serve"
+    h1="Service Areas"
+    h1Style="cover"
+    standfirst={here.description}
+    facts={serviceFacts}
+    actions="consult+phone"
+    aside="roof"
+    height="peek"
+  />
+
+  <Chapter id="cities" index="01" label="Cities" theme="limestone" sheet reviewName="Cities">
+    <Rows items={rows} />
+  </Chapter>
+
+  <Contact index={null} page={PATH} />
+  <Footer slot="footer" />
+</Base>

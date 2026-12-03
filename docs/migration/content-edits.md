@@ -704,3 +704,79 @@ Newest first. Posts with no edits are listed at the end.
 - What to Know Before Remodeling a Bathroom in Los Angeles — `/what-to-know-before-remodeling-a-bathroom-in-los-angeles/`
 - Backyard Remodeling in Los Angeles: Bring Your Outdoor Space to Life — `/backyard-remodeling-in-los-angeles-bring-your-outdoor-space-to-life/`
 
+
+## City pages (SEO migration, Dec 2026)
+
+Their 18 `/home-remodeling-<city>-ca/` pages, read from the crawl of the live site into `src/data/locations.json` and rendered by `src/pages/[location].astro` at the same URLs. Verbatim except:
+
+- **Every page:** the "Homeowner Feedback" review of **Eli Revivo** is dropped: it is a review of another company ("Energy Star Remodeling", "Udi"). Arleen Taylor's review, cut mid-sentence by their widget, is kept up to its last whole sentence (`src/data/area-reviews.ts`).
+- **Every page:** the city search widget ("Search your city", "10 nearby locations") is replaced by the full list of the other 17 city pages and "View all service areas" (their link, now to the new `/service-areas/` hub, which answered 404 on their site).
+
+### Burbank — `/home-remodeling-burbank-ca/`
+
+1. “Home Remodeling Contractors in Burbank,CA” → “Home Remodeling Contractors in Burbank, CA”
+2. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").
+
+### Calabasas — `/home-remodeling-calabasas-ca/`
+
+1. “A ground-level room addition in Calabasas typically starts in the $300 – $500 per square foot range.” → “(deleted)”
+2. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").
+
+### Chatsworth — `/home-remodeling-chatsworth-ca/`
+
+1. “Our online calculators for kitchens, bathrooms, room additions and ADUs can give you a starting range.” → “(deleted)”
+2. Company name made consistent: "Level Up Remodeling Contractor" and "Level Up contractor" → "Level Up Contractor" (their name everywhere else).
+
+### Glendale — `/home-remodeling-glendale-ca/`
+
+1. “"Intro line:" label” → “(label removed, the sentence kept as the lead)”
+2. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").
+
+### Granada Hills — `/home-remodeling-granada-hills-ca/`
+
+1. “Home Remodeling Costs in Granada Hills” → “(section removed)”
+2. Company name made consistent: "Level Up Remodeling Contractor" and "Level Up contractor" → "Level Up Contractor" (their name everywhere else).
+
+### Malibu — `/home-remodeling-malibu-ca/`
+
+1. “Our Home Remodeling Services in Calabasas” → “Our Home Remodeling Services in Malibu”
+
+### Northridge — `/home-remodeling-northridge-ca/`
+
+1. Company name made consistent: "Level Up Remodeling Contractor" and "Level Up contractor" → "Level Up Contractor" (their name everywhere else).
+2. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").
+3. Service area: "From our base serving Westlake Village" → "West Hills" (their office is 6700 Fallbrook Ave, West Hills; every other page and the footer say so).
+
+### Oak Park — `/home-remodeling-oak-park-ca/`
+
+1. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").
+
+### Pasadena — `/home-remodeling-pasadena-ca/`
+
+1. “Every project needs proper insulation, electrical, and flooring that doesn't feel like an afterthought. LA County's ADU permitting process has its own quirks, and we manage that part start to finish.” → “(deleted)”
+2. Company name made consistent: "Level Up Remodeling Contractor" and "Level Up contractor" → "Level Up Contractor" (their name everywhere else).
+
+### Porter Ranch — `/home-remodeling-porter-ranch-ca/`
+
+1. “Our online calculators for kitchens, bathrooms, room additions and ADUs can give you a starting range.” → “(deleted)”
+2. Company name made consistent: "Level Up Remodeling Contractor" and "Level Up contractor" → "Level Up Contractor" (their name everywhere else).
+
+### Sherman Oaks — `/home-remodeling-sherman-oaks/`
+
+1. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").
+
+### Simi Valley — `/home-remodeling-simi-valley-ca/`
+
+1. “Our Home Remodeling Services in Santa Clarita” → “Our Home Remodeling Services in Simi Valley”
+2. Company name made consistent: "Level Up Remodeling Contractor" and "Level Up contractor" → "Level Up Contractor" (their name everywhere else).
+
+### Thousand Oaks — `/home-remodeling-thousand-oaks-ca/`
+
+1. “Home Remodeling Contractor in Thousand Oaks,CA” → “Home Remodeling Contractor in Thousand Oaks, CA”
+2. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").
+
+### Woodland Hills — `/home-remodeling-woodland-hills-ca/`
+
+1. “Home Remodeling Woodland Hills,CA” → “Home Remodeling Woodland Hills, CA”
+2. “Our Home Remodeling Services in Calabasas” → “Our Home Remodeling Services in Woodland Hills”
+3. Missing space restored between two sentences their page ran together (two paragraphs joined, e.g. "work.Many").

@@ -39,7 +39,7 @@
     },
     {
       "type": "paragraph",
-      "text": "If you have consented to receive text messages from Level Up Contractor INC, you may receive messages related to the following:\nFollow-up messages\nPromotions or offers",
+      "text": "If you have consented to receive text messages from Level Up Contractor Inc., you may receive messages related to the following:\nFollow-up messages\nPromotions or offers",
       "section": 2
     },
     {
@@ -72,7 +72,7 @@
     },
     {
       "type": "paragraph",
-      "text": "You may opt-in to receive SMS messages from Level Up Contractor INC in the following ways:",
+      "text": "You may opt-in to receive SMS messages from Level Up Contractor Inc. in the following ways:",
       "section": 2
     },
     {
@@ -167,6 +167,22 @@
       "after": "Level Up Contractor INC,",
       "rule": "5",
       "note": "space before the comma"
+    },
+    {
+      "where": "blocks[5].text",
+      "kind": "fix-name",
+      "before": "Level Up Contractor INC",
+      "after": "Level Up Contractor Inc.",
+      "rule": "5",
+      "note": "the legal name as the Privacy Policy and the footer write it"
+    },
+    {
+      "where": "blocks[11].text",
+      "kind": "fix-name",
+      "before": "Level Up Contractor INC",
+      "after": "Level Up Contractor Inc.",
+      "rule": "5",
+      "note": "the legal name as the Privacy Policy and the footer write it"
     }
   ]
 }

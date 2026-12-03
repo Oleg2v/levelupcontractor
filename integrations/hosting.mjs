@@ -54,12 +54,15 @@ const PRIVATE = ['admin/index.html'];
 
 export default function hosting() {
   let root = process.cwd();
+  /** @type {URL | null} */
+  let siteUrl = null;
   return {
     name: 'lu-hosting',
     hooks: {
       'astro:config:done': ({ config }) => {
         root = fileURLToPath(config.root);
         const site = config.site ? new URL(config.site) : null;
+        siteUrl = site;
         if (INDEX && !(site && site.protocol === 'https:' && /^(www\.)?levelupcontractor\.com$/.test(site.hostname))) {
           throw new Error(
             `lu-hosting: LU_INDEX=1 makes every page indexable, but site is ${site ? site.href : 'not set'}: set site to https://levelupcontractor.com in astro.config.mjs first (canonical, og:url and the JSON-LD are built on it). The concept builds without LU_INDEX.`,
@@ -142,10 +145,60 @@ export default function hosting() {
         ].join('\n');
         await writeFile(target, body);
         const rules = body.split('\n').filter((l) => l && !l.startsWith('#')).length;
-        const pending = redirects.filter((x) => !known.get(x.to)?.built).map((x) => x.to);
+        const pending = redirects.filter((x) => !x.to.endsWith('.xml') && !known.get(x.to)?.built).map((x) => x.to);
         const built = routes.filter((r) => r.built).length;
         logger.info(`routes: ${built} of ${routes.length} kept URLs built; ${pages.size} page(s) in dist (+ 404.html)`);
         logger.info(`_redirects: ${rules} rules for ${redirects.length} retired URLs${pending.length ? `; ${new Set(pending).size} target(s) not built yet: ${[...new Set(pending)].join(', ')}` : ''}`);
+
+        // — 5. Sitemaps and the feed at their WordPress addresses (Yoast: /sitemap_index.xml →
+        //   page-, post-, category-sitemap.xml; WordPress: /feed/, 301 to /feed.xml in routes.ts),
+        //   so what Search Console and readers already know keeps answering. Built pages of the
+        //   URL map only (no paged lists, no thank-you page); posts with their dates. —
+        if (siteUrl) {
+          const abs = (p) => new URL(p, siteUrl).href;
+          const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const blogDir = path.join(root, 'src/content/blog');
+          const posts = new Map();
+          for (const f of (await readdir(blogDir)).filter((f) => f.endsWith('.json'))) {
+            const p = JSON.parse(await readFile(path.join(blogDir, f), 'utf8'));
+            posts.set(p.path, p);
+          }
+          const live = routes.filter((r) => r.built && pages.has(r.path) && !/\/page\/\d+\/$/.test(r.path) && r.template !== 'thankyou');
+          const urlset = (list) =>
+            `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list
+              .map((r) => {
+                const p = posts.get(r.path);
+                const mod = p ? p.modified || p.date : null;
+                return `  <url><loc>${esc(abs(r.path))}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}</url>`;
+              })
+              .join('\n')}\n</urlset>\n`;
+          const maps = {
+            'page-sitemap.xml': live.filter((r) => r.template !== 'post' && r.template !== 'category'),
+            'post-sitemap.xml': live.filter((r) => r.template === 'post'),
+            'category-sitemap.xml': live.filter((r) => r.template === 'category'),
+          };
+          for (const [name, list] of Object.entries(maps)) await writeFile(path.join(out, name), urlset(list));
+          await writeFile(
+            path.join(out, 'sitemap_index.xml'),
+            `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(maps)
+              .map((n) => `  <sitemap><loc>${esc(abs('/' + n))}</loc></sitemap>`)
+              .join('\n')}\n</sitemapindex>\n`,
+          );
+          const feedPosts = [...posts.values()]
+            .filter((p) => !p.draft && known.get(p.path)?.built)
+            .sort((a, b) => (a.date < b.date ? 1 : -1))
+            .slice(0, 20);
+          await writeFile(
+            path.join(out, 'feed.xml'),
+            `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n  <title>Level Up Contractor</title>\n  <link>${esc(abs('/blog/'))}</link>\n  <atom:link href="${esc(abs('/feed.xml'))}" rel="self" type="application/rss+xml" />\n  <description>${esc(known.get('/blog/')?.description ?? 'Level Up Contractor blog')}</description>\n  <language>en-US</language>\n${feedPosts
+              .map(
+                (p) =>
+                  `  <item><title>${esc(p.title)}</title><link>${esc(abs(p.path))}</link><guid isPermaLink="true">${esc(abs(p.path))}</guid><pubDate>${new Date(p.date).toUTCString()}</pubDate>${p.excerpt ? `<description>${esc(p.excerpt)}</description>` : ''}</item>`,
+              )
+              .join('\n')}\n</channel>\n</rss>\n`,
+          );
+          logger.info(`sitemaps: ${Object.entries(maps).map(([n, l]) => `${n} ${l.length}`).join(', ')} (+ sitemap_index.xml); feed.xml ${feedPosts.length} posts`);
+        }
 
         // — 4. Indexing (LU_INDEX=1) —
         const headersFile = path.join(out, '_headers');
@@ -153,7 +206,7 @@ export default function hosting() {
         const htmlFiles = (await walk(out)).filter((p) => p.endsWith('.html'));
         if (INDEX) {
           await writeFile(headersFile, headers.replace(NOINDEX_HEADER, ''));
-          await writeFile(path.join(out, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+          await writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\n${siteUrl ? `\nSitemap: ${new URL('/sitemap_index.xml', siteUrl).href}\n` : ''}`);
           const home = await readFile(path.join(out, 'index.html'), 'utf8');
           if (!/<meta name="robots" content="index, follow/.test(home)) throw new Error('lu-hosting: LU_INDEX=1 but the homepage is not index, follow (src/data/seo.ts)');
           logger.warn('indexing: ON (LU_INDEX=1): pages say index, follow; X-Robots-Tag dropped from _headers. This build is for levelupcontractor.com only.');

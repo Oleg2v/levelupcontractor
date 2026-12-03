@@ -30,6 +30,7 @@
  * today, keeps the 404 and thank-you pages out (noindex, follow, as live), drops the header,
  * and adds the Search Console verification tag. See deploy/README.md.
  */
+import locations from './locations.json';
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
@@ -183,10 +184,8 @@ export async function seoFor(path: string, site: URL | undefined, o: SeoProps = 
         postalCode: company.address.postalCode,
         addressCountry: company.address.country,
       },
-      areaServed: [
-        'San Fernando Valley', 'West Hills', 'Sherman Oaks', 'Calabasas', 'Encino', 'Pasadena', 'Malibu',
-        'Burbank', 'Glendale', 'Thousand Oaks', 'Santa Clarita',
-      ].map((name) => ({ '@type': 'Place', name })),
+      // (the Valley, the office's city and every city page: src/data/locations.json)
+      areaServed: ['San Fernando Valley', 'West Hills', ...locations.map((l) => l.city)].map((name) => ({ '@type': 'Place', name })),
       hasCredential: {
         '@type': 'EducationalOccupationalCredential',
         credentialCategory: 'license',

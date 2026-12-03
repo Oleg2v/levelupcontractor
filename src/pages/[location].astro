@@ -1,0 +1,134 @@
+---
+/**
+ * The city pages (/home-remodeling-<city>-ca/, 18 of them): their live pages carried over at the
+ * same URLs, so the rankings they hold come with them (docs/migration/seo-migration.md). Copy:
+ * src/data/locations.json, read from the crawl of their site and placed by section, verbatim
+ * except the edits listed in each entry's `edits` (and docs/migration/content-edits.md).
+ *
+ * Cover (Type: their eyebrow, their H1, the first intro paragraph as the standfirst, the fact
+ * row, the actions) → the chapters their page has, in their order: Overview (the rest of the
+ * intro) · Why us · Services (rows linking to the service pages) · Local knowledge (their
+ * "Things to Know" / cost-factor section) · Process → Reviews (their reviews block, the review of
+ * another company dropped: src/data/area-reviews.ts) → Service area (their paragraph, then every
+ * other city page and the hub) → FAQ (FAQPage JSON-LD) → their closing ("Ready to Start?") → the
+ * contact band → footer.
+ */
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import Contents from '../components/contents/Contents.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import Prose from '../components/prose/Prose.astro';
+import Rows from '../components/rows/Rows.astro';
+import Faq from '../components/sections/Faq.astro';
+import Reviews from '../components/sections/Reviews.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import { crumbTrail, serviceFacts } from '../components/cover/cover';
+import type { Row } from '../components/rows/rows';
+import { areaReviews } from '../data/area-reviews';
+import { escapeHtml } from '../data/holds';
+import locations from '../data/locations.json';
+import { href, staticPathsOf, type Route } from '../data/routes';
+
+export const getStaticPaths = () => staticPathsOf('location');
+
+type Para = { text: string; links?: { text: string; href: string }[] };
+type Section = { kind: 'intro' | 'why' | 'services' | 'local' | 'process'; title: string | null; lead: Para[]; rows: { title: string; text: Para[]; href?: string }[] };
+
+const { route: here } = Astro.props as { route: Route };
+const path = here.path;
+const page = locations.find((l) => l.path === path);
+if (!page) throw new Error(`[location] ${path}: no entry in src/data/locations.json`);
+const sections = page.sections as Section[];
+
+/** Internal links go through the URL map (a page not built yet falls back to home). */
+const linkTo = (u: string) => (u.startsWith('/') ? href(u, '/') : u);
+/** A paragraph as inline HTML: escaped, with its links on their first occurrence. */
+const inline = (p: Para): string => {
+  let h = escapeHtml(p.text);
+  for (const l of p.links ?? []) {
+    const t = escapeHtml(l.text);
+    const at = h.indexOf(t);
+    if (at < 0) continue;
+    h = `${h.slice(0, at)}<a href="${escapeHtml(linkTo(l.href))}">${t}</a>${h.slice(at + t.length)}`;
+  }
+  return h;
+};
+const paras = (ps: Para[]) => ps.map((p) => `<p>${inline(p)}</p>`).join('');
+const plainOf = (ps: Para[]) => ps.map((p) => p.text).join(' ');
+const rowsOf = (s: Section): Row[] => s.rows.map((r) => ({ title: r.title, html: r.text.map(inline).join(' ') || undefined, href: r.href ? href(r.href, '') || undefined : undefined }));
+
+// — The cover: the first intro paragraph is the standfirst; the rest is the Overview —
+const intro = sections.find((s) => s.kind === 'intro');
+const [first, ...restIntro] = intro?.lead ?? [];
+const standfirst = first?.text;
+
+// — Chapters, in their order —
+type Theme = 'limestone' | 'paper' | 'sand';
+const LABEL: Record<Section['kind'], string> = { intro: 'Overview', why: 'Why us', services: 'Services', local: 'Local knowledge', process: 'Process' };
+const ID: Record<Section['kind'], string> = { intro: 'overview', why: 'why-us', services: 'services', local: 'local-knowledge', process: 'process' };
+const body = sections
+  .map((s) => (s.kind === 'intro' ? { ...s, lead: restIntro } : s))
+  .filter((s) => s.lead.length || s.rows.length);
+const others = locations.filter((l) => l.path !== path);
+const slots = [
+  ...body.map((s) => ({ id: ID[s.kind], label: LABEL[s.kind], theme: (s.kind === 'process' ? 'sand' : s.kind === 'services' ? 'paper' : 'limestone') as Theme, section: s })),
+  { id: 'reviews', label: 'Reviews', theme: 'paper' as Theme, section: null },
+  { id: 'service-area', label: 'Service area', theme: 'limestone' as Theme, section: null },
+  { id: 'faq', label: 'FAQ', theme: 'limestone' as Theme, section: null },
+].filter((s) => s.id !== 'faq' || page.faq.items.length);
+const chapters = slots.map((s, i) => ({ ...s, index: String(i + 1).padStart(2, '0') }));
+const ch = (id: string) => chapters.find((c) => c.id === id)!;
+
+const faqItems = page.faq.items.map((f) => ({ q: f.q, a: (f.a as Para[]).map(inline).join(' '), text: plainOf(f.a as Para[]) }));
+
+const trail = crumbTrail([{ label: 'Service areas', path: '/service-areas/', fallback: null }], { label: page.city, path });
+const hub = href('/service-areas/', '');
+const areaList =
+  `<ul class="areas-list">${others.map((l) => `<li><a href="${escapeHtml(l.path)}">${escapeHtml(l.city)}</a></li>`).join('')}</ul>` +
+  (hub ? `<p><a href="${hub}">View all service areas</a></p>` : '');
+---
+<Base navTone="dark" themeColor="#f8f5f4" breadcrumbs={trail.seo} faq={faqItems.map((f) => ({ q: f.q, a: f.text }))} hasContents={chapters.length >= 4}>
+  <Cover
+    variant="type"
+    crumbs={trail.items}
+    eyebrow={page.eyebrow}
+    h1={page.h1}
+    h1Style="cover"
+    standfirst={standfirst}
+    facts={serviceFacts}
+    actions="consult+phone"
+    aside="roof"
+    height="screen"
+  />
+
+  {chapters.length >= 4 && <Contents chapters={chapters.map((c) => ({ id: c.id, index: c.index, label: c.label }))} title="Contents" />}
+
+  {chapters.filter((c) => c.section).map((c) => (
+    <Chapter id={c.id} index={c.index} label={c.label} title={c.section!.title ?? undefined} theme={c.theme} lead={c.section!.rows.length && c.section!.lead.length ? c.section!.lead.map(inline).join(' ') : undefined} sheet reviewName={c.label}>
+      {c.section!.rows.length > 0 ? <Rows items={rowsOf(c.section!)} /> : <Prose html={paras(c.section!.lead)} />}
+    </Chapter>
+  ))}
+
+  <Reviews variant="list" id="reviews" index={ch('reviews').index} items={areaReviews.items} title={areaReviews.title} lead={areaReviews.lead} />
+
+  <Chapter id="service-area" index={ch('service-area').index} label="Service area" title={page.area.title} theme="limestone" lead={(page.area.text as Para[]).map(inline).join(' ')} sheet reviewName="Service area">
+    <Prose html={areaList} />
+  </Chapter>
+
+  {page.faq.items.length > 0 && (
+    <Faq frame="doc" id="faq" index={ch('faq').index} label="FAQ" title={page.faq.title} lead={plainOf(page.faq.lead as Para[]) || null} items={faqItems.map((f) => ({ q: f.q, a: f.a }))} max={6} />
+  )}
+
+  <Chapter id="next-step" index={String(chapters.length + 1).padStart(2, '0')} label="Next step" title={page.closing.title} theme="sand" lead={(page.closing.text as Para[]).map(inline).join(' ')} reviewName="Next step" class="chapter--close" />
+
+  <Contact index={null} page={path} />
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  @supports (--lu-later: 1) {
+  :global(.prose .areas-list) { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem 1.5rem; }
+  :global(.prose .areas-list li + li) { margin-top: 0; }
+  }
+</style>

@@ -1,0 +1,82 @@
+---
+/**
+ * The legal pages (/privacy-policy/, /terms-and-conditions/): their text, carried over at the same
+ * URLs (the footer and the contact form's consent line link to them; Google Ads and the SMS
+ * provider expect them). Copy: the pages collection, verbatim with the entry's `edits`.
+ *
+ * Their WordPress text is a run of paragraphs; its structure is read back from it: a block equal
+ * to the H1 is dropped (their page repeats it), a short title-case line (alone, or as the first
+ * line of a paragraph) is an H2, a run of "– " lines is a list, an ordered list keeps its
+ * "Label: text" leads in bold, the e-mail address is a mailto link.
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import Prose from '../components/prose/Prose.astro';
+import Footer from '../components/sections/Footer.astro';
+import { crumbTrail } from '../components/cover/cover';
+import { escapeHtml } from '../data/holds';
+import { staticPathsOf, type Route } from '../data/routes';
+import { company } from '../data/site';
+
+export const getStaticPaths = () => staticPathsOf('legal');
+
+const { route: here } = Astro.props as { route: Route };
+const entry = await getEntry('pages', here.path.slice(1, -1));
+if (!entry) throw new Error(`[legal] ${here.path}: no collection entry`);
+const h1 = entry.data.h1;
+
+const TITLE = /^[A-Z][A-Za-z’' ,&-]{2,58}[A-Za-z]$/;
+const isTitle = (line: string) => TITLE.test(line.trim()) && !/Level Up/.test(line);
+/** Escaped text with their links, and the e-mail address as a mailto link. */
+const inline = (text: string, links: { text: string; href: string }[] = []) => {
+  let h = escapeHtml(text);
+  for (const l of links) h = h.replace(escapeHtml(l.text), `<a href="${escapeHtml(l.href)}" rel="noopener">${escapeHtml(l.text)}</a>`);
+  return h.replace(company.email, `<!--email_off--><a href="mailto:${company.email}">${company.email}</a><!--/email_off-->`);
+};
+const lead = (item: string) => {
+  const m = /^([A-Z][A-Za-z ]{2,40}):\s+(.+)$/s.exec(item);
+  return m ? `<strong>${escapeHtml(m[1])}:</strong> ${inline(m[2])}` : inline(item);
+};
+
+const out: string[] = [];
+let dash: string[] = [];
+const flush = () => {
+  if (dash.length) out.push(`<ul>${dash.map((d) => `<li>${d}</li>`).join('')}</ul>`);
+  dash = [];
+};
+for (const b of entry.data.blocks) {
+  if (b.type === 'heading') {
+    flush();
+    if (b.text.trim() !== h1) out.push(`<h2>${escapeHtml(b.text)}</h2>`);
+    continue;
+  }
+  if (b.type === 'list') {
+    flush();
+    const tag = b.ordered ? 'ol' : 'ul';
+    out.push(`<${tag}>${b.items.map((i) => `<li>${lead(i)}</li>`).join('')}</${tag}>`);
+    continue;
+  }
+  if (b.type !== 'paragraph') continue;
+  const links = 'links' in b ? (b.links ?? []) : [];
+  const lines = b.text.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 1 && /^[–-]\s/.test(lines[0])) {
+    dash.push(inline(lines[0].replace(/^[–-]\s+/, ''), links));
+    continue;
+  }
+  flush();
+  if (isTitle(lines[0]) && (lines.length > 1 || b.text.length < 60)) out.push(`<h2>${escapeHtml(lines.shift()!)}</h2>`);
+  if (lines.length) out.push(`<p>${lines.map((l) => inline(l, links)).join('<br />')}</p>`);
+}
+flush();
+
+const trail = crumbTrail([], { label: here.label, path: here.path });
+---
+<Base navTone="dark" themeColor="#f8f5f4" breadcrumbs={trail.seo}>
+  <Cover variant="type" crumbs={trail.items} h1={h1} h1Style="legal" aside="none" height="auto" />
+  <Chapter id="text" index="01" label={h1} theme="limestone" reviewName="Text">
+    <Prose html={out.join('')} />
+  </Chapter>
+  <Footer slot="footer" />
+</Base>

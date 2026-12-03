@@ -24,7 +24,10 @@ import { chromeModel, type ChromeLink } from '../../layouts/links';
 
 const m = chromeModel(Astro.url.pathname);
 const services: ChromeLink[] = m.series;
-const pages: ChromeLink[] = [m.services, m.adu, m.gallery, m.about, ...(m.blog ? [m.blog] : []), m.contact];
+// (Service areas: the hub of the city pages, footer only; it carries their city pages' rankings)
+const here = Astro.url.pathname;
+const areasLink: ChromeLink = { label: 'Service areas', href: '/service-areas/', real: true, current: here === '/service-areas/', active: /^\/home-remodeling-/.test(here) };
+const pages: ChromeLink[] = [m.services, m.adu, m.gallery, areasLink, m.about, ...(m.blog ? [m.blog] : []), m.contact];
 const door = (l: ChromeLink) => (l.href.startsWith('/') && !l.href.startsWith('/#') ? 'up' : undefined);
 const social = [
   { label: 'Instagram', href: links.instagram },
