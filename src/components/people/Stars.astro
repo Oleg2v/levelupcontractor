@@ -26,15 +26,15 @@ const stars = [0, 1, 2, 3, 4];
 >
   {v < 5 && (
     <span class="stars__row stars__row--base" aria-hidden="true">
-      {stars.map(() => <svg class="stars__star" focusable="false"><use href="#i-star" /></svg>)}
+      {stars.map(() => <svg class="stars__star"><use href="#i-star" /></svg>)}
     </span>
   )}
   <span class="stars__row stars__row--fill" aria-hidden="true">
-    {stars.map(() => <svg class="stars__star" focusable="false"><use href="#i-star" /></svg>)}
+    {stars.map(() => <svg class="stars__star"><use href="#i-star" /></svg>)}
   </span>
 </span>
 
-<style>
+<style is:global>
   /* Deferred CSS (below the first screen on every page; integrations/css-split.mjs) */
   @supports (--lu-later: 1) {
   .stars {

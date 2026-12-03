@@ -62,8 +62,8 @@ const lastWord = (v: string): [string, string] => {
                   <>
                     <span class="proof__text">{r.value}</span>
                     <span class="proof__stars" style={starsStyle(r.value)} aria-hidden="true">
-                      <span class="proof__stars-row">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
-                      <span class="proof__stars-row proof__stars-row--fill">{FIVE.map(() => <svg class="proof__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                      <span class="proof__stars-row">{FIVE.map(() => <svg class="proof__star"><use href="#i-star" /></svg>)}</span>
+                      <span class="proof__stars-row proof__stars-row--fill">{FIVE.map(() => <svg class="proof__star"><use href="#i-star" /></svg>)}</span>
                     </span>
                     <svg class="icon proof__go" aria-hidden="true"><use href={external(r.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
                   </>

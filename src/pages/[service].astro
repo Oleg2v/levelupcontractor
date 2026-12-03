@@ -396,7 +396,8 @@ const seriesIndex: TurnSeriesItem[] = series.map((s) => ({ word: s.word, href: s
 // — The contact band: the service's chip and photo, captioned with the series word (without a
 //   photo: the open door with its own caption) —
 const bandPhoto = fill.band?.photo;
-const bandCaption = bandPhoto ? service.word : undefined;
+// (the default door photo is captioned "General remodeling": right on that page, wrong on Garage conversions, which shows it bare)
+const bandCaption = bandPhoto ? service.word : service.key === 'garage' ? '' : undefined;
 ---
 <Base navTone="dark" themeColor="#f8f5f4" image={cover?.src} breadcrumbs={trail.seo} faq={faqItems.map((f) => ({ q: f.q, a: f.text }))} hasContents={chapters.length >= 4}>
   {plate && <Fragment slot="head"><CoverPreload variant="bleed" plate={plate} /></Fragment>}

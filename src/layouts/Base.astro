@@ -541,7 +541,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
                   {p ? (
                     <img id={`svp-${s.item.key}`} src={p.src} srcset={p.srcset} sizes="300px" width="480" height="600" alt="" loading="lazy" decoding="async" style={`object-position:${p.position}`} />
                   ) : (
-                    <span class="svc-panel__tile"><svg viewBox="-8 -12 224 200" focusable="false"><path d="M0 176 104 96 208 176M0 128 104 48 208 128M0 80 104 0 208 80" /></svg></span>
+                    <span class="svc-panel__tile"><svg viewBox="-8 -12 224 200"><path d="M0 176 104 96 208 176M0 128 104 48 208 128M0 80 104 0 208 80" /></svg></span>
                   )}
                 </span>
               );

@@ -39,7 +39,7 @@ const chevrons = ['M0 176 L104 96 L208 176', 'M0 128 L104 48 L208 128', 'M0 80 L
   aria-hidden="true"
   data-init={draw === 'once' ? 'roof' : undefined}
 >
-  <svg viewBox="-8 -12 224 200" focusable="false">
+  <svg viewBox="-8 -12 224 200">
     {chevrons.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}
   </svg>
 </span>

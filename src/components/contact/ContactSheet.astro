@@ -176,7 +176,7 @@ const roof = ['M1 11 L7 7 L13 11', 'M1 8 L7 4 L13 8', 'M1 5 L7 1 L13 5'];
               <span class="cs-rail__idx">
                 {pad(i + 1)}
                 {i === 0 && (
-                  <svg class="cs-rail__roof" viewBox="0 0 14 12" aria-hidden="true" focusable="false">
+                  <svg class="cs-rail__roof" viewBox="0 0 14 12" aria-hidden="true">
                     {roof.map((d, k) => <path d={d} pathLength="1" style={`--k:${k}`} />)}
                   </svg>
                 )}

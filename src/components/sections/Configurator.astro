@@ -86,7 +86,7 @@ const [sMin, sMax] = TYPES[START].sqft;
   aria-labelledby="design-your-adu-title"
 >
   <!-- Local line icons for the three ADU types (same 24px grid / 1.25 stroke as the site sprite). -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="cfg-i-garage" viewBox="0 0 24 24"><path d="M3.5 10.5L12 4l8.5 6.5M5.5 9.5v10h13v-10M8.5 19.5v-6h7v6M8.5 15.5h7M8.5 17.5h7"/></symbol>
     <symbol id="cfg-i-detached" viewBox="0 0 24 24"><path d="M5 11.5L12 5.5l7 6M6.75 10.25V18.5h10.5v-8.25M10.5 18.5V14h3v4.5M2.5 18.5h19"/></symbol>
     <symbol id="cfg-i-jadu" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M5.5 9.5v10h13v-10"/><path d="M12 19.5v-6.25h6.5M14.75 19.5v-3"/></symbol>
@@ -356,7 +356,7 @@ const [sMin, sMax] = TYPES[START].sqft;
         <!-- Your design + CTA -->
         <div class="cfg-total" data-cfg-in>
           <div class="cfg-total__head">
-            <svg class="cfg-total__mark" aria-hidden="true" focusable="false"><use href="#cfg-mark" /></svg>
+            <svg class="cfg-total__mark" aria-hidden="true"><use href="#cfg-mark" /></svg>
             <p class="cfg-legend"><span>Your design</span></p>
             <p class="cfg-total__title"><span class="cfg-roll" data-cfg-roll="type"><span>{TYPES[initial.type].label}</span></span></p>
           </div>
@@ -445,7 +445,7 @@ const [sMin, sMax] = TYPES[START].sqft;
       </div>
 
       <div class="cfg-lead__view cfg-lead__done" data-cfg-lead-done hidden tabindex="-1" aria-labelledby="cfg-lead-done-title">
-        <svg class="cfg-lead__mark" viewBox="-8 -12 224 200" aria-hidden="true" focusable="false">
+        <svg class="cfg-lead__mark" viewBox="-8 -12 224 200" aria-hidden="true">
           <path pathLength="1" d="M0 80L104 0L208 80" />
           <path pathLength="1" d="M0 128L104 48L208 128" />
           <path pathLength="1" d="M0 176L104 96L208 176" />

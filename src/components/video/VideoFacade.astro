@@ -51,7 +51,7 @@ const watch = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start 
     ) : (
       <Img src={poster} alt="" cropW={poster.width} span="text" position="50% 50%" class="video__pic" imgClass="video__img" />
     )}
-    <span class="video__play" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-play" /></svg></span>
+    <span class="video__play" aria-hidden="true"><svg class="icon"><use href="#i-play" /></svg></span>
     <span class="sr-only">Play video: {word}<span data-video-tab> (opens in a new tab)</span></span>
   </a>
 </figure>

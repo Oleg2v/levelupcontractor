@@ -47,8 +47,8 @@ const SR: Record<'cslb' | 'yelp', string> = {
             {c.verify === 'yelp' && <span class="sr-only"> on Yelp</span>}
             {c.stars && (
               <span class="fact__stars" style={starsStyle(c.value)} aria-hidden="true">
-                <span class="fact__stars-row">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
-                <span class="fact__stars-row fact__stars-row--fill">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                <span class="fact__stars-row">{FIVE.map(() => <svg class="fact__star"><use href="#i-star" /></svg>)}</span>
+                <span class="fact__stars-row fact__stars-row--fill">{FIVE.map(() => <svg class="fact__star"><use href="#i-star" /></svg>)}</span>
               </span>
             )}
             <svg class="icon fact__go" aria-hidden="true"><use href={external(c.href) ? '#i-arrow-up-right' : '#i-arrow'} /></svg>
@@ -59,8 +59,8 @@ const SR: Record<'cslb' | 'yelp', string> = {
             {c.value}
             {c.stars && (
               <span class="fact__stars" style={starsStyle(c.value)} aria-hidden="true">
-                <span class="fact__stars-row">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
-                <span class="fact__stars-row fact__stars-row--fill">{FIVE.map(() => <svg class="fact__star" focusable="false"><use href="#i-star" /></svg>)}</span>
+                <span class="fact__stars-row">{FIVE.map(() => <svg class="fact__star"><use href="#i-star" /></svg>)}</span>
+                <span class="fact__stars-row fact__stars-row--fill">{FIVE.map(() => <svg class="fact__star"><use href="#i-star" /></svg>)}</span>
               </span>
             )}
           </>
