@@ -8,11 +8,9 @@
  * Pictures (decorative, aria-hidden; the row repeats them in words):
  * - touch devices (anything but a fine pointer that can hover): an 88 × 110 thumbnail of the
  *   service's 4:5 cover crop at each row's right, the text wrapping round it;
- * - fine pointers: no thumbnails; the same frames become one 240 × 300 preview that follows the
- *   pointer over the list and wipes up from one service to the next, through track A's `preview`
- *   module (data-init; the markup contract is in src/components/preview/preview.init.ts). On
- *   keyboard focus it anchors at the focused row's right edge. Until the module runs (and without
- *   JS) the frames stay hidden: nothing is lost, the rows say it all.
+ * - fine pointers: no pictures. (A preview that followed the pointer over the list was taken out
+ *   on the owner's review, 2026-12: it distracted from the rows. The frames stay in the markup for
+ *   the door morph and stay hidden, as before the preview module ever ran.)
  * Garage conversions has no photo (Q1): the roof mark on an orange tile stands in.
  * Each row is a door (data-vt="deeper": the word and the frame morph into the service's cover)
  * when it leads to a service page. A row whose page is not built yet (routes.ts href falls back to
@@ -32,7 +30,7 @@ export type Props = ServiceIndexProps;
 const { title, rows, current } = Astro.props;
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
-<div class="sx" data-init="preview" data-preview="follow">
+<div class="sx">
   <h2 class="label sx__title" id="sx-title">{title}</h2>
   <ol class="sx__list" role="list" aria-labelledby="sx-title">
     {rows.map((r, i) => {
