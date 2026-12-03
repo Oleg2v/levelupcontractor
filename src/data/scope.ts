@@ -14,7 +14,14 @@
  */
 
 /** The sub-galleries built this round (track C): raise as their photos are described. */
-export const GALLERIES_BUILT: readonly string[] = ['/kitchen-remodeling-gallery/'];
+export const GALLERIES_BUILT: readonly string[] = [
+  '/kitchen-remodeling-gallery/',
+  '/bathroom-remodeling-gallery/',
+  '/adu-gallery/',
+  '/room-addition-gallery/',
+  '/backyard-remodeling-gallery/',
+  '/general-remodeling-gallery/',
+];
 
 /** The blog list pages built this round (track D): /blog/ only; 9 when every page is built. */
 export const LIST_PAGES_BUILT = 1;
