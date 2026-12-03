@@ -13,7 +13,8 @@
  *   a service → the services hub (/our-services/), else /#services
  *   Gallery → /#work · About → /#ray · Contact → /#contact · Blog: left out until /blog/ is built
  *   Privacy Policy, Terms and Conditions: left out until built
- *   Design your ADU → /#design-your-adu (on the ADU and garage pages their own #design-your-adu)
+ *   Design your ADU → the ADU page's #design-your-adu once it is built, else /#design-your-adu
+ *   (the homepage and the ADU and garage pages: their own #design-your-adu)
  */
 import { route, type Route } from '../data/routes';
 import { series, seriesItem, seriesOfPath, type SeriesItem } from '../data/series';
@@ -94,8 +95,11 @@ function build(pathname: string): ChromeModel {
     return { item, label: item.word, href: real ? item.path : services.href, real, current: real && pathname === item.path, active: false };
   });
   // Design your ADU: the 3D studio on the homepage, and on the ADU and garage pages (their own)
-  const studioHere = home || pathname === seriesItem('adus').path || pathname === seriesItem('garage').path;
-  const adu: ChromeLink = { label: 'Design your ADU', href: studioHere ? '#design-your-adu' : '/#design-your-adu', real: false, current: false, active: false };
+  // (elsewhere: the ADU page's own studio once it is built, so what follows it is ADU content, not
+  // the homepage's other services: the owner's review; the homepage's until then)
+  const aduPath = seriesItem('adus').path;
+  const studioHere = home || pathname === aduPath || pathname === seriesItem('garage').path;
+  const adu: ChromeLink = { label: 'Design your ADU', href: studioHere ? '#design-your-adu' : isBuilt(aduPath) ? `${aduPath}#design-your-adu` : '/#design-your-adu', real: false, current: false, active: false };
   const blogLink = link('/blog/', '', 'Blog', here?.template === 'post' || here?.template === 'category' || (here?.template === 'blog' && here.page !== undefined));
   return {
     home,

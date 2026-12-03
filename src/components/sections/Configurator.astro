@@ -20,7 +20,16 @@ import { TYPES, defaults, estimate } from '../configurator/pricing';
 import type { AduConfig, AduType, Finish } from '../configurator/types';
 import { company } from '../../data/site';
 
-const START: AduType = 'detached';
+/**
+ * Props (design spec 2.2), for the ADU and garage service pages; the homepage passes none and is
+ * unchanged. `start`: the type the studio opens on (ADU: detached; Garage: garage). `rail`:
+ * "hide" fades the contents rail out over the studio (data-rail, like a Chapter).
+ */
+interface Props {
+  start?: AduType;
+  rail?: 'hide';
+}
+const { start: START = 'detached', rail } = Astro.props as Props;
 const initial = defaults(START);
 // Only the typical timeline is read (Level Up's published table, narrowed by the spec).
 const { monthsLow, monthsHigh } = estimate(initial);
@@ -73,6 +82,7 @@ const [sMin, sMax] = TYPES[START].sqft;
   data-hide-sticky
   data-cfg
   data-cfg-type={START}
+  data-rail={rail}
   aria-labelledby="design-your-adu-title"
 >
   <!-- Local line icons for the three ADU types (same 24px grid / 1.25 stroke as the site sprite). -->

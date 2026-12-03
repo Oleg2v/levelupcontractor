@@ -39,14 +39,16 @@ export interface RowsProps {
   groups?: RowGroup[];
 }
 
-/** Split a list item at its lead: the first colon, else the first spaced dash ("Title – text").
+/** Split a list item at its lead: the first colon, else the first spaced dash ("Title – text"; an
+ *  en or em dash also when only the space after it is there: "Solutions– Ideal…", Bathrooms r12).
  *  The text after it is unchanged; an item without a lead is all text (no title). */
+const LEAD_DASH = /\s[–—-]\s|[–—]\s/;
 export function splitLead(item: string): { title: string; text: string } | null {
   const colon = item.indexOf(':');
-  const dash = item.search(/\s[–—-]\s/);
+  const dash = item.search(LEAD_DASH);
   const at = colon >= 0 && (dash < 0 || colon < dash) ? colon : dash;
   if (at <= 0) return null;
-  const sep = at === colon ? 1 : (/\s[–—-]\s/.exec(item.slice(at))?.[0].length ?? 3);
+  const sep = at === colon ? 1 : (LEAD_DASH.exec(item.slice(at))?.[0].length ?? 3);
   const title = item.slice(0, at).trim();
   const text = item.slice(at + sep).trim();
   return title ? { title, text } : null;

@@ -1,19 +1,22 @@
 ---
 /**
  * The service pages (design spec 3.3, 4): seven volumes of one series, one template. A page is
- * built once its fill exists (src/data/fills/<slug>.ts; this round: Kitchens), so nothing renders
- * a page nobody has filled: routes.ts applies that rule (`built`, src/data/scope.ts), so links to
- * the others (the turn, the "All services" index) go to the services hub meanwhile.
+ * built once its fill exists (src/data/fills/<slug>.ts; all seven), so nothing renders a page
+ * nobody has filled: routes.ts applies that rule (`built`, src/data/scope.ts), so links to a page
+ * not built (the turn, the "All services" index) go to the services hub meanwhile.
  *
  * Slots, in canonical order (numbered 01…N after the empty ones are removed; labels spec 9):
- *   Cover (Bleed) · Overview · Why us · Services · Before & after · Process (+ CTA band) ·
- *   Gallery · Reviews · FAQ · Turn (+ All services) · the contact band · the footer.
- * (Design your ADU, Permits / Local knowledge and the build sequence belong to the ADU, Garage,
- * Room additions and General pages: they join this template with those pages.)
+ *   Cover (Bleed; Type with the roof mark on Garage, Q1) · Overview · Why us · Services · Design
+ *   your ADU (the homepage's 3D studio: after Why us on Garage, after Services on ADU) · Before &
+ *   after (stacked pairs, or Room additions' build sequence; ADU's CTA band stands alone after
+ *   it) · Process (+ CTA band) · Permits / Local knowledge · Gallery · Reviews · FAQ · Turn (+ All
+ *   services) · the contact band · the footer.
  *
  * Copy comes only from the page's collection entry, placed by its fill; every hold and trim of
  * src/data/holds/<slug>.ts applies to every block rendered (a row whose text is held keeps its
  * title, a row or chapter left empty disappears, the FAQ JSON-LD lists only the questions shown).
+ * Two lines come from elsewhere, as spec 1.10 says: the CTA band of Room additions and Backyards
+ * (the homepage FAQ's sentence, content.ts) and Bathrooms' reviews heading (About's).
  */
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -30,19 +33,25 @@ import Turn from '../components/turn/Turn.astro';
 import Faq from '../components/sections/Faq.astro';
 import Reviews from '../components/sections/Reviews.astro';
 import Process from '../components/sections/Process.astro';
+import Configurator from '../components/sections/Configurator.astro';
 import Compare from '../components/work/Compare.astro';
+import SpecTable from '../components/spec/SpecTable.astro';
+import Sequence from '../components/sequence/Sequence.astro';
 import Contact from '../components/sections/Contact.astro';
 import Footer from '../components/sections/Footer.astro';
 import { serviceFacts, seriesTrail, type CoverPlate } from '../components/cover/cover';
-import { splitLead, type Row } from '../components/rows/rows';
+import { splitLead, type Row, type RowSub } from '../components/rows/rows';
 import type { TurnNext, TurnPlate, TurnSeriesItem } from '../components/turn/turn';
 import type { ComparePair } from '../components/work/compare-types';
-import { testimonials } from '../data/content';
+import { faqs as homeFaqs, testimonials } from '../data/content';
+import { galleryCount } from '../data/galleries';
 import { href, route, staticPathsOf, type Route } from '../data/routes';
 import { coverPlate, coverPortrait, nextInSeries, series, seriesOfPath, seriesTotal, type SeriesItem } from '../data/series';
-import { holdsOf, holdsWhole, holdsRowText, segments, segmentsHtml, sentenceSpans, type Hold, type TextLink } from '../data/holds';
-import { serviceFill, type RowsFill, type TextRef } from '../data/fills/_service';
+import { escapeHtml, holdsOf, holdsWhole, holdsRowText, segments, segmentsHtml, sentenceSpans, type Hold, type TextLink } from '../data/holds';
+import { serviceFill, type BandRef, type GroupFill, type RowsFill, type SubFill, type TextRef } from '../data/fills/_service';
 import type { ImageMetadata } from 'astro';
+// (the standalone CTA band's frame: the document frame of the inner-page sections)
+import '../components/sections/doc.css';
 
 // The videos' own stills, committed once (scripts/video-posters.mjs): src/assets/photos/video/<id>.jpg
 const stills = import.meta.glob<ImageMetadata>('../assets/photos/video/*.jpg', { eager: true, import: 'default' });
@@ -65,9 +74,10 @@ const blockAt = (n: number): Block => {
   if (!b) throw new Error(`[service] ${path}: r${n} does not exist`);
   return b;
 };
-/** Their links, less the ones to a dictionary ("quaint" → en.wiktionary.org, an SEO
- *  leftover that sends a reader off the site mid-sentence; Kitchens r4): those words stay, as plain text. */
-const linksOf = (links: TextLink[] | undefined): TextLink[] => (links ?? []).filter((l) => !/^https?:\/\/[^/]*wiktionary\.org\//.test(l.href));
+/** Their links, less the ones to a dictionary or an encyclopedia ("quaint" → en.wiktionary.org,
+ *  "xeriscaping" → en.wikipedia.org: SEO leftovers that send a reader off the site mid-sentence;
+ *  Kitchens r4, Backyards r5, General r14): those words stay, as plain text. */
+const linksOf = (links: TextLink[] | undefined): TextLink[] => (links ?? []).filter((l) => !/^https?:\/\/[^/]*(wiktionary|wikipedia)\.org\//.test(l.href));
 const textOfBlock = (b: Block, n: number): { text: string; links: TextLink[] } => {
   if (b.type === 'paragraph') return { text: b.text, links: linksOf(b.links) };
   if (b.type === 'heading') return { text: b.text, links: [] };
@@ -75,38 +85,69 @@ const textOfBlock = (b: Block, n: number): { text: string; links: TextLink[] } =
 };
 /** Internal links go through the URL map (a page not built yet falls back to home); others as they are. */
 const linkTo = (u: string) => (u.startsWith('/') ? href(u, '/') : u);
-/** The entries of a TextRef: the block's holds and trims, plus (for a sentence selection) the
- *  sentences not selected. */
-const entriesOf = (ref: TextRef): { n: number; entries: Hold[] } => {
+/** The sentences of a text other than `keep`, as one hold (a sentence selection of the fill). */
+const unselected = (text: string, keep: number[], unit: { block: number } | { faq: number[] }): Hold[] => {
+  const others = sentenceSpans(text).map((_, i) => i + 1).filter((s) => !keep.includes(s));
+  return others.length ? [{ ...unit, sentences: others, reason: '(not selected by the fill)' }] : [];
+};
+/** A TextRef's text, links and entries (the unit's holds and trims, plus the sentences a selection
+ *  leaves out); null when the unit is held whole. */
+const resolve = (ref: TextRef): { text: string; links: TextLink[]; entries: Hold[] } | null => {
   const n = typeof ref === 'number' ? ref : ref.block;
+  const b = blockAt(n);
   const entries = holdsOf(path, { block: n });
-  if (typeof ref === 'number') return { n, entries };
-  const { text } = textOfBlock(blockAt(n), n);
-  const others = sentenceSpans(text).map((_, i) => i + 1).filter((s) => !ref.sentences.includes(s));
-  return { n, entries: others.length ? [...entries, { block: n, sentences: others, reason: '(not selected by the fill)' }] : entries };
+  if (holdsWhole(entries)) return null;
+  if (typeof ref === 'object' && 'item' in ref) {
+    if (b.type !== 'list') throw new Error(`[service] ${path}: r${n} is not a list`);
+    const item = b.items[ref.item - 1];
+    if (item === undefined) throw new Error(`[service] ${path}: r${n} has no item ${ref.item}`);
+    const own = holdsOf(path, { block: n, row: ref.item });
+    return holdsWhole(own) ? null : { text: item, links: linksOf(b.links), entries: own };
+  }
+  const { text, links } = textOfBlock(b, n);
+  if (typeof ref === 'number') return { text, links, entries };
+  return { text, links, entries: [...entries, ...unselected(text, ref.sentences, { block: n })] };
 };
-/** A block (or some of its sentences) as inline HTML; '' when held. */
+/** A block (or some of its sentences, or a list item) as inline HTML; '' when held. */
 const html = (ref: TextRef | undefined): string => {
-  if (ref === undefined) return '';
-  const { n, entries } = entriesOf(ref);
-  if (holdsWhole(entries)) return '';
-  const { text, links } = textOfBlock(blockAt(n), n);
-  return segmentsHtml(segments(text, links, entries), { href: linkTo });
+  const r = ref === undefined ? null : resolve(ref);
+  return r ? segmentsHtml(segments(r.text, r.links, r.entries), { href: linkTo }) : '';
 };
-/** A block (or some of its sentences) as plain text (headings, titles, the band's line); '' when held. */
-const plain = (ref: TextRef | undefined): string => {
-  if (ref === undefined) return '';
-  const { n, entries } = entriesOf(ref);
-  if (holdsWhole(entries)) return '';
-  const { text } = textOfBlock(blockAt(n), n);
-  return segments(text, [], entries)
+/** Runs of a text as plain text: held runs dropped, whitespace collapsed. */
+const plainOfSegs = (segs: ReturnType<typeof segments>): string =>
+  segs
     .filter((s) => !s.held)
     .map((s) => s.text)
     .join('')
     .replace(/\s+/g, ' ')
     .trim();
+/** A block (or some of its sentences, or a list item) as plain text (headings, titles, the band's
+ *  line); '' when held. */
+const plain = (ref: TextRef | undefined): string => {
+  const r = ref === undefined ? null : resolve(ref);
+  return r ? plainOfSegs(segments(r.text, [], r.entries)) : '';
 };
 const paragraphs = (refs: TextRef[] = []) => refs.map(html).filter(Boolean);
+const refBlock = (ref: TextRef) => (typeof ref === 'number' ? ref : ref.block);
+
+/** The CTA band's line: their sentence (spec 1.10), from a block, from an FAQ answer of the page
+ *  (that item's sentence holds and trims apply, not a hold of the whole item, which keeps it out of
+ *  the FAQ list: General q1) or from the homepage FAQ (content.ts, the fallback). */
+const bandLine = (ref: BandRef | undefined): string => {
+  if (ref === undefined) return '';
+  if (typeof ref === 'object' && 'faq' in ref) {
+    const f = entry.data.faq?.[ref.faq - 1];
+    if (!f) throw new Error(`[service] ${path}: no FAQ item q${ref.faq}`);
+    const own = holdsOf(path, { faq: ref.faq }).filter((h) => Array.isArray(h.sentences) || h.clause !== undefined);
+    return plainOfSegs(segments(f.a, [], [...own, ...unselected(f.a, ref.sentences, { faq: [ref.faq] })]));
+  }
+  if (typeof ref === 'object' && 'homeFaq' in ref) {
+    const f = homeFaqs[ref.homeFaq - 1];
+    if (!f) throw new Error(`[service] ${path}: no homepage FAQ item ${ref.homeFaq}`);
+    return plainOfSegs(segments(f.a, [], unselected(f.a, ref.sentences, { faq: [ref.homeFaq] })));
+  }
+  return plain(ref);
+};
 
 /** Rows: a bold-led list split at each item's lead, or H3 + paragraph pairs. */
 const rowsOf = (rows: RowsFill | undefined): Row[] => {
@@ -129,14 +170,68 @@ const rowsOf = (rows: RowsFill | undefined): Row[] => {
     const title = plain(it.title);
     if (!title) return [];
     const text = paragraphs(it.text).join(' ');
-    return [{ title, html: text || undefined, href: it.href }];
+    return [{ title, html: text || undefined, href: it.href, sub: subOf(it.sub) }];
   });
 };
+/** A row's small list (Room additions' "Process"): their bold-led items split at the lead. */
+function subOf(sub: SubFill | undefined): RowSub | undefined {
+  if (!sub) return undefined;
+  const label = plain(sub.label);
+  const b = blockAt(sub.list);
+  if (b.type !== 'list') throw new Error(`[service] ${path}: r${sub.list} is not a list`);
+  const split = (t: string, n: number) => {
+    const lead = splitLead(t);
+    if (!lead) throw new Error(`[service] ${path}: r${n} has an item without a lead ("${t.slice(0, 40)}…")`);
+    return lead;
+  };
+  const items: RowSub['items'] = holdsWhole(holdsOf(path, { block: sub.list }))
+    ? []
+    : b.items.flatMap((item, k) => {
+        const entries = holdsOf(path, { block: sub.list, row: k + 1 });
+        if (holdsWhole(entries)) return [];
+        const lead = split(item, sub.list);
+        return [{ title: lead.title, text: holdsRowText(entries) ? '' : plainOfSegs(segments(lead.text, [], entries)) }];
+      });
+  for (const n of sub.more ?? []) {
+    const t = plain(n);
+    if (!t) continue;
+    const lead = split(t, n);
+    items.push({ title: lead.title, text: lead.text });
+  }
+  return label && items.length ? { label, items } : undefined;
+}
+/** A plain bulleted list block as <ul> HTML (row holds applied, links kept). */
+const bulletsOf = (n: number): string => {
+  const b = blockAt(n);
+  if (b.type !== 'list') throw new Error(`[service] ${path}: r${n} is not a list`);
+  if (holdsWhole(holdsOf(path, { block: n }))) return '';
+  const lis = b.items.flatMap((item, k) => {
+    const entries = holdsOf(path, { block: n, row: k + 1 });
+    if (holdsWhole(entries)) return [];
+    const h = segmentsHtml(segments(item, linksOf(b.links), entries), { href: linkTo });
+    return h ? [`<li>${h}</li>`] : [];
+  });
+  return lis.length ? `<ul>${lis.join('')}</ul>` : '';
+};
+/** A group of the Services chapter: its H3, then rows, or their prose around a bulleted list. */
+const groupOf = (g: GroupFill) => {
+  const title = plain(g.title);
+  const rows = rowsOf(g.rows);
+  const prose = [
+    ...paragraphs(g.intro).map((p) => `<p>${p}</p>`),
+    g.bullets === undefined ? '' : bulletsOf(g.bullets),
+    ...paragraphs(g.outro).map((p) => `<p>${p}</p>`),
+  ].join('');
+  return { title, rows, prose };
+};
 
-// — The cover —
+// — The cover: Bleed with the series' square crop; Type with the roof mark where the service has
+//   no photo (Garage, Q1). The H1 is r0 with its trims (ADU, General: a title-tag suffix) —
 const cover = coverPlate(service);
-if (!cover) throw new Error(`[service] ${path}: the Type cover (Garage) joins with its page`);
-const plate: CoverPlate = { src: cover.src, alt: fill.cover.alt, cropW: cover.cropW, fpM: cover.fpM, fpD: cover.fpD };
+if (cover && !fill.cover.alt) throw new Error(`[service] ${path}: the cover photo needs its alt text (fill.cover.alt)`);
+const plate: CoverPlate | undefined = cover ? { src: cover.src, alt: fill.cover.alt!, cropW: cover.cropW, fpM: cover.fpM, fpD: cover.fpD } : undefined;
+const r0 = blocks[0];
+const h1 = r0?.type === 'heading' && r0.text === entry.data.h1 ? plain(0) || entry.data.h1 : entry.data.h1;
 const trail = seriesTrail(service, 'service');
 
 // — The slots —
@@ -155,30 +250,70 @@ const why = fill.why && {
   })(),
 };
 const services = fill.services && (() => {
-  const rows = rowsOf(fill.services!.rows);
-  const at = fill.services!.plate ? Math.min(fill.services!.plate.after, rows.length) : rows.length;
+  const f = fill.services!;
+  const rows = rowsOf(f.rows);
+  const groups = (f.groups ?? []).map(groupOf).filter((g) => g.title && (g.rows.length || g.prose));
+  const units = groups.length || rows.length;
+  const at = f.plate ? Math.min(f.plate.after, units) : units;
+  // their timeline table (ADU r14): a list of "a | b | c" lines, the first one the head
+  const table = f.table === undefined || holdsWhole(holdsOf(path, { block: f.table })) ? null : (() => {
+    const b = blockAt(f.table!);
+    if (b.type !== 'list') throw new Error(`[service] ${path}: r${f.table} is not a list`);
+    const [head, ...body] = b.items.map((line) => line.split('|').map((c) => c.trim()));
+    if (!head || !body.length || body.some((r) => r.length !== head.length)) throw new Error(`[service] ${path}: r${f.table} is not a table`);
+    return { head, rows: body };
+  })();
   return {
-    title: plain(fill.services!.title),
-    lead: html(fill.services!.lead),
-    before: rows.slice(0, at),
-    after: rows.slice(at),
-    plate: fill.services!.plate,
-    prose: paragraphs(fill.services!.prose),
+    title: plain(f.title),
+    lead: html(f.lead),
+    before: groups.length ? [] : rows.slice(0, at),
+    after: groups.length ? [] : rows.slice(at),
+    groupsBefore: groups.slice(0, at),
+    groupsAfter: groups.slice(at),
+    plate: f.plate,
+    table,
+    prose: paragraphs(f.prose),
+    count: rows.length + groups.length,
   };
 })();
+const galleryBuilt = !!service.gallery && route(service.gallery).built;
+const photoCount = (fallback?: number) => galleryCount(service.key) || fallback || 0;
 const beforeAfter = fill.beforeAfter && {
   title: plain(fill.beforeAfter.title),
-  pairs: fill.beforeAfter.pairs.map((p): ComparePair => ({ mode: p.mode, before: p.before, after: p.after })),
+  pairs: (fill.beforeAfter.pairs ?? []).map((p): ComparePair => ({ mode: p.mode, before: p.before, after: p.after })),
+  sequence: fill.beforeAfter.sequence ?? [],
+  // "See all {N} photos" closing the chapter where the page has no Gallery chapter (Room
+  // additions), once the sub-gallery is built
+  link: fill.beforeAfter.link && galleryBuilt ? { href: service.gallery!, count: photoCount() } : null,
 };
+const cta = bandLine(fill.cta);
 const processSlot = fill.process && {
   title: plain(fill.process.title),
   lead: html(fill.process.lead),
   steps: fill.process.steps.map((s) => ({ title: plain(s.title), text: plain(s.text) })).filter((s) => s.title),
   visual: fill.process.visual,
   coda: plain(fill.process.coda),
-  band: plain(fill.process.band),
+  band: bandLine(fill.process.band),
 };
-const gallery = fill.gallery && service.gallery && route(service.gallery).built ? { ...fill.gallery, title: plain(fill.gallery.title), href: service.gallery } : null;
+// Permits / Local knowledge: their prose; a heading block among it is an H3
+const local = fill.local && {
+  id: fill.local.label === 'Permits' ? 'permits' : 'local-knowledge',
+  label: fill.local.label,
+  title: plain(fill.local.title),
+  prose: fill.local.prose
+    .map((ref) => {
+      if (blockAt(refBlock(ref)).type === 'heading') {
+        const t = plain(ref);
+        return t ? `<h3>${escapeHtml(t)}</h3>` : '';
+      }
+      const h = html(ref);
+      return h ? `<p>${h}</p>` : '';
+    })
+    .filter(Boolean)
+    .join(''),
+  print: fill.local.print,
+};
+const gallery = fill.gallery && galleryBuilt ? { ...fill.gallery, title: plain(fill.gallery.title), href: service.gallery!, count: photoCount(fill.gallery.count) } : null;
 // The Gallery chapter's three plates share one measure, the smallest their caps allow (the wide
 // plate's cap, or two halves at theirs and a 48-px gutter), so every edge lines up (spec 1.14:
 // a capped frame never sits beside a wider one)
@@ -194,7 +329,7 @@ const plainOf = async (ref: TextRef | { page: string; block: number } | undefine
   if (!b || (b.type !== 'heading' && b.type !== 'paragraph')) throw new Error(`[service] ${path}: ${ref.page} r${ref.block} is not text`);
   const entries = holdsOf(ref.page, { block: ref.block });
   if (holdsWhole(entries)) return '';
-  return segments(b.text, [], entries).filter((s) => !s.held).map((s) => s.text).join('').replace(/\s+/g, ' ').trim();
+  return plainOfSegs(segments(b.text, [], entries));
 };
 const reviews = fill.reviews && {
   title: await plainOf(fill.reviews.title),
@@ -210,18 +345,23 @@ const faqItems = (entry.data.faq ?? []).flatMap((f, i) => {
   const entries = holdsOf(path, { faq: i + 1 });
   if (holdsWhole(entries)) return [];
   const segs = segments(f.a, [], entries);
-  return [{ q: f.q, a: segmentsHtml(segs), text: segs.filter((s) => !s.held).map((s) => s.text).join('').replace(/\s+/g, ' ').trim() }];
+  return [{ q: f.q, a: segmentsHtml(segs), text: plainOfSegs(segs) }];
 });
 const faq = fill.faq && faqItems.length ? { title: plain(fill.faq.title), max: fill.faq.max } : null;
 
 // — Chapters: the slots that have something, numbered in order —
-type Theme = 'limestone' | 'paper' | 'sand';
+type Theme = 'limestone' | 'paper' | 'sand' | 'graphite';
+const studio = fill.studio;
+const studioAfter = (id: string) => (studio?.after === id ? [{ id: 'design-your-adu', label: 'Design your ADU', theme: 'graphite' as Theme, on: true }] : []);
 const slots: { id: string; label: string; theme: Theme; on: boolean }[] = [
   { id: 'overview', label: 'Overview', theme: 'limestone', on: !!overview && !!(overview.lead || overview.prose.length) },
   { id: 'why-us', label: 'Why us', theme: 'limestone', on: !!why && !!(why.title && (why.rows.length || why.prose.length || why.video)) },
-  { id: 'services', label: 'Services', theme: services?.plate ? 'paper' : 'limestone', on: !!services && services.before.length + services.after.length + services.prose.length > 0 },
-  { id: 'before-after', label: 'Before & after', theme: 'paper', on: !!beforeAfter?.pairs.length },
+  ...studioAfter('why-us'),
+  { id: 'services', label: 'Services', theme: services?.plate ? 'paper' : 'limestone', on: !!services && services.count + services.prose.length + (services.table ? 1 : 0) > 0 },
+  ...studioAfter('services'),
+  { id: 'before-after', label: 'Before & after', theme: 'paper', on: !!beforeAfter && beforeAfter.pairs.length + beforeAfter.sequence.length > 0 },
   { id: 'process', label: 'Process', theme: 'sand', on: !!processSlot?.steps.length },
+  { id: local?.id ?? 'permits', label: local?.label ?? 'Permits', theme: 'limestone', on: !!local?.title && !!local.prose },
   { id: 'gallery', label: 'Gallery', theme: 'paper', on: !!gallery },
   { id: 'reviews', label: 'Reviews', theme: 'paper', on: !!reviews?.items.length && !!reviews.title },
   { id: 'faq', label: 'FAQ', theme: 'limestone', on: !!faq },
@@ -231,12 +371,13 @@ const chapters = slots.filter((s) => s.on).map((s, i) => ({ ...s, index: String(
 let run = 0;
 for (const c of chapters) {
   run = c.theme === 'limestone' ? run + 1 : 0;
-  if (run > 3 && ['overview', 'why-us', 'services'].includes(c.id)) {
+  if (run > 3 && ['overview', 'why-us', 'services', 'permits', 'local-knowledge'].includes(c.id)) {
     c.theme = 'paper';
     run = 0;
   }
 }
 const ch = (id: string) => chapters.find((c) => c.id === id);
+if (studio && !ch('design-your-adu')) throw new Error(`[service] ${path}: the 3D studio follows a chapter the page does not have (${studio.after})`);
 // The cover's height (spec 1.2): "peek" when chapter 01 is Chapter + Prose alone, else a full screen
 const firstIsProse = chapters[0]?.id === 'overview';
 
@@ -252,23 +393,39 @@ const turn: { kind: 'service' | 'page'; next: TurnNext } = built(next)
   : { kind: 'page', next: { href: hub, word: 'Services', plate: 'roof', door: route('/our-services/').built } };
 const seriesIndex: TurnSeriesItem[] = series.map((s) => ({ word: s.word, href: s.path === path ? path : built(s) ? s.path : hub, current: s.path === path }));
 
-// — The contact band: the service's chip and photo —
+// — The contact band: the service's chip and photo, captioned with the series word (without a
+//   photo: the open door with its own caption) —
 const bandPhoto = fill.band?.photo;
+const bandCaption = bandPhoto ? service.word : undefined;
 ---
-<Base navTone="dark" themeColor="#f8f5f4" image={cover.src} breadcrumbs={trail.seo} faq={faqItems.map((f) => ({ q: f.q, a: f.text }))} hasContents={chapters.length >= 4}>
-  <Fragment slot="head"><CoverPreload variant="bleed" plate={plate} /></Fragment>
+<Base navTone="dark" themeColor="#f8f5f4" image={cover?.src} breadcrumbs={trail.seo} faq={faqItems.map((f) => ({ q: f.q, a: f.text }))} hasContents={chapters.length >= 4}>
+  {plate && <Fragment slot="head"><CoverPreload variant="bleed" plate={plate} /></Fragment>}
 
-  <Cover
-    variant="bleed"
-    crumbs={trail.items}
-    h1={entry.data.h1}
-    h1Style="label"
-    word={service.word}
-    facts={serviceFacts}
-    actions="consult+phone"
-    plate={plate}
-    height={firstIsProse ? 'peek' : 'screen'}
-  />
+  {plate ? (
+    <Cover
+      variant="bleed"
+      crumbs={trail.items}
+      h1={h1}
+      h1Style="label"
+      word={service.word}
+      facts={serviceFacts}
+      actions="consult+phone"
+      plate={plate}
+      height={firstIsProse ? 'peek' : 'screen'}
+    />
+  ) : (
+    <Cover
+      variant="type"
+      crumbs={trail.items}
+      h1={h1}
+      h1Style="label"
+      word={service.word}
+      facts={serviceFacts}
+      actions="consult+phone"
+      aside="roof"
+      height={firstIsProse ? 'peek' : 'screen'}
+    />
+  )}
 
   {chapters.length >= 4 && <Contents chapters={chapters.map((c) => ({ id: c.id, index: c.index, label: c.label }))} title="Contents" />}
 
@@ -286,19 +443,38 @@ const bandPhoto = fill.band?.photo;
     </Chapter>
   )}
 
+  {studio?.after === 'why-us' && <Configurator start={studio.start} rail="hide" />}
+
   {ch('services') && services && (
     <Chapter id="services" index={ch('services')!.index} label="Services" title={services.title || undefined} theme={ch('services')!.theme} lead={services.lead || undefined} sheet reviewName="Services">
       {services.before.length > 0 && <Rows items={services.before} />}
+      {services.groupsBefore.map((g) => (g.rows.length ? <Rows items={[]} groups={[{ title: g.title, items: g.rows }]} /> : <Prose class="svc-group" html={`<h3>${escapeHtml(g.title)}</h3>${g.prose}`} />))}
       {services.plate && <Plate src={services.plate.src} alt={services.plate.alt} cropW={services.plate.cropW} span="wide" ratio={services.plate.ratio} fp={services.plate.fp} fpD={services.plate.fpD} />}
       {services.after.length > 0 && <Rows items={services.after} start={services.before.length + 1} />}
+      {services.groupsAfter.map((g) => (g.rows.length ? <Rows items={[]} groups={[{ title: g.title, items: g.rows }]} /> : <Prose class="svc-group" html={`<h3>${escapeHtml(g.title)}</h3>${g.prose}`} />))}
+      {services.table && <SpecTable head={services.table.head} rows={services.table.rows} />}
       {services.prose.length > 0 && <Prose html={services.prose.map((p) => `<p>${p}</p>`).join('')} />}
     </Chapter>
   )}
 
+  {studio?.after === 'services' && <Configurator start={studio.start} rail="hide" />}
+
   {ch('before-after') && beforeAfter && (
     <Chapter id="before-after" index={ch('before-after')!.index} label="Before & after" title={beforeAfter.title} theme="paper" sheet reviewName="Before & after">
-      <Compare pairs={beforeAfter.pairs} layout="stack" showText={false} word={service.word} />
+      {beforeAfter.pairs.length > 0 && <Compare pairs={beforeAfter.pairs} layout="stack" showText={false} word={service.word} />}
+      {beforeAfter.sequence.length > 0 && <Sequence shots={beforeAfter.sequence} />}
+      {beforeAfter.link && (
+        <p class="see-all"><a class="link" href={beforeAfter.link.href} data-vt="deeper">See all {beforeAfter.link.count} photos<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a></p>
+      )}
     </Chapter>
+  )}
+
+  {cta && (
+    <div id="next-step" class="svc-cta cv" data-sheet data-theme="sand" data-nav-tone="dark" data-review-name="Call to action">
+      <div class="container doc__grid">
+        <CtaBand line={cta} tone="sand" />
+      </div>
+    </div>
   )}
 
   {ch('process') && processSlot && (
@@ -314,6 +490,15 @@ const bandPhoto = fill.band?.photo;
     >
       {processSlot.band && <CtaBand slot="band" line={processSlot.band} tone="sand" />}
     </Process>
+  )}
+
+  {local && ch(local.id) && (
+    <Chapter id={local.id} index={ch(local.id)!.index} label={local.label} title={local.title} theme={ch(local.id)!.theme} sheet reviewName={local.label}>
+      <Prose html={local.prose} />
+      {local.print && (
+        <Plate slot="margin" src={local.print.src} alt={local.print.alt} cropW={local.print.cropW} span="margin" ratio="native" fp={local.print.fp} fpD={local.print.fpD} mat />
+      )}
+    </Chapter>
   )}
 
   {ch('gallery') && gallery && (
@@ -336,17 +521,24 @@ const bandPhoto = fill.band?.photo;
 
   <Turn kind={turn.kind} next={turn.next} series={seriesIndex} />
 
-  <Contact index={null} preselect={service.chip} photo={bandPhoto} caption={service.word} page={path} />
+  <Contact index={null} preselect={service.chip} photo={bandPhoto} caption={bandCaption} page={path} />
   <Footer slot="footer" />
 </Base>
 
 <style>
-  /* Deferred: the Gallery chapter's plates (one measure) and its link to the sub-gallery */
+  /* Deferred: the Gallery chapter's plates (one measure), the links to the sub-gallery, the
+     Services groups set as prose, and ADU's standalone CTA band */
   @supports (--lu-later: 1) {
   .plate-set { grid-column: wide; display: flex; flex-direction: column; gap: clamp(1.25rem, 0.9rem + 1.6vw, 3rem); min-width: 0; max-inline-size: var(--set-m); }
   @media (min-width: 900px) { .plate-set { max-inline-size: var(--set-d); } }
   .see-all { grid-column: wide; display: flex; margin-top: 0.25rem; }
   .see-all .link { font-family: var(--f-heading); font-size: 1rem; font-weight: 500; letter-spacing: -0.005em; }
   .see-all .icon { width: 1rem; height: 1rem; }
+  :global(.svc-group) + :global(.svc-group),
+  :global(.rows-list) + :global(.svc-group),
+  :global(.svc-group) + :global(.rows-list) { margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); }
+  :global(.svc-group) > :global(h3:first-child) { margin-top: 0; }
+  .svc-cta { padding-block: 0 var(--chapter-y); background: var(--c-sand); }
+  .svc-cta > :global(.doc__grid) > :global(.cta) { margin-top: 0; }
   }
 </style>

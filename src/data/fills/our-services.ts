@@ -40,8 +40,9 @@ export const hub = {
     /** home.json b57 */
     lead: 'We have a streamlined proven process to ensure that your remodeling experience is stress-free and smooth:',
     /** content.ts process (the five steps), content.ts threeD.about (the note), and the link to the
-     *  homepage's 3D studio ("Design your ADU in 3D", a homepage string) */
-    link: { href: '/#design-your-adu', label: 'Design your ADU in 3D' },
+     *  3D studio ("Design your ADU in 3D", a homepage string): the ADU page's, whose page goes on
+     *  with ADU content (the owner's review; it was the homepage's) */
+    link: { href: '/adu-contractor-los-angeles/#design-your-adu', label: 'Design your ADU in 3D' },
   },
   /** 02 Why homeowners (paper), label "Why us" */
   why: {

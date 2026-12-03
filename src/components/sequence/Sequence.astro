@@ -1,0 +1,155 @@
+---
+/**
+ * Sequence (design spec 1.8, 3.3.1): one job read in order, trench to bedroom (Room additions'
+ * build). Each shot a 4:3 plate with its counter "0N / 06" (the source gives no captions).
+ *
+ * - From 900 px, with scroll-driven animations and without reduced motion: the section is
+ *   N × 60svh of ordinary page scroll; one 4:3 frame (cols 4–11, capped by the smallest crop and
+ *   by the screen's height) stays in view under the nav, and each next shot wipes up over the last
+ *   as the page scrolls on (CSS view timeline: compositor only, nothing pinned to the wheel, no
+ *   script); under it the counter and N segments that fill in turn.
+ * - Phones, reduced motion, browsers without scroll timelines, no JS: the plates stacked, each
+ *   with its counter.
+ * The sizing rule (spec 1.14): every frame is capped by the smallest crop of the set (÷ 2 from
+ * 900 px, ÷ 3 below), so the shots share one measure. Images lazy. Deferred CSS. No JS.
+ */
+import Img from '../Img.astro';
+import { capVars } from '../image';
+
+export interface SequenceShot {
+  src: import('astro').ImageMetadata;
+  /** What is visible (spec 1.14) */
+  alt: string;
+  /** Width in source pixels of what the 4:3 frame shows */
+  cropW: number;
+  /** Focal point on phones, and from 900 px */
+  fp: string;
+  fpD?: string;
+}
+export interface SequenceProps {
+  shots: SequenceShot[];
+}
+export type Props = SequenceProps;
+const { shots } = Astro.props;
+if (shots.length < 2) throw new Error('Sequence: two shots or more');
+const n = shots.length;
+const pad = (i: number) => String(i).padStart(2, '0');
+const total = pad(n);
+const minCrop = Math.min(...shots.map((s) => s.cropW));
+---
+<div class="seq" style={`--n:${n};${capVars(minCrop)}`}>
+  <div class="seq__stage">
+    <ol class="seq__shots" role="list">
+      {shots.map((s, i) => (
+        <li class="seq__shot" style={`--i:${i};--fp-m:${s.fp};--fp-d:${s.fpD ?? s.fp}`}>
+          <figure class="seq__fig">
+            <div class="seq__frame">
+              <Img src={s.src} alt={s.alt} cropW={minCrop} span="wide" frame={4 / 3} position="var(--fp)" class="seq__pic" imgClass="seq__img" />
+            </div>
+            <figcaption class="seq__count"><span class="seq__now">{pad(i + 1)}</span> / {total}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ol>
+    <div class="seq__bar" aria-hidden="true">
+      <span class="seq__counter">{shots.map((_, i) => <span class="seq__num" style={`--i:${i}`}>{pad(i + 1)}</span>)}</span>
+      <span class="seq__of">/ {total}</span>
+      <span class="seq__segs">{shots.map((_, i) => <span class="seq__seg" style={`--i:${i}`}></span>)}</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Deferred CSS (integrations/css-split.mjs) */
+  @supports (--lu-later: 1) {
+  /* — Stacked (the default): one plate under the other, each with its counter — */
+  .seq { grid-column: wide; min-width: 0; }
+  .seq__shots { display: grid; gap: clamp(1.5rem, 1rem + 2vw, 2.5rem); padding: 0; list-style: none; }
+  .seq__fig { margin: 0; }
+  .seq__frame {
+    --fp: var(--fp-m);
+    position: relative;
+    aspect-ratio: 4 / 3;
+    max-inline-size: var(--cap-m);
+    overflow: clip;
+    border-radius: var(--radius-l);
+    background: var(--c-sand);
+  }
+  .seq__pic,
+  .seq__pic :global(img) { display: block; width: 100%; height: 100%; }
+  .seq__pic :global(img) { object-fit: cover; }
+  .seq__count,
+  .seq__bar {
+    font-family: var(--f-heading);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-2);
+  }
+  .seq__count { margin-top: 0.75rem; }
+  .seq__now { color: var(--c-terracotta); }
+  .seq__bar { display: none; }
+
+  @media (min-width: 900px) {
+    .seq__frame { --fp: var(--fp-d); max-inline-size: var(--cap-d); }
+  }
+
+  /* — Sticky (≥ 900, scroll timelines, motion allowed): one frame, the next wipes up — */
+  @supports (animation-timeline: view()) {
+    @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+      .seq {
+        --seq-bar: 2.75rem;
+        --seq-w: min(100%, var(--cap-d), calc((100svh - var(--nav-h) - 6rem - var(--seq-bar)) * 4 / 3));
+        height: calc(var(--n) * 60svh);
+        view-timeline: --seq block;
+      }
+      .seq__stage { position: sticky; top: calc(var(--nav-h) + 2rem); }
+      .seq__shots { position: relative; display: block; inline-size: var(--seq-w); aspect-ratio: 4 / 3; }
+      .seq__shot { position: absolute; inset: 0; }
+      .seq__frame { max-inline-size: none; height: 100%; }
+      .seq__count { display: none; }
+      /* shot i (from the second) wipes up over the last at i / n of the run */
+      .seq__shot:not(:first-child) {
+        animation: seq-wipe linear both;
+        animation-range: contain calc((var(--i) - 0.3) / var(--n) * 100%) contain calc((var(--i) + 0.05) / var(--n) * 100%);
+      }
+      .seq__bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        inline-size: var(--seq-w);
+        height: var(--seq-bar);
+      }
+      .seq__counter { display: grid; color: var(--c-terracotta); }
+      /* (the numerals sit in one cell: each covers the last as its shot arrives) */
+      .seq__num { grid-area: 1 / 1; background: var(--c-paper); }
+      .seq__num:not(:first-child) {
+        animation: seq-show steps(1, end) both;
+        animation-range: contain calc((var(--i) - 0.15) / var(--n) * 100%) contain calc((var(--i) - 0.1) / var(--n) * 100%);
+      }
+      .seq__segs { display: flex; flex: 1; gap: 0.375rem; margin-left: 1rem; }
+      .seq__seg { position: relative; flex: 1; height: 2px; overflow: hidden; background: var(--c-line); }
+      .seq__seg::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--c-terracotta);
+        transform-origin: 0 50%;
+        animation: seq-fill linear both;
+        animation-range: contain calc((var(--i) - 0.3) / var(--n) * 100%) contain calc((var(--i) + 0.05) / var(--n) * 100%);
+      }
+      .seq__seg:first-child::after { animation: none; }
+      /* The timeline in rules of their own, one class stronger than the shorthands: the minifier
+         folds an animation-timeline next to its shorthand into it ("animation: … --seq"), which
+         browsers reject (the shorthand only resets the timeline), and the animation is lost. */
+      .seq .seq__shot:not(:first-child),
+      .seq .seq__num:not(:first-child),
+      .seq .seq__seg::after { animation-timeline: --seq; }
+    }
+  }
+  @keyframes seq-wipe { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes seq-show { from { visibility: hidden; } to { visibility: visible; } }
+  @keyframes seq-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  } /* @supports (--lu-later: 1) */
+</style>
