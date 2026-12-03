@@ -112,7 +112,6 @@ const minCrop = Math.min(...shots.map((s) => s.cropW));
       /* shot i (from the second) wipes up over the last at i / n of the run */
       .seq__shot:not(:first-child) {
         animation: seq-wipe linear both;
-        animation-timeline: --seq;
         animation-range: contain calc((var(--i) - 0.3) / var(--n) * 100%) contain calc((var(--i) + 0.05) / var(--n) * 100%);
       }
       .seq__bar {
@@ -127,7 +126,6 @@ const minCrop = Math.min(...shots.map((s) => s.cropW));
       .seq__num { grid-area: 1 / 1; background: var(--c-paper); }
       .seq__num:not(:first-child) {
         animation: seq-show steps(1, end) both;
-        animation-timeline: --seq;
         animation-range: contain calc((var(--i) - 0.15) / var(--n) * 100%) contain calc((var(--i) - 0.1) / var(--n) * 100%);
       }
       .seq__segs { display: flex; flex: 1; gap: 0.375rem; margin-left: 1rem; }
@@ -139,10 +137,15 @@ const minCrop = Math.min(...shots.map((s) => s.cropW));
         background: var(--c-terracotta);
         transform-origin: 0 50%;
         animation: seq-fill linear both;
-        animation-timeline: --seq;
         animation-range: contain calc((var(--i) - 0.3) / var(--n) * 100%) contain calc((var(--i) + 0.05) / var(--n) * 100%);
       }
       .seq__seg:first-child::after { animation: none; }
+      /* The timeline in rules of their own, one class stronger than the shorthands: the minifier
+         folds an animation-timeline next to its shorthand into it ("animation: … --seq"), which
+         browsers reject (the shorthand only resets the timeline), and the animation is lost. */
+      .seq .seq__shot:not(:first-child),
+      .seq .seq__num:not(:first-child),
+      .seq .seq__seg::after { animation-timeline: --seq; }
     }
   }
   @keyframes seq-wipe { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }

@@ -56,6 +56,9 @@ const { head, rows, label } = Astro.props;
   }
   .spec__table :is(th, td):last-child { padding-right: 0; }
   .spec__table thead th {
+    /* (.label is a block in base.css: a head cell stays a cell) */
+    display: table-cell;
+    vertical-align: bottom;
     padding-block: 0 0.75rem;
     color: var(--c-ink-2);
     border-bottom-color: var(--c-line-strong, var(--c-line));
