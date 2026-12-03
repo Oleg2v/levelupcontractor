@@ -1,0 +1,67 @@
+---
+/**
+ * /review/: where a finished project's client leaves a review. Not in the menu: it is reached from
+ * the link or QR code Ray sends after a project (competitor research, Dec 2026: the Google map
+ * pack decides who homeowners see first, and Level Up has 37 Google reviews against 90–350 for
+ * the firms around it).
+ *
+ * Google first (the map pack), then Houzz (Level Up's 127-project portfolio there has 10
+ * reviews). Yelp is shown as a profile, never asked for: Yelp's rules forbid asking customers for
+ * reviews. No incentive of any kind (Google and Yelp both forbid it). noindex, like the whole site.
+ */
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import Footer from '../components/sections/Footer.astro';
+import { links } from '../data/content';
+
+// Level Up Contractor Inc., 6700 Fallbrook Ave #224b, West Hills (Google Maps place ID)
+const google = 'https://search.google.com/local/writereview?placeid=ChIJM-r9jgSbwoARAc8xxwid76I';
+---
+<Base
+  navTone="dark"
+  themeColor="#f8f5f4"
+  title="Leave a review | Level Up Contractor"
+  description="Thank you for building with Level Up Contractor. A short review on Google or Houzz helps other homeowners in the Valley find a contractor they can trust."
+>
+  <Cover
+    variant="type"
+    eyebrow="Reviews"
+    h1="Thank you for building with us"
+    h1Style="cover"
+    standfirst="A few honest words about your project help other homeowners find a contractor they can trust. It takes a minute."
+    aside="roof"
+    roofDur={1.2}
+    height="screen"
+    class="rv-cover"
+  >
+    <div slot="below" class="rv">
+      <a class="btn btn--accent rv__main" href={google} target="_blank" rel="noopener">
+        <span class="btn__label">Review us on Google</span>
+      </a>
+      <a class="btn btn--ghost" href={links.houzz} target="_blank" rel="noopener">
+        <span class="btn__label">Review us on Houzz</span>
+      </a>
+      <p class="rv__note">
+        You can also find us on <a href={links.yelp} target="_blank" rel="noopener">Yelp</a>.
+      </p>
+    </div>
+  </Cover>
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  .rv {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--c-line);
+  }
+  .rv .btn { min-width: max-content; }
+  .rv__note { flex-basis: 100%; color: var(--c-ink-2); }
+  .rv__note a { color: var(--c-ink); text-decoration: underline; text-underline-offset: 0.2em; }
+  @media (max-width: 599px) {
+    .rv .btn { width: 100%; }
+  }
+</style>
