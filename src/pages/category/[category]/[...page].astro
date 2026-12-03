@@ -1,0 +1,53 @@
+---
+/**
+ * A blog category (design spec 3.7): /category/<slug>/ and /category/<slug>/page/<n>/, only the
+ * posts filed under that topic, 10 per page, newest first. The same #top as the blog list with a
+ * Short cover: the crumb "BLOG", their category name as the H1 (set in capitals, which evens out
+ * their casing without editing it), the fact row ARTICLES · SERVICE (the five directly mapped
+ * topics) · PAGE, the topic chips with this one marked; no featured row. The band preselects the
+ * mapped service.
+ */
+import Base from '../../../layouts/Base.astro';
+import Cover from '../../../components/cover/Cover.astro';
+import { crumbTrail, type FactCell } from '../../../components/cover/cover';
+import Chips from '../../../components/blog/Chips.astro';
+import PostList from '../../../components/blog/PostList.astro';
+import Pagination from '../../../components/blog/Pagination.astro';
+import Contact from '../../../components/sections/Contact.astro';
+import Footer from '../../../components/sections/Footer.astro';
+import { pad2 } from '../../../components/blog/rules';
+import { blog, categoryHref, categoryPaths, listPath, listPhotoOf, type Post, type Topic } from '../../../data/blog';
+import { href } from '../../../data/routes';
+import { seriesOfCategory } from '../../../data/series';
+
+export const getStaticPaths = categoryPaths;
+
+const { topic, page, pages, posts } = Astro.props as { topic: Topic; page: number; pages: number; posts: Post[] };
+const { posts: all, topics } = await blog();
+const slug = topic.path.split('/').filter(Boolean).at(-1) as string;
+const service = seriesOfCategory(slug);
+const here = page === 1 ? topic.path : `${topic.path}page/${page}/`;
+const trail = crumbTrail([{ label: 'Blog', path: '/blog/' }], { label: topic.label, path: topic.path, visible: false });
+const ogPhoto = posts.map(listPhotoOf).find(Boolean) ?? null;
+
+const facts: FactCell[] = [
+  { label: 'Articles', value: String(topic.count) },
+  ...(service ? [{ label: 'Service', value: service.word, href: href(service.path, '/#services') }] : []),
+  ...(pages > 1 ? [{ label: 'Page', value: `${pad2(page)} / ${pad2(pages)}` }] : []),
+];
+const chips = [
+  { label: 'All', count: all.length, href: listPath(1), current: false },
+  ...topics.map((t) => ({ label: t.label, count: t.count, href: categoryHref(t.path), current: t.path === topic.path })),
+];
+---
+<Base navTone="dark" themeColor="#f8f5f4" image={ogPhoto?.src} breadcrumbs={trail.seo}>
+  <Cover variant="short" crumbs={trail.items} h1={topic.label} h1Style="chapter" h1Upper facts={facts} class="cover--blog" data-review-name="Blog category">
+    <Fragment slot="below">
+      <Chips items={chips} />
+      <PostList posts={posts} />
+      <Pagination current={page} total={pages} base={topic.path} />
+    </Fragment>
+  </Cover>
+  <Contact index={null} preselect={service?.chip} page={here} />
+  <Footer slot="footer" />
+</Base>

@@ -344,6 +344,80 @@ function build(
     window.addEventListener('wheel', stopGlide, { passive: true });
     window.addEventListener('touchstart', stopGlide, { passive: true });
 
+    // The brake (Ray's review video, Dec 2026): a scroll down that arrives at the closing panel
+    // stops there instead of running on into the next section. The page is set exactly at the end
+    // of the slide; with a wheel or trackpad the rest of that gesture (its momentum) is swallowed
+    // until the wheel goes quiet (at most BRAKE_MAX ms), with a finger the fling is cut. Scrolling
+    // back up is never held; the next gesture down carries on through the 40svh hold as usual.
+    const BRAKE_SPEED = 4; // px between two scroll events: slower than this, the hold is enough
+    const BRAKE_QUIET = 240; // the gesture is over once the wheel is quiet this long
+    const BRAKE_MAX = 2200; // a wheel that keeps turning is let go after this long
+    let lastY = now();
+    let braking = false;
+    let since = 0;
+    let lastD = 0;
+    let fingers = 0;
+    let quietT = 0;
+    let maxT = 0;
+    const release = () => {
+      braking = false;
+      window.clearTimeout(quietT);
+      window.clearTimeout(maxT);
+    };
+    const swallow = (e: WheelEvent) => {
+      if (!braking) return;
+      const d = Math.abs(e.deltaY);
+      // up is never held; a fresh push (the delta grows again after the momentum began to fade) is
+      // a new gesture and goes on
+      if (e.deltaY < 0 || (performance.now() - since > 250 && d > lastD * 1.4 + 4)) return release();
+      lastD = d;
+      e.preventDefault();
+      e.stopPropagation(); // (capture on window: the smooth scroller never sees it)
+      window.clearTimeout(quietT);
+      quietT = window.setTimeout(release, BRAKE_QUIET);
+    };
+    let touchedAt = -1e9;
+    const onFinger = (e: TouchEvent) => {
+      fingers = e.touches.length;
+      touchedAt = performance.now();
+    };
+    const onBrakeScroll = () => {
+      const y = now();
+      const end = slide ? slide.end : Infinity;
+      const crossed = lastY < end - 1 && y >= end && y - lastY >= BRAKE_SPEED;
+      lastY = y;
+      if (!crossed || braking || drag || fingers) return;
+      braking = true;
+      since = performance.now();
+      lastD = Infinity;
+      // (a fling just after a finger let go is the browser's own momentum; a wheel's goes through
+      // the smooth scroller)
+      if (lenis && performance.now() - touchedAt > 3000) {
+        lenis.scrollTo(end, { immediate: true, force: true });
+        quietT = window.setTimeout(release, BRAKE_QUIET);
+        maxT = window.setTimeout(release, BRAKE_MAX);
+      } else {
+        // (a native fling: no overflow for two frames cuts its momentum, then the page is set back)
+        const html = document.documentElement;
+        html.style.overflow = 'hidden';
+        window.scrollTo(0, end);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            html.style.overflow = '';
+            if (lenis) lenis.scrollTo(end, { immediate: true, force: true });
+            else window.scrollTo(0, end);
+            release();
+          }),
+        );
+      }
+      lastY = end;
+    };
+    window.addEventListener('wheel', swallow, { passive: false, capture: true });
+    window.addEventListener('touchstart', onFinger, { passive: true });
+    window.addEventListener('touchend', onFinger, { passive: true });
+    window.addEventListener('touchcancel', onFinger, { passive: true });
+    window.addEventListener('scroll', onBrakeScroll, { passive: true });
+
     return () => {
       root.removeEventListener('focusin', onFocus);
       stage.removeEventListener('wheel', onWheel);
@@ -354,6 +428,12 @@ function build(
       stage.removeEventListener('click', onClick, true);
       window.removeEventListener('wheel', stopGlide);
       window.removeEventListener('touchstart', stopGlide);
+      window.removeEventListener('wheel', swallow, { capture: true });
+      window.removeEventListener('touchstart', onFinger);
+      window.removeEventListener('touchend', onFinger);
+      window.removeEventListener('touchcancel', onFinger);
+      window.removeEventListener('scroll', onBrakeScroll);
+      release();
       glide?.kill();
       stage.style.touchAction = '';
       ui.setFill(0);

@@ -145,6 +145,20 @@ export async function listPaths() {
     .map((n) => ({ params: { page: n === 1 ? undefined : `page/${n}` }, props: { page: n } }));
 }
 
+/** getStaticPaths of src/pages/category/[category]/[...page].astro: every topic with listed posts
+ *  and its pages (10 per page, newest first; no featured row on a category page). */
+export async function categoryPaths() {
+  const { posts, topics } = await blog();
+  return topics.flatMap((t) => {
+    const inIt = posts.filter((p) => p.categories.includes(t.label));
+    const slug = t.path.split('/').filter(Boolean).at(-1) as string;
+    return Array.from({ length: pageCount(inIt.length) }, (_, i) => ({
+      params: { category: slug, page: i === 0 ? undefined : `page/${i + 1}` },
+      props: { topic: t, page: i + 1, pages: pageCount(inIt.length), posts: pageSlice(inIt, i + 1) },
+    }));
+  });
+}
+
 /** getStaticPaths of src/pages/[post].astro: the articles built this round. */
 export async function postPaths() {
   const { built } = await blog();
@@ -225,6 +239,79 @@ const ALTS: Record<number, string> = {
   2551: 'White kitchenette with a peninsula, two upholstered bar chairs, a stainless hood and a black zigzag pendant light',
   7865: 'White shaker kitchen with two orange pendant lights over a marble-look counter and a black sink, a stainless fridge and range beyond',
   8338: 'Backyard with a curved pool, artificial turf and a black steel patio cover over an outdoor sofa, beside a white single-story house',
+  // (the rest of the blog, Dec 2026: every listed post built)
+  923: 'Living room with a cream sofa, a glass coffee table on a patterned rug, a gray fur accent chair, a ribbed accent wall and a black sliding door',
+  1968: 'Kitchen with white upper cabinets, wood-grain lower cabinets, white quartz counters, a stainless range under a dark chimney hood and two glass pendant lights',
+  2340: 'Kitchen with white raised-panel cabinets, granite counters, a farmhouse sink under a window, a stainless chimney hood over stone tile and a granite island',
+  2341: 'Kitchen with olive green shaker lower cabinets, white upper cabinets, white subway tile with dark grout, white counters and a stainless range under a hood',
+  2349: 'Bathroom with a marble-look tiled tub and shower behind a sliding glass door, a tiled niche, a white toilet, a glass shelf and a marble vanity counter',
+  2350: 'Bathroom with a white double vanity under two white-framed mirrors, a marble counter, a glass pendant light and a marble-look tiled tub with a glass panel',
+  2373: 'Bathroom with a light wood double vanity, black faucets, a long mirror with bar lights, gray floor tile and a glass-walled shower room with a black tub',
+  2374: 'Walk-in shower with gray stone-look tile, a wood-look tile wall with recessed niches, a black rain head and handheld sprayer, beside a black freestanding tub',
+  2375: 'Bathroom with a light wood double vanity, a white counter, black faucets, a wide mirror under clerestory windows, a white toilet and gray floor tile',
+  2465: 'Room under construction with exposed wood studs and ceiling joists, plywood sheathing, a new white vinyl window and a bare concrete slab floor',
+  2474: 'Bedroom with a vaulted ceiling, a wood platform bed with white bedding, a gray tufted chaise, wood plank floors and a sliding glass door to a lawn',
+  2488: 'Bedroom with a wall-mounted TV, a low wood platform bed with a gray headboard, a gray chaise, a clerestory window and a glass door to the yard',
+  2550: 'Small living area seen through a glass-panel door, with a gray sofa and yellow pillow, a gray counter stool, wood plank floors and a door to a patio',
+  2553: 'Rear yard beside a gray stucco unit with a sliding window and a wall lantern, a gas grill on the patio and an orange tree full of fruit',
+  2554: 'Bedroom with a gray upholstered bed topped with folded white towels, a white nightstand with a table lamp and a mirrored sliding closet door',
+  2561: 'Stucco wall with two window openings cut back to the wood framing and wire lath, a plywood sheet leaning against it and a narrow concrete driveway',
+  2562: 'Open room under construction with exposed ceiling joists, bare stud walls, a concrete floor, ladders, power tools and a worker at the far end',
+  3759: 'Compact kitchen with white cabinets, a stainless range under a chimney hood, a white peninsula with two gray stools, wood plank floors and a wall-mounted TV',
+  4217: 'Covered outdoor kitchen with a clay tile roof on stucco columns, a stone-clad bar with a built-in grill, five white bar stools and a paver patio',
+  4221: 'Covered patio with a stained wood plank ceiling, recessed lights, a ceiling fan, black posts, a stacked stone wall with a TV and a teal outdoor sofa',
+  4229: 'Patio with a white solid cover and rafter tails on square posts, a ceiling fan, a stained concrete slab, an outdoor dining set and French doors',
+  4233: 'Freestanding patio cover with a clay tile roof on stucco columns over a stone-clad outdoor kitchen with a grill and vent hood on a paver patio',
+  4247: 'Red-brown lattice patio cover with ceiling fans over a seating area, edged by a row of boulders and a green lawn in the foreground',
+  4251: 'Patio with a dark gray solid cover on square posts, a ceiling fan, a wood dining table with woven chairs, gray pavers and the edge of a pool',
+  4459: 'Courtyard with a hot tub set in a horizontal wood surround with built-in benches and steps, two wood loungers with cushions and a concrete paver floor',
+  4471: 'Patio under a dark slatted pergola with a cream outdoor sofa, a wood coffee table, a rattan chair, a black and white rug and a stainless grill station',
+  4503: 'Pool deck with a gray resurfaced concrete coating along a curved pool edge, a white water slide and a light blue house with sliding windows',
+  4504: 'Pool deck of gray concrete pavers with brick coping, a raised spa finished in blue tile, a black metal fence and palm trees beyond',
+  4568: 'Double vanity with two white vessel sinks on a marble counter, black wall-mounted faucets, two lighted mirrors and a light wood cabinet base',
+  4569: 'Bathroom with a white freestanding tub and black floor-mounted filler in front of a large wood-framed window overlooking hills, with dark floor tile and a shower',
+  4578: 'Bathroom with a white freestanding tub by a large window, a floating light wood double vanity with vessel sinks, lighted mirrors and a dark tiled shower',
+  4587: 'Bathroom with a floating light wood vanity, a long white sink, two round mirrors, large white wall tile and a frameless glass walk-in shower',
+  4619: 'Galley kitchen with white shaker cabinets, a stainless refrigerator, range and microwave, a white marble-look backsplash, two orange pendant lights and dark wood-look floors',
+  4631: 'Kitchen with olive green lower cabinets, white upper cabinets, a stainless French-door refrigerator, a white island with an undermount sink and a subway tile backsplash',
+  4635: 'Kitchen wall of white upper cabinets over gray-green lower cabinets, a stainless range and vent hood, white counters and white subway tile with dark grout',
+  4776: 'Kitchen with honey oak cabinets, a stainless gas range under a chimney hood, a marble mosaic backsplash, a white-painted brick wall oven surround and marble-look floor tile',
+  4778: 'Bathroom with a gray marble-look tiled shower behind a sliding glass door, a recessed niche, a corner bench, a high window and a white toilet',
+  4809: 'Backyard with curved turf beds edged in pavers, a white freestanding pergola, a tiered fountain, a white lamp post and a white patio cover on the house',
+  4810: 'Outdoor kitchen island clad in stacked stone with a stainless grill, side burner, sink and storage doors, beside white pergolas, turf and a paver patio',
+  4811: 'Paver patio under a white arched patio cover looking out to a stone-clad grill island, a tiered fountain, white pergolas and curved turf strips',
+  4838: 'Open living area with a cream sofa facing a glass coffee table, a fireplace in a white ribbed wall, a wall-mounted TV and a kitchen island beyond',
+  4839: 'Open dining and kitchen area with a glass dining table and cream chairs, a gray plaster accent wall, a waterfall island with stools and a black sliding door',
+  4841: 'Dining room with a glass table, six cream upholstered chairs on a gray rug, a gray plaster accent wall, a brass linear pendant and two tall windows',
+  4844: 'Bedroom with a gray tufted headboard, cream bedding, a wood bench at the foot of the bed, black nightstands with hanging pendant lights and a gray rug',
+  4860: 'Bathroom with a light wood floating vanity, a white sink, a backlit round mirror, a wall-hung toilet and a white tiled tub behind a sliding glass door',
+  4861: 'Two-story stucco house with a rooftop deck and white railings above an arched covered patio with gray wicker seating, ceiling fans and French doors',
+  4863: 'Outdoor kitchen with a stainless grill and side burner set in a white stucco island with a dark concrete counter, stainless storage doors and a mini fridge',
+  4867: 'Living room wall clad in gray reclaimed wood planks with a linear electric fireplace, a rustic beam mantel, a TV and speakers, beside a white staircase',
+  4881: 'Kitchen with honey oak shaker cabinets, a stainless gas range under a chimney hood, a marble mosaic backsplash, white counters and marble-look floor tile',
+  4883: 'Bathroom with a marble vanity counter and undermount sink, a round wood-framed mirror, two glass sconces and a gray tiled shower behind a sliding glass door',
+  4898: 'Low view along a pool deck to a brown composite deck under a slatted pergola with wicker sofas, striped cushions and two chaise loungers',
+  4899: 'Backyard with a brown composite deck under a long slatted pergola, wicker sofas with striped cushions, dark privacy fence panels and a rectangular pool',
+  4900: 'Brown composite deck platform beside a pool with two dark wicker chaise loungers and a red umbrella, with a slatted pergola and dark fence behind',
+  4924: 'Single-story gray stucco backyard unit with a dark entry door and small windows, a concrete block wall, a rooftop condenser and a white car parked alongside',
+  4949: 'Kitchen peninsula with white shaker cabinets, black bar pulls, a white marble-look counter with a black undermount sink and two orange pendant lights overhead',
+  4950: 'Kitchen with white shaker cabinets, black bar pulls, marble-look counters, a black undermount sink, two orange pendant lights and a stainless refrigerator and range',
+  5044: 'Bedroom with a charcoal upholstered bed, white and gray bedding, white nightstands with gray lamps, a gray fur rug and a black-framed window',
+  5067: 'Two-story stucco house with rooftop solar panels and a deck over an arched covered patio, behind a curved pool, a turf lawn and an outdoor kitchen',
+  5190: 'Six crew members standing in front of an orange and white work van parked on a residential street, with single-story houses behind',
+  5192: 'Single-story house with a white patio cover on square posts, French doors, a kidney-shaped pool, white lounge chairs and striped patio umbrellas',
+  5429: 'Close view of a black pull-down faucet over a black undermount sink in a white quartz counter, beside a window, white subway tile and a gas range',
+  5430: 'Kitchen with a stainless gas range, white quartz counters, white subway tile, gray shaker cabinets with black pulls and a black sink below a window',
+  5465: 'Bathroom with a white freestanding tub, a gold floor-mounted tub filler, sage green stacked wall tile, a black towel shelf and a black-framed interior window',
+  5471: 'Bathroom with sage green stacked tile wainscot, white walls and floor tile, gold fixtures, a fluted glass shower panel, a white toilet and a wood stump stool',
+  5626: 'Backyard with long white pergolas on square posts over curved turf and paver paths, a stone-clad grill island, a tiered fountain and lamp posts',
+  6976: 'Kitchen with white flat-panel uppers, wood-grain lower cabinets, white herringbone tile around a black-framed window, a black range under a black hood and two glass pendants',
+  6977: 'Dining room with a glass table, six cream upholstered chairs on a gray rug, a gray plaster accent wall, a brass linear pendant and tall black-framed windows',
+  6979: 'Kitchen with a white waterfall island, three glass pendant lights, three wood swivel stools, wood-grain lower cabinets, a black refrigerator and a black range',
+  7024: 'Two-story tan stucco unit with white trim, tall cypress trees behind, a gravel front yard, a concrete driveway and a small sign near the entry',
+  7026: 'Two-story tan stucco unit with a white front door, a paver walkway through a gravel yard, a brick-edged planter and a small sign by the driveway',
+  7421: 'Orange work pickup towing a black dump trailer, parked on a residential street in front of a single-story house with rooftop solar panels',
+  7422: 'Kitchen with white shaker cabinets, a white peninsula, a stainless refrigerator, range and microwave, light wood-look plank floors and a window over the sink',
 };
 
 /** Where a frame crops a photo (CSS object-position), phones and desktop: by media id. */
@@ -235,6 +322,23 @@ const FOCUS: Record<number, [string, string]> = {
   2546: ['50% 60%', '50% 60%'],
   7865: ['50% 55%', '50% 55%'],
   8338: ['50% 70%', '50% 70%'], // the pool and the patio cover, less sky
+  2374: ['50% 60%', '50% 60%'],
+  2554: ['50% 65%', '50% 65%'],
+  2561: ['40% 55%', '40% 55%'],
+  4459: ['50% 45%', '50% 45%'],
+  4471: ['50% 55%', '50% 55%'],
+  4838: ['50% 62%', '50% 62%'],
+  4841: ['50% 60%', '50% 60%'],
+  4844: ['45% 58%', '45% 58%'],
+  4881: ['50% 55%', '50% 55%'],
+  4883: ['50% 55%', '50% 55%'],
+  4949: ['50% 55%', '50% 55%'],
+  5190: ['50% 60%', '50% 60%'],
+  5465: ['50% 60%', '50% 60%'],
+  5471: ['50% 60%', '50% 60%'],
+  7024: ['50% 60%', '50% 60%'],
+  7026: ['40% 55%', '40% 55%'],
+  7421: ['50% 55%', '50% 55%'],
 };
 
 /** A photo as the blog places it. */
