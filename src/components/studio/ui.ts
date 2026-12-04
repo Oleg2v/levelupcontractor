@@ -154,7 +154,7 @@ export function initStudio(root: HTMLElement) {
     note('pkg', same ? '' : 'Custom mix: you picked different levels by area below.');
     for (const a of AREAS) {
       for (const inp of inputs(a)) inp.checked = inp.value === s[a];
-      const list = $(`[data-st-spec="${a}"]`), html = SPECS[a][s[a]].map((x) => `<li>${esc(x)}</li>`).join('');
+      const list = $(`[data-st-incl="${a}"]`), html = SPECS[a][s[a]].map((x) => `<li>${esc(x)}</li>`).join('');
       if (list.dataset.level !== s[a]) { list.innerHTML = html; list.dataset.level = s[a]; }
     }
     for (const o of CHOICES.extras) {
