@@ -1,0 +1,485 @@
+/**
+ * ADU Studio: the page's controller. It reads the server-rendered panel (real inputs), keeps one
+ * design (State) valid, and shows it three ways: the 3D model from outside, cut open from inside
+ * and as a floor plan. three.js and the scene are fetched after the page is up; until then the
+ * rendered picture stays, and the floor plan and the summary already work.
+ *
+ * One change does one pass: the cheap parts (checked inputs, labels, the summary) at once, the
+ * model in the next frame (a dragged slider rebuilds once per frame, however many events
+ * arrive), and the "which options still fit" check after that, in small slices.
+ */
+import { idle, yieldToMain } from '../../scripts/lazy';
+import { reducedMotion } from '../../scripts/motion';
+import { initLeadForm } from '../configurator/form';
+import { placeIndicators, touchRange, webglAvailable } from '../configurator/widgets';
+import { AREAS, LOT_RANGE, PACKAGES, TYPES, defaultState, type Area, type Extra, type State } from './data';
+import { CHOICES, SPECS } from './options';
+import { LEGAL_NOTES, RULES } from './rules';
+import { kitchenOf, minArea, solve, type Solution } from './layout';
+import { levelsFor, type Level } from './openings';
+import { projectFor, type Project } from './site';
+import { LAYOUT_KEYS, SITE_KEYS, blocked, change, resize } from './state';
+import { maxHome, sb9Rules } from './sb9';
+import { roomLine, timeline, typeTitle } from './summary';
+import { detailLines, extraLabel, finishLine, specLine } from './details';
+import { decode, encode } from './codec';
+import { fieldLabels, fieldShown, fitLine, sectionShown, sectionTitles, type FieldId, type SectionId } from './panel';
+import { esc, planSVG, sitePlanSVG } from './plan';
+import type { Stage } from './scene/stage';
+
+type Scene = typeof import('./scene/full');
+type View = 'out' | 'in' | 'plan';
+
+const NUM = new Set(['stories', 'beds', 'baths', 'split', 'sbAdu']);
+/** radio group → the state key it sets */
+const KEY: Record<string, string> = { bathsJadu: 'baths' };
+const RADIOS = ['type', 'stories', 'split', 'lot1', 'lot2', 'sbAdu', 'beds', 'baths', 'bathsJadu', 'bedSize', 'adu2', 'kitchen', 'bathStyle', 'laundry', 'roof'] as const;
+const NO_3D = 'This browser can’t show the 3D model, so here is the floor plan.';
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+export function initStudio(root: HTMLElement) {
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const $$ = <T extends HTMLElement = HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+  const form = $<HTMLFormElement>('[data-st-form]');
+  const stageEl = $('[data-st-stage]');
+  const canvas = $<HTMLCanvasElement>('[data-st-canvas]');
+  const tagsEl = $('[data-st-tags]');
+  const planEl = $('[data-st-plan]');
+  const levelsEl = $('[data-st-levels]');
+  const live = $('[data-st-live]');
+  const range = $<HTMLInputElement>('#st-sqft');
+  const rangeEl = $('[data-st-range="sqft"]');
+  const lotRange = $<HTMLInputElement>('#st-lot');
+  const lotEl = $('[data-st-range="lot"]');
+  const groups = $$('[data-st-group]');
+  const fields = new Map($$('[data-st-field]').map((el) => [el.dataset.stField!, el]));
+  const inputs = (name: string) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`));
+
+  // ---- the design ----
+  const link = decode(location.search);
+  const s: State = link.found ? link.state : defaultState();
+  let view: View = link.found && link.view.view ? link.view.view : 'out';
+  let dusk = !!(link.found && link.view.dusk);
+  let level: number | null = null, mlevel = 0, ptab = 0;
+  let sol: Solution | null = null, levels: Level[] = [], P: Project | null = null;
+  let scene: Scene | null = null, stage: Stage | null = null;
+  let is3d = true, turned = false;
+  // (a link may carry rooms that no longer fit: settle it the way a change would)
+  let firstNote = link.found ? change(s, 'sqft', s.sqft, sb9Rules) : '';
+
+  function compute() {
+    P = projectFor(s);
+    if (P) { sol = null; levels = []; return; }
+    sol = solve(s);
+    levels = levelsFor(s, sol);
+    if (level === null || !levels[level]) level = levels.findIndex((l) => l.kind === 'adu');
+  }
+
+  // ---- small helpers ----
+  function note(key: string, msg: string) {
+    const el = root.querySelector<HTMLElement>(`[data-st-note="${key}"]`);
+    if (el && el.textContent !== msg) el.textContent = msg;
+  }
+  let liveT = 0;
+  function announce(msg: string) {
+    if (!msg) return;
+    window.clearTimeout(liveT);
+    liveT = window.setTimeout(() => { live.textContent = msg; }, 120);
+  }
+  const text = (sel: string, t: string) => { for (const el of $$(sel)) if (el.textContent !== t) el.textContent = t; };
+
+  // ---- one change ----
+  function set(key: string, v: unknown) {
+    const type = s.type;
+    const msg = change(s, key, v, sb9Rules);
+    if (s.type !== type) { level = null; mlevel = 0; ptab = 0; }
+    note('sqft', msg);
+    update(key === 'ff' ? 'finish' : 'all');
+    announce(msg || (key === 'type' || key === 'beds' || key === 'baths' ? `${typeTitle(s)}, ${specLine(s, P)}` : key === 'pkg' ? `${PACKAGES[s.fx].label} finishes` : ''));
+  }
+
+  let raf = 0, need: 'none' | 'finish' | 'all' = 'none', checkRun = 0, urlT = 0;
+  function update(what: 'finish' | 'all' = 'all', lightPanel = false) {
+    compute();
+    refreshPanel(lightPanel);
+    refreshSummary();
+    if (what === 'all' || need === 'none') need = what;
+    if (!raf) raf = requestAnimationFrame(flush);
+    window.clearTimeout(urlT);
+    urlT = window.setTimeout(syncUrl, 400);
+  }
+  function flush() {
+    raf = 0;
+    placeIndicators(groups);
+    const what = need;
+    need = 'none';
+    if (view === 'plan') renderPlan();
+    else if (stage && scene) {
+      if (what === 'finish') stage.setFinish(s);
+      else build();
+    }
+    refreshViewer();
+    checkOptions();
+  }
+  function build() {
+    if (!stage || !scene) return;
+    const v = view === 'in' ? 'inside' : 'outside';
+    const { buildMulti, buildSingle, insideKit } = scene;
+    if (P) { const p = P; stage.build(s, (b) => buildMulti(b, s, p, v, mlevel, insideKit)); }
+    else { const so = sol!, lv = level || 0; stage.build(s, (b) => buildSingle(b, s, so, v, lv, insideKit)); }
+  }
+
+  // ---- panel ----
+  function refreshPanel(light: boolean) {
+    refreshRange();
+    if (light) return;
+    const titles = sectionTitles(s), labels = fieldLabels(s), shown = fieldShown(s);
+    for (const el of $$('[data-st-sec]')) {
+      const id = el.dataset.stSec as SectionId;
+      el.hidden = !sectionShown(id, s);
+      text(`[data-st-sec-title="${id}"]`, titles[id]);
+    }
+    for (const [id, el] of fields) {
+      if (id in shown) el.hidden = !shown[id as FieldId];
+      if (id in labels) text(`[data-st-label="${id}"]`, labels[id as FieldId]);
+    }
+    for (const name of RADIOS) {
+      const cur = String(name === 'kitchen' ? kitchenOf(s) : (s as unknown as Record<string, unknown>)[KEY[name] || name]);
+      for (const inp of inputs(name)) inp.checked = inp.value === cur;
+    }
+    const primary = inputs('primary')[0];
+    primary.checked = s.primary;
+    const same = s.pkg !== 'custom';
+    for (const inp of inputs('pkg')) inp.checked = same && inp.value === s.fx;
+    note('pkg', same ? '' : 'Custom mix: you picked different levels by area below.');
+    for (const a of AREAS) {
+      for (const inp of inputs(a)) inp.checked = inp.value === s[a];
+      const list = $(`[data-st-spec="${a}"]`), html = SPECS[a][s[a]].map((x) => `<li>${esc(x)}</li>`).join('');
+      if (list.dataset.level !== s[a]) { list.innerHTML = html; list.dataset.level = s[a]; }
+    }
+    for (const o of CHOICES.extras) {
+      inputs(`opt-${o.v}`)[0].checked = s.opts[o.v as Extra];
+      text(`[data-st-chip="${o.v}"]`, extraLabel(o.v as Extra, s));
+    }
+    text('[data-st-rules-title]', `What the rules allow: ${TYPES[s.type].short}`);
+    const rules = $('[data-st-rules-list]');
+    if (rules.dataset.type !== s.type) { rules.innerHTML = RULES[s.type].map((r) => `<li>${esc(r)}</li>`).join(''); rules.dataset.type = s.type; }
+    // lot (SB 9)
+    lotRange.value = String(s.lot);
+    lotEl.style.setProperty('--cfg-p', ((s.lot - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
+    text('[data-st-lot-out]', fmt(s.lot));
+    text('[data-st-lot-line]', P && P.lots ? `About ${Math.round(P.lot.W)}′ × ${Math.round(P.lot.D)}′. Lot 1: ${fmt(P.lots[0].area)} sq ft · Lot 2: ${fmt(P.lots[1].area)} sq ft. ${P.count} homes in total.` : '');
+  }
+
+  function refreshRange() {
+    const t = TYPES[s.type];
+    range.min = String(t.min); range.max = String(t.max); range.value = String(s.sqft);
+    const m = minArea(s) || t.min;
+    const mx = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
+    const span = t.max - t.min;
+    rangeEl.style.setProperty('--cfg-p', ((s.sqft - t.min) / span).toFixed(4));
+    rangeEl.style.setProperty('--cfg-f', ((m - t.min) / span).toFixed(4));
+    rangeEl.style.setProperty('--st-c', ((mx - t.min) / span).toFixed(4));
+    rangeEl.toggleAttribute('data-floor', m > t.min);
+    rangeEl.toggleAttribute('data-ceil', mx < t.max);
+    text('[data-st-sqft-out]', fmt(s.sqft));
+    range.setAttribute('aria-valuetext', `${s.sqft} square feet`);
+    text('[data-st-min]', fmt(t.min));
+    text('[data-st-max]', fmt(t.max));
+    const home = P && P.units.find((u) => u.home);
+    const box = s.type === 'sb9' ? home : sol;
+    text('[data-st-fit]', box || s.type === 'two' ? fitLine(s, {
+      W: box ? box.W : 0, D: box ? box.D : 0, min: m, max: mx, twoCap: LEGAL_NOTES.twoCap,
+      perFloor: home ? home.levels.length > 1 : levels.length > 1 && levels[0].kind === 'adu',
+    }) : '');
+  }
+
+  /**
+   * Which options still fit (each answer lays the rooms out again, so this runs after the model
+   * is on screen, a field at a time). An option that turns out not to fit is switched off with
+   * the reason; picking one before the check gets there is safe: `change` adjusts the design.
+   */
+  async function checkOptions() {
+    const run = ++checkRun;
+    await yieldToMain();
+    const shown = fieldShown(s);
+    let t0 = performance.now();
+    for (const name of RADIOS) {
+      const key = KEY[name] || name;
+      const checked = LAYOUT_KEYS.has(key) || SITE_KEYS.has(key);
+      if (!checked || !shown[name as FieldId]) { if (checked) note(name, ''); continue; }
+      if (performance.now() - t0 > 8) { await yieldToMain(); t0 = performance.now(); }
+      if (run !== checkRun) return;
+      const reasons: string[] = [];
+      for (const inp of inputs(name)) {
+        const why = inp.checked ? '' : blocked(key, NUM.has(key) ? Number(inp.value) : inp.value, s, sb9Rules);
+        inp.disabled = !!why;
+        inp.closest('label')!.title = why;
+        if (why && !reasons.includes(why)) reasons.push(why);
+      }
+      note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : reasons.length ? `Some options are off: ${reasons[0].charAt(0).toLowerCase() + reasons[0].slice(1)}.` : '');
+    }
+    if (run !== checkRun) return;
+    const primary = inputs('primary')[0];
+    const why = s.primary ? '' : blocked('primary', true, s, sb9Rules);
+    primary.disabled = !!why;
+    note('primary', why ? `${why}.` : '');
+  }
+
+  // ---- summary ----
+  function refreshSummary() {
+    text('[data-st-title]', typeTitle(s));
+    text('[data-st-spec]', specLine(s, P));
+    text('[data-st-months]', timeline(s));
+    const html = detailLines(s, sol, P).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+    const list = $('[data-st-list]');
+    if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
+  }
+  const extrasLine = () => [finishLine(s), ...CHOICES.extras.filter((o) => s.opts[o.v as Extra]).map((o) => extraLabel(o.v as Extra, s))].join(' · ');
+
+  // ---- the view: outside, inside, floor plan ----
+  const planUnits = () => (P ? P.units.flatMap((u) => u.levels.map((lv) => ({ name: lv.name, lv, st: u.st }))) : []);
+  function tabs(): string[] {
+    if (!P) return levels.length > 1 && view !== 'out' ? levels.map((l) => l.name) : [];
+    if (view === 'plan') return ['Site plan', ...planUnits().map((x) => x.name)];
+    if (view === 'in' && P.units.some((u) => u.levels.length > 1)) return ['Ground floor', 'Upper floor'];
+    return [];
+  }
+  const tabIndex = () => (!P ? level || 0 : view === 'plan' ? ptab : mlevel);
+
+  function renderPlan() {
+    let svg = '', foot = '';
+    if (P) {
+      const list = planUnits();
+      if (ptab > list.length) ptab = 0;
+      if (ptab === 0) { svg = sitePlanSVG(P); foot = `${typeTitle(s)} · ${specLine(s, P)}`; }
+      else { const pu = list[ptab - 1]; svg = planSVG(pu.lv, pu.st); foot = `${pu.name} · ${roomLine(pu.st)}`; }
+    } else {
+      const lv = levels[level || 0] || levels[0];
+      svg = planSVG(lv, s);
+      foot = `${lv.kind === 'adu' ? `${typeTitle(s)} · ${specLine(s, null)}` : ''}${levels.length > 1 ? `${lv.kind === 'adu' ? ' · ' : ''}${lv.name}` : ''}`;
+    }
+    planEl.innerHTML = `<div class="st-plan__paper">${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p></div>`;
+  }
+
+  let levelsSig = '';
+  function refreshViewer() {
+    root.dataset.stView = view;
+    planEl.hidden = view !== 'plan';
+    canvas.style.visibility = view === 'plan' ? 'hidden' : '';
+    const list = tabs(), cur = tabIndex();
+    const sig = `${list.join('|')}#${cur}`;
+    if (sig !== levelsSig) {
+      levelsSig = sig;
+      levelsEl.hidden = list.length < 2;
+      stageEl.classList.toggle('has-levels', list.length > 1);
+      levelsEl.innerHTML = list.length > 1 ? list.map((n, i) => `<button type="button" class="st-pill" data-st-tab="${i}" aria-pressed="${i === cur}">${esc(n)}</button>`).join('') : '';
+    }
+    avoidCache = null;
+  }
+  function setView(v: View) {
+    if (v !== 'plan' && !is3d) v = 'plan';
+    view = v;
+    for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === v;
+    need = 'all';
+    if (!raf) raf = requestAnimationFrame(flush);
+    window.clearTimeout(urlT);
+    urlT = window.setTimeout(syncUrl, 400);
+    announce(v === 'plan' ? 'Floor plan' : v === 'in' ? 'Inside view' : 'Outside view');
+  }
+  function setMode(d: boolean) {
+    dusk = d;
+    stageEl.dataset.mode = d ? 'dusk' : 'day';
+    for (const inp of $$<HTMLInputElement>('input[name="st-mode"]')) inp.checked = (inp.value === 'dusk') === d;
+    stage?.setMode(d ? 'dusk' : 'day');
+    placeIndicators(groups);
+  }
+
+  // Labels over the model keep clear of the controls drawn over the view.
+  let avoidCache: { x: number; y: number; w: number; h: number }[] | null = null;
+  function avoid() {
+    if (avoidCache) return avoidCache;
+    const o = tagsEl.getBoundingClientRect();
+    avoidCache = $$('.st-tabs, .st-mode, .st-levels, .st-chip, .st-cam')
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0)
+      .map((r) => ({ x: r.left - o.left - 4, y: r.top - o.top - 4, w: r.width + 8, h: r.height + 8 }));
+    return avoidCache;
+  }
+  new ResizeObserver(() => { avoidCache = null; placeIndicators(groups, true); }).observe(stageEl);
+
+  // ---- events: the panel ----
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const name = t.name;
+    if (name === 'sqft' || name === 'lot' || !name) return;
+    if (name.startsWith('opt-')) {
+      s.opts[t.value as Extra] = t.checked;
+      announce(`${t.checked ? 'Added' : 'Removed'} ${extraLabel(t.value as Extra, s)}`);
+      update();
+    } else if (name === 'primary') set('primary', t.checked);
+    else if (name === 'pkg' || AREAS.includes(name as Area)) set(name, t.value);
+    else if ((RADIOS as readonly string[]).includes(name)) set(KEY[name] || name, NUM.has(KEY[name] || name) ? Number(t.value) : t.value);
+  });
+
+  // Size: every move updates the numbers at once; the model follows once per frame.
+  let rangeT = 0;
+  const onSize = (raw: number) => {
+    note('sqft', resize(s, raw, s.type === 'sb9' ? maxHome(s) : null));
+    update('all', true);
+    window.clearTimeout(rangeT);
+    rangeT = window.setTimeout(() => { announce(`${s.sqft} square feet`); checkOptions(); }, 500);
+  };
+  range.addEventListener('input', () => onSize(Number(range.value)));
+  touchRange(rangeEl, range, (v) => onSize(v));
+  // Lot: the readout follows the thumb; the lot is laid out again when it rests.
+  let lotT = 0;
+  const onLot = (v: number) => {
+    s.lot = v;
+    lotRange.value = String(v);
+    text('[data-st-lot-out]', fmt(v));
+    lotEl.style.setProperty('--cfg-p', ((v - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
+    window.clearTimeout(lotT);
+    lotT = window.setTimeout(() => set('lot', s.lot), 120);
+  };
+  lotRange.addEventListener('input', () => onLot(Number(lotRange.value)));
+  touchRange(lotEl, lotRange, (v) => onLot(v));
+  // an opened <details> moves the fields under it
+  for (const d of $$<HTMLDetailsElement>('details')) d.addEventListener('toggle', () => placeIndicators(groups, true));
+
+  // ---- events: the view ----
+  stageEl.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'st-view') setView(t.value as View);
+    if (t.name === 'st-mode') setMode(t.value === 'dusk');
+  });
+  stageEl.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.dataset.stTab) {
+      const i = Number(b.dataset.stTab);
+      if (!P) level = i; else if (view === 'plan') ptab = i; else mlevel = i;
+      need = 'all';
+      if (!raf) raf = requestAnimationFrame(flush);
+      // the pills are drawn again: keep the keyboard where it was
+      requestAnimationFrame(() => levelsEl.querySelector<HTMLElement>(`[data-st-tab="${i}"]`)?.focus({ preventScroll: true }));
+    }
+    const cam = b.dataset.stCamBtn;
+    if (cam && stage) {
+      if (cam === 'left') stage.rotateBy(0.5);
+      if (cam === 'right') stage.rotateBy(-0.5);
+      if (cam === 'in') stage.zoomBy(0.82);
+      if (cam === 'out') stage.zoomBy(1.22);
+      if (cam === 'reset') stage.resetView();
+    }
+  });
+
+  // ---- share link ----
+  const query = (withAngle: boolean) => encode(s, { view, dusk, angle: withAngle && turned && stage ? stage.angle : undefined });
+  function syncUrl() {
+    const q = query(false);
+    try { history.replaceState(history.state, '', `${location.pathname}${q ? `?${q}` : ''}`); } catch { /* a sandboxed frame */ }
+  }
+  const toastEl = document.querySelector<HTMLElement>('[data-st-toast]')!;
+  document.body.appendChild(toastEl); // out of its (never painted) block, above the page
+  let toastT = 0;
+  function toast(msg: string) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    window.clearTimeout(toastT);
+    toastT = window.setTimeout(() => toastEl.classList.remove('is-on'), 2600);
+  }
+  const shareUrl = () => { const q = query(true); return `${location.origin}${location.pathname}${q ? `?${q}` : ''}`; };
+  $('[data-st-share]').addEventListener('click', async () => {
+    const url = shareUrl();
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'My ADU design', url });
+      else { await navigator.clipboard.writeText(url); toast('Link copied. Anyone with it sees this exact design.'); }
+    } catch (err) {
+      if ((err as DOMException)?.name !== 'AbortError') window.prompt('Copy this link:', url);
+    }
+  });
+
+  // ---- lead form ----
+  // DEMO: nothing is sent (see ../configurator/form.ts). What would be sent is handed to the page
+  // as an `adu:lead` event, so that connecting the CRM later is one listener.
+  const bar = $('[data-st-bar]');
+  let leadOpen = false;
+  const lead = initLeadForm(document.querySelector<HTMLElement>('[data-cfg-lead]')!, {
+    onOpenChange: (open) => { leadOpen = open; showBar(); },
+    onSubmit: (f) => {
+      const detail = {
+        ...f,
+        lead_source: 'Website - ADU configurator',
+        project_type: typeTitle(s),
+        sqft: s.sqft, bedrooms: s.beds, bathrooms: s.baths,
+        finish_level: finishLine(s),
+        timeline: timeline(s),
+        lot_size: s.type === 'sb9' ? s.lot : '',
+        units: P ? P.count : 1,
+        design_summary: [`${typeTitle(s)}: ${specLine(s, P)}`, ...detailLines(s, sol, P).map(([k, v]) => `${k}: ${v}`), `Typical timeline: ${timeline(s)}`].join('\n'),
+        design_link: shareUrl(),
+        page: location.pathname,
+      };
+      window.dispatchEvent(new CustomEvent('adu:lead', { detail }));
+    },
+  });
+  for (const b of $$('[data-st-send]')) {
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      lead.open(b, { title: typeTitle(s), spec: specLine(s, P), extras: extrasLine(), months: timeline(s), image: stage && view !== 'plan' ? stage.snapshot() || null : null });
+    });
+  }
+
+  // Phones: the bar shows while the studio is on screen and the summary's own button is not.
+  let inStudio = false, atCta = false;
+  function showBar() { bar.classList.toggle('is-on', inStudio && !atCta && !leadOpen); }
+  new IntersectionObserver((es) => { inStudio = es[es.length - 1].isIntersecting; showBar(); }).observe(root);
+  new IntersectionObserver((es) => { atCta = es[es.length - 1].isIntersecting; showBar(); }, { rootMargin: '0px 0px -72px 0px' }).observe($('[data-st-total] [data-st-send]'));
+
+  // ---- the 3D scene: fetched once the page is up ----
+  function no3d() {
+    is3d = false;
+    stageEl.classList.add('is-static');
+    for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.disabled = inp.value !== 'plan';
+    setView('plan');
+  }
+  async function load3d() {
+    try {
+      scene = await import('./scene/full');
+      await yieldToMain();
+      stage = new scene.Stage({
+        canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), avoid,
+        onReady: () => stageEl.classList.add('is-live'),
+        onInteract: () => { turned = true; stageEl.classList.add('is-touched'); },
+      });
+      if (link.found && link.view.angle !== undefined) { stage.angle = link.view.angle; turned = true; }
+      await yieldToMain();
+      if (view !== 'plan') build();
+    } catch (err) {
+      console.warn('[studio] 3D unavailable', err);
+      stage = null;
+      no3d();
+    }
+  }
+
+  // ---- start ----
+  form.setAttribute('autocomplete', 'off');
+  compute();
+  refreshPanel(false);
+  refreshSummary();
+  if (firstNote) { note('sqft', firstNote); firstNote = ''; }
+  setMode(dusk);
+  for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === view;
+  if (view === 'plan') renderPlan();
+  refreshViewer();
+  placeIndicators(groups, true);
+  checkOptions();
+  if (webglAvailable()) void idle(600).then(load3d);
+  else no3d();
+
+  if (/[?&]studio-debug\b/.test(location.search)) {
+    (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get stage() { return stage; }, shareUrl };
+  }
+}

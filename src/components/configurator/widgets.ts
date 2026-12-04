@@ -51,6 +51,32 @@ export function placeIndicator(group: HTMLElement, instant = false) {
   }
 }
 
+/**
+ * The same for many groups at once: every size is read first, then every indicator is moved,
+ * so the browser lays the panel out once however many groups there are.
+ */
+export function placeIndicators(groups: Iterable<HTMLElement>, instant = false) {
+  const jobs: { group: HTMLElement; ind: HTMLElement; box: [number, number, number, number]; snap: boolean }[] = [];
+  for (const group of groups) {
+    const ind = group.querySelector<HTMLElement>(':scope > .cfg-ind');
+    const face = group.querySelector<HTMLInputElement>('input:checked')?.closest('label');
+    if (!ind) continue;
+    if (!face || !face.offsetWidth) { if (!face) group.classList.remove('is-ready'); continue; }
+    jobs.push({ group, ind, box: [face.offsetLeft, face.offsetTop, face.offsetWidth, face.offsetHeight], snap: instant || !group.classList.contains('is-ready') });
+  }
+  for (const { group, ind, box, snap } of jobs) {
+    if (snap) group.classList.add('is-instant');
+    ind.style.setProperty('--x', `${box[0]}px`);
+    ind.style.setProperty('--y', `${box[1]}px`);
+    ind.style.setProperty('--w', `${box[2]}px`);
+    ind.style.setProperty('--h', `${box[3]}px`);
+  }
+  const snapped = jobs.filter((j) => j.snap);
+  if (!snapped.length) return;
+  void snapped[0].ind.offsetWidth;
+  for (const { group } of snapped) { group.classList.add('is-ready'); group.classList.remove('is-instant'); }
+}
+
 export function webglAvailable(): boolean {
   try {
     const c = document.createElement('canvas');

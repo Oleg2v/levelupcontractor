@@ -1,0 +1,14 @@
+---
+/**
+ * /design-your-adu/: the ADU Studio at full size (src/components/sections/Studio.astro). New with
+ * this site; the "Design your ADU" section on the homepage and on the ADU and garage pages is its
+ * short form and links here with the choices already made.
+ */
+import Base from '../layouts/Base.astro';
+import Studio from '../components/sections/Studio.astro';
+import Footer from '../components/sections/Footer.astro';
+---
+<Base navTone="light" themeColor="#151515">
+  <Studio />
+  <Footer slot="footer" />
+</Base>

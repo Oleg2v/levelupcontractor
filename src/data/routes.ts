@@ -61,7 +61,7 @@ import { GALLERIES_BUILT, LIST_PAGES_BUILT } from './scope';
 
 export type Template =
   | 'home' | 'about' | 'blog' | 'services' | 'service' | 'gallery' | 'subgallery' | 'video'
-  | 'contact' | 'thankyou' | 'legal' | 'areas' | 'location' | 'category' | 'post';
+  | 'contact' | 'thankyou' | 'legal' | 'areas' | 'location' | 'category' | 'post' | 'studio';
 
 export interface Route {
   /** '/about-us/' (always with both slashes) */
@@ -155,6 +155,11 @@ const entries: Entry[] = [
   { path: '/contact-us/', label: 'Contact Us', parent: '/', template: 'contact', confirmed: true,
     title: 'Contact Level Up Contractor | Free Consultation Los Angeles',
     description: 'Contact our Los Angeles remodeling experts for free 24-hour consultations. Call (855) 665-0708, email info@levelupcontractor.com or fill out the form — get your fixed-price estimate today!' },
+  // New with this site (not a page of the live WordPress site): Ray's ADU Studio, full size. The
+  // "Design your ADU" section on the homepage and the ADU and garage pages opens it.
+  { path: '/design-your-adu/', label: 'Design your ADU', parent: '/', template: 'studio', confirmed: true,
+    title: 'Design Your ADU in 3D | Level Up Contractor',
+    description: 'Design an ADU for your Los Angeles property: pick a type, from a garage conversion to an SB 9 lot split, lay out the rooms, choose finishes, and see it in 3D and on a floor plan.' },
   { path: '/thankyou/', label: 'Thank you', parent: '/contact-us/', template: 'thankyou', confirmed: false,
     title: 'Thankyou - LEVEL UP',
     description: 'Thank you. Your submission has been received. We will be in touch and contact you soon. Go Back Home Follow Us Facebook Instagram Youtube Tiktok Yelp Houzz' },

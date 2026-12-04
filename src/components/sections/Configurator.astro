@@ -19,7 +19,7 @@ import '../configurator/configurator.later.css';
 import '../configurator/lead.css';
 import { TYPES, defaults, estimate } from '../configurator/pricing';
 import type { AduConfig, AduType, Finish } from '../configurator/types';
-import { company } from '../../data/site';
+import Lead from '../configurator/Lead.astro';
 
 /**
  * Props (design spec 2.2), for the ADU and garage service pages; the homepage passes none and is
@@ -383,88 +383,5 @@ const [sMin, sMax] = TYPES[START].sqft;
 
   <p class="sr-only" role="status" aria-live="polite" data-cfg-live></p>
 
-  <!-- Lead form (moved to <body> on init so it sits above the page chrome) -->
-  <div class="cfg-lead" id="cfg-lead" data-cfg-lead hidden>
-    <div class="cfg-lead__scrim" data-cfg-lead-close></div>
-    <div
-      class="cfg-lead__panel"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cfg-lead-title"
-      aria-describedby="cfg-lead-note"
-      tabindex="-1"
-      data-cfg-lead-panel
-      data-lenis-prevent
-    >
-      <span class="cfg-lead__grab" aria-hidden="true"></span>
-      <button class="cfg-lead__close" type="button" data-cfg-lead-close aria-label="Close">
-        <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
-      </button>
-
-      <div class="cfg-lead__view" data-cfg-lead-form-view>
-        <p class="label cfg-lead__label">Your design</p>
-        <h3 class="h3 cfg-lead__title" id="cfg-lead-title">Get a price for this design</h3>
-        <p class="cfg-lead__note" id="cfg-lead-note">Ray will go over pricing for this exact design at your free consultation.</p>
-
-        <div class="cfg-lead__design">
-          <div class="cfg-lead__shot" data-cfg-lead-shot hidden><img alt="" data-cfg-lead-img decoding="async" /></div>
-          <div class="cfg-lead__design-text">
-            <p class="cfg-lead__type" data-cfg-lead-type>{TYPES[initial.type].label}</p>
-            <p class="cfg-lead__spec" data-cfg-lead-spec>{spec(initial)}</p>
-            <p class="cfg-lead__extras" data-cfg-lead-extras>{extras(initial)}</p>
-            <p class="cfg-lead__months">Typical timeline <span data-cfg-lead-months>{months}</span></p>
-          </div>
-        </div>
-
-        <form class="cfg-lead__form" data-cfg-lead-form novalidate>
-          <div class="cfg-input" data-field="name">
-            <label for="cfg-lead-name">Name</label>
-            <input id="cfg-lead-name" name="name" type="text" autocomplete="name" autocapitalize="words" required aria-describedby="cfg-lead-name-err" />
-            <p class="cfg-input__err" id="cfg-lead-name-err" aria-live="polite"></p>
-          </div>
-          <div class="cfg-input" data-field="phone">
-            <label for="cfg-lead-phone">Phone</label>
-            <input id="cfg-lead-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="cfg-lead-phone-err" />
-            <p class="cfg-input__err" id="cfg-lead-phone-err" aria-live="polite"></p>
-          </div>
-          <div class="cfg-input" data-field="email">
-            <label for="cfg-lead-email">Email</label>
-            <input id="cfg-lead-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-describedby="cfg-lead-email-err" />
-            <p class="cfg-input__err" id="cfg-lead-email-err" aria-live="polite"></p>
-          </div>
-          <div class="cfg-input" data-field="zip">
-            <label for="cfg-lead-zip">ZIP code</label>
-            <input id="cfg-lead-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" required aria-describedby="cfg-lead-zip-err" />
-            <p class="cfg-input__err" id="cfg-lead-zip-err" aria-live="polite"></p>
-          </div>
-          <button class="btn btn--accent cfg-lead__submit" type="submit">
-            <span class="btn__label">Book a free consultation</span>
-            <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
-          </button>
-          <p class="cfg-lead__fine">Prefer to talk? <a class="link" href={company.phoneHref}>{company.phone}</a></p>
-        </form>
-      </div>
-
-      <div class="cfg-lead__view cfg-lead__done" data-cfg-lead-done hidden tabindex="-1" aria-labelledby="cfg-lead-done-title">
-        <svg class="cfg-lead__mark" viewBox="-8 -12 224 200" aria-hidden="true">
-          <path pathLength="1" d="M0 80L104 0L208 80" />
-          <path pathLength="1" d="M0 128L104 48L208 128" />
-          <path pathLength="1" d="M0 176L104 96L208 176" />
-        </svg>
-        <h3 class="script cfg-lead__thanks" id="cfg-lead-done-title">Thank you<span data-cfg-lead-first></span>.</h3>
-        <p class="lead cfg-lead__done-lead">Your design is with Ray. He’ll go over pricing for it with you at your free consultation.</p>
-        <div class="cfg-lead__design cfg-lead__design--done">
-          <div class="cfg-lead__design-text">
-            <p class="cfg-lead__type" data-cfg-lead-type>{TYPES[initial.type].label}</p>
-            <p class="cfg-lead__spec" data-cfg-lead-spec>{spec(initial)}</p>
-            <p class="cfg-lead__months">Typical timeline <span data-cfg-lead-months>{months}</span></p>
-          </div>
-        </div>
-        <button class="btn cfg-lead__back" type="button" data-cfg-lead-close>
-          <span class="btn__label">Back to the studio</span>
-        </button>
-        <p class="cfg-lead__fine">Prefer to talk? <a class="link" href={company.phoneHref}>{company.phone}</a></p>
-      </div>
-    </div>
-  </div>
+  <Lead summary={{ title: TYPES[initial.type].label, spec: spec(initial), extras: extras(initial), months }} />
 </section>

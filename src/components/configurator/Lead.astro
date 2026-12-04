@@ -1,0 +1,122 @@
+---
+/**
+ * The lead form's sheet ("Get a price for this design"): a dialog with the design on top, the
+ * contact fields and a thank-you view. Used by the "Design your ADU" section and by the ADU
+ * Studio page; behaviour in ./form.ts (which moves it to <body> on init), styles in ./lead.css.
+ *
+ * DEMO: nothing is sent anywhere (see form.ts).
+ */
+import { company } from '../../data/site';
+
+interface Props {
+  /** The design as first rendered; form.ts rewrites these lines each time the sheet opens. */
+  summary: { title: string; spec: string; extras: string; months: string };
+  /** The studio page: the email may stay empty and there is a free-text field. */
+  full?: boolean;
+  note?: string;
+  submit?: string;
+  doneLead?: string;
+  back?: string;
+  /** Text before "Prefer to talk?" under the submit button */
+  fine?: string;
+}
+const {
+  summary,
+  full = false,
+  note = 'Ray will go over pricing for this exact design at your free consultation.',
+  submit = 'Book a free consultation',
+  doneLead = 'Your design is with Ray. He’ll go over pricing for it with you at your free consultation.',
+  back = 'Back to the studio',
+  fine = '',
+} = Astro.props;
+---
+<!-- Lead form (moved to <body> on init so it sits above the page chrome) -->
+<div class="cfg-lead" id="cfg-lead" data-cfg-lead hidden>
+  <div class="cfg-lead__scrim" data-cfg-lead-close></div>
+  <div
+    class="cfg-lead__panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cfg-lead-title"
+    aria-describedby="cfg-lead-note"
+    tabindex="-1"
+    data-cfg-lead-panel
+    data-lenis-prevent
+  >
+    <span class="cfg-lead__grab" aria-hidden="true"></span>
+    <button class="cfg-lead__close" type="button" data-cfg-lead-close aria-label="Close">
+      <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+    </button>
+
+    <div class="cfg-lead__view" data-cfg-lead-form-view>
+      <p class="label cfg-lead__label">Your design</p>
+      <h3 class="h3 cfg-lead__title" id="cfg-lead-title">Get a price for this design</h3>
+      <p class="cfg-lead__note" id="cfg-lead-note">{note}</p>
+
+      <div class="cfg-lead__design">
+        <div class="cfg-lead__shot" data-cfg-lead-shot hidden><img alt="" data-cfg-lead-img decoding="async" /></div>
+        <div class="cfg-lead__design-text">
+          <p class="cfg-lead__type" data-cfg-lead-type>{summary.title}</p>
+          <p class="cfg-lead__spec" data-cfg-lead-spec>{summary.spec}</p>
+          <p class="cfg-lead__extras" data-cfg-lead-extras>{summary.extras}</p>
+          <p class="cfg-lead__months">Typical timeline <span data-cfg-lead-months>{summary.months}</span></p>
+        </div>
+      </div>
+
+      <form class="cfg-lead__form" data-cfg-lead-form novalidate>
+        <div class="cfg-input" data-field="name">
+          <label for="cfg-lead-name">Name</label>
+          <input id="cfg-lead-name" name="name" type="text" autocomplete="name" autocapitalize="words" required aria-describedby="cfg-lead-name-err" />
+          <p class="cfg-input__err" id="cfg-lead-name-err" aria-live="polite"></p>
+        </div>
+        <div class="cfg-input" data-field="phone">
+          <label for="cfg-lead-phone">Phone</label>
+          <input id="cfg-lead-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="cfg-lead-phone-err" />
+          <p class="cfg-input__err" id="cfg-lead-phone-err" aria-live="polite"></p>
+        </div>
+        <div class="cfg-input" data-field="email">
+          <label for="cfg-lead-email">Email{full && <small> (optional)</small>}</label>
+          <input id="cfg-lead-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required={!full} aria-describedby="cfg-lead-email-err" />
+          <p class="cfg-input__err" id="cfg-lead-email-err" aria-live="polite"></p>
+        </div>
+        <div class="cfg-input" data-field="zip">
+          <label for="cfg-lead-zip">ZIP code</label>
+          <input id="cfg-lead-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" required aria-describedby="cfg-lead-zip-err" />
+          <p class="cfg-input__err" id="cfg-lead-zip-err" aria-live="polite"></p>
+        </div>
+        {full && (
+          <div class="cfg-input cfg-input--wide" data-field="message">
+            <label for="cfg-lead-message">Anything we should know?<small> (optional)</small></label>
+            <textarea id="cfg-lead-message" name="message" rows="2" maxlength="1000"></textarea>
+          </div>
+        )}
+        <button class="btn btn--accent cfg-lead__submit" type="submit">
+          <span class="btn__label">{submit}</span>
+          <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+        </button>
+        <p class="cfg-lead__fine">{fine && `${fine} `}Prefer to talk? <a class="link" href={company.phoneHref}>{company.phone}</a></p>
+      </form>
+    </div>
+
+    <div class="cfg-lead__view cfg-lead__done" data-cfg-lead-done hidden tabindex="-1" aria-labelledby="cfg-lead-done-title">
+      <svg class="cfg-lead__mark" viewBox="-8 -12 224 200" aria-hidden="true">
+        <path pathLength="1" d="M0 80L104 0L208 80" />
+        <path pathLength="1" d="M0 128L104 48L208 128" />
+        <path pathLength="1" d="M0 176L104 96L208 176" />
+      </svg>
+      <h3 class="script cfg-lead__thanks" id="cfg-lead-done-title">Thank you<span data-cfg-lead-first></span>.</h3>
+      <p class="lead cfg-lead__done-lead">{doneLead}</p>
+      <div class="cfg-lead__design cfg-lead__design--done">
+        <div class="cfg-lead__design-text">
+          <p class="cfg-lead__type" data-cfg-lead-type>{summary.title}</p>
+          <p class="cfg-lead__spec" data-cfg-lead-spec>{summary.spec}</p>
+          <p class="cfg-lead__months">Typical timeline <span data-cfg-lead-months>{summary.months}</span></p>
+        </div>
+      </div>
+      <button class="btn cfg-lead__back" type="button" data-cfg-lead-close>
+        <span class="btn__label">{back}</span>
+      </button>
+      <p class="cfg-lead__fine">Prefer to talk? <a class="link" href={company.phoneHref}>{company.phone}</a></p>
+    </div>
+  </div>
+</div>

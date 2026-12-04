@@ -22,6 +22,8 @@ export interface StageOpts {
   state: State;
   mode?: Mode;
   reducedMotion?: boolean;
+  /** Called once, after the first frame is on screen. */
+  onReady?: () => void;
   /** Called the first time the visitor moves the camera. */
   onInteract?: () => void;
   /** Rectangles (in the labels layer's coordinates) that labels must stay out of. */
@@ -224,8 +226,8 @@ export class Stage {
     this.camera.position.set(c.r * sp * Math.sin(c.theta), c.ty + c.r * Math.cos(c.phi), c.r * sp * Math.cos(c.theta));
     this.camera.lookAt(0, c.ty, 0);
     this.renderer.render(this.scene, this.camera);
-    this.frames++;
     this.placeLabels();
+    if (!this.frames++) this.o.onReady?.();
   }
 
   /** A still of the current view (for the lead form). */

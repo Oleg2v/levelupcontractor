@@ -1,0 +1,394 @@
+---
+/**
+ * The ADU Studio (/design-your-adu/): Ray's studio, rebuilt on the site's shell. Eight things
+ * to build (from one ADU to an SB 9 lot split), the rooms, the finish level by area, extras; the
+ * design is shown from outside, inside and as a floor plan, summed up with its typical timeline,
+ * and sent with the lead form. No prices: Ray prices the exact design at the free consultation.
+ *
+ * Everything is here at first paint: a rendered picture of the default design and the whole
+ * panel as real inputs in fieldsets. Without JavaScript the picture and the summary stay and
+ * the button leads to the contact page; without WebGL the floor plan takes the 3D view's place.
+ * Behaviour: ../studio/studio.init.ts (→ ui.ts; three.js and the scene load after first paint).
+ *
+ * It wears the "Design your ADU" section's styles (cfg-*, ../configurator/configurator.css) plus
+ * its own (st-*, ../studio/studio.css).
+ */
+import '../configurator/configurator.css';
+import '../configurator/lead.css';
+import '../studio/studio.css';
+import Img from '../Img.astro';
+import Lead from '../configurator/Lead.astro';
+import Field from '../studio/Field.astro';
+import poster from '../../assets/studio/poster.webp';
+import { AREAS, LEVELS, LOT_RANGE, PACKAGES, SQFT_STEP, TYPES, TYPE_IDS, defaultState } from '../studio/data';
+import { CHOICES, ICONS, LEVEL_CHIPS, SPECS } from '../studio/options';
+import { LEGAL_NOTES, RULES, RULES_FINE, TYPE_BADGE } from '../studio/rules';
+import { minArea, solve } from '../studio/layout';
+import { levelsFor } from '../studio/openings';
+import { normalize } from '../studio/state';
+import { timeline, typeTitle } from '../studio/summary';
+import { detailLines, extraLabel, finishLine, specLine } from '../studio/details';
+import { fieldLabels, fieldShown, fitLine, sectionTitles } from '../studio/panel';
+import { href } from '../../data/routes';
+
+const s = normalize(defaultState());
+const sol = solve(s);
+const levels = levelsFor(s, sol);
+const t = TYPES[s.type];
+const num = (n: number) => n.toLocaleString('en-US');
+const labels = fieldLabels(s);
+const shown = fieldShown(s);
+const titles = sectionTitles(s);
+const months = timeline(s);
+const title = typeTitle(s);
+const spec = specLine(s, null);
+const details = detailLines(s, sol, null);
+const floor = minArea(s) || t.min;
+const fit = fitLine(s, { W: sol.W, D: sol.D, perFloor: levels.length > 1 && levels[0].kind === 'adu', min: floor, twoCap: LEGAL_NOTES.twoCap });
+const p = (v: number, lo: number, hi: number) => ((v - lo) / (hi - lo)).toFixed(4);
+const extrasLine = [finishLine(s), ...CHOICES.extras.filter((o) => s.opts[o.v]).map((o) => extraLabel(o.v, s))].join(' · ');
+const typeMeta = (id: (typeof TYPE_IDS)[number]) => `${TYPES[id].meta || `${num(TYPES[id].min)}–${num(TYPES[id].max)} sq ft`} · ${TYPES[id].months}`;
+const cam: [string, string, string][] = [
+  ['left', 'Turn left', 'M9 7H4V2M4.5 7A8.5 8.5 0 1 1 3.6 13'],
+  ['right', 'Turn right', 'M15 7h5V2M19.5 7A8.5 8.5 0 1 0 20.4 13'],
+  ['out', 'Zoom out', 'M5 12h14'],
+  ['in', 'Zoom in', 'M5 12h14M12 5v14'],
+  ['reset', 'Reset the view', 'M4 9V4h5M20 15v5h-5M4 15v5h5M20 9V4h-5'],
+];
+---
+<section
+  id="top"
+  class="cfg st"
+  data-theme="dark"
+  data-nav-tone="light"
+  data-hide-sticky
+  data-init="studio"
+  data-st-view="out"
+  aria-labelledby="st-title"
+>
+  <div class="cfg-stage">
+    <header class="cfg-head st-head">
+      <p class="label cfg-head__label">ADU Studio</p>
+      <h1 id="st-title" class="h2 cfg-head__title">Design your <em>ADU</em></h1>
+      <p class="lead cfg-head__lead">
+        Choose what to build, from one ADU to an SB 9 lot split, lay out the rooms, pick a finish level, then look inside in 3D or on the floor plan.
+      </p>
+    </header>
+
+    <!-- The view: outside, inside, floor plan -->
+    <div class="cfg-view st-view" data-st-stage data-mode="day">
+      <div class="cfg-view__frame">
+        <div class="cfg-sky cfg-sky--day" aria-hidden="true"></div>
+        <div class="cfg-sky cfg-sky--dusk" aria-hidden="true"></div>
+
+        <Img
+          src={poster}
+          alt="A detached ADU with a covered porch in a backyard, drawn in 3D"
+          class="st-poster"
+          cropW={2400}
+          ph="#cfd3cc"
+          sizes="(min-width: 900px) 62vw, 120vw"
+          loading="eager"
+          fetchpriority="high"
+          data-st-poster
+        />
+
+        <canvas
+          class="cfg-canvas"
+          data-st-canvas
+          data-cursor="Drag"
+          tabindex="0"
+          role="img"
+          aria-label="3D model of your design. Drag or use the arrow keys to turn it, plus and minus to zoom."
+        ></canvas>
+        <div class="st-tags" data-st-tags aria-hidden="true"></div>
+        <div class="st-plan" data-st-plan hidden></div>
+        <p class="st-loading" data-st-loading aria-hidden="true"><span class="cfg-poster__dot"></span>Preparing the 3D studio</p>
+
+        <div class="cfg-hud st-hud">
+          <fieldset class="st-tabs">
+            <legend class="sr-only">View</legend>
+            <div class="cfg-seg cfg-seg--glass" data-st-group>
+              <span class="cfg-ind" aria-hidden="true"></span>
+              <label class="cfg-seg__opt">
+                <input type="radio" name="st-view" value="out" checked />
+                <span class="cfg-seg__face"><i>Outside</i></span>
+              </label>
+              <label class="cfg-seg__opt">
+                <input type="radio" name="st-view" value="in" />
+                <span class="cfg-seg__face"><i>Inside</i></span>
+              </label>
+              <label class="cfg-seg__opt">
+                <input type="radio" name="st-view" value="plan" aria-label="Floor plan" />
+                <span class="cfg-seg__face"><i><span class="st-tabs__long">Floor </span>plan</i></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="cfg-mode st-mode">
+            <legend class="sr-only">Lighting</legend>
+            <div class="cfg-seg cfg-seg--glass" data-st-group>
+              <span class="cfg-ind" aria-hidden="true"></span>
+              <label class="cfg-seg__opt">
+                <input type="radio" name="st-mode" value="day" checked />
+                <span class="cfg-seg__face"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span>Day</span></span>
+              </label>
+              <label class="cfg-seg__opt">
+                <input type="radio" name="st-mode" value="dusk" />
+                <span class="cfg-seg__face"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span>Dusk</span></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="st-levels" data-st-levels role="group" aria-label="Floor" hidden></div>
+
+          <p class="cfg-hint st-hint" data-st-hint aria-hidden="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
+            <span class="cfg-hint__fine">Drag to turn it around</span>
+            <span class="cfg-hint__touch">Swipe to turn it around</span>
+          </p>
+
+          <div class="cfg-chip st-chip" aria-hidden="true">
+            <span class="cfg-chip__label"><span class="cfg-chip__dot"></span><span data-st-title>{title}</span></span>
+            <span class="cfg-chip__time" data-st-months>{months}</span>
+            <span class="cfg-chip__spec" data-st-spec>{spec}</span>
+          </div>
+
+          <div class="st-cam" data-st-cam role="group" aria-label="Camera">
+            {cam.map(([id, label, d]) => (
+              <button type="button" class="st-cam__btn" data-st-cam-btn={id} aria-label={label}>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <form class="cfg-panel st-panel" data-st-form novalidate aria-label="Design options">
+      <div class="cfg-cap" aria-hidden="true"><span class="cfg-cap__grab"></span></div>
+
+      <div class="cfg-panel__inner">
+        <section class="st-sec" data-st-sec="what">
+          <h2 class="st-sec__title" data-st-sec-title="what">{titles.what}</h2>
+          <fieldset class="cfg-field st-field" data-st-field="type">
+            <legend class="sr-only">{labels.type}</legend>
+            <div class="cfg-cards st-cards st-cards--types" data-st-group>
+              <span class="cfg-ind cfg-ind--frame" aria-hidden="true"></span>
+              {TYPE_IDS.map((id) => (
+                <label class="cfg-card st-type">
+                  <input type="radio" name="type" value={id} checked={id === s.type} />
+                  <span class="cfg-card__face">
+                    <svg class="icon cfg-card__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>
+                    <span class="cfg-card__text">
+                      <span class="cfg-card__title">{TYPES[id].short}{TYPE_BADGE[id] && <span class="st-badge">{TYPE_BADGE[id]}</span>}</span>
+                      <span class="cfg-card__meta">{typeMeta(id)}</span>
+                      <span class="st-type__blurb">{TYPES[id].blurb}</span>
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <Field name="stories" label={labels.stories} options={CHOICES.stories} value={s.stories} hidden={!shown.stories} />
+          <details class="st-rules">
+            <summary><span data-st-rules-title>What the rules allow: {t.short}</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+            <ul class="st-rules__list" data-st-rules-list>{RULES[s.type].map((r) => <li>{r}</li>)}</ul>
+            <p class="st-rules__fine">{RULES_FINE}</p>
+          </details>
+        </section>
+
+        <section class="st-sec" data-st-sec="lot" hidden>
+          <h2 class="st-sec__title" data-st-sec-title="lot">{titles.lot}</h2>
+          <div class="cfg-field st-field" data-st-field="lot">
+            <div class="cfg-legend">
+              <label for="st-lot">{labels.lot}</label>
+              <span class="cfg-readout"><output for="st-lot" data-st-lot-out>{num(s.lot)}</output> <small>sq ft</small></span>
+            </div>
+            <div class="cfg-range" data-st-range="lot" style={`--cfg-p:${p(s.lot, LOT_RANGE.min, LOT_RANGE.max)}`}>
+              <input type="range" name="lot" id="st-lot" min={LOT_RANGE.min} max={LOT_RANGE.max} step={LOT_RANGE.step} value={s.lot} aria-describedby="st-lot-line" />
+              <span class="cfg-range__rail" aria-hidden="true">
+                <span class="cfg-range__track"></span>
+                <span class="cfg-range__fill"></span>
+                <span class="cfg-range__thumb"></span>
+              </span>
+            </div>
+            <div class="cfg-range__scale st-scale"><span>{num(LOT_RANGE.min)}</span><span>{num(LOT_RANGE.max)}</span></div>
+            <p class="st-line" id="st-lot-line" data-st-lot-line></p>
+          </div>
+          <Field name="split" label={labels.split} options={CHOICES.split} value={s.split} />
+          <Field name="lot1" label={labels.lot1} options={CHOICES.lot1} value={s.lot1} kind="cards" />
+          <Field name="lot2" label={labels.lot2} options={CHOICES.lot2} value={s.lot2} kind="cards" />
+          <Field name="sbAdu" label={labels.sbAdu} options={CHOICES.sbAdu} value={s.sbAdu} />
+        </section>
+
+        <section class="st-sec" data-st-sec="size">
+          <h2 class="st-sec__title" data-st-sec-title="size">{titles.size}</h2>
+          <div class="cfg-field st-field" data-st-field="sqft">
+            <div class="cfg-legend">
+              <label for="st-sqft" data-st-label="sqft">{labels.sqft}</label>
+              <span class="cfg-readout"><output for="st-sqft" data-st-sqft-out>{num(s.sqft)}</output> <small>sq ft</small></span>
+            </div>
+            <div class="cfg-range" data-st-range="sqft" data-floor style={`--cfg-p:${p(s.sqft, t.min, t.max)};--cfg-f:${p(floor, t.min, t.max)}`}>
+              <input
+                type="range"
+                name="sqft"
+                id="st-sqft"
+                min={t.min}
+                max={t.max}
+                step={SQFT_STEP}
+                value={s.sqft}
+                aria-valuetext={`${s.sqft} square feet`}
+                aria-describedby="st-note-sqft st-fit"
+              />
+              <span class="cfg-range__rail" aria-hidden="true">
+                <span class="cfg-range__track"></span>
+                <span class="cfg-range__floor"></span>
+                <span class="st-range__ceil"></span>
+                <span class="cfg-range__fill"></span>
+                <span class="cfg-range__thumb"></span>
+              </span>
+            </div>
+            <div class="cfg-range__scale st-scale"><span data-st-min>{num(t.min)}</span><span data-st-max>{num(t.max)}</span></div>
+            <p class="cfg-note st-note" id="st-note-sqft" data-st-note="sqft"></p>
+            <p class="st-line" id="st-fit" data-st-fit>{fit}</p>
+          </div>
+        </section>
+
+        <section class="st-sec" data-st-sec="rooms">
+          <h2 class="st-sec__title" data-st-sec-title="rooms">{titles.rooms}</h2>
+          <Field name="beds" label={labels.beds} options={CHOICES.beds} value={s.beds} />
+          <Field name="baths" label={labels.baths} options={CHOICES.baths} value={s.baths} hidden={!shown.baths} />
+          <Field name="bathsJadu" label={labels.bathsJadu} options={CHOICES.bathsJadu} value={s.baths} hidden={!shown.bathsJadu} />
+          <Field name="bedSize" label={labels.bedSize} options={CHOICES.bedSize} value={s.bedSize} hidden={!shown.bedSize} />
+          <fieldset class="cfg-field st-field" data-st-field="primary" hidden={!shown.primary}>
+            <legend class="sr-only">{labels.primary}</legend>
+            <div class="cfg-legend" aria-hidden="true"><span>{labels.primary}</span></div>
+            <label class="cfg-toggle">
+              <input type="checkbox" name="primary" checked={s.primary} aria-describedby="st-note-primary" />
+              <span class="cfg-toggle__face"><span class="cfg-toggle__mark" aria-hidden="true"></span>Private bath + walk-in closet</span>
+            </label>
+            <p class="cfg-note st-note" id="st-note-primary" data-st-note="primary"></p>
+          </fieldset>
+          <Field name="adu2" label={labels.adu2} options={CHOICES.adu2} value={s.adu2} hidden={!shown.adu2} />
+        </section>
+
+        <section class="st-sec" data-st-sec="kbr">
+          <h2 class="st-sec__title" data-st-sec-title="kbr">{titles.kbr}</h2>
+          <Field name="kitchen" label={labels.kitchen} options={CHOICES.kitchen} value={s.kitchen} kind="cards" icons={ICONS} />
+          <Field name="bathStyle" label={labels.bathStyle} options={CHOICES.bathStyle} value={s.bathStyle} hidden={!shown.bathStyle} />
+          <Field name="laundry" label={labels.laundry} options={CHOICES.laundry} value={s.laundry} />
+          <Field name="roof" label={labels.roof} options={CHOICES.roof} value={s.roof} hidden={!shown.roof} />
+        </section>
+
+        <section class="st-sec" data-st-sec="finish">
+          <h2 class="st-sec__title" data-st-sec-title="finish">{titles.finish}</h2>
+          <fieldset class="cfg-field st-field" data-st-field="pkg">
+            <legend class="sr-only">Finish level</legend>
+            <div class="cfg-cards cfg-cards--finish st-pkgs" data-st-group>
+              <span class="cfg-ind cfg-ind--frame" aria-hidden="true"></span>
+              {LEVELS.map((v) => (
+                <label class="cfg-card cfg-card--finish">
+                  <input type="radio" name="pkg" value={v} checked={s.pkg === v} aria-describedby="st-note-pkg" />
+                  <span class="cfg-card__face">
+                    <span class="st-pkg__chips" aria-hidden="true">{LEVEL_CHIPS[v].map((c) => <i style={`background:${c}`}></i>)}</span>
+                    <span class="cfg-card__title">{PACKAGES[v].label}</span>
+                    <span class="cfg-card__meta">{PACKAGES[v].blurb}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p class="cfg-note st-note" id="st-note-pkg" data-st-note="pkg"></p>
+          </fieldset>
+          <details class="st-areas" open>
+            <summary><span>What's included · fine-tune by area</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+            {AREAS.map((a) => (
+              <fieldset class="st-area" data-st-field={a}>
+                <legend class="st-area__title">{SPECS[a].title}</legend>
+                <div class="cfg-seg st-seg" data-st-group>
+                  <span class="cfg-ind" aria-hidden="true"></span>
+                  {LEVELS.map((v) => (
+                    <label class="cfg-seg__opt">
+                      <input type="radio" name={a} value={v} checked={s[a] === v} />
+                      <span class="cfg-seg__face">{PACKAGES[v].label}</span>
+                    </label>
+                  ))}
+                </div>
+                <ul class="st-area__list" data-st-spec={a}>{SPECS[a][s[a]].map((x) => <li>{x}</li>)}</ul>
+              </fieldset>
+            ))}
+          </details>
+        </section>
+
+        <section class="st-sec" data-st-sec="extras">
+          <h2 class="st-sec__title" data-st-sec-title="extras">{titles.extras}</h2>
+          <fieldset class="cfg-field st-field" data-st-field="opts">
+            <legend class="sr-only">Extras</legend>
+            <div class="cfg-chips">
+              {CHOICES.extras.map((o) => (
+                <label class="cfg-toggle">
+                  <input type="checkbox" name={`opt-${o.v}`} value={o.v} checked={s.opts[o.v]} />
+                  <span class="cfg-toggle__face"><span class="cfg-toggle__mark" aria-hidden="true"></span><span data-st-chip={o.v}>{extraLabel(o.v, s)}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- Your design + CTA -->
+        <div class="cfg-total st-total" data-st-total>
+          <div class="cfg-total__head">
+            <svg class="cfg-total__mark" viewBox="-8 -12 224 200" aria-hidden="true"><path d="M0 80L104 0L208 80" /><path d="M0 128L104 48L208 128" /><path d="M0 176L104 96L208 176" /></svg>
+            <p class="cfg-legend"><span>Your design</span></p>
+            <p class="cfg-total__title" data-st-title>{title}</p>
+          </div>
+          <p class="st-total__spec" data-st-spec>{spec}</p>
+          <dl class="st-total__list" data-st-list>
+            {details.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+          <p class="cfg-total__time">
+            <span>Typical timeline</span>
+            <strong data-st-months>{months}</strong>
+          </p>
+          <p class="cfg-total__caption">Ray will go over pricing for this exact design at your free in-person consultation.</p>
+          <div class="st-total__actions">
+            <a class="btn btn--accent cfg-total__cta" href={href('/contact-us/', '/#contact')} data-st-send data-magnetic="0.2">
+              <span class="btn__label">Get a price for this design</span>
+              <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+            <button class="btn btn--ghost st-share" type="button" data-st-share>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" /></svg>
+              <span class="btn__label">Copy link to this design</span>
+            </button>
+          </div>
+          <p class="st-total__fine">Illustration only. Final size, layout and finishes depend on your property, your city's rules and the approved plans.</p>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Phones: the design and the button stay in reach while the options scroll -->
+  <div class="st-bar" data-st-bar>
+    <p class="st-bar__text"><strong data-st-spec>{spec}</strong><span>Typical timeline <span data-st-months>{months}</span></span></p>
+    <button class="btn btn--accent st-bar__cta" type="button" data-st-send>
+      <span class="btn__label">Get a price</span>
+    </button>
+  </div>
+
+  <p class="sr-only" role="status" aria-live="polite" data-st-live></p>
+</section>
+
+<!-- What opens over the page: the lead form (form.ts moves it to <body>) and the "link copied" note -->
+<div id="studio-over" class="st-over cv" data-sheet data-nav-tone="light">
+  <p class="st-toast" data-st-toast role="status"></p>
+  <Lead
+    full
+    summary={{ title, spec, extras: extrasLine, months }}
+    note="Ray will go over pricing for this exact design at your free in-person consultation."
+    submit="Book my free consultation"
+    fine="Free, in person at your property."
+    doneLead="Your design is with Ray. We'll call you to set up your free consultation, where he'll go over pricing for this exact design."
+    back="Back to my design"
+  />
+</div>
