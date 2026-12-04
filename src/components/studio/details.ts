@@ -28,7 +28,9 @@ export function specLine(s: State, P: Project | null): string {
 export function detailLines(s: State, sol: Solution | null, P: Project | null): [string, string][] {
   const lines: [string, string][] = [];
   if (s.type === 'two' && P) {
-    lines.push(['ADU 1', roomLine(P.units[0].st)], ['ADU 2', roomLine(P.units[1].st)]);
+    // (ADU 2 is smaller: when the chosen kitchen does not fit it, the summary says which one it has)
+    const k2 = P.units[1].st.kitchen;
+    lines.push(['ADU 1', roomLine(P.units[0].st)], ['ADU 2', roomLine(P.units[1].st) + (k2 !== kitchenOf(s) ? ` · ${pick('kitchen', k2).label.toLowerCase()} kitchen` : '')]);
   } else if (s.type === 'sb9' && P && P.lots) {
     const u = (k: string) => P.units.find((x) => x.key === k);
     const l1 = u('lot1'), l2 = u('lot2'), home = u('home');

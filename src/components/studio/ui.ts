@@ -168,7 +168,7 @@ export function initStudio(root: HTMLElement) {
     lotRange.value = String(s.lot);
     lotEl.style.setProperty('--cfg-p', ((s.lot - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
     text('[data-st-lot-out]', fmt(s.lot));
-    text('[data-st-lot-line]', P && P.lots ? `About ${Math.round(P.lot.W)}′ × ${Math.round(P.lot.D)}′. Lot 1: ${fmt(P.lots[0].area)} sq ft · Lot 2: ${fmt(P.lots[1].area)} sq ft. ${P.count} homes in total.` : '');
+    text('[data-st-lot-line]', P && P.lots ? `A sample lot, about ${Math.round(P.lot.W)}′ × ${Math.round(P.lot.D)}′. Lot 1: ${fmt(P.lots[0].area)} sq ft · Lot 2: ${fmt(P.lots[1].area)} sq ft. ${P.count} homes in total.` : '');
   }
 
   function refreshRange() {

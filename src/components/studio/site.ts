@@ -10,6 +10,8 @@ import { clamp, minArea, solve, type Fix, type Side, type Solution } from './lay
 import { FLOOR_H, SLAB, type Entry, type Level } from './openings';
 
 export const LOT = { front: 20, side: 4, rear: 4, gap: 6, access: 12, house: 32 };
+/** The shallowest existing house we draw (ft), and the share of the back lot that may be built on. */
+const HOUSE_MIN = 24, COVER_MAX = 0.6;
 const ADU_TARGET: Record<number, number> = { 0: 450, 1: 600, 2: 790 };
 
 export interface Unit {
@@ -47,8 +49,8 @@ function lotDims(area: number) { const D = clamp(area / 50, 100, 160); return { 
 /** A smaller ADU built from the main choices (finishes are shared). */
 export function aduFrom(s: State, beds: number, target: number, fix?: Fix | null): State | null {
   const base: State = { ...s, type: 'detached', stories: 1, beds, baths: 1, bedSize: 'standard', primary: false, laundry: 'closet' };
-  const first: Kitchen = s.kitchen === 'island' || s.kitchen === 'kitchenette' ? (beds ? 'l' : 'galley') : s.kitchen;
-  const kitchens = [...new Set<Kitchen>([first, 'galley', 'kitchenette'])];
+  // the kitchen chosen for the main home first; a smaller one only when it does not fit
+  const kitchens = [...new Set<Kitchen>([s.kitchen, ...(s.kitchen === 'island' ? ['l' as Kitchen] : []), 'galley', 'kitchenette'])];
   for (const k of kitchens) {
     const st: State = { ...base, kitchen: k };
     const m = minArea(st, fix, 300, 800);
@@ -99,20 +101,34 @@ export function projectSB9(s: State): Project {
     { name: 'Lot 2', area: Math.round(lot.W * splitZ), z0: 0, z1: splitZ },
   ];
   const acc = LOT.access;                         // access easement to the back lot along lot 1's right side
-  const hw = Math.min(38, lot.W - LOT.side - acc - 2), hd = LOT.house;
-  const house: ExistingHouse = { name: 'Existing house', x: LOT.side, z: lot.D - LOT.front - hd, W: hw, D: hd, jadu: s.lot1 === 'jadu' };
+  // The existing house keeps its front yard and a 4 ft rear yard to the new lot line: on a
+  // shallow front lot it is drawn shallower, down to HOUSE_MIN; below that the split does not
+  // work with a house on this sample lot (it would cross the new lot line).
+  const hw = Math.min(38, lot.W - LOT.side - acc - 2);
+  const hd = Math.min(LOT.house, frontD - LOT.front - LOT.rear);
+  const house: ExistingHouse = { name: 'Existing house', x: LOT.side, z: lot.D - LOT.front - hd, W: hw, D: Math.max(hd, 1), jadu: s.lot1 === 'jadu' };
   const units: Unit[] = [];
   let ok = true;
   const why: string[] = [];
+  if (hd < HOUSE_MIN) { ok = false; why.push('house'); }
 
-  if (s.lot1 === 'attached' || s.lot1 === 'detached') {
+  if ((s.lot1 === 'attached' || s.lot1 === 'detached') && ok) {
     const gap = s.lot1 === 'detached' ? LOT.gap : 0;
-    const fix = { maxW: hw, maxD: house.z - gap - (splitZ + LOT.rear) };
-    const st = fix.maxD >= 15 ? aduFrom(s, s.sbAdu, ADU_TARGET[s.sbAdu], fix) : null;
+    let fix: Fix = { maxW: hw, maxD: house.z - gap - (splitZ + LOT.rear) };
+    let st = fix.maxD! >= 15 ? aduFrom(s, s.sbAdu, ADU_TARGET[s.sbAdu], fix) : null;
+    let beside = false;
+    // a detached ADU that does not fit behind the house can stand beside it on a wide lot
+    const bx0 = house.x + hw + LOT.gap, bx1 = lot.W - acc - 1, bz0 = splitZ + LOT.rear, bz1 = lot.D - LOT.front;
+    if (!st && s.lot1 === 'detached' && bx1 - bx0 >= 15 && bz1 - bz0 >= 15) {
+      fix = { maxW: bx1 - bx0, maxD: bz1 - bz0 };
+      st = aduFrom(s, s.sbAdu, ADU_TARGET[s.sbAdu], fix);
+      beside = !!st;
+    }
     if (!st) { ok = false; why.push('lot1'); }
     else {
       const u = unitOf('lot1', 'Lot 1 ADU', st, { fix, entry: s.lot1 === 'attached' ? 'west' : 'front', shared: s.lot1 === 'attached' ? 's' : null });
-      u.x = house.x + (hw - u.W) / 2; u.z = house.z - gap - u.D;
+      if (beside) { u.x = bx0 + (bx1 - bx0 - u.W) / 2; u.z = clamp(house.z, bz0, bz1 - u.D); }
+      else { u.x = house.x + (hw - u.W) / 2; u.z = house.z - gap - u.D; }
       units.push(u);
     }
   }
@@ -123,7 +139,11 @@ export function projectSB9(s: State): Project {
   home.x = LOT.side + (buildW - home.W) / 2; home.z = homeFront - home.D;
   if (!home.ok) { ok = false; why.push('home'); }
   units.push(home);
-  if (s.lot2 !== 'none' && home.ok) {
+  // (no more than 60% of the back lot under roofs: a sample lot keeps a yard)
+  const cover = (u: Unit) => u.W * u.D;
+  const lot2Area = lot.W * splitZ;
+  if (home.ok && cover(home) > COVER_MAX * lot2Area) { ok = false; if (!why.includes('home')) why.push('home'); }
+  if (s.lot2 !== 'none' && home.ok && ok) {
     const gap = s.lot2 === 'detached' ? LOT.gap : 0;
     const fix = { maxW: s.lot2 === 'attached' ? home.W : buildW, maxD: home.z - gap - LOT.rear };
     const st = fix.maxD >= 15 ? aduFrom(s, s.sbAdu, ADU_TARGET[s.sbAdu], fix) : null;
@@ -133,6 +153,7 @@ export function projectSB9(s: State): Project {
       u.x = s.lot2 === 'attached' ? home.x + (home.W - u.W) / 2 : lot.W - LOT.side - u.W;
       u.z = home.z - gap - u.D;
       units.push(u);
+      if (cover(home) + cover(u) > COVER_MAX * lot2Area) { ok = false; why.push('lot2'); }
     }
   }
   const count = 2 + (s.lot1 !== 'none' ? 1 : 0) + (s.lot2 !== 'none' ? 1 : 0);
@@ -140,7 +161,8 @@ export function projectSB9(s: State): Project {
     kind: 'sb9', lot, lots, splitZ, existing: [house], units, ok, why, count,
     drives: [
       { x: lot.W - acc, z: splitZ, w: acc, d: lot.D - splitZ, kind: 'access' },
-      { x: lot.W - acc, z: homeFront - 2, w: acc, d: splitZ - homeFront + 2, kind: 'drive' },
+      // (the drive on the back lot runs up to the new home's front wall)
+      { x: lot.W - acc, z: homeFront, w: acc, d: splitZ - homeFront, kind: 'drive' },
     ],
   };
 }
