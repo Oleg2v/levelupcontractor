@@ -120,8 +120,9 @@ export interface CoverProps {
 }
 
 // — Fact cells (spec 1.2: values only from site.ts, content.ts and page data) —
-/** The license record on the Contractors State License Board site (open it once before launch). */
-export const CSLB_RECORD = `https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/LicenseDetail.aspx?LicNum=${company.licenseNumber}`;
+/** The license record on the Contractors State License Board site: the short form opens the record
+ * itself (LicenseDetail.aspx redirects to the CAPTCHA search page; checked Dec 4, 2026). */
+export const CSLB_RECORD = `https://www.cslb.ca.gov/${company.licenseNumber}`;
 
 export const factLicense: FactCell = { label: 'License', value: company.license, href: CSLB_RECORD, verify: 'cslb' };
 export const factOwnership: FactCell = { label: 'Ownership', value: 'Family-owned' };

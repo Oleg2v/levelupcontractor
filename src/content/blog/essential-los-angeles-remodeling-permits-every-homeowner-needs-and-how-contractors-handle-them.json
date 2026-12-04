@@ -4,18 +4,18 @@
   "title": "Essential Los Angeles Remodeling Permits Every Homeowner Needs (And How Contractors Handle Them)",
   "seo": {
     "title": "Essential Los Angeles Remodeling Permits Every Homeowner Needs (And How Contractors Handle Them) - LEVEL UP",
-    "description": "Discover the essential remodeling permits every Los Angeles homeowner needs. Learn how contractors handle LADBS approvals, Title 24 compliance, and inspections."
+    "description": "Which LA remodels need a permit, who issues it for your address, ADU permit timelines under state law, and legalizing an unpermitted ADU. Every fact linked to its official source."
   },
   "date": "2025-10-10T00:20:35Z",
-  "modified": "2025-10-10T00:24:04Z",
+  "modified": "2026-12-04T00:00:00Z",
   "categories": [
     "Adu / Room Addition / Garage conversion",
     "Full Home Remodeling",
     "General Remodeling"
   ],
-  "excerpt": "Remodeling your Los Angeles home is exciting—but before the dust settles, there’s one critical step you can’t afford to overlook: permits.",
-  "readingMinutes": 3,
-  "wordCount": 624,
+  "excerpt": "Most remodels in Los Angeles need a permit, and which office issues it depends on your address. A guide to LA permits for kitchens, bathrooms, additions, ADUs and garage conversions, with every fact linked to its official source.",
+  "readingMinutes": 6,
+  "wordCount": 1427,
   "byline": "Ray Kalini",
   "featured": {
     "src": "../../assets/photos/site/gallery/adu/2554-adu-gallery-15.jpg",
@@ -28,32 +28,37 @@
   "outline": [
     {
       "level": 2,
-      "text": "1. Building Permits",
-      "id": "1-building-permits"
+      "text": "Who issues the permit for my address?",
+      "id": "who-issues-the-permit-for-my-address"
     },
     {
       "level": 2,
-      "text": "2. Electrical Permits",
-      "id": "2-electrical-permits"
+      "text": "Which remodeling work needs a permit in the City of LA?",
+      "id": "which-remodeling-work-needs-a-permit-in-the-city-of-la"
     },
     {
       "level": 2,
-      "text": "3. Plumbing Permits",
-      "id": "3-plumbing-permits"
+      "text": "What permits does an ADU or garage conversion need?",
+      "id": "what-permits-does-an-adu-or-garage-conversion-need"
     },
     {
       "level": 2,
-      "text": "4. Mechanical Permits",
-      "id": "4-mechanical-permits"
+      "text": "Can I legalize an ADU that was built without a permit?",
+      "id": "can-i-legalize-an-adu-that-was-built-without-a-permit"
     },
     {
       "level": 2,
-      "text": "5. ADU and Garage Conversion Permits",
-      "id": "5-adu-and-garage-conversion-permits"
+      "text": "Can I pull the permit myself?",
+      "id": "can-i-pull-the-permit-myself"
     },
     {
       "level": 2,
-      "text": "Why Permits Matter in Los Angeles",
+      "text": "When can work start, and how long does a permit last?",
+      "id": "when-can-work-start-and-how-long-does-a-permit-last"
+    },
+    {
+      "level": 2,
+      "text": "Why permits matter in Los Angeles",
       "id": "why-permits-matter-in-los-angeles"
     },
     {
@@ -63,26 +68,40 @@
     },
     {
       "level": 2,
-      "text": "Final Thoughts",
-      "id": "final-thoughts"
+      "text": "Sources",
+      "id": "sources"
     }
   ],
   "blocks": [
     {
       "type": "p",
-      "html": "<a href=\"https://youtu.be/oxtFIu11bHQ?si=a5__7zozTSD-jJSU\"><strong>Remodeling</strong></a> your Los Angeles home is exciting—but before the dust settles, there’s one critical step you can’t afford to overlook: <a href=\"https://www.ladbs.org/services/core-services/plan-check-permit\"><strong>permits</strong></a>. Whether you’re updating a kitchen, converting a garage, or building an <a href=\"https://www.youtube.com/watch?v=SxCofXe_Qww\"><strong>ADU</strong></a>, remodeling in Los Angeles requires compliance with city and state regulations."
+      "html": "Most remodels in Los Angeles need a permit. Structural, electrical, plumbing and HVAC work all do, and so does every addition, ADU and garage conversion; painting and wallpaper don’t. Which office issues it depends on your address: the City of Los Angeles, LA County, or your own city."
     },
     {
       "type": "p",
-      "html": "Skipping permits can result in hefty fines, project delays, or even having to redo completed work. The good news? With the right licensed contractor, you don’t have to stress about the process—because they handle it for you."
+      "html": "<strong>Last checked:</strong> December 4, 2026, against each office’s own pages. Rules change, so every fact below links to its official source."
+    },
+    {
+      "type": "h2",
+      "id": "who-issues-the-permit-for-my-address",
+      "html": "Who issues the permit for my address?"
     },
     {
       "type": "p",
-      "html": "At <a href=\"/\"><strong>Level Up Contractor</strong></a>, we ensure every remodel complies with <a href=\"https://www.ladbs.org/services/core-services/plan-check-permit\"><strong>LADBS</strong></a> guidelines, <strong>Title 24 Energy Standards</strong>, and California building codes, so your project runs smoothly and safely."
+      "html": "Whoever governs your lot, not your ZIP code. Most San Fernando Valley neighborhoods are part of the City of Los Angeles, where permits come from the <a href=\"https://dbs.lacity.gov/\">Department of Building and Safety (LADBS)</a>. Independent cities run their own building departments, and unincorporated areas go to the county."
+    },
+    {
+      "type": "ul",
+      "items": [
+        "<strong>City of Los Angeles (LADBS):</strong> West Hills, Woodland Hills, Encino, Sherman Oaks, Northridge, Chatsworth, Porter Ranch and Granada Hills are City of LA neighborhoods (<a href=\"https://planning.lacity.gov/plans-policies/community-plan-area/canoga-park-winnetka-woodland-hills-west-hills-community-plan\">LA City Planning</a>).",
+        "<strong>Cities with their own building department:</strong> <a href=\"https://www.burbankca.gov/web/community-development/building-safety\">Burbank</a>, <a href=\"https://www.glendaleca.gov/government/departments/community-development/development-services/building-codes\">Glendale</a>, <a href=\"https://www.cityofpasadena.net/planning/building-and-safety/\">Pasadena</a>, <a href=\"https://www.cityofcalabasas.com/government/community-development/building-and-safety-division\">Calabasas</a>, <a href=\"https://www.agourahillscity.gov/government/departments/community_development/permit_center/building_permits.php\">Agoura Hills</a>, <a href=\"https://www.malibucity.org/252/Building-Safety\">Malibu</a> and <a href=\"https://santaclarita.gov/building-safety/\">Santa Clarita</a> in LA County; <a href=\"https://toaks.gov/to24\">Thousand Oaks</a> and <a href=\"https://www.simivalley.org/departments/environmental-services/building-safety-division\">Simi Valley</a> in Ventura County.",
+        "<strong>LA County Public Works:</strong> unincorporated LA County, and Westlake Village, which <a href=\"https://www.wlv.org/599/Planning-and-Building-Records\">contracts with the County</a> “for all building and safety services.”",
+        "<strong>Ventura County:</strong> Oak Park is unincorporated Ventura County, so permits come from <a href=\"https://rma.venturacounty.gov/divisions/building-and-safety/welcome-to-building-and-safety/\">Ventura County Building and Safety</a>."
+      ]
     },
     {
       "type": "p",
-      "html": "Here’s a breakdown of the essential Los Angeles remodeling permits every homeowner should know about—and how contractors take care of them."
+      "html": "Not sure? <a href=\"https://zimas.lacity.org/\">ZIMAS</a> looks up a City of LA parcel by address, including its zoning and its building permit history. LA County’s <a href=\"https://planning.lacounty.gov/unincorporated-los-angeles-county/\">Jurisdiction Lookup</a> tells you whether you are in an unincorporated area."
     },
     {
       "type": "img",
@@ -95,80 +114,82 @@
     },
     {
       "type": "h2",
-      "id": "1-building-permits",
-      "html": "1. Building Permits"
+      "id": "which-remodeling-work-needs-a-permit-in-the-city-of-la",
+      "html": "Which remodeling work needs a permit in the City of LA?"
     },
     {
       "type": "p",
-      "html": "Any major construction, addition, or alteration to your home requires a building permit from the <a href=\"https://www.ladbs.org/services/core-services/plan-check-permit\"><strong>City of Los Angeles Department of Building and Safety (LADBS)</strong></a>."
-    },
-    {
-      "type": "p",
-      "html": "This includes:"
+      "html": "Almost everything past the finishes. The <a href=\"https://codelibrary.amlegal.com/codes/los_angeles/latest/lamc/0-0-0-172464\">Los Angeles building code</a> exempts “painting, papering and similar work,” but a kitchen or bathroom remodel still needs a permit, even with no structural changes. Electrical, plumbing and HVAC work each carry their own permit."
     },
     {
       "type": "ul",
       "items": [
-        "Room additions or second-story builds.",
-        "Garage conversions or <a href=\"https://youtube.com/shorts/CJkY1yURUtI?si=ckMFmwNupUD9FwOP\"><strong>ADUs</strong></a>.",
-        "Structural wall removals."
+        "<strong>No permit:</strong> painting, papering and similar work; platforms, walks and driveways up to 30 inches above grade; masonry or concrete fences up to 3½ feet and other fences up to 10 feet (not pool barriers); cases, counters and partitions up to 5 feet 9 inches; retaining walls up to 4 feet that hold back no surcharge and are not on a slope steeper than 1 in 5 (<a href=\"https://codelibrary.amlegal.com/codes/los_angeles/latest/lamc/0-0-0-172464\">LAMC 91.106.2</a>).",
+        "<strong>Express permit, no plan check:</strong> a residential kitchen or bathroom remodel with no structural changes (<a href=\"https://dbs.lacity.gov/sites/default/files/efs/forms/pc17/ib-p-gi-2020-003-express-permits_rev-5-28-2024.pdf\">LADBS bulletin on express permits</a>).",
+        "<strong>Plans first:</strong> additions, structural alterations and interior changes to the floor plan go through plan check before a permit is issued (<a href=\"https://dbs.lacity.gov/services/plan-review-permitting/building-permits\">LADBS</a>). “A patio cover always needs plans,” and so do elevated or attached decks (<a href=\"https://dbs.lacity.gov/start\">LADBS</a>).",
+        "<strong>Trade permits:</strong> “Any time you alter, repair, add, relocate, or modify existing electrical wiring, you will need an electrical permit.” Plumbing and HVAC have their own, though an addition can get one combined permit (<a href=\"https://dbs.lacity.gov/faq/search?field_question_label_value=permit&items_per_page=25&page=2\">LADBS FAQ</a>)."
       ]
     },
     {
       "type": "p",
-      "html": "How contractors handle it: Your contractor will prepare and submit the plans, pay fees, and schedule inspections to ensure compliance with local building codes."
+      "html": "Unincorporated LA County’s list is a little wider: it also exempts “tiling, carpeting, cabinets, counter tops, and similar finish work where disabled access requirements do not apply,” while plumbing, electrical and mechanical permits may still be required (<a href=\"https://pw.lacounty.gov/building-and-safety/permits/workexempt\">LA County Public Works</a>). Other cities keep their own lists, so check with yours."
     },
     {
       "type": "h2",
-      "id": "2-electrical-permits",
-      "html": "2. Electrical Permits"
+      "id": "what-permits-does-an-adu-or-garage-conversion-need",
+      "html": "What permits does an ADU or garage conversion need?"
     },
     {
       "type": "p",
-      "html": "If your remodel involves new wiring, outlets, lighting systems, or panel upgrades, you’ll need an electrical permit."
+      "html": "A building permit with plan check, plus the trade permits the work involves. State law sets the clock: the city or county has 15 business days to tell you whether your application is complete, and 60 days from a complete application to approve or deny it (<a href=\"https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=66317\">Gov. Code § 66317</a>)."
+    },
+    {
+      "type": "ul",
+      "items": [
+        "<strong>Pre-approved plans:</strong> the City of LA’s <a href=\"https://dbs.lacity.gov/approved-standard-plans/you-adu\">YOU-ADU</a> plan “is provided free to applicants.” Other <a href=\"https://dbs.lacity.gov/standard-plan-program\">standard plans</a> are privately owned and bought from their owner. “Using standard plans shortens the time needed to review the plans through plan check” (<a href=\"https://dbs.lacity.gov/adu\">LADBS</a>). LA County has <a href=\"https://pw.lacounty.gov/building-and-safety/adu/pre-approved\">pre-approved plans</a> homeowners “may use free of charge.” Either way, the plan is still reviewed for your lot and still needs a permit.",
+        "<strong>30 days on a pre-approved plan:</strong> a detached ADU built from a plan pre-approved by the local agency, or by another agency in California, must be approved or denied within 30 days (<a href=\"https://hcd.ca.gov/sites/default/files/docs/policy-and-research/adu-handbook-update.pdf\">HCD ADU Handbook</a>).",
+        "<strong>No replacement parking:</strong> when a garage is converted to an ADU, the city “shall not require that those offstreet parking spaces be replaced” (<a href=\"https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=66314\">Gov. Code § 66314</a>).",
+        "<strong>No new sprinklers:</strong> an ADU doesn’t need fire sprinklers if the house doesn’t, and building one doesn’t trigger sprinklers in the house (<a href=\"https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=66314\">Gov. Code § 66314</a>)."
+      ]
     },
     {
       "type": "p",
-      "html": "How contractors handle it: A licensed contractor ensures your home’s electrical work complies with California Electrical Code and passes all inspections."
+      "html": "State ADU law now sits in Government Code §§ 66310–66342; it used to be § 65852.2 (<a href=\"https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-law-fact-sheets.pdf\">HCD</a>). The City of LA’s own ADU ordinance, Ordinance 186,481, has applied since December 19, 2019 (<a href=\"https://dbs.lacity.gov/adu\">LADBS</a>). An update, part of Missing Middle LA, was on the City Planning Commission’s November 12, 2026 agenda, with City Council dates not yet set (<a href=\"https://planning.lacity.gov/plans-policies/proposed-land-use-regulations\">LA City Planning</a>). Until a new ordinance is adopted, the current one applies."
     },
     {
       "type": "h2",
-      "id": "3-plumbing-permits",
-      "html": "3. Plumbing Permits"
+      "id": "can-i-legalize-an-adu-that-was-built-without-a-permit",
+      "html": "Can I legalize an ADU that was built without a permit?"
     },
     {
       "type": "p",
-      "html": "<a href=\"https://www.youtube.com/watch?v=BIfGogMFNuY&amp;t=5s\"><strong>Bathroom remodels</strong></a>, <a href=\"https://www.youtube.com/watch?v=j25ZxyOs_r0\"><strong>kitchen</strong></a> renovations, or new <a href=\"https://youtube.com/shorts/iOsoFMiVM_Q?si=vC1corsdh-j17lnr\"><strong>ADUs</strong></a> often involve new plumbing lines or fixture replacements. These projects require a plumbing permit."
+      "html": "Often, yes. Under AB 2533, a city or county can’t deny a permit for an unpermitted ADU or JADU built before January 1, 2020 just because it doesn’t meet today’s building standards or ADU ordinance. It can still require fixes needed for health and safety (<a href=\"https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=66311.7\">Gov. Code § 66311.7</a>)."
     },
     {
       "type": "p",
-      "html": "How contractors handle it: Licensed plumbers file for permits, install systems correctly, and schedule inspections to prevent leaks, water damage, or compliance issues."
+      "html": "In the City of LA, LADBS explains the process in <a href=\"https://dbs.lacity.gov/sites/default/files/efs/forms_and_publications/publications/information-bulletins/building-code/2026/IB-BC-2026-009-AB2533_Stremlined_ADU.pdf\">Information Bulletin IB-BC-2026-009</a>. A third-party inspection is “for the homeowner’s information only”: it does not replace the permits and inspections the city requires."
     },
     {
       "type": "h2",
-      "id": "4-mechanical-permits",
-      "html": "4. Mechanical Permits"
+      "id": "can-i-pull-the-permit-myself",
+      "html": "Can I pull the permit myself?"
     },
     {
       "type": "p",
-      "html": "Mechanical permits are needed for HVAC installations, furnace replacements, and ventilation upgrades."
+      "html": "Yes, as an owner-builder, but the whole job becomes yours. “When you sign a building permit application as an owner-builder, you assume full responsibility for all phases of your project and its integrity,” and if you hire unlicensed help, you may be considered an employer (<a href=\"https://www.cslb.ca.gov/consumers/know_risks_of_owner_-_builder/The_Responsibilities_Of_An_Owner_-_Builder.aspx\">CSLB</a>). In the City of LA, a homeowner can pull an electrical permit after living in the house for 12 months or more (<a href=\"https://dbs.lacity.gov/faq/search?field_question_label_value=permit&items_per_page=25&page=0\">LADBS FAQ</a>)."
     },
     {
       "type": "p",
-      "html": "How contractors handle it: Contractors pull permits, install energy-efficient systems, and ensure compliance with <strong>Title 24 California Energy Standards</strong> for heating and cooling."
+      "html": "With a licensed contractor, the contractor handles it. When we build your project, we prepare and submit the plans, pay the fees and schedule the inspections. Level Up Contractor Inc. holds California license <a href=\"https://www.cslb.ca.gov/1053375\">CSLB #1053375</a> (B, General Building), current and active as of December 4, 2026."
     },
     {
       "type": "h2",
-      "id": "5-adu-and-garage-conversion-permits",
-      "html": "5. ADU and Garage Conversion Permits"
+      "id": "when-can-work-start-and-how-long-does-a-permit-last",
+      "html": "When can work start, and how long does a permit last?"
     },
     {
       "type": "p",
-      "html": "Accessory Dwelling Units (ADUs) and garage conversions are popular in Los Angeles, but they require multiple permits, including building, electrical, and plumbing."
-    },
-    {
-      "type": "p",
-      "html": "How contractors handle it: At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we manage the entire ADU permit process with LADBS—preparing plans, handling approvals, and scheduling inspections—so you can focus on designing your new space."
+      "html": "Only once the permit is issued: “work cannot be started until a valid permit is issued” (<a href=\"https://dbs.lacity.gov/faq/search?field_question_label_value=permit&items_per_page=25&page=0\">LADBS FAQ</a>). In the City of LA, “a permit is valid for two years from the time the permit fees are paid,” and each extension adds six months within that limit (<a href=\"https://dbs.lacity.gov/faq/search?field_question_label_value=permit&items_per_page=25&page=2\">LADBS FAQ</a>)."
     },
     {
       "type": "img",
@@ -182,7 +203,7 @@
     {
       "type": "h2",
       "id": "why-permits-matter-in-los-angeles",
-      "html": "Why Permits Matter in Los Angeles"
+      "html": "Why permits matter in Los Angeles"
     },
     {
       "type": "ul",
@@ -200,11 +221,27 @@
     },
     {
       "type": "p",
-      "html": "<strong>Q: Do all remodeling projects in Los Angeles require permits?</strong>"
+      "html": "<strong>Q: Do I need a permit to remodel my kitchen or bathroom in Los Angeles?</strong>"
     },
     {
       "type": "p",
-      "html": "A: Most projects involving structural, electrical, plumbing, or mechanical changes require permits. Cosmetic updates like painting or flooring typically do not."
+      "html": "A: Yes, in the City of LA. A residential kitchen or bathroom remodel with no structural changes gets an express permit, issued without plan check. Moving walls or changing the floor plan means plan check first. Painting and wallpaper alone need no permit."
+    },
+    {
+      "type": "p",
+      "html": "<strong>Q: How long does the city have to decide on an ADU permit?</strong>"
+    },
+    {
+      "type": "p",
+      "html": "A: Under state law, 15 business days to say whether the application is complete, then 60 days from a complete application to approve or deny it. A detached ADU on a pre-approved plan must be decided within 30 days."
+    },
+    {
+      "type": "p",
+      "html": "<strong>Q: Do I have to replace parking when I convert my garage to an ADU?</strong>"
+    },
+    {
+      "type": "p",
+      "html": "A: No. When a garage is converted to an ADU, state law says the city “shall not require that those offstreet parking spaces be replaced.”"
     },
     {
       "type": "p",
@@ -212,15 +249,7 @@
     },
     {
       "type": "p",
-      "html": "A: Yes, but it’s best to let your licensed contractor handle it—they know the process and can avoid costly mistakes."
-    },
-    {
-      "type": "p",
-      "html": "<strong>Q: How long does the permit process take in Los Angeles?</strong>"
-    },
-    {
-      "type": "p",
-      "html": "A: Depending on project scope, approvals can take anywhere from a few days to several months."
+      "html": "A: Yes, as an owner-builder, but you take full responsibility for the project, its permits and its inspections. Most homeowners let their licensed contractor handle it."
     },
     {
       "type": "p",
@@ -232,30 +261,47 @@
     },
     {
       "type": "h2",
-      "id": "final-thoughts",
-      "html": "Final Thoughts"
+      "id": "sources",
+      "html": "Sources"
     },
     {
       "type": "p",
-      "html": "Remodeling in Los Angeles is an investment, but navigating the permit process doesn’t have to be stressful. From building to electrical to ADU approvals, the right contractor will handle every step to keep your project safe, legal, and efficient."
+      "html": "Checked on December 4, 2026. Each link opens the official page."
     },
     {
-      "type": "p",
-      "html": "At <a href=\"https://www.instagram.com/levelupcontractor/?hl=en\"><strong>Level Up Contractor</strong></a>, we take care of permits, inspections, and compliance with <a href=\"https://www.ladbs.org/services/core-services/plan-check-permit\"><strong>LADBS</strong></a>, <a href=\"https://library.municode.com/ca/los_angeles/codes/building_code\"><strong>California Building Codes</strong></a>, and <strong>Title 24 Energy Standards</strong>—so you can enjoy your dream remodel without the red tape."
+      "type": "ul",
+      "items": [
+        "<a href=\"https://dbs.lacity.gov/\">LADBS: Department of Building and Safety, City of Los Angeles</a>",
+        "<a href=\"https://codelibrary.amlegal.com/codes/los_angeles/latest/lamc/0-0-0-172464\">Los Angeles Municipal Code § 91.106.2: work exempt from a permit</a>",
+        "<a href=\"https://dbs.lacity.gov/sites/default/files/efs/forms/pc17/ib-p-gi-2020-003-express-permits_rev-5-28-2024.pdf\">LADBS: express permits (IB P/GI 2026-003)</a>",
+        "<a href=\"https://dbs.lacity.gov/adu\">LADBS: accessory dwelling units</a>",
+        "<a href=\"https://dbs.lacity.gov/sites/default/files/efs/forms_and_publications/publications/information-bulletins/building-code/2026/IB-BC-2026-009-AB2533_Stremlined_ADU.pdf\">LADBS: IB-BC-2026-009, AB 2533 unpermitted ADUs</a>",
+        "<a href=\"https://pw.lacounty.gov/building-and-safety/permits/workexempt\">LA County Public Works: work exempt from a permit</a>",
+        "<a href=\"https://pw.lacounty.gov/building-and-safety/adu/pre-approved\">LA County Public Works: pre-approved ADU plans</a>",
+        "<a href=\"https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=66317\">California Government Code § 66317: ADU permit timelines</a>",
+        "<a href=\"https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=66314\">California Government Code § 66314: ADU standards</a>",
+        "<a href=\"https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=66311.7\">California Government Code § 66311.7: unpermitted ADUs</a>",
+        "<a href=\"https://hcd.ca.gov/sites/default/files/docs/policy-and-research/adu-handbook-update.pdf\">HCD: ADU Handbook (March 2026)</a>",
+        "<a href=\"https://www.cslb.ca.gov/consumers/know_risks_of_owner_-_builder/The_Responsibilities_Of_An_Owner_-_Builder.aspx\">CSLB: responsibilities of an owner-builder</a>"
+      ]
     }
   ],
   "faq": [
     {
-      "q": "Do all remodeling projects in Los Angeles require permits?",
-      "a": "Most projects involving structural, electrical, plumbing, or mechanical changes require permits. Cosmetic updates like painting or flooring typically do not."
+      "q": "Do I need a permit to remodel my kitchen or bathroom in Los Angeles?",
+      "a": "Yes, in the City of LA. A residential kitchen or bathroom remodel with no structural changes gets an express permit, issued without plan check. Moving walls or changing the floor plan means plan check first. Painting and wallpaper alone need no permit."
+    },
+    {
+      "q": "How long does the city have to decide on an ADU permit?",
+      "a": "Under state law, 15 business days to say whether the application is complete, then 60 days from a complete application to approve or deny it. A detached ADU on a pre-approved plan must be decided within 30 days."
+    },
+    {
+      "q": "Do I have to replace parking when I convert my garage to an ADU?",
+      "a": "No. When a garage is converted to an ADU, state law says the city “shall not require that those offstreet parking spaces be replaced.”"
     },
     {
       "q": "Can homeowners apply for permits themselves?",
-      "a": "Yes, but it’s best to let your licensed contractor handle it—they know the process and can avoid costly mistakes."
-    },
-    {
-      "q": "How long does the permit process take in Los Angeles?",
-      "a": "Depending on project scope, approvals can take anywhere from a few days to several months."
+      "a": "Yes, as an owner-builder, but you take full responsibility for the project, its permits and its inspections. Most homeowners let their licensed contractor handle it."
     },
     {
       "q": "What happens if I skip permits?",
@@ -263,8 +309,8 @@
     }
   ],
   "faqRange": [
-    25,
-    33
+    26,
+    36
   ],
   "cta": {
     "label": "Let’s Build Something Great Together",
@@ -295,6 +341,14 @@
       "after": "<strong>Title 24 Energy Standards</strong>",
       "rule": "5",
       "note": "dead external link https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/title-24 (returns 404 (checked Dec 1, 2026)); text kept"
+    },
+    {
+      "where": "body",
+      "kind": "rewrite",
+      "before": "(the 2025 post: five permit types, unsourced)",
+      "after": "(an answer-first guide: who issues the permit, what needs one, ADUs, legalizing, owner-builders; each fact linked to LADBS, LA County, the Government Code, HCD or CSLB)",
+      "rule": "ai-visibility",
+      "note": "facts checked against the official pages on Dec 4, 2026; no prices"
     }
   ]
 }
