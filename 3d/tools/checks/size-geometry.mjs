@@ -98,6 +98,15 @@ try {
     for (const side of ['s', 'e']) for (const height of [1, 3, 5, 7.5, 9]) continuous(side, height);
   };
   design(680); design(1200);
+  // Sample the 4.5-foot second front living-room window at the filmstrip timestamps.
+  for (const ms of [90, 220]) {
+    motion.update(1 - (1 - ms / 500) ** 3);
+    const sash = motion.states.find((s) => s.key.includes('/opening-living-front-2-1-'));
+    assert.ok(sash, 'missing second front living-room sash');
+    const xs = sash.ranges.flatMap((r) => [...r.pos].filter((_, i) => i % 3 === 0));
+    near(Math.max(...xs) - Math.min(...xs), 4.5);
+    check();
+  }
   for (const t of [.15, .4, .5, .62, .78, .85]) { motion.update(t); check(); }
   design(700);
   for (const t of [0, .2, .4, .6, .8, 1]) { motion.update(t); check(); }
