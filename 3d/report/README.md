@@ -1,5 +1,7 @@
 # ADU Studio upgrade
 
+The [follow-up report](polish/README.md) covers the photographic sky, the missing powder-room label and a wall seam discovered by inspecting intermediate resize frames. The original upgrade measurements below are from revision `645d99f`.
+
 The default 800 sq ft detached ADU now has recessed windows and doors, stucco walls, a shingle roof, a furnished patio, planted borders and neighboring houses composed against the supplied Blender reference. Changing the size moves walls and recomputes the plan while openings retain their dimensions and textures retain their scale. Camera, lights, moving geometry and label transitions resume from their displayed state when an edit interrupts them.
 
 ## Motion
