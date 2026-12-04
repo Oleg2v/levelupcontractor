@@ -45,6 +45,7 @@ import type { TurnNext, TurnPlate, TurnSeriesItem } from '../components/turn/tur
 import type { ComparePair } from '../components/work/compare-types';
 import { faqs as homeFaqs, testimonials } from '../data/content';
 import { galleryCount } from '../data/galleries';
+import { videos } from '../data/videos';
 import { href, route, staticPathsOf, type Route } from '../data/routes';
 import { coverPlate, coverPortrait, nextInSeries, series, seriesOfPath, seriesTotal, type SeriesItem } from '../data/series';
 import { escapeHtml, holdsOf, holdsWhole, holdsRowText, segments, segmentsHtml, sentenceSpans, type Hold, type TextLink } from '../data/holds';
@@ -236,6 +237,8 @@ const trail = seriesTrail(service, 'service');
 
 // — The slots —
 const overview = fill.overview && { lead: html(fill.overview.lead), prose: paragraphs(fill.overview.prose) };
+// The series' videos in the library (/video/#<key>): the "See all" link under the video
+const videoCount = videos.filter((v) => v.series === service.key).length;
 const why = fill.why && {
   title: plain(fill.why.title),
   lead: html(fill.why.lead),
@@ -441,6 +444,7 @@ const bandCaption = bandPhoto ? service.word : service.key === 'garage' ? '' : u
       {why.rows.length > 0 && <Rows items={why.rows} />}
       {why.prose.length > 0 && <Prose html={why.prose.map((p) => `<p>${p}</p>`).join('')} />}
       {why.video && <VideoFacade id={why.video.id} start={why.video.start} word={service.word} poster={why.video.poster} card={why.video.card} />}
+      {why.video && <p class="see-all"><a class="link" href={`/video/#${service.key}`} data-vt="deeper">See all {videoCount} videos<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a></p>}
     </Chapter>
   )}
 
@@ -527,7 +531,7 @@ const bandCaption = bandPhoto ? service.word : service.key === 'garage' ? '' : u
 </Base>
 
 <style>
-  /* Deferred: the Gallery chapter's plates (one measure), the links to the sub-gallery, the
+  /* Deferred: the Gallery chapter's plates (one measure), the links to the sub-gallery and /video/, the
      Services groups set as prose, and ADU's standalone CTA band */
   @supports (--lu-later: 1) {
   .plate-set { grid-column: wide; display: flex; flex-direction: column; gap: clamp(1.25rem, 0.9rem + 1.6vw, 3rem); min-width: 0; max-inline-size: var(--set-m); }

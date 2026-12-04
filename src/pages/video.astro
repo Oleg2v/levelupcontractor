@@ -1,0 +1,66 @@
+---
+/**
+ * The video library (/video/, routes.ts): every video on their own YouTube channel that their old
+ * site showed, on the old /video/ page or in a post, 67 in all (src/data/videos.json), by series.
+ *
+ * #top limestone: the Short cover (crumbs GALLERY / VIDEO, "Video" at chapter size, the fact row
+ * VIDEOS · CHANNEL → · LICENSE · YELP beside it from 900 px) with the series chips under it
+ * (in-page links) → one chapter per series in the site's series order, paper and limestone in
+ * turn: the videos as 16:9 cards, three a row, then its Shorts as 9:16 cards, six a row → the
+ * turn, "Gallery" → the contact band → footer. Each card plays in place (VideoCard), one at a
+ * time; no player loads before a click.
+ */
+import Base from '../layouts/Base.astro';
+import Cover from '../components/cover/Cover.astro';
+import Chapter from '../components/chapter/Chapter.astro';
+import Chips, { type ChipItem } from '../components/blog/Chips.astro';
+import VideoCard from '../components/video/VideoCard.astro';
+import Turn from '../components/turn/Turn.astro';
+import Contact from '../components/sections/Contact.astro';
+import Footer from '../components/sections/Footer.astro';
+import { crumbTrail, factLicense, factYelp, type FactCell } from '../components/cover/cover';
+import { route as routeAt } from '../data/routes';
+import { links } from '../data/content';
+import { series } from '../data/series';
+import { videos as library, stillOf } from '../data/videos';
+import '../components/video/grid.css';
+
+const nn = (n: number) => String(n).padStart(2, '0');
+const groups = series
+  .map((s) => ({ s, regular: library.filter((v) => v.series === s.key && !v.short), shorts: library.filter((v) => v.series === s.key && v.short) }))
+  .filter((g) => g.regular.length + g.shorts.length > 0)
+  .map((g, i) => ({ ...g, index: nn(i + 1), theme: i % 2 ? ('limestone' as const) : ('paper' as const) }));
+
+const facts: FactCell[] = [
+  { label: 'Videos', value: String(library.length) },
+  { label: 'Channel', value: 'YouTube', href: links.youtube },
+  factLicense,
+  factYelp,
+];
+const chips: ChipItem[] = groups.map((g) => ({ label: g.s.word, count: g.regular.length + g.shorts.length, href: `#${g.s.key}`, current: false }));
+const trail = crumbTrail([{ label: 'Gallery', path: '/gallery/', fallback: '/#work' }], { label: 'Video', path: '/video/' });
+const hubPath = '/gallery/';
+---
+<Base navTone="dark" themeColor="#f8f5f4" fonts={['dm']} breadcrumbs={trail.seo}>
+  <Cover variant="short" crumbs={trail.items} h1="Video" h1Style="chapter" facts={facts}>
+    <Chips slot="below" items={chips} />
+  </Cover>
+  {groups.map((g) => (
+    <Chapter id={g.s.key} index={g.index} label={g.s.word} theme={g.theme} sheet class="chapter--full" reviewName={g.s.word}>
+      {g.regular.length > 0 && (
+        <div class="vgrid">
+          {g.regular.map((v) => <VideoCard id={v.id} title={v.title} start={v.start} poster={stillOf(v.id)} card={v.card} />)}
+        </div>
+      )}
+      {g.shorts.length > 0 && (
+        <div class="vgrid vgrid--shorts" role="group" aria-label={`${g.s.word}: Shorts`}>
+          <p class="label vgrid__label">Shorts</p>
+          {g.shorts.map((v) => <VideoCard id={v.id} title={v.title} short poster={stillOf(v.id)} card={v.card} />)}
+        </div>
+      )}
+    </Chapter>
+  ))}
+  <Turn kind="page" next={{ href: hubPath, word: 'Gallery', plate: 'roof', door: routeAt(hubPath).built }} />
+  <Contact index={null} page="/video/" />
+  <Footer slot="footer" />
+</Base>

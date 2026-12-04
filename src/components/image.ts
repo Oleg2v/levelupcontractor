@@ -30,7 +30,9 @@ export type Span =
   | 'featured' // the blog's featured row
   | 'turn' // the page turn's plate
   | 'thumb' // the services hub thumbnail (touch)
-  | 'preview'; // the pointer-following preview (hub, panel, blog)
+  | 'preview' // the pointer-following preview (hub, panel, blog)
+  | 'videoCard' // a /video/ card, 16:9: three a row (4 columns each), two from 480 px, one below
+  | 'shortCard'; // a /video/ Short, 9:16: six a row, four 900–1199, three from 480 px, two below
 
 /** Each span as [min-width, size] from the widest; 0 = the default. */
 const SPANS: Record<Span, readonly [number, string][]> = {
@@ -53,6 +55,9 @@ const SPANS: Record<Span, readonly [number, string][]> = {
   turn: [[900, '416px'], [0, 'calc(100vw - 40px)']],
   thumb: [[0, '88px']],
   preview: [[0, '240px']],
+  // (the container's width less its gutters, clamp(20px, 0.9rem + 1.6vw, 48px), split in columns)
+  videoCard: [[1680, '496px'], [900, 'calc(31.2vw - 19px)'], [480, 'calc(47.6vw - 22px)'], [0, 'calc(96.8vw - 29px)']],
+  shortCard: [[1680, '224px'], [1200, 'calc(14.8vw - 17px)'], [900, 'calc(23vw - 18px)'], [480, 'calc(31.2vw - 19px)'], [0, 'calc(47.6vw - 22px)']],
 };
 
 /** The breakpoint of the sizing rule: ÷ 2 from here, ÷ 3 below. */

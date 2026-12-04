@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Video card grids (/video/ and the gallery hub's Video chapter): the chapter's whole
+   frame (chapter--full), on its 12 columns from 900 px (a card spans 4, a Short 2; 3 from
+   900 to 1199), two and three a row from 480 px, one and two below. The gaps are the
+   frame's gutter: the `videoCard` / `shortCard` spans (image.ts) count on it.
+   First-screen CSS: /video/'s first chapter is in the first screen.
+   ========================================================================== */
+.vgrid {
+  grid-column: wide;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--gutter);
+  row-gap: clamp(2rem, 1.5rem + 1.5vw, 3rem);
+  align-items: start;
+}
+.vgrid--shorts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
+.vgrid__label { grid-column: 1 / -1; margin-bottom: -0.75rem; color: var(--c-ink-2); }
+.vgrid__more { grid-column: 1 / -1; }
+@media (min-width: 480px) {
+  .vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vgrid--shorts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .vgrid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .vgrid > .vcard { grid-column: span 4; }
+  .vgrid--shorts > .vcard { grid-column: span 3; }
+}
+@media (min-width: 1200px) {
+  .vgrid--shorts > .vcard { grid-column: span 2; }
+}

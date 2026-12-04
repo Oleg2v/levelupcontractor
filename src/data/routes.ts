@@ -149,7 +149,7 @@ const entries: Entry[] = [
   { path: '/adu-gallery/', label: 'ADU Gallery', parent: '/gallery/', template: 'subgallery', confirmed: true,
     title: 'ADU Photo Gallery Los Angeles | Detached & Garage Conversions',
     description: 'Before & after ADU construction photos: detached units, attached ADUs, garage conversions in Los Angeles by Level Up Contractor — see rental-ready spaces.' },
-  { path: '/video/', label: 'Video', parent: '/gallery/', template: 'video', confirmed: false,
+  { path: '/video/', label: 'Video', parent: '/gallery/', template: 'video', confirmed: true,
     title: 'Video Gallery | Level Up Contractor Remodeling Projects',
     description: 'Watch our video portfolio of kitchen remodels, bathroom transformations, ADU builds, backyard renovations and room additions by Level Up Contractor in Los Angeles.' },
   { path: '/contact-us/', label: 'Contact Us', parent: '/', template: 'contact', confirmed: true,

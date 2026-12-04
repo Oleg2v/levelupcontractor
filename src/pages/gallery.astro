@@ -11,7 +11,8 @@
  * words and counts in a 1440 × 900 screen. Phones: under the H1, as sketched. → 01 Before & after,
  * paper: their H2 "Before and After" (kitchen r20) over the homepage's compare in tabs, each tab
  * its service's pairs stacked, no pair texts → 02 On site, limestone: five job-site prints in
- * build order → the contact band (no preselect) → footer. No contents rail, no turn.
+ * build order → 03 Video, paper: three series' lead videos as cards (VideoCard) and the door to
+ * all of them (/video/) → the contact band (no preselect) → footer. No contents rail, no turn.
  *
  * Tiles link to their sub-gallery through routes.ts href, the hub meanwhile: this review round
  * builds Kitchens only (src/data/scope.ts GALLERIES_BUILT). Their WordPress cards, card photos and
@@ -26,6 +27,9 @@ import GalleryIndex, { type GalleryIndexTile } from '../components/galleries/Gal
 import Compare from '../components/work/Compare.astro';
 import OnSite from '../components/onsite/OnSite.astro';
 import Contact from '../components/sections/Contact.astro';
+import VideoCard from '../components/video/VideoCard.astro';
+import { leadOf, stillOf, videos } from '../data/videos';
+import '../components/video/grid.css';
 import Footer from '../components/sections/Footer.astro';
 import { serviceFacts } from '../components/cover/cover';
 import { avifSrcset, sizesFor, widthsFor } from '../components/image';
@@ -52,6 +56,9 @@ const tiles: GalleryIndexTile[] = subGalleries.map((g) => {
 const first = tiles[0];
 const preload = { srcset: await avifSrcset(first.img, widthsFor(first.img)), sizes: sizesFor('hubTile', first.cropW) };
 
+// The Video chapter: three series' lead videos, then the door to all of them (/video/)
+const hubVideos = (['kitchens', 'adus', 'backyards'] as const).map(leadOf).filter((v) => v !== undefined);
+
 const pairs = await hubPairs();
 const shots = await onSite('hub');
 ---
@@ -71,6 +78,13 @@ const shots = await onSite('hub');
 
   <Chapter id="on-site" index="02" label="On site" theme="limestone" sheet class="chapter--full" reviewName="On site">
     <OnSite shots={shots} />
+  </Chapter>
+
+  <Chapter id="video" index="03" label="Video" theme="paper" sheet class="chapter--full" reviewName="Video">
+    <div class="vgrid">
+      {hubVideos.map((v) => <VideoCard id={v.id} title={v.title} start={v.start} poster={stillOf(v.id)} card={v.card} />)}
+      <p class="vgrid__more"><a class="btn btn--ghost" href="/video/"><span class="btn__label">All {videos.length} videos</span></a></p>
+    </div>
   </Chapter>
 
   <Contact index={null} page="/gallery/" />

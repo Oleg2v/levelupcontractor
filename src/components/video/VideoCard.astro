@@ -1,0 +1,140 @@
+---
+/**
+ * VideoCard: one of their YouTube videos in the /video/ library, a 16:9 card (a Short: 9:16)
+ * with its title under it. The same facade as VideoFacade (spec 1.8): nothing is requested from
+ * YouTube before the click, the still is the video's own (src/assets/photos/video/<id>.jpg, served
+ * through Img), the orange play square sits on it, and a click plays it in place
+ * (./video.init.ts, data-init="video"; one player at a time). Without JS the card is a link to
+ * the video on YouTube (new tab).
+ *
+ * The graphite card (the gradient bar, the roof mark, the play square) stands in for a still too
+ * small for the card under the sizing rule (spec 1.14: a 412-px phone shows a 16:9 card 370 px
+ * wide, so it needs 1,110 px; a Short 620), or when `card` asks for it (a still with baked-in text).
+ * The card's caps (--cap-d / --cap-m) keep a still from ever being drawn wider than the rule allows.
+ * First-screen CSS (not deferred): the first chapter's cards are in the first screen.
+ */
+import type { ImageMetadata } from 'astro';
+import Img from '../Img.astro';
+import RoofMark from '../roof/RoofMark.astro';
+import { capVars } from '../image';
+
+export interface VideoCardProps {
+  /** The YouTube id */
+  id: string;
+  /** Its title, as shown and in "Play video: {title}" */
+  title: string;
+  /** Seconds into the video */
+  start?: number;
+  /** A Short: a 9:16 card */
+  short?: boolean;
+  /** The video's own still */
+  poster?: ImageMetadata;
+  /** The graphite card instead of the still */
+  card?: boolean;
+}
+export type Props = VideoCardProps;
+
+const { id, title, start, short, poster, card } = Astro.props;
+const MIN_POSTER = short ? 620 : 1110;
+const asCard = card || !poster || poster.width < MIN_POSTER;
+const watch = short
+  ? `https://www.youtube.com/shorts/${encodeURIComponent(id)}`
+  : `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start ? `&t=${start}s` : ''}`;
+---
+<figure class:list={['vcard', { 'vcard--short': short, 'vcard--card': asCard }]} data-init="video" data-video={id} data-start={start ? String(start) : undefined} data-word={title} data-reveal="image">
+  <div class="vcard__frame" style={asCard || !poster ? undefined : capVars(poster.width)}>
+    <a class="vcard__facade" href={watch} target="_blank" rel="noopener" data-cursor="Play" data-video-play>
+      {asCard || !poster ? (
+        <span class="vcard__graphite" aria-hidden="true">
+          <span class="vcard__bar"></span>
+          <RoofMark size={72} sizeM={56} tone="line-light" draw="none" class="vcard__roof" />
+        </span>
+      ) : (
+        <Img src={poster} alt="" cropW={poster.width} span={short ? 'shortCard' : 'videoCard'} position="50% 50%" class="vcard__pic" imgClass="vcard__img" />
+      )}
+      <span class="vcard__play" aria-hidden="true"><svg class="icon"><use href="#i-play" /></svg></span>
+      <span class="sr-only">Play video: {title}<span data-video-tab> (opens in a new tab)</span></span>
+    </a>
+  </div>
+  <figcaption class="vcard__title">{title}</figcaption>
+</figure>
+
+<style>
+  .vcard { margin: 0; min-width: 0; }
+  .vcard__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: clip;
+    border-radius: var(--radius-l);
+    background: var(--c-graphite);
+    isolation: isolate;
+  }
+  .vcard--short .vcard__frame { aspect-ratio: 9 / 16; }
+  .vcard__frame { max-inline-size: var(--cap-m, none); }
+  @media (min-width: 900px) {
+    .vcard__frame { max-inline-size: var(--cap-d, none); }
+  }
+  .vcard__facade,
+  .vcard :global(.video__frame) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .vcard__facade { color: var(--c-ink); }
+  .vcard__facade:focus-visible { outline: 2px solid var(--c-terracotta); outline-offset: 3px; border-radius: var(--radius-l); }
+  .vcard__pic,
+  .vcard__pic :global(img) { display: block; width: 100%; height: 100%; }
+  .vcard__pic :global(img) { object-fit: cover; }
+
+  /* the graphite card: the homepage's gradient bar, the roof mark in light hairlines */
+  .vcard__graphite {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(120% 90% at 50% 110%, rgb(255 110 0 / 0.1), transparent 60%),
+      var(--c-graphite);
+  }
+  .vcard__bar {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 0.3125rem;
+    background: linear-gradient(90deg, #ff4637 0%, #ff6841 50%, #ff6e00 100%);
+  }
+  .vcard__graphite :global(.vcard__roof) { position: absolute; top: 1.5rem; right: 1.25rem; opacity: 0.85; }
+
+  /* the play square: the facade's, a size smaller */
+  .vcard__play {
+    position: absolute;
+    left: 0.875rem;
+    bottom: 0.875rem;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: var(--radius);
+    background: var(--c-brand);
+    color: var(--c-ink);
+    transition: transform var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease);
+  }
+  .vcard--short .vcard__play { width: 2.75rem; height: 2.75rem; left: 0.625rem; bottom: 0.625rem; }
+  .vcard__play .icon { width: 1.125rem; height: 1.125rem; margin-left: 2px; fill: currentColor; stroke-width: 1.5; }
+  /* (no hover zoom on the still: spec 1.14) */
+  @media (hover: hover) and (pointer: fine) {
+    .vcard__facade:hover .vcard__play { transform: scale(1.06); background: var(--c-ink); color: var(--c-brand); }
+  }
+  .vcard.is-playing .vcard__frame { background: #000; }
+
+  .vcard__title {
+    margin-top: 0.875rem;
+    max-width: 34ch;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    text-wrap: pretty;
+  }
+  .vcard--short .vcard__title { margin-top: 0.625rem; font-size: var(--fs-small, 0.875rem); }
+</style>
