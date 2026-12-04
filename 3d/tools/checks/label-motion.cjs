@@ -14,10 +14,23 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => {
       const s = window.__studio?.stage;
       const pill = s?.tags.find((t) => t.el.textContent === 'ADU');
-      return s?.frames && !s.revealPending && !s.raf && !s.compiling && pill && Number(getComputedStyle(pill.el).opacity) === 1;
+      const ready = s?.lookTier === 'low' || s?.lookState === 'ready' || s?.lookState === 'fallback';
+      return ready && s.frames && !s.revealPending && !s.raf && !s.compiling && pill && Number(getComputedStyle(pill.el).opacity) === 1;
     });
     await page.evaluate(() => {
       const app = window.__studio, s = app.stage;
+      // Drive the stage and its retirement deadlines from the same sampled clock.
+      // Browser CSS keeps running so an independent opacity transition is still detectable.
+      let sampledTime = performance.now();
+      const request = s.request;
+      s.request = () => {};
+      Object.defineProperty(performance, 'now', { configurable: true, value: () => sampledTime });
+      window.stallLabelFrame = (delay) => {
+        sampledTime += delay;
+        const tag = [...s.retiring.keys()].find(t => t.el.textContent === 'ADU');
+        return tag && { opacity: Number(tag.el.style.opacity), expired: performance.now() > s.retiring.get(tag).until };
+      };
+      window.resumeLabelClock = () => { delete performance.now; s.request = request; };
       const firstGeometryFrames = [];
       let composing = false;
       const build = s.build.bind(s), update = s.geometry.update.bind(s.geometry);
@@ -34,7 +47,8 @@ const { chromium } = require('playwright');
       window.sampleLabelRefit = (fraction) => {
         cancelAnimationFrame(s.raf); s.raf = 0;
         const m = s.transition;
-        s.advanceDesign(m.start + m.duration * fraction);
+        sampledTime = m.start + m.duration * fraction;
+        s.advanceDesign(sampledTime);
         s.draw(false);
         const t = original, v = t.p.clone().add(s.world.position).project(s.camera);
         const x = Math.round((v.x * .5 + .5) * s.w + t.dx - t.w / 2);
@@ -75,6 +89,10 @@ const { chromium } = require('playwright');
       return Number(getComputedStyle(tag.el).opacity);
     });
     assert.ok(Math.abs(held - middle.entering) < 1e-5, 'the pill holds its sampled frame without a separate CSS fade');
+    // Simulate a blocked frame while the previous sample is still visible on screen.
+    const stalled = await page.evaluate(() => window.stallLabelFrame(850));
+    assert.ok(stalled?.expired && stalled.opacity > 0, 'the retirement deadline passed while the ADU was visible');
+    assert.equal(stalled.opacity, middle.visible);
     await page.evaluate(() => window.__studio.set('type', 'detached'));
     await page.waitForFunction(() => window.__studio.stage.tags.some((tag) => tag.el.textContent === 'ADU'));
     const returning = await page.evaluate(() => window.sampleLabelRefit(.35));
@@ -86,6 +104,7 @@ const { chromium } = require('playwright');
     assert.equal(await page.evaluate(() => window.__studio.stage.retiring.size), 0);
     const source = await page.evaluate(() => {
       const app = window.__studio, s = app.stage;
+      window.resumeLabelClock();
       s.request(); app.set('type', 'sb9');
       return s.w;
     });

@@ -773,8 +773,13 @@ export class Stage {
     // A new discrete edit takes ownership of any outgoing fade at its displayed opacity.
     for (const [tag, fade] of this.retiring) {
       const alpha = Number(tag.el.style.opacity);
-      if (alpha < 1 / 255 || now >= fade.until) this.recycleLabel(tag);
-      else if (animated) { fade.from = alpha; fade.start = now; }
+      if (alpha < 1 / 255) this.recycleLabel(tag);
+      else if (animated) {
+        // The tab may have paused with a visible frame. Revive a matching pill at its
+        // displayed opacity; give an overdue, still-departing pill time to fade.
+        if (now >= fade.until) fade.until = now + 500;
+        fade.from = alpha; fade.start = now;
+      }
     }
     // Keep matching labels in place: replacing every node makes an unchanged name blink each
     // time a slider or option rebuilds the model. Queues handle repeated names on multi-home lots.
