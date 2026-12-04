@@ -38,13 +38,17 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
   }
   for (const d of P.drives) b.box(d.x, 0, d.z, d.w, 0.1, d.d, 'drive', { cast: false, unit: 8 });
 
+  // What the camera frames: from outside the lot's homes, their labels and the lot up to the
+  // front of the homes; from inside, the new homes only.
   // existing house(s) stay closed, even in the inside view
+  b.framing = !inside;
   for (const h of P.existing) {
     houseBox(c, h.x, h.z, h.W, h.D, SLAB, { roofed: true });
     b.label(h.jadu ? 'Existing house + JADU' : h.name, h.x + h.W / 2, WALL_H + 9, h.z + h.D / 2, 'house');
   }
 
   // new homes
+  b.framing = true;
   const bb = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
   for (const u of P.units) {
     bb.x0 = Math.min(bb.x0, u.x); bb.z0 = Math.min(bb.z0, u.z); bb.x1 = Math.max(bb.x1, u.x + u.W); bb.z1 = Math.max(bb.z1, u.z + u.D);
@@ -73,10 +77,12 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
       b.box(u.W + 1, 0, u.D * 0.45, 1.3, 0.3, 3.2, 'slab');
       b.box(u.W + 1.1, 0.3, u.D * 0.45 + 0.1, 1.1, 2.3, 3, 'appliance');
     }
+    b.framing = false;
     if (s.opts.landscape && !inside) for (let x = 2; x < u.W - 1.5; x += 4.5) {
       if (door && door.side === 's' && Math.abs(x - door.at) < 5) continue;
       b.sphere(x, 0.9, u.D + 1.5, 1.25, 'shrub', 0.75);
     }
+    b.framing = true;
     b.pop();
     if (inside) {
       const lv = L[cutAt];
@@ -89,6 +95,8 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
     b.label(`${P.lots[1].name} · ${P.lots[1].area.toLocaleString('en-US')} sq ft`, lot.W * 0.3, 0.6, P.splitZ - 7, 'lot');
   }
 
+  b.framing = false;
+
   // trees in open spots (front yard and corners)
   const free = (x: number, z: number, r: number) => P.units.every((u) => x + r < u.x - 2 || x - r > u.x + u.W + 2 || z + r < u.z - 2 || z - r > u.z + u.D + 2)
     && P.existing.every((h) => x + r < h.x - 2 || x - r > h.x + h.W + 2 || z + r < h.z - 2 || z - r > h.z + h.D + 2)
@@ -99,9 +107,12 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
   const all = { ...bb };
   for (const h of P.existing) { all.x0 = Math.min(all.x0, h.x); all.z0 = Math.min(all.z0, h.z); all.x1 = Math.max(all.x1, h.x + h.W); all.z1 = Math.max(all.z1, h.z + h.D); }
   const f = inside ? bb : { x0: 0, z0: 0, x1: lot.W, z1: Math.min(lot.D, all.z1 + 6) };
+  // (from outside: the lot's back corners, fence and all, and its width at the front of the homes)
+  if (!inside) for (const [x, y, z] of [[f.x0, 6, f.z0], [f.x1, 6, f.z0], [f.x0, 0, f.z1], [f.x1, 0, f.z1]]) b.include(x, y, z);
   return {
     cx: (f.x0 + f.x1) / 2, cz: (f.z0 + f.z1) / 2, inside,
     span: Math.max(Math.hypot(f.x1 - f.x0, f.z1 - f.z0) * (inside ? 1.0 : 0.92), 40),
     targetY: inside ? 1 : 5,
+    box: { ...b.bounds },
   };
 }

@@ -29,5 +29,18 @@
 .st-tag--adu { background: var(--c-brand); color: var(--c-ink); font-size: 0.78rem; }
 .st-tag--house { background: rgb(11 11 11 / 0.6); color: #eee; font-weight: 500; }
 .st-tag--lot { background: rgb(255 110 0 / 0.92); color: #111; font-size: 0.68rem; }
+/* a label moved off its point (its own spot was taken): a thin line in its colour, drawn from its
+   edge (stage.ts sets where, how long and at what angle), joins it to the point */
+.st-tag[data-lead]::after {
+  content: '';
+  position: absolute;
+  left: var(--st-lx);
+  top: calc(var(--st-ly) - 0.75px);
+  width: var(--st-ll);
+  height: 1.5px;
+  background: inherit;
+  transform: rotate(var(--st-la));
+  transform-origin: 0 0.75px;
+}
 
 } /* @supports (--lu-later: 1) */

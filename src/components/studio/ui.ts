@@ -361,7 +361,24 @@ export function initStudio(root: HTMLElement) {
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0)
       .map((r) => ({ x: r.left - o.left - 4, y: r.top - o.top - 4, w: r.width + 8, h: r.height + 8 }));
+    // (and the site's bar, which slides over the top of the view while it is stuck to the screen's)
+    avoidCache.push({ x: 0, y: -1, w: o.width, h: navH() + 1 });
     return avoidCache;
+  }
+  const navH = () => document.querySelector<HTMLElement>('.nav')?.offsetHeight || 0;
+  // What is drawn over the view's edges: the site's bar on top, the rows of controls. The camera
+  // frames the model in the rest of the view. (The level buttons and the hint cover only a little
+  // of it: the model may pass under them.)
+  function insets() {
+    const o = tagsEl.getBoundingClientRect(), mid = o.top + o.height / 2;
+    const ins = { top: navH(), right: 0, bottom: 0, left: 0 };
+    for (const el of $$('.st-tabs, .st-mode, .st-chip, .st-cam, .cfg-cap')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      if (r.top + r.bottom < 2 * mid) ins.top = Math.max(ins.top, r.bottom - o.top);
+      else ins.bottom = Math.max(ins.bottom, o.bottom - r.top);
+    }
+    return ins;
   }
   new ResizeObserver(() => { avoidCache = null; placeIndicators(groups, true); levelEdges(); }).observe(stageEl);
 
@@ -527,7 +544,7 @@ export function initStudio(root: HTMLElement) {
       scene = await import('./scene/full');
       await yieldToMain();
       stage = new scene.Stage({
-        canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid,
+        canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid, insets,
         onReady: () => stageEl.classList.add('is-live'),
         onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },
       });

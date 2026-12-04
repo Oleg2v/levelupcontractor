@@ -18,6 +18,8 @@ export interface BoxOpts { cast?: boolean; unit?: number }
 export interface LabelSpec { text: string; x: number; y: number; z: number; kind: LabelKind }
 export type LabelKind = 'adu' | 'house' | 'room' | 'small' | 'lot';
 export interface Part { mat: string; cast: boolean; geometry: BufferGeometry }
+/** An axis-aligned box, feet. */
+export interface Bounds { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 
 interface Bucket { pos: number[]; nor: number[]; uv: number[]; idx: number[]; n: number }
 
@@ -40,6 +42,9 @@ export class Builder {
   readonly labels: LabelSpec[] = [];
   /** porch lights (world positions), nearest the entry first */
   readonly lamps: Vector3[] = [];
+  /** While on, what is drawn (and the labels' points) counts toward `bounds`: what the camera frames. */
+  framing = false;
+  readonly bounds: Bounds = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity };
   private buckets = new Map<string, Bucket>();
   private m = new Matrix4();
   private flat = true;
@@ -60,6 +65,13 @@ export class Builder {
     this.flat = this.stack.length === 0;
   }
 
+  private grow(x: number, y: number, z: number): void {
+    const b = this.bounds;
+    if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
+    if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+    if (z < b.z0) b.z0 = z; if (z > b.z1) b.z1 = z;
+  }
+
   private bucket(mat: string, cast: boolean): Bucket {
     const key = mat + (cast ? '|1' : '|0');
     let b = this.buckets.get(key);
@@ -70,7 +82,7 @@ export class Builder {
   box(x: number, y: number, z: number, w: number, h: number, d: number, mat: Mats, { cast = true, unit = 4 }: BoxOpts = {}): void {
     if (!(w > 0 && h > 0 && d > 0)) return;
     const one = typeof mat === 'string' ? this.bucket(mat, cast) : null;
-    const size = [w, h, d], m = this.m, e = m.elements, flat = this.flat;
+    const size = [w, h, d], m = this.m, e = m.elements, flat = this.flat, fr = this.framing;
     for (let f = 0; f < 6; f++) {
       const b = one || this.bucket((mat as readonly string[])[f], cast);
       const [nrm, corners, ui, vi] = FACES[f];
@@ -89,6 +101,7 @@ export class Builder {
         }
         b.pos.push(px, py, pz); b.nor.push(nx, ny, nz);
         b.uv.push(k === 1 || k === 2 ? us : 0, k >= 2 ? vs : 0);
+        if (fr) this.grow(px, py, pz);
       }
       const i = b.n; b.n += 4;
       b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
@@ -105,6 +118,7 @@ export class Builder {
       _v.fromBufferAttribute(pos, i).applyMatrix4(M);
       _n.fromBufferAttribute(nor, i).applyMatrix3(_nm).normalize();
       b.pos.push(_v.x, _v.y, _v.z); b.nor.push(_n.x, _n.y, _n.z);
+      if (this.framing) this.grow(_v.x, _v.y, _v.z);
       b.uv.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
     }
     const base = b.n; b.n += pos.count;
@@ -160,9 +174,15 @@ export class Builder {
     geo.dispose();
   }
 
+  /** Counts a point (in the current frame) toward `bounds`, drawn or not. */
+  include(x: number, y: number, z: number): void {
+    _v.set(x, y, z).applyMatrix4(this.m);
+    this.grow(_v.x, _v.y, _v.z);
+  }
   label(text: string, x: number, y: number, z: number, kind: LabelKind): void {
     _v.set(x, y, z).applyMatrix4(this.m);
     this.labels.push({ text, x: _v.x, y: _v.y, z: _v.z, kind });
+    if (this.framing) this.grow(_v.x, _v.y, _v.z);
   }
   lamp(x: number, y: number, z: number): void {
     this.lamps.push(new Vector3(x, y, z).applyMatrix4(this.m));

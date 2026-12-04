@@ -15,7 +15,7 @@ import {
   SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import type { State } from '../data';
-import { Builder, type LabelKind } from './batch';
+import { Builder, type Bounds, type LabelKind } from './batch';
 import type { Framing } from './build';
 import { Materials } from './materials';
 
@@ -34,8 +34,17 @@ export interface StageOpts {
   onInteract?: () => void;
   /** Rectangles (in the labels layer's coordinates) that labels must stay out of. */
   avoid?: () => { x: number; y: number; w: number; h: number }[];
+  /**
+   * How far in from each edge of the canvas things are drawn over it (CSS px): the model is framed
+   * in the rest. Without it the model is framed in the whole canvas, by its size alone.
+   */
+  insets?: () => Insets;
 }
-interface Tag { el: HTMLSpanElement; p: Vector3; kind: LabelKind; w: number; h: number; shown: boolean; tf: string }
+export interface Insets { top: number; right: number; bottom: number; left: number }
+interface Tag { el: HTMLSpanElement; p: Vector3; kind: LabelKind; w: number; h: number; shown: boolean; tf: string; lead: string; spots: [number, number][] }
+/** a label's line to its point: from (x, y) on the label's edge, `len` long at `a` radians */
+interface Lead { x: number; y: number; len: number; a: number }
+type Rect = { x: number; y: number; w: number; h: number };
 
 const THETA0 = 0.62, PHI_OUT = 1.2, PHI_IN = 0.62;
 /** The sky behind the canvas (.cfg-sky in configurator.css), painted under a still of the view. */
@@ -43,8 +52,21 @@ const SKY: Record<Mode, [number, string][]> = {
   day: [[0, '#b9c6cb'], [0.46, '#dcd9cd'], [0.72, '#efdcbd'], [1, '#d8c7a8']],
   dusk: [[0, '#171b29'], [0.38, '#2b2a41'], [0.64, '#6b4553'], [0.84, '#c9764a'], [1, '#3a2a25']],
 };
+/** Which labels win a spot (lowest first). From outside, a house's name comes before the lots'. */
 const PRIORITY: Record<LabelKind, number> = { adu: 0, lot: 1, room: 2, house: 3, small: 4 };
+const rank = (k: LabelKind, inside: boolean) => (k === 'house' && !inside ? 0.5 : PRIORITY[k]);
+/**
+ * Where a label may go when its own spot is taken, as offsets from its point in label widths and
+ * heights: the names of homes and lots up to 3.6 heights up or down and most of a width to the
+ * side (a thin line then joins the label to its point), a room's name only a little (it stays in
+ * its room). The nearest free one wins.
+ */
+const SHIFTS = {
+  far: [0, 0.2, -0.2, 0.38, -0.38, 0.6, -0.6, 0.85, -0.85].flatMap((x) => Array.from({ length: 19 }, (_, i) => [x, (i - 9) * 0.4] as [number, number])),
+  near: [0, 0.15, -0.15].flatMap((x) => [0, -0.35, 0.35, -0.7, 0.7].map((y) => [x, y] as [number, number])),
+};
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const LAMPS = 2;
 
 export class Stage {
@@ -65,6 +87,8 @@ export class Stage {
   private zoom = 1;
   private fitR = 120;
   private span = 40;
+  /** what must be in view, around the point the camera turns about (null: frame by `span`) */
+  private box: Bounds | null = null;
   private targetY = 8;
   private inside = false;
   private built = false;
@@ -221,18 +245,70 @@ export class Stage {
     this.renderer.setPixelRatio(this.o.soft ? 1 : Math.min(window.devicePixelRatio || 1, this.phone() ? 1.5 : 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    if (this.camera.view) this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     if (this.built) this.fit(false);
     this.request();
   }
 
   private fit(jump: boolean): void {
-    const vHalf = (this.camera.fov / 2) * Math.PI / 180;
-    const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * this.camera.aspect));
-    this.fitR = (this.span * 0.5) / Math.tan(half) * (this.inside ? 1.0 : 1.22);
+    const ins = this.box && this.o.insets && this.w && this.h ? this.o.insets() : null;
+    if (ins) this.fitBox(this.box!, ins);
+    else {
+      if (this.camera.view) this.camera.clearViewOffset();
+      const vHalf = (this.camera.fov / 2) * Math.PI / 180;
+      const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * this.camera.aspect));
+      this.fitR = (this.span * 0.5) / Math.tan(half) * (this.inside ? 1.0 : 1.22);
+      this.goal.ty = this.targetY;
+    }
     this.goal.r = this.fitR * this.zoom;
-    this.goal.ty = this.targetY;
     if (jump) Object.assign(this.cur, this.goal);
+  }
+
+  /**
+   * Fits the box into the clear part of the canvas (inside the insets, less a margin): the centre
+   * of that part becomes the centre of the picture (the camera's view is shifted there), the
+   * distance is the least that keeps the box in it from every side the camera can turn to, and
+   * the point the camera turns about is raised or lowered until the box sits in the middle of it
+   * at the current angle.
+   */
+  private fitBox(B: Bounds, ins: Insets): void {
+    const w = this.w, h = this.h;
+    const aw = Math.max(60, w - ins.left - ins.right), ah = Math.max(60, h - ins.top - ins.bottom);
+    const k = this.inside ? 0.035 : 0.085;
+    const hw = aw / 2 - Math.max(12, aw * k), hh = ah / 2 - Math.max(12, ah * k);
+    const pcx = Math.min(w - 30, ins.left + aw / 2), pcy = Math.min(h - 30, ins.top + ah / 2);
+    this.camera.setViewOffset(w, h, w / 2 - pcx, h / 2 - pcy, w, h);
+    const f = h / 2 / Math.tan(this.camera.fov * Math.PI / 360);
+    const phi = this.inside ? PHI_IN : PHI_OUT, sp = Math.sin(phi), cp = Math.cos(phi);
+    const xs = [B.x0, B.x1], ys = [B.y0, B.y1], zs = [B.z0, B.z1];
+    // (corner by corner: X along the camera's right, Y along its up, Z toward it)
+    const need = (th: number, ty: number) => {
+      const st = Math.sin(th), ct = Math.cos(th);
+      let r = 0;
+      for (const x of xs) for (const y of ys) for (const z of zs) {
+        const X = x * ct - z * st, Y = -(x * st + z * ct) * cp + (y - ty) * sp, Z = (x * st + z * ct) * sp + (y - ty) * cp;
+        r = Math.max(r, Z + Math.abs(X) * f / hw, Z + Math.abs(Y) * f / hh);
+      }
+      return r;
+    };
+    const far = (ty: number) => { let r = 0; for (let i = 0; i < 24; i++) r = Math.max(r, need(i * Math.PI / 12, ty)); return r; };
+    const th = this.goal.theta, st = Math.sin(th), ct = Math.cos(th);
+    let ty = (B.y0 + B.y1) / 2, r = far(ty);
+    for (let i = 0; i < 4; i++) {
+      let lo = Infinity, hi = -Infinity;
+      for (const x of xs) for (const y of ys) for (const z of zs) {
+        const Y = -(x * st + z * ct) * cp + (y - ty) * sp, Z = (x * st + z * ct) * sp + (y - ty) * cp;
+        const sy = -Y / (r - Z) * f;
+        lo = Math.min(lo, sy); hi = Math.max(hi, sy);
+      }
+      const c = (lo + hi) / 2;
+      if (Math.abs(c) < 0.5) break;
+      ty -= c * r / (sp * f);
+      r = far(ty);
+    }
+    this.fitR = r;
+    this.goal.ty = ty;
   }
 
   // ---------- render loop (on demand) ----------
@@ -329,7 +405,7 @@ export class Stage {
   }
 
   // ---------- labels (HTML pills that follow 3D points) ----------
-  private setLabels(list: Builder['labels'], cx: number, cz: number): void {
+  private setLabels(list: Builder['labels'], cx: number, cz: number, inside: boolean): void {
     const host = this.o.labels;
     for (const t of this.tags) { t.el.remove(); this.pool.push(t.el); }
     this.tags = list.map((l) => {
@@ -338,28 +414,71 @@ export class Stage {
       el.textContent = l.text;
       el.style.opacity = '0';
       host.appendChild(el);
-      return { el, p: new Vector3(l.x - cx, l.y, l.z - cz), kind: l.kind, w: 0, h: 0, shown: false, tf: '' };
+      el.removeAttribute('data-lead');
+      return { el, p: new Vector3(l.x - cx, l.y, l.z - cz), kind: l.kind, w: 0, h: 0, shown: false, tf: '', lead: '', spots: [] };
     });
-    this.tags.sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind]);
+    this.tags.sort((a, b) => rank(a.kind, inside) - rank(b.kind, inside));
   }
   private placeLabels(): void {
     if (!this.tags.length) return;
     const w = this.w, h = this.h, v = new Vector3();
     // (sizes are read once per design, here, just before the browser lays the page out anyway)
-    if (!this.tags[0].w) for (const t of this.tags) { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }
+    if (!this.tags[0].w) for (const t of this.tags) {
+      t.w = t.el.offsetWidth; t.h = t.el.offsetHeight;
+      const far = t.kind !== 'room' && t.kind !== 'small';
+      t.spots = SHIFTS[far ? 'far' : 'near'].map(([x, y]) => [Math.round(x * t.w), Math.round(y * t.h)] as [number, number])
+        .sort((a, b) => Math.hypot(a[0] * 0.7, a[1]) - Math.hypot(b[0] * 0.7, b[1]) || a[1] - b[1]);
+    }
     const taken = this.o.avoid ? this.o.avoid() : [];
-    const kept: { x: number; y: number; w: number; h: number }[] = [];
-    for (const t of this.tags) {
+    const kept: Rect[] = [];
+    /** points along the lines drawn so far */
+    const inked: { x: number; y: number }[] = [];
+    // (the points the names of homes and lots stand for: no other label or line may cover one,
+    // or that name could only be shown with its line starting under the other label)
+    const at = this.tags.map((t) => {
       v.copy(t.p).project(this.camera);
-      const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
-      const box = { x: x - t.w / 2 - 3, y: y - t.h / 2 - 2, w: t.w + 6, h: t.h + 4 };
-      const hit = (q: { x: number; y: number; w: number; h: number }) => box.x < q.x + q.w && box.x + box.w > q.x && box.y < q.y + q.h && box.y + box.h > q.y;
-      // A label is shown if it is on screen and clear of the controls and of every label
-      // that matters more (the list is sorted by importance).
-      const show = v.z < 1 && box.x >= 0 && box.y >= 0 && box.x + box.w <= w && box.y + box.h <= h && !taken.some(hit) && !kept.some(hit);
-      if (show) kept.push(box);
-      const tf = `translate(${Math.round(x - t.w / 2)}px,${Math.round(y - t.h / 2)}px)`;
+      return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: v.z < 1, far: t.kind !== 'room' && t.kind !== 'small' };
+    });
+    const pins = at.filter((p) => p.on && p.far && p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h);
+    const inBox = (p: { x: number; y: number }, q: Rect, m = 0) => p.x > q.x - m && p.x < q.x + q.w + m && p.y > q.y - m && p.y < q.y + q.h + m;
+    const clear = (q: Rect, own: { x: number; y: number }) => q.x >= 0 && q.y >= 0 && q.x + q.w <= w && q.y + q.h <= h
+      && !taken.some((a) => hit(q, a)) && !kept.some((a) => hit(q, a))
+      && !pins.some((p) => p !== own && inBox(p, q, 3)) && !inked.some((p) => inBox(p, q, 1));
+    /** points along a line, every 3 px (the end at the point itself left out) */
+    const along = (l: Lead) => Array.from({ length: Math.max(1, Math.floor(l.len / 3)) }, (_, i) => ({ x: l.x + Math.cos(l.a) * i * 3, y: l.y + Math.sin(l.a) * i * 3 }));
+    const free = (l: Lead, own: { x: number; y: number }) => along(l).every((p) => p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h
+      && !taken.some((q) => inBox(p, q)) && !kept.some((q) => inBox(p, q, 1)) && !pins.some((q) => q !== own && Math.hypot(q.x - p.x, q.y - p.y) < 4));
+    for (const [i, t] of this.tags.entries()) {
+      const pt = at[i], { x, y } = pt;
+      // A label is shown on its point, or near it, where it is on screen and clear of the
+      // controls and of every label (and line) that matters more: the list is sorted by
+      // importance. Off its point, a line joins it to the point: from the nearest point of the
+      // pill's edge (the pill is every point within half its height of its middle line).
+      let show = false, dx = 0, dy = 0, lead: Lead | null = null;
+      if (pt.on) for ([dx, dy] of t.spots) {
+        const box = { x: x + dx - t.w / 2 - 3, y: y + dy - t.h / 2 - 2, w: t.w + 6, h: t.h + 4 };
+        if (!clear(box, pt)) continue;
+        const r = t.h / 2, sx = clamp(x, x + dx - t.w / 2 + r, x + dx + t.w / 2 - r), sy = y + dy;
+        const d = Math.hypot(x - sx, y - sy);
+        lead = d > r + 3 ? { x: sx + (x - sx) / d * r, y: sy + (y - sy) / d * r, len: d - r, a: Math.atan2(y - sy, x - sx) } : null;
+        if (lead && !free(lead, pt)) continue;
+        show = true; kept.push(box);
+        if (lead) inked.push(...along(lead));
+        break;
+      }
+      const tf = `translate(${Math.round(x + dx - t.w / 2)}px,${Math.round(y + dy - t.h / 2)}px)`;
       if (show && tf !== t.tf) { t.el.style.transform = tf; t.tf = tf; }
+      // (the line is drawn by the label's ::after, from its edge, in the label's own frame)
+      const key = show && lead ? `${Math.round(lead.x - x - dx + t.w / 2)} ${Math.round(lead.y - y - dy + t.h / 2)} ${Math.round(lead.len)} ${lead.a.toFixed(3)}` : '';
+      if (key !== t.lead) {
+        t.lead = key;
+        if (key) {
+          const [lx, ly, len, a] = key.split(' '), st = t.el.style;
+          t.el.dataset.lead = '';
+          st.setProperty('--st-lx', `${lx}px`); st.setProperty('--st-ly', `${ly}px`);
+          st.setProperty('--st-ll', `${len}px`); st.setProperty('--st-la', `${a}rad`);
+        } else t.el.removeAttribute('data-lead');
+      }
       if (show !== t.shown) { t.el.style.opacity = show ? '1' : '0'; t.shown = show; }
     }
   }
@@ -403,14 +522,18 @@ export class Stage {
       mesh.matrixAutoUpdate = false;
       this.world.add(mesh);
     }
-    this.world.position.set(-f.cx, 0, -f.cz);
+    // (the camera turns about the middle of what it frames)
+    const fb = f.box && this.o.insets && f.box.x0 <= f.box.x1 ? f.box : null;
+    const cx = fb ? (fb.x0 + fb.x1) / 2 : f.cx, cz = fb ? (fb.z0 + fb.z1) / 2 : f.cz;
+    this.box = fb && { x0: fb.x0 - cx, x1: fb.x1 - cx, y0: fb.y0, y1: fb.y1, z0: fb.z0 - cz, z1: fb.z1 - cz };
+    this.world.position.set(-cx, 0, -cz);
     this.world.updateMatrixWorld(true);
     this.lamps.forEach((l, i) => {
       const p = b.lamps[i];
       l.userData.on = !!p;
       if (p) l.position.copy(p);
     });
-    this.setLabels(b.labels, f.cx, f.cz);
+    this.setLabels(b.labels, cx, cz, f.inside);
 
     const viewChanged = f.inside !== this.inside;
     this.inside = f.inside; this.span = f.span; this.targetY = f.targetY;
