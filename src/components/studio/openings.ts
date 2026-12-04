@@ -95,7 +95,10 @@ export function openingsGarage(W: number, D: number): Opening[] {
   const o: Opening[] = [];
   const n = W >= 19 ? 2 : 1;
   for (let i = 0; i < n; i++) o.push({ side: 's', at: n === 2 ? W / 2 + (i ? 4.6 : -4.6) : W / 2, w: 8.4, sill: 0, h: 7.4, kind: 'garage' });
-  o.push({ side: 'e', at: D - 4, w: 3, sill: 0, h: 7, kind: 'door' });
+  // the side door near the front; where its swing there would reach the car beside it, behind
+  // the cars instead (parked as furnishGarage parks them: 6.2 ft wide, to 16.3 ft from the doors)
+  const car = n === 2 ? W / 2 + 7.7 : W / 2 + 3.1;
+  o.push({ side: 'e', at: W - 3.2 < car && D - 16.3 > 3.6 ? 2 : D - 4, w: 3, sill: 0, h: 7, kind: 'door' });
   o.push({ side: 'e', at: D * 0.35, w: 3, sill: 4, h: 3, kind: 'window' });
   return o;
 }

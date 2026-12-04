@@ -29,8 +29,24 @@ export interface Fit { w: number; h: number }
 const MIN_PX = 11;
 /** Screen px per foot for a viewBox of vw × vh ft fitted into `fit` (16 without one: a desktop sheet). */
 const pxPerFt = (vw: number, vh: number, fit?: Fit | null) => (fit && fit.w > 0 && fit.h > 0 ? Math.min(fit.w / vw, fit.h / vh) : 16);
-/** Text width estimate (ft) for the heading face; `k` is the average advance per letter, in em. */
-const tw = (t: string, fs: number, k = 0.58) => t.length * k * fs;
+/**
+ * Advance widths of the plan's face (DM Sans), in hundredths of an em, measured in the browser
+ * and rounded up: regular (400), and bold (700; also used for the 500 and 600 weights, which are
+ * a little narrower). A character not listed counts as wide as a W.
+ */
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 +/·′″×-.,()&';
+const advances = (row: string) => { const a = row.split(' ').map(Number); return new Map([...GLYPHS].map((c, i) => [c, a[i] / 100])); };
+const ADV = {
+  regular: advances('67 61 72 69 57 54 76 69 24 51 59 53 85 70 78 58 78 60 58 57 66 67 97 61 58 55 55 63 58 63 57 34 56 58 24 25 51 23 90 58 60 63 63 37 51 40 58 53 77 50 56 46 69 32 58 60 61 61 63 54 61 63 27 55 40 20 19 36 55 55 20 19 38 38 74'),
+  bold: advances('71 64 74 71 59 56 78 72 28 55 66 56 89 73 79 62 79 63 61 60 69 71 102 67 64 58 59 66 61 66 61 38 60 62 28 28 58 27 95 62 61 66 66 41 54 44 62 57 82 58 61 49 71 37 58 61 65 63 64 54 64 64 24 58 43 26 19 36 58 58 26 25 41 41 79'),
+};
+/** Text width (ft) at font size fs (ft): bold for names and notes, regular for room sizes. */
+const tw = (t: string, fs: number, bold = true) => {
+  const a = bold ? ADV.bold : ADV.regular;
+  let w = 0;
+  for (const c of t) w += a.get(c) ?? 1.02;
+  return w * fs;
+};
 /** A name, then the shorter ones to try when it does not fit. */
 const SHORT: Record<string, string[]> = {
   'Primary bedroom': ['Primary', 'Bed'], Bedroom: ['Bed'], 'Primary bath': ['Bath'], 'Powder room': ['Powder', 'WC'],
@@ -111,16 +127,16 @@ export function planSVG(level: Level, s: State, fit?: Fit | null): string {
     const variants: { name: string; dim: boolean }[] = [];
     namesFor(name).forEach((n, i) => {
       if (tw(n, m) > room) return;
-      if (i === 0 && dim && tw(dim, m, 0.5) <= droom) variants.push({ name: n, dim: true });
+      if (i === 0 && dim && tw(dim, m, false) <= droom) variants.push({ name: n, dim: true });
       variants.push({ name: n, dim: false });
     });
     let best: { x: number; y: number; name: string; dim: boolean; fs: number; dfs: number; H: number; box: Box; cost: number; over: number } | null = null;
     for (let vi = 0; vi < variants.length; vi++) {
       const v = variants[vi];
       const fs = Math.max(m, Math.min(big ? 1.05 : 0.78, room / tw(v.name, 1)));
-      const dfs = v.dim ? Math.max(m, Math.min(0.72, droom / tw(dim, 1, 0.5))) : 0;
+      const dfs = v.dim ? Math.max(m, Math.min(0.72, droom / tw(dim, 1, false))) : 0;
       const H = v.dim ? fs * 1.3 + dfs : fs;
-      const w = Math.max(tw(v.name, fs), v.dim ? tw(dim, dfs, 0.5) : 0) + 0.3;
+      const w = Math.max(tw(v.name, fs), v.dim ? tw(dim, dfs, false) : 0) + 0.3;
       for (const [x, y] of spots) {
         const b = { x: x - w / 2, y: y - H / 2 - 0.1, w, h: H + 0.2 };
         if (!(b.x >= bounds.x + 0.15 && b.x + b.w <= bounds.x + bounds.w - 0.15 && b.y >= bounds.y + 0.2 && b.y + b.h <= bounds.y + bounds.h - 0.2)) continue;
@@ -214,9 +230,9 @@ function planSimple(level: Level, fit?: Fit | null): string {
   }
   out.push(`<rect x="0" y="0" width="${W}" height="${D}" fill="none" stroke="#1d1b19" stroke-width="${T}"/>`);
   if (garage) for (const o of openingsGarage(W, D)) out.push(openingSVG(o, W, D));
-  // (in the garage the label sits between the back shelf and the cars)
+  // (in the garage the label sits between the back shelf and the cars, as far as there is room)
   const fs = Math.max(1.05, m), name = namesFor(garage ? 'Two-car garage' : 'Your house').find((n) => tw(n, fs) <= W - 1);
-  if (name) out.push(`<text x="${n2(W / 2)}" y="${garage ? n2(3.3 + fs / 2) : n2(D / 2)}" class="st-plan__name" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${name}</text>`);
+  if (name) out.push(`<text x="${n2(W / 2)}" y="${garage ? n2(Math.max(2.4 + fs / 2, (2.3 + D - 16.3) / 2)) : n2(D / 2)}" class="st-plan__name" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${name}</text>`);
   const dfs = Math.max(0.9, m);
   out.push(dimLine(0, -2.6, W, -2.6, ftIn(W), 'above', dfs));
   out.push(dimLine(-2.6, 0, -2.6, D, ftIn(D), 'left', dfs));
@@ -257,7 +273,7 @@ export function sitePlanSVG(P: Project, fit?: Fit | null): string {
     const b = R(d.x, d.z, d.w, d.d);
     rect(b, 'fill="#d9d5cd"');
     if (d.kind !== 'access') continue;
-    const fs = Math.max(2.3, m), t = ['Access to lot 2', 'Access'].find((x) => tw(x, fs, 0.55) <= d.d - 2 && fs <= d.w * 0.7);
+    const fs = Math.max(2.3, m), t = ['Access to lot 2', 'Access'].find((x) => tw(x, fs) <= d.d - 2 && fs <= d.w * 0.7);
     if (t) text(b.x + b.w / 2, b.y + b.h / 2, t, 'st-site__note', fs, 'middle', !side);
   }
   // SB 9 split line
@@ -273,8 +289,8 @@ export function sitePlanSVG(P: Project, fit?: Fit | null): string {
     const fs = Math.max(m, Math.min(4.2, room / tw(nm, 1)));
     let st = '', ss = 0;
     for (const t of subs) {
-      const f = Math.max(m, Math.min(2.6, room / tw(t, 1, 0.52)));
-      if (tw(t, f, 0.52) <= room && fs * 1.35 + f <= b.h - 1) { st = t; ss = f; break; }
+      const f = Math.max(m, Math.min(2.6, room / tw(t, 1)));
+      if (tw(t, f) <= room && fs * 1.35 + f <= b.h - 1) { st = t; ss = f; break; }
     }
     const H = st ? fs * 1.35 + ss : fs, top = b.y + b.h / 2 - H / 2;
     text(b.x + b.w / 2, top + fs / 2, nm, 'st-site__name', fs);
@@ -296,15 +312,16 @@ export function sitePlanSVG(P: Project, fit?: Fit | null): string {
       // turned: to the left of the line for the back lot, to the right for the front one
       const gap = 0.4 * fs, x = side ? (back ? P.splitZ! - gap : P.splitZ! + gap) : 1.4, anchor = side && back ? 'end' : 'start';
       const y = side ? W - 1.2 - fs / 2 : back ? P.splitZ! - gap - fs / 2 : P.splitZ! + gap + fs / 2;
-      const box = (t: string) => { const w = tw(t, fs, 0.6); return { x: anchor === 'end' ? x - w : x, y: y - fs / 2, w, h: fs }; };
-      // the full line where it stays off the buildings, else the lot's name (on a halo)
-      const fits = [`${l.name} · ${l.area.toLocaleString('en-US')} sq ft`, l.name].filter((t) => tw(t, fs, 0.6) <= avail);
+      const box = (t: string) => { const w = tw(t, fs) + 0.6; return { x: anchor === 'end' ? x - w : x, y: y - fs / 2, w, h: fs }; };
+      // the full line where it stays off the buildings, else the lot's name (on a halo: its 0.6 ft
+      // stroke counts in the width)
+      const fits = [`${l.name} · ${l.area.toLocaleString('en-US')} sq ft`, l.name].filter((t) => tw(t, fs) + 0.6 <= avail);
       const t = fits.find((c) => free(box(c))) || fits[fits.length - 1];
       if (t) { text(x, y, t, 'st-site__lot', fs, anchor); taken.push(box(t)); }
     });
   }
   // the setback note: in the back corner, or by the front setback, where no building is
-  const nfs = Math.max(2.3, m), note = LEGAL_NOTES.setbacks, nw = tw(note, nfs, 0.55);
+  const nfs = Math.max(2.3, m), note = LEGAL_NOTES.setbacks, nw = tw(note, nfs);
   const spots = side
     ? [[LOT.rear + 0.8, W - LOT.side - 0.8 - nfs / 2], [D - LOT.front + 1, W - LOT.side - 0.8 - nfs / 2], [LOT.rear + 0.8, LOT.side + 0.8 + nfs / 2]]
     : [[LOT.side + 0.8, LOT.rear + 1 + nfs / 2], [LOT.side + 0.8, D - LOT.front + 1 + nfs / 2]];
