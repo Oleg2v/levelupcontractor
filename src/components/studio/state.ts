@@ -66,14 +66,18 @@ export interface SiteRules {
   blocked(t: State, key: string): string;
   /** Adjust `s` until it fits its lot. Returns what was changed, in words. */
   fit(s: State): string;
+  /** Whether everything chosen fits the lot at the current size. */
+  ok(s: State): boolean;
 }
+
+const andList = (xs: string[]) => (xs.length < 3 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /** Why `key` cannot be set to `v` right now ('' when it can). */
 export function blocked(key: string, v: unknown, s: State, site?: SiteRules): string {
   if (key === 'kitchen' && s.type === 'jadu' && v !== 'kitchenette') return LEGAL_NOTES.jaduKitchen;
   if (key === 'beds' && s.type === 'jadu' && (v as number) > 1) return LEGAL_NOTES.jaduSize;
   if (key === 'stories' && v === 2 && s.beds === 0) return 'Add a bedroom first';
-  if (key === 'stories' && v === 2 && s.baths < 1.5) return 'Needs 1½ baths or more: one for each floor';
+  if (key === 'stories' && v === 2 && s.baths < 1.5) return 'Needs 1½ baths or more, one for each floor';
   if (key === 'baths' && (v as number) < 1.5 && s.stories === 2) return 'A 2-story home needs 1½ baths or more';
   if (key === 'beds' && v === 0 && s.stories === 2) return 'A 2-story home needs a bedroom';
   if (key === 'primary' && v && s.baths < 1.5) return 'Needs 1½ baths or more';
@@ -105,23 +109,52 @@ export function change(s: State, key: string, v: unknown, site?: SiteRules): str
   let msg = '';
   let m = minArea(s);
   if (m === null) {
-    // trim the rooms until they fit this type
-    const before = s.beds;
+    // The rooms do not fit this type. Give up what costs the least first (a second story, the
+    // primary suite, spacious bedrooms) and bedrooms only after that, and say what changed:
+    // from an SB 9 home with a primary suite, a Detached ADU keeps the bedrooms on one story.
+    const before = { beds: s.beds, stories: s.stories, primary: s.primary, bedSize: s.bedSize };
+    if (s.stories === 2) { s.stories = 1; normalize(s); m = minArea(s); }
+    if (m === null && s.primary) { s.primary = false; normalize(s); m = minArea(s); }
+    if (m === null && s.bedSize === 'spacious') { s.bedSize = 'standard'; normalize(s); m = minArea(s); }
     while (m === null && s.beds > 0) { s.beds--; normalize(s); m = minArea(s); }
     if (m === null) { s.baths = s.type === 'jadu' ? 0 : 1; s.laundry = 'closet'; normalize(s); m = minArea(s) || TYPES[s.type].min; }
-    if (s.beds !== before) msg = `${typeTitle(s)} fits up to ${s.beds ? `${s.beds} bedroom${s.beds > 1 ? 's' : ''}` : 'a studio'}, so we adjusted the rooms.`;
+    if (s.beds !== before.beds) {
+      msg = `${typeTitle(s)}: room for up to ${s.beds ? `${s.beds} bedroom${s.beds > 1 ? 's' : ''}` : 'a studio'}, so we adjusted the rooms.`;
+    } else {
+      const did: string[] = [];
+      if (s.stories !== before.stories) did.push('made it 1 story');
+      if (s.primary !== before.primary) did.push('left out the primary suite');
+      if (s.bedSize !== before.bedSize) did.push('made the bedrooms standard size');
+      if (did.length) msg = `We ${andList(did)} so your rooms fit.`;
+    }
   }
   if (s.sqft < m) { msg = msg || `Size raised to ${fmt(m)} sq ft so your rooms fit.`; s.sqft = m; }
   if (s.type === 'sb9' && site) msg = site.fit(s) || msg;
   return msg;
 }
 
-/** The size slider moved: keep the size between what the rooms need and what the lot takes. */
-export function resize(s: State, raw: number, maxHome?: number | null): string {
+/**
+ * The size slider moved: keep the size between what the rooms need and what the lot takes. On
+ * an SB 9 lot (`site`) a size can also leave no room behind the new home for the lot 2 ADU: the
+ * size then moves to the nearest one where everything chosen still fits.
+ */
+export function resize(s: State, raw: number, maxHome?: number | null, site?: SiteRules): string {
   const t = TYPES[s.type];
   s.sqft = clamp(Math.round(raw / SQFT_STEP) * SQFT_STEP, t.min, t.max);
   const m = minArea(s);
-  if (m && s.sqft < m) { s.sqft = m; return `${fmt(m)} sq ft is the smallest that fits these rooms.`; }
-  if (maxHome && s.sqft > maxHome) { s.sqft = maxHome; return `${fmt(maxHome)} sq ft is the largest new home that fits this lot with the ADUs.`; }
-  return '';
+  let msg = '';
+  if (m && s.sqft < m) { s.sqft = m; msg = `${fmt(m)} sq ft is the smallest that fits these rooms.`; }
+  else if (maxHome && s.sqft > maxHome) { s.sqft = maxHome; msg = `${fmt(maxHome)} sq ft is the largest new home that fits this lot with the ADUs.`; }
+  if (s.type !== 'sb9' || !site || site.ok(s)) return msg;
+  const at = s.sqft, lo = m ?? t.min, hi = maxHome ?? t.max;
+  // (the sizes that do not fit are a narrow band: look a few steps either way, nearest first)
+  for (let k = 1; k <= 30; k++) {
+    for (const v of [at + k * SQFT_STEP, at - k * SQFT_STEP]) {
+      if (v < lo || v > hi) continue;
+      s.sqft = v;
+      if (site.ok(s)) return `${fmt(v)} sq ft is the nearest size where everything fits this sample lot.`;
+    }
+  }
+  s.sqft = at;
+  return site.fit(s);
 }

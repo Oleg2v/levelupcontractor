@@ -156,7 +156,9 @@ export function projectSB9(s: State): Project {
       if (cover(home) + cover(u) > COVER_MAX * lot2Area) { ok = false; why.push('lot2'); }
     }
   }
-  const count = 2 + (s.lot1 !== 'none' ? 1 : 0) + (s.lot2 !== 'none' ? 1 : 0);
+  // (the homes actually drawn: a chosen ADU that does not fit is not counted)
+  const placed = (k: string) => units.some((u) => u.key === k);
+  const count = 2 + (s.lot1 === 'jadu' || placed('lot1') ? 1 : 0) + (placed('lot2') ? 1 : 0);
   return {
     kind: 'sb9', lot, lots, splitZ, existing: [house], units, ok, why, count,
     drives: [

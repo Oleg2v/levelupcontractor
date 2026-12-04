@@ -132,6 +132,8 @@ export function initLite(root: HTMLElement) {
     // changed words roll, the rest stays put
     const words: Record<string, string> = { chip: shortTitle(s), type: typeTitle(s), beds: bedLabel(s.beds), baths: bathLabel(s.baths, s.type), months: timeline(s) };
     for (const el of rolls) roll(el, words[el.dataset.cfgRoll!] ?? '', instant || rm);
+    // (a JADU sharing the house's bath has the longest spec: on phones it takes two lines)
+    root.querySelector('.cfg-chip')?.toggleAttribute('data-long', words.baths.length > 8);
     text('[data-cfg-extras]', sectionExtras(s));
     root.dataset.cfgType = s.type;
     avoidCache = null;

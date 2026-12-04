@@ -29,7 +29,7 @@ export const RULES: Record<TypeId, string[]> = {
   garage: [
     'A detached two-story building: garage below, ADU above.',
     'ADU up to 1,200 sq ft in most cities, with 4-ft side and rear setbacks.',
-    'State law only guarantees 16 ft of height, so a second story depends on your city.',
+    'Height: state law guarantees at least 16 ft (18 ft near major transit), so a second story depends on your city.',
   ],
   attached: [
     'An attached ADU can be up to 50% of your home’s size. Whatever the percentage, the city must allow at least 800 sq ft. If the city sets its own maximum, it cannot be below 850 sq ft (1 bedroom) or 1,000 sq ft (2 or more).',
@@ -48,7 +48,7 @@ export const RULES: Record<TypeId, string[]> = {
   ],
   jadu: [
     'Up to 500 sq ft inside your house (an attached garage counts).',
-    'Needs its own entrance and an efficiency kitchen. It can share a bathroom with the house. If it shares a bathroom, the owner must live on the property and there must be a door into the house. A deed restriction is recorded.',
+    'Needs its own entrance and an efficiency kitchen. It can share a bathroom with the house. If it shares a bathroom, the owner must live in the house or in the JADU, and there must be a door into the house. A deed restriction is recorded.',
     'Rentals must be longer than 30 days.',
   ],
   sb9: [

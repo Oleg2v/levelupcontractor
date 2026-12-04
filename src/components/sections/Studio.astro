@@ -141,7 +141,7 @@ const cam: [string, string, string][] = [
             </div>
           </fieldset>
 
-          <div class="st-levels" data-st-levels role="group" aria-label="Floor" hidden></div>
+          <div class="st-levels" data-st-levels role="group" aria-label="Plan view" hidden></div>
 
           <p class="cfg-hint st-hint" data-st-hint aria-hidden="true">
             <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
@@ -208,7 +208,7 @@ const cam: [string, string, string][] = [
               <span class="cfg-readout"><output for="st-lot" data-st-lot-out>{num(s.lot)}</output> <small>sq ft</small></span>
             </div>
             <div class="cfg-range" data-st-range="lot" style={`--cfg-p:${p(s.lot, LOT_RANGE.min, LOT_RANGE.max)}`}>
-              <input type="range" name="lot" id="st-lot" min={LOT_RANGE.min} max={LOT_RANGE.max} step={LOT_RANGE.step} value={s.lot} aria-describedby="st-lot-line" />
+              <input type="range" name="lot" id="st-lot" min={LOT_RANGE.min} max={LOT_RANGE.max} step={LOT_RANGE.step} value={s.lot} aria-valuetext={`${s.lot} square feet`} aria-describedby="st-lot-line" />
               <span class="cfg-range__rail" aria-hidden="true">
                 <span class="cfg-range__track"></span>
                 <span class="cfg-range__fill"></span>
@@ -354,7 +354,7 @@ const cam: [string, string, string][] = [
           </p>
           <p class="cfg-total__caption">Ray will go over pricing for this exact design at your free in-person consultation.</p>
           <div class="st-total__actions">
-            <a class="btn btn--accent cfg-total__cta" href={href('/contact-us/', '/#contact')} data-st-send data-magnetic="0.2">
+            <a class="btn btn--accent cfg-total__cta" href={href('/contact-us/', '/#contact')} data-st-send aria-haspopup="dialog" aria-controls="cfg-lead" data-magnetic="0.2">
               <span class="btn__label">Get a price for this design</span>
               <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             </a>
@@ -372,7 +372,7 @@ const cam: [string, string, string][] = [
   <!-- Phones: the design and the button stay in reach while the options scroll -->
   <div class="st-bar" data-st-bar>
     <p class="st-bar__text"><strong data-st-spec>{spec}</strong><span>Typical timeline <span data-st-months>{months}</span></span></p>
-    <button class="btn btn--accent st-bar__cta" type="button" data-st-send>
+    <button class="btn btn--accent st-bar__cta" type="button" data-st-send aria-haspopup="dialog" aria-controls="cfg-lead">
       <span class="btn__label">Get a price</span>
     </button>
   </div>

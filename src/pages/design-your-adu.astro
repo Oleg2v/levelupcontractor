@@ -7,8 +7,9 @@
 import Base from '../layouts/Base.astro';
 import Studio from '../components/sections/Studio.astro';
 import Footer from '../components/sections/Footer.astro';
+import poster from '../assets/studio/poster.webp';
 ---
-<Base navTone="light" themeColor="#151515">
+<Base navTone="light" themeColor="#151515" image={poster}>
   <Studio />
   <Footer slot="footer" />
 </Base>

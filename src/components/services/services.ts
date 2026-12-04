@@ -14,7 +14,7 @@
  */
 import { ready, gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear, idle } from '../../scripts/lazy';
-import { getLenis } from '../../scripts/smooth';
+import { getLenis, jumpStartedAt } from '../../scripts/smooth';
 
 /** Keep in sync with the horizontal-mode media query in services.css. */
 const H_QUERY = '(min-width: 900px) and (min-height: 740px) and (prefers-reduced-motion: no-preference)';
@@ -376,17 +376,23 @@ function build(
       window.clearTimeout(quietT);
       quietT = window.setTimeout(release, BRAKE_QUIET);
     };
-    let touchedAt = -1e9;
+    let touchedAt = -1e9, wheeledAt = -1e9, keyedAt = -1e9;
     const onFinger = (e: TouchEvent) => {
       fingers = e.touches.length;
       touchedAt = performance.now();
     };
+    const onWheelAny = () => { wheeledAt = performance.now(); };
+    const SCROLL_KEYS = new Set(['PageDown', 'ArrowDown', ' ', 'End']);
+    const onKey = (e: KeyboardEvent) => { if (SCROLL_KEYS.has(e.key)) keyedAt = performance.now(); };
     const onBrakeScroll = () => {
       const y = now();
       const end = slide ? slide.end : Infinity;
       const crossed = lastY < end - 1 && y >= end && y - lastY >= BRAKE_SPEED;
       lastY = y;
       if (!crossed || braking || drag || fingers) return;
+      // (a jump to a link's target passes, unless the visitor took the scroll over since)
+      const j = jumpStartedAt();
+      if (performance.now() - j < 2000 && wheeledAt < j && touchedAt < j && keyedAt < j) return;
       braking = true;
       since = performance.now();
       lastD = Infinity;
@@ -417,6 +423,8 @@ function build(
     window.addEventListener('touchend', onFinger, { passive: true });
     window.addEventListener('touchcancel', onFinger, { passive: true });
     window.addEventListener('scroll', onBrakeScroll, { passive: true });
+    window.addEventListener('wheel', onWheelAny, { passive: true, capture: true });
+    window.addEventListener('keydown', onKey, { passive: true });
 
     return () => {
       root.removeEventListener('focusin', onFocus);
@@ -433,6 +441,8 @@ function build(
       window.removeEventListener('touchend', onFinger);
       window.removeEventListener('touchcancel', onFinger);
       window.removeEventListener('scroll', onBrakeScroll);
+      window.removeEventListener('wheel', onWheelAny, { capture: true });
+      window.removeEventListener('keydown', onKey);
       release();
       glide?.kill();
       stage.style.touchAction = '';

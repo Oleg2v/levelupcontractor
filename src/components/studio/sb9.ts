@@ -63,4 +63,4 @@ function blocked(t: State, key: string): string {
   return '';
 }
 
-export const sb9Rules: SiteRules = { blocked, fit };
+export const sb9Rules: SiteRules = { blocked, fit, ok: (s) => projectSB9(s).ok };

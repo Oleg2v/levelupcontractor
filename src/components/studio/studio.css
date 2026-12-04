@@ -297,6 +297,12 @@ html:not(.js) .st-loading { display: none; }
   .st-total__actions { display: flex; flex-wrap: wrap; }
   .st-bar { display: none; }
 }
+/* below 1280 px the HUD chip is narrow: label, spec and timeline stack and the spec may wrap */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .st-chip { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+  .st-chip .cfg-chip__time { grid-row: auto; grid-column: 1; justify-self: start; }
+  .st-chip .cfg-chip__spec { font-size: 1.125rem; white-space: normal; }
+}
 @media (max-width: 899px) and (min-width: 640px) and (max-height: 540px) and (orientation: landscape) {
   .st-chip, .st-cam { display: none; }
 }
@@ -345,6 +351,7 @@ html:not(.js) .st-loading { display: none; }
   left: 50%;
   bottom: calc(5.5rem + env(safe-area-inset-bottom));
   z-index: var(--z-modal);
+  width: max-content;
   max-width: calc(100vw - 2rem);
   padding: 0.7rem 1rem;
   border-radius: var(--radius);

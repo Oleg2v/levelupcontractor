@@ -17,7 +17,7 @@ export function sectionTitles(s: State): Record<SectionId, string> {
     lot: 'Lot & units',
     size: sb9 ? 'New home size' : two ? 'ADU 1 size' : 'Size',
     rooms: sb9 ? 'New home rooms' : two ? 'ADU rooms' : 'Rooms',
-    kbr: 'Kitchen, bath & roof',
+    kbr: s.type === 'jadu' || s.type === 'conversion' ? 'Kitchen & bath' : 'Kitchen, bath & roof',
     finish: 'Finish level',
     extras: 'Extras',
   };

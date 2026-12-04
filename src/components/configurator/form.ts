@@ -29,10 +29,10 @@ const RULES: Record<string, Rule> = {
   name: (v) => (v.trim().length >= 2 ? '' : 'Please enter your name.'),
   phone: (v) => {
     const d = v.replace(/\D/g, '');
-    return d.length === 10 || (d.length === 11 && d[0] === '1') ? '' : 'Enter a 10-digit phone number.';
+    return d.length === 10 || (d.length === 11 && d[0] === '1') ? '' : 'Please enter a 10-digit phone number.';
   },
-  email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Enter a valid email address.'),
-  zip: (v) => (/^\d{5}$/.test(v.trim()) ? '' : 'Enter a 5-digit ZIP code.'),
+  email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Please enter a valid email address.'),
+  zip: (v) => (/^\d{5}$/.test(v.trim()) ? '' : 'Please enter a 5-digit ZIP code.'),
 };
 
 export interface LeadFormOptions {
@@ -64,6 +64,11 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
   let inerted: Element[] = [];
   let closeTimer = 0;
   let attempted = false;
+  // true from a submit until the form is reset: one design is sent once, even on a double tap
+  let sending = false;
+  // the sheet was closed while a send was on its way and the send then went through: the next
+  // open shows the thank-you instead of an empty form that invites a second send
+  let doneWhileClosed = false;
 
   // On-screen keyboard (iOS keeps the layout viewport and only shrinks the visual one): lift
   // the sheet by the covered height so the field being typed in is never underneath it.
@@ -97,6 +102,8 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
   function reset() {
     form.reset();
     attempted = false;
+    sending = false;
+    busy(false);
     fields.forEach((f) => {
       f.removeAttribute('aria-invalid');
       const err = document.getElementById(`${f.id}-err`);
@@ -118,7 +125,8 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
     window.clearTimeout(closeTimer);
     isOpen = true;
     trigger = from;
-    if (!doneView.hidden) reset();
+    if (!doneView.hidden && !doneWhileClosed) reset();
+    doneWhileClosed = false;
     setText('[data-cfg-lead-type]', summary.title);
     setText('[data-cfg-lead-spec]', summary.spec);
     setText('[data-cfg-lead-extras]', summary.extras);
@@ -163,7 +171,7 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
     trigger?.focus({ preventScroll: true });
     closeTimer = window.setTimeout(() => {
       root.hidden = true;
-      if (!doneView.hidden) reset();
+      if (!doneView.hidden && !doneWhileClosed) reset();
     }, ms('--dur-ui'));
   }
 
@@ -215,7 +223,24 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
 
   const errorEl = root.querySelector<HTMLElement>('[data-cfg-lead-error]');
   const submitBtn = form.querySelector<HTMLButtonElement>('[type="submit"]');
-  let sending = false;
+  const submitLabel = submitBtn?.querySelector<HTMLElement>('.btn__label');
+  const submitText = submitLabel?.textContent ?? '';
+  // While a lead is on its way the button says so (and ignores more presses: see `sending`).
+  function busy(on: boolean) {
+    if (!submitBtn) return;
+    if (on) submitBtn.setAttribute('aria-busy', 'true');
+    else submitBtn.removeAttribute('aria-busy');
+    if (submitLabel) submitLabel.textContent = on ? 'Sending…' : submitText;
+  }
+  const showDone = (animate: boolean) => {
+    formView.hidden = true;
+    doneView.hidden = false;
+    panel.scrollTop = 0;
+    panel.setAttribute('aria-labelledby', 'cfg-lead-done-title');
+    panel.removeAttribute('aria-describedby');
+    if (animate) void doneView.offsetWidth;
+    doneView.classList.add('is-in');
+  };
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (sending) return;
@@ -228,7 +253,7 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
     // DEMO: no network request here. The caller's onSubmit is where the lead will be delivered
     // (the Zoho connection); the thank-you view only follows a confirmed delivery.
     sending = true;
-    submitBtn?.setAttribute('aria-busy', 'true');
+    busy(true);
     if (errorEl) errorEl.hidden = true;
     let ok = false;
     try {
@@ -236,25 +261,26 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
     } catch {
       ok = false;
     }
-    sending = false;
-    submitBtn?.removeAttribute('aria-busy');
     if (!ok) {
+      sending = false;
+      busy(false);
       // what was typed stays; the error is announced (role="alert") and offers the phone
       if (errorEl) { errorEl.hidden = false; errorEl.scrollIntoView({ block: 'nearest' }); }
       return;
     }
+    // (`sending` stays set: the form is done with until reset() clears it)
     const first = fields[0].value.trim().split(/\s+/)[0] || '';
     setText('[data-cfg-lead-first]', first ? `, ${first}` : '');
+    if (!isOpen) {
+      // closed mid-send: the thank-you waits for the next open
+      showDone(false);
+      doneWhileClosed = true;
+      return;
+    }
     panel.style.minHeight = `${panel.offsetHeight}px`; // no jump between the two views
     formView.classList.add('is-out');
     window.setTimeout(() => {
-      formView.hidden = true;
-      doneView.hidden = false;
-      panel.scrollTop = 0;
-      panel.setAttribute('aria-labelledby', 'cfg-lead-done-title');
-      panel.removeAttribute('aria-describedby');
-      void doneView.offsetWidth;
-      doneView.classList.add('is-in');
+      showDone(true);
       doneView.focus({ preventScroll: true });
     }, ms('--dur-micro'));
   });

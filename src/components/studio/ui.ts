@@ -78,7 +78,20 @@ export function initStudio(root: HTMLElement) {
   // ---- small helpers ----
   function note(key: string, msg: string) {
     const el = root.querySelector<HTMLElement>(`[data-st-note="${key}"]`);
-    if (el && el.textContent !== msg) el.textContent = msg;
+    if (el && el.textContent !== msg) { el.textContent = msg; holdRow(); }
+  }
+  // The row just tapped stays under the finger while notes above it come and go (for a moment
+  // after the change: the option checks run in idle slices).
+  let anchor: { el: Element; y: number; until: number } | null = null;
+  for (const ev of ['wheel', 'touchmove', 'keydown']) window.addEventListener(ev, () => { anchor = null; }, { passive: true });
+  function holdRow() {
+    if (!anchor) return;
+    if (performance.now() > anchor.until) { anchor = null; return; }
+    const r = anchor.el.getBoundingClientRect(), dy = r.top - anchor.y;
+    if (!r.height || Math.abs(dy) <= 1) return;
+    const lenis = (window as unknown as { __lenis?: { scroll: number; scrollTo: (y: number, o: object) => void } }).__lenis;
+    if (lenis) lenis.scrollTo(lenis.scroll + dy, { immediate: true, force: true });
+    else window.scrollBy(0, dy);
   }
   let liveT = 0;
   function announce(msg: string) {
@@ -217,7 +230,7 @@ export function initStudio(root: HTMLElement) {
         inp.closest('label')!.title = why;
         if (why && !reasons.includes(why)) reasons.push(why);
       }
-      note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : reasons.length ? `Some options are off: ${reasons[0].charAt(0).toLowerCase() + reasons[0].slice(1)}.` : '');
+      note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : reasons.length ? `Some options are off: ${/^[A-Z][a-z]/.test(reasons[0]) ? reasons[0].charAt(0).toLowerCase() + reasons[0].slice(1) : reasons[0]}.` : '');
     }
     if (run !== checkRun) return;
     const primary = inputs('primary')[0];
@@ -328,8 +341,9 @@ export function initStudio(root: HTMLElement) {
     urlT = window.setTimeout(syncUrl, 400);
     announce(v === 'plan' ? 'Floor plan' : v === 'in' ? 'Inside view' : 'Outside view');
   }
-  function setMode(d: boolean) {
+  function setMode(d: boolean, sync = true) {
     dusk = d;
+    if (sync) { window.clearTimeout(urlT); urlT = window.setTimeout(syncUrl, 400); }
     stageEl.dataset.mode = d ? 'dusk' : 'day';
     for (const inp of $$<HTMLInputElement>('input[name="st-mode"]')) inp.checked = (inp.value === 'dusk') === d;
     stage?.setMode(d ? 'dusk' : 'day');
@@ -355,6 +369,8 @@ export function initStudio(root: HTMLElement) {
     const t = e.target as HTMLInputElement;
     const name = t.name;
     if (name === 'sqft' || name === 'lot' || !name) return;
+    const row = t.closest('label') || t;
+    anchor = name === 'type' ? null : { el: row, y: row.getBoundingClientRect().top, until: performance.now() + 1500 };
     if (name.startsWith('opt-')) {
       s.opts[t.value as Extra] = t.checked;
       announce(`${t.checked ? 'Added' : 'Removed'} ${extraLabel(t.value as Extra, s)}`);
@@ -362,12 +378,13 @@ export function initStudio(root: HTMLElement) {
     } else if (name === 'primary') set('primary', t.checked);
     else if (name === 'pkg' || AREAS.includes(name as Area)) set(name, t.value);
     else if ((RADIOS as readonly string[]).includes(name)) set(KEY[name] || name, NUM.has(KEY[name] || name) ? Number(t.value) : t.value);
+    holdRow();
   });
 
   // Size: every move updates the numbers at once; the model follows once per frame.
   let rangeT = 0;
   const onSize = (raw: number) => {
-    note('sqft', resize(s, raw, s.type === 'sb9' ? maxHome(s) : null));
+    note('sqft', resize(s, raw, s.type === 'sb9' ? maxHome(s) : null, sb9Rules));
     update('all', true);
     window.clearTimeout(rangeT);
     rangeT = window.setTimeout(() => { announce(`${s.sqft} square feet`); checkOptions(); }, 500);
@@ -379,6 +396,7 @@ export function initStudio(root: HTMLElement) {
   const onLot = (v: number) => {
     s.lot = v;
     lotRange.value = String(v);
+    lotRange.setAttribute('aria-valuetext', `${fmt(v)} square feet`);
     text('[data-st-lot-out]', fmt(v));
     lotEl.style.setProperty('--cfg-p', ((v - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
     window.clearTimeout(lotT);
@@ -513,7 +531,7 @@ export function initStudio(root: HTMLElement) {
   refreshPanel(false);
   refreshSummary();
   if (firstNote) { note('sqft', firstNote); firstNote = ''; }
-  setMode(dusk);
+  setMode(dusk, false);
   for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === view;
   if (view === 'plan') renderPlan();
   refreshViewer();

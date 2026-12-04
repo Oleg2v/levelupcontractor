@@ -400,6 +400,10 @@ html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   .cfg-chip__area, .cfg-chip__rooms { display: block; }
   .cfg-chip__sep { display: none; }
 }
+@media (max-width: 899px) {
+  .cfg-chip[data-long] :is(.cfg-chip__area, .cfg-chip__rooms) { display: block; }
+  .cfg-chip[data-long] .cfg-chip__sep { display: none; }
+}
 
 /* — Panel (bottom sheet on mobile) — */
 .cfg-panel {
