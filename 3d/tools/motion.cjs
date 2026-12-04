@@ -87,7 +87,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
   let frames = [], recording = false;
   cdp.on('Page.screencastFrame', async (f) => {
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
-    if (recording) frames.push({ t: f.metadata.timestamp, data: Buffer.from(f.data, 'base64'), w: f.metadata.deviceWidth, h: f.metadata.deviceHeight });
+    if (recording) frames.push({ t: f.metadata.timestamp, arrival: frames.length, data: Buffer.from(f.data, 'base64'), w: f.metadata.deviceWidth, h: f.metadata.deviceHeight });
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: VW, maxHeight: VH, everyNthFrame: 1 });
   await S(p, `(() => { window.__raf = []; const f = (t) => { window.__raf.push(t); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
@@ -108,6 +108,12 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
 
     const dir = path.join(OUT, name);
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    // CDP can deliver encoded screencast frames out of capture order. An arrival-order A-B-A
+    // can therefore be a false flicker. Keep the raw timing evidence and analyze capture order.
+    const timed = frames.every((f) => Number.isFinite(f.t));
+    const inversions = timed ? frames.slice(1).filter((f, i) => f.t < frames[i].t).length : null;
+    fs.writeFileSync(path.join(dir, 'capture-order.json'), JSON.stringify(frames.map(({ t, arrival }) => ({ t, arrival })), null, 2));
+    if (timed) frames.sort((a, b) => a.t - b.t || a.arrival - b.arrival);
     const g = [];
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i], meta = await sharp(f.data).metadata();
@@ -125,7 +131,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     g.forEach((x, i) => { if (spread(x) < 6) blank.push(i); });
     const total = g.length > 1 ? mad(g[0], g[g.length - 1]) : 0;
     const cut = d.map((x, i) => [x, i + 1]).filter(([x]) => x > 25).map(([, i]) => i);
-    const row = { name, what, frames: g.length, flicker, blank, cut: REAL ? cut : `${cut.length} (SwiftShader: advisory)`, long: REAL ? long : 'n/a', biggestStep: +Math.max(0, ...d).toFixed(1), total: +total.toFixed(1) };
+    const row = { name, what, frames: g.length, captureOrderInversions: inversions, flicker, blank, cut: REAL ? cut : `${cut.length} (SwiftShader: advisory)`, long: REAL ? long : 'n/a', biggestStep: +Math.max(0, ...d).toFixed(1), total: +total.toFixed(1) };
     report.push(row);
     const fail = flicker.length || blank.length;
     if (fail) bad++;

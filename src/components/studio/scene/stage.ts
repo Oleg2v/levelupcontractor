@@ -7,8 +7,8 @@
  * material), and the buffers of the previous design are disposed on every rebuild.
  *
  * A change dissolves instead of cutting: a still of the last frame is laid over the canvas and
- * faded out once the new design is drawn (one extra frame per change, none while a slider is
- * dragged, none with reduced motion or a software renderer).
+ * faded out once the new design is drawn (none while a slider is dragged, none with reduced
+ * motion or a software renderer).
  */
 import {
   ACESFilmicToneMapping, BasicShadowMap, DirectionalLight, Group, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PointLight,
@@ -81,6 +81,7 @@ export class Stage {
   private mats: Materials;
   private tags: Tag[] = [];
   private pool: HTMLSpanElement[] = [];
+  private retiring = new Map<Tag, number>();
   private mode: Mode;
   private cur = { theta: THETA0, phi: PHI_OUT, r: 120, ty: 8 };
   private goal = { ...this.cur };
@@ -98,11 +99,13 @@ export class Stage {
   private last = 0;
   private touched = false;
   private compiling = false;
+  private contextLost = false;
   private w = 0;
   private h = 0;
   private off: (() => void)[] = [];
   /** the still of the last frame laid over the canvas while a change dissolves in */
   private veil: HTMLCanvasElement | null = null;
+  private veilScratch: HTMLCanvasElement | null = null;
   private veilFade: Animation | null = null;
   /** a veil is up and waits for the new design's first frame */
   private veiled = false;
@@ -144,16 +147,13 @@ export class Stage {
     io.observe(o.canvas);
     const vis = () => { if (document.hidden) this.visible = false; else { this.visible = true; io.unobserve(o.canvas); io.observe(o.canvas); } };
     document.addEventListener('visibilitychange', vis);
-    // A lost GPU context (a phone under memory pressure, a driver reset): three.js stops drawing
-    // and sets itself up again when the context comes back, then uploads everything anew. What
-    // was on the GPU is let go while the context is gone (deletes are no-ops then): let go after
-    // the restore, three.js would ask the new context to delete things it never had.
-    const lost = () => {
+    // Keep the CPU-side geometry for three.js to re-upload when a lost context is restored.
+    const lost = (e: Event) => {
+      e.preventDefault();
+      this.contextLost = true;
       cancelAnimationFrame(this.raf); this.raf = 0; this.dirty = true;
-      for (const m of this.world.children) if (m instanceof Mesh) m.geometry.dispose();
-      this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     };
-    const restored = () => { this.renderer.shadowMap.needsUpdate = true; this.request(); };
+    const restored = () => { this.contextLost = false; this.renderer.shadowMap.needsUpdate = true; this.request(); };
     o.canvas.addEventListener('webglcontextlost', lost);
     o.canvas.addEventListener('webglcontextrestored', restored);
     this.off.push(
@@ -314,7 +314,7 @@ export class Stage {
   // ---------- render loop (on demand) ----------
   private request(): void {
     this.dirty = true;
-    if (!this.raf && this.visible && this.built && !this.compiling) this.raf = requestAnimationFrame(this.frame);
+    if (!this.raf && this.visible && this.built && !this.compiling && !this.contextLost) this.raf = requestAnimationFrame(this.frame);
   }
   private frame = (now: number): void => {
     this.raf = 0;
@@ -330,14 +330,14 @@ export class Stage {
     this.draw();
     if (moving) { this.last = now; this.raf = requestAnimationFrame(this.frame); } else this.last = 0;
   };
-  private draw(): void {
+  private draw(reveal = true): void {
     const c = this.cur, sp = Math.sin(c.phi);
     this.camera.position.set(c.r * sp * Math.sin(c.theta), c.ty + c.r * Math.cos(c.phi), c.r * sp * Math.cos(c.theta));
     this.camera.lookAt(0, c.ty, 0);
     this.renderer.render(this.scene, this.camera);
     this.placeLabels();
     if (!this.frames++) this.o.onReady?.();
-    if (this.veiled && !this.compiling) this.unveil();
+    if (reveal && this.veiled && !this.compiling) this.unveil();
   }
 
   // ---------- dissolve between designs ----------
@@ -360,13 +360,24 @@ export class Stage {
       src.after(v);
     }
     const x = v.getContext('2d');
-    if (!x) return;
-    // (the buffer can only be copied in the task that drew it; half size is plenty for a fade)
-    this.draw();
-    const k = src.width > 1200 ? 0.5 : 1;
-    const vw = Math.round(src.width * k), vh = Math.round(src.height * k);
-    if (v.width !== vw || v.height !== vh) { v.width = vw; v.height = vh; } else x.clearRect(0, 0, vw, vh);
-    x.drawImage(src, 0, 0, vw, vh);
+    const scratch = this.veilScratch ||= document.createElement('canvas');
+    const sx = scratch.getContext('2d');
+    if (!x || !sx) return;
+    // Copy at native resolution. If another dissolve is still visible, include it in the new
+    // still so an interrupted change starts from the picture actually on screen.
+    this.draw(false);
+    if (scratch.width !== src.width || scratch.height !== src.height) { scratch.width = src.width; scratch.height = src.height; }
+    else sx.clearRect(0, 0, scratch.width, scratch.height);
+    sx.globalAlpha = 1;
+    sx.drawImage(src, 0, 0);
+    if (v.style.display === 'block') {
+      sx.globalAlpha = clamp(Number.parseFloat(getComputedStyle(v).opacity) || 0, 0, 1);
+      sx.drawImage(v, 0, 0, scratch.width, scratch.height);
+      sx.globalAlpha = 1;
+    }
+    if (v.width !== src.width || v.height !== src.height) { v.width = src.width; v.height = src.height; }
+    else x.clearRect(0, 0, v.width, v.height);
+    x.drawImage(scratch, 0, 0);
     this.veilFade?.cancel(); this.veilFade = null;
     // (shown and hidden with display: the site's base styles make every canvas display:block,
     // which beats the hidden attribute)
@@ -407,8 +418,24 @@ export class Stage {
   // ---------- labels (HTML pills that follow 3D points) ----------
   private setLabels(list: Builder['labels'], cx: number, cz: number, inside: boolean): void {
     const host = this.o.labels;
-    for (const t of this.tags) { t.el.remove(); this.pool.push(t.el); }
+    // Keep matching labels in place: replacing every node makes an unchanged name blink each
+    // time a slider or option rebuilds the model. Queues handle repeated names on multi-home lots.
+    const old = new Map<string, Tag[]>();
+    for (const t of this.tags) {
+      const key = `${t.kind}|${t.el.textContent}`;
+      const same = old.get(key) || [];
+      same.push(t); old.set(key, same);
+    }
     this.tags = list.map((l) => {
+      let existing = old.get(`${l.kind}|${l.text}`)?.shift();
+      if (!existing) {
+        existing = [...this.retiring.keys()].find((t) => t.kind === l.kind && t.el.textContent === l.text);
+        if (existing) {
+          clearTimeout(this.retiring.get(existing)); this.retiring.delete(existing);
+          existing.shown = false;
+        }
+      }
+      if (existing) { existing.p.set(l.x - cx, l.y, l.z - cz); return existing; }
       const el = this.pool.pop() || document.createElement('span');
       el.className = `st-tag st-tag--${l.kind}`;
       el.textContent = l.text;
@@ -417,19 +444,34 @@ export class Stage {
       el.removeAttribute('data-lead');
       return { el, p: new Vector3(l.x - cx, l.y, l.z - cz), kind: l.kind, w: 0, h: 0, shown: false, tf: '', lead: '', spots: [] };
     });
+    for (const same of old.values()) for (const t of same) {
+      t.el.style.opacity = '0';
+      // Leave the retiring pill in collision avoidance until its CSS fade finishes.
+      const timer = window.setTimeout(() => {
+        this.retiring.delete(t); t.el.remove(); this.pool.push(t.el); this.request();
+      }, 500);
+      this.retiring.set(t, timer);
+    }
     this.tags.sort((a, b) => rank(a.kind, inside) - rank(b.kind, inside));
   }
   private placeLabels(): void {
     if (!this.tags.length) return;
     const w = this.w, h = this.h, v = new Vector3();
-    // (sizes are read once per design, here, just before the browser lays the page out anyway)
-    if (!this.tags[0].w) for (const t of this.tags) {
+    // New labels are measured once; retained labels already have their size and candidate spots.
+    for (const t of this.tags) if (!t.w) {
       t.w = t.el.offsetWidth; t.h = t.el.offsetHeight;
       const far = t.kind !== 'room' && t.kind !== 'small';
       t.spots = SHIFTS[far ? 'far' : 'near'].map(([x, y]) => [Math.round(x * t.w), Math.round(y * t.h)] as [number, number])
         .sort((a, b) => Math.hypot(a[0] * 0.7, a[1]) - Math.hypot(b[0] * 0.7, b[1]) || a[1] - b[1]);
     }
-    const taken = this.o.avoid ? this.o.avoid() : [];
+    const taken = this.o.avoid ? [...this.o.avoid()] : [];
+    if (this.retiring.size) {
+      const host = this.o.labels.getBoundingClientRect();
+      for (const t of this.retiring.keys()) {
+        const r = t.el.getBoundingClientRect();
+        taken.push({ x: r.left - host.left, y: r.top - host.top, w: r.width, h: r.height });
+      }
+    }
     const kept: Rect[] = [];
     /** points along the lines drawn so far */
     const inked: { x: number; y: number }[] = [];
@@ -573,6 +615,8 @@ export class Stage {
   dispose(): void {
     cancelAnimationFrame(this.raf);
     this.veilFade?.cancel(); this.veil?.remove();
+    for (const [t, timer] of this.retiring) { clearTimeout(timer); t.el.remove(); }
+    this.retiring.clear();
     for (const f of this.off) f();
     for (const m of this.world.children) if (m instanceof Mesh) m.geometry.dispose();
     this.mats.dispose();
