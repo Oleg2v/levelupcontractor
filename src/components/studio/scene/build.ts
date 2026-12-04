@@ -378,9 +378,11 @@ export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside'
   } else b.label(s.type === 'jadu' ? 'JADU' : 'ADU', W / 2, roofTop + 3, D / 2, 'adu');
 
   const H = inside ? (cutAt + 1) * FLOOR_H : roofTop;
+  // (a JADU is the end of the house: from outside the whole house is framed, not only that end)
+  const x0 = s.type === 'jadu' && !inside ? -houseW(W) : 0;
   return {
-    cx: W / 2, cz: D / 2, inside,
-    span: Math.max(Math.hypot(W, D) * (inside ? 1.05 : 1.15), H * 1.35, 34),
+    cx: (x0 + W) / 2, cz: D / 2, inside,
+    span: Math.max(Math.hypot(W - x0, D) * (inside ? 1.05 : 1.15), H * 1.35, 34),
     targetY: inside ? cutAt * FLOOR_H + 1 : H * 0.36,
   };
 }

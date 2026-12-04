@@ -5,6 +5,10 @@
  * something changed, and never while the canvas is off screen or the tab is hidden. Shadows are
  * rendered once per change, not per frame. Geometry comes from a Builder (one buffer per
  * material), and the buffers of the previous design are disposed on every rebuild.
+ *
+ * A change dissolves instead of cutting: a still of the last frame is laid over the canvas and
+ * faded out once the new design is drawn (one extra frame per change, none while a slider is
+ * dragged, none with reduced motion or a software renderer).
  */
 import {
   ACESFilmicToneMapping, BasicShadowMap, DirectionalLight, Group, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PointLight,
@@ -73,6 +77,12 @@ export class Stage {
   private w = 0;
   private h = 0;
   private off: (() => void)[] = [];
+  /** the still of the last frame laid over the canvas while a change dissolves in */
+  private veil: HTMLCanvasElement | null = null;
+  private veilFade: Animation | null = null;
+  /** a veil is up and waits for the new design's first frame */
+  private veiled = false;
+  private lastChange = 0;
   /** frames rendered so far (the checks read it) */
   frames = 0;
 
@@ -251,6 +261,47 @@ export class Stage {
     this.renderer.render(this.scene, this.camera);
     this.placeLabels();
     if (!this.frames++) this.o.onReady?.();
+    if (this.veiled && !this.compiling) this.unveil();
+  }
+
+  // ---------- dissolve between designs ----------
+  /**
+   * Lays a still of the current frame over the canvas, to be faded out by the next frame. Not on
+   * the first design, off screen, with reduced motion or a software renderer, and not for a
+   * change that comes within 180 ms of the last one (a slider being dragged: those cut, and an
+   * earlier veil just finishes fading).
+   */
+  private hold(): void {
+    const now = performance.now(), rapid = now - this.lastChange < 180;
+    this.lastChange = now;
+    if (rapid || this.o.reducedMotion || this.o.soft || !this.built || !this.visible || !this.w || this.compiling) return;
+    const src = this.o.canvas;
+    let v = this.veil;
+    if (!v) {
+      v = this.veil = document.createElement('canvas');
+      v.setAttribute('aria-hidden', 'true');
+      Object.assign(v.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+      src.after(v);
+    }
+    const x = v.getContext('2d');
+    if (!x) return;
+    // (the buffer can only be copied in the task that drew it; half size is plenty for a fade)
+    this.draw();
+    const k = src.width > 1200 ? 0.5 : 1;
+    const vw = Math.round(src.width * k), vh = Math.round(src.height * k);
+    if (v.width !== vw || v.height !== vh) { v.width = vw; v.height = vh; } else x.clearRect(0, 0, vw, vh);
+    x.drawImage(src, 0, 0, vw, vh);
+    this.veilFade?.cancel(); this.veilFade = null;
+    v.style.opacity = '1'; v.hidden = false;
+    this.veiled = true;
+  }
+  private unveil(): void {
+    this.veiled = false;
+    const v = this.veil;
+    if (!v) return;
+    const a = this.veilFade = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' });
+    // (hidden first, then the finished fade let go, so it never shows again at full opacity)
+    a.onfinish = () => { if (this.veilFade === a) { v.hidden = true; a.cancel(); this.veilFade = null; } };
   }
 
   /**
@@ -312,7 +363,8 @@ export class Stage {
   }
 
   // ---------- day / dusk ----------
-  setMode(mode: Mode): void {
+  setMode(mode: Mode): void { this.hold(); this.applyMode(mode); }
+  private applyMode(mode: Mode): void {
     this.mode = mode;
     const dusk = mode === 'dusk';
     this.hemi.color.set(dusk ? 0x8d86b3 : 0xdfeaf5);
@@ -331,11 +383,12 @@ export class Stage {
   }
 
   /** Only the finish levels changed: recolor, no rebuild. */
-  setFinish(s: State): void { this.mats.apply(s); this.request(); }
+  setFinish(s: State): void { this.hold(); this.mats.apply(s); this.request(); }
 
   // ---------- build ----------
   /** Replace the model. `compose` writes it into the Builder and says how to frame it. */
   build(s: State, compose: (b: Builder) => Framing): void {
+    this.hold();
     const b = new Builder();
     const f = compose(b);
     this.mats.apply(s);
@@ -372,7 +425,7 @@ export class Stage {
     sc.left = sc.bottom = -B; sc.right = sc.top = B; sc.far = Math.max(260, B * 4);
     sc.updateProjectionMatrix();
     this.sun.position.setLength(Math.max(110, B * 1.6));
-    this.setMode(this.mode);
+    this.applyMode(this.mode);
 
     if (first) {
       // Compile the shaders off the main thread where the browser can, then show the first frame.
@@ -394,6 +447,7 @@ export class Stage {
 
   dispose(): void {
     cancelAnimationFrame(this.raf);
+    this.veilFade?.cancel(); this.veil?.remove();
     for (const f of this.off) f();
     for (const m of this.world.children) if (m instanceof Mesh) m.geometry.dispose();
     this.mats.dispose();
