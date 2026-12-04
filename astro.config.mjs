@@ -29,6 +29,9 @@ export default defineConfig({
     breakpoints: [480, 720, 960, 1280, 1600, 2000, 2560],
   },
   vite: {
+    // Dev only: bundle these up front, so the first page load after a fresh install does not fail
+    // with "Outdated Optimize Dep" (they are reached through dynamic imports Vite finds late).
+    optimizeDeps: { include: ['gsap', 'gsap/ScrollTrigger', 'lenis', 'three', 'maplibre-gl'] },
     build: {
       assetsInlineLimit: 2048,
       cssCodeSplit: true,

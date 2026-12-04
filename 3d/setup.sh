@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # One setup for a cloud agent (Codex environment setup script) and for a local machine.
 #
-#   bash 3d/setup.sh                 site + headless browser for the checks
+#   bash 3d/setup.sh                 site dependencies + headless browser for the checks
+#   BUILD=1 bash 3d/setup.sh         also the first full build. Slow on a fresh machine: it makes
+#                                    ~5,300 image variants (about an hour on 4 cores), cached in
+#                                    node_modules/.astro afterwards (later builds take ~1 minute)
 #   WITH_BLENDER=1 bash 3d/setup.sh  also Blender (bpy 4.2, Python 3.11) and the Poly Haven
 #                                    assets (~900 MB) for 3d/blender/render_look.py
 #
@@ -25,15 +28,15 @@ npm ci --no-audit --no-fund
 
 # ---- Playwright + Chromium for 3d/tools/*.cjs and TypeScript for the type check (tools only, kept
 # out of package.json; installed in one call because a later `npm i` drops earlier --no-save installs)
-if ! node -e "require.resolve('playwright'); require.resolve('typescript')" 2>/dev/null; then
+if [ ! -d node_modules/playwright ] || [ ! -d node_modules/typescript ]; then
   npm i --no-save --no-audit --no-fund playwright@1.63.0 typescript@7.0.2
 fi
 if [ ! -d "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" ] || [ -z "$(ls -A "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" 2>/dev/null)" ]; then
   if [ "$(id -u)" = 0 ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
 fi
 
-# ---- first build, so `npx astro preview` works right away
-npm run build
+# ---- first full build (optional, see above); without it, work against `npx astro dev`
+if [ "${BUILD:-0}" = 1 ]; then npm run build; fi
 
 # ---- Blender (optional)
 if [ "${WITH_BLENDER:-0}" = 1 ]; then

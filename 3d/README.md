@@ -129,14 +129,17 @@ Around it, and in its materials, raise the quality to the reference:
 ## 5. How to run and measure
 
 ```bash
-bash 3d/setup.sh                       # once (WITH_BLENDER=1 for Blender + assets)
-npm run build && npx astro preview --host 127.0.0.1 --port 4399 &
-node 3d/tools/motion.cjs               # all scenarios, 1440x900, SwiftShader
-VP=390x844 node 3d/tools/motion.cjs    # phone size
-REAL_GPU=1 node 3d/tools/motion.cjs    # on a machine with a GPU: adds cut + long-frame numbers
-node 3d/tools/checks/lite.cjs          # section regression check (all pages, both sizes)
-node 3d/tools/checks/verify.cjs        # studio regression checks on the GPU path
+bash 3d/setup.sh                                          # once (WITH_BLENDER=1 for Blender + assets)
+npx astro dev --host 127.0.0.1 --port 4321                # iterate here (runs in the background)
+export BASE=http://127.0.0.1:4321
+node 3d/tools/motion.cjs                                  # all scenarios, 1440x900, SwiftShader
+VP=390x844 node 3d/tools/motion.cjs                       # phone size
+REAL_GPU=1 node 3d/tools/motion.cjs                       # on a machine with a GPU: adds cut + long-frame numbers
+node 3d/tools/checks/lite.cjs                             # section regression check (all pages, both sizes)
+node 3d/tools/checks/verify.cjs                           # studio regression checks on the GPU path
 ```
+
+For the final numbers, check the production build too. Run `npm run build`, then `npx astro preview --host 127.0.0.1 --port 4399`, then the same tools with `BASE=http://127.0.0.1:4399`. The first build on a fresh machine takes about an hour (image variants, cached afterwards; see `/AGENTS.md`), so start it early in the background.
 
 `motion.cjs` records every composited frame (Chrome DevTools screencast) while it:
 - drags the size slider;

@@ -7,16 +7,18 @@ This is the concept website for Level Up Contractor Inc., a Los Angeles design-b
 ## Commands
 
 ```bash
-bash 3d/setup.sh                                   # install everything (Node 22.23+, npm ci, Playwright Chromium, first build)
-npm run dev                                        # dev server
-npm run build                                      # astro build + copy lint (must pass)
-npx astro preview --host 127.0.0.1 --port 4399     # serve dist/ for the checks
+bash 3d/setup.sh                                   # install (Node 22.23+, npm ci, Playwright Chromium, TypeScript). ~1 min
+npx astro dev --host 127.0.0.1 --port 4321         # dev server (Astro 7 runs it in the background; `npx astro dev stop` stops it)
+BASE=http://127.0.0.1:4321 node 3d/tools/motion.cjs   # 3D flicker / jank meter against the dev server
+BASE=http://127.0.0.1:4321 node 3d/tools/checks/lite.cjs     # "Design your ADU" section checks
+BASE=http://127.0.0.1:4321 node 3d/tools/checks/verify.cjs   # studio checks
 npx tsc -p 3d/tsconfig.json                        # type check (studio, configurator, scripts): must print nothing
+npm run build                                      # astro build + copy lint (must pass before the PR)
+npx astro preview --host 127.0.0.1 --port 4399     # serve dist/ (the tools default to BASE=http://127.0.0.1:4399)
 npm run test:sizing                                # image sizing check (needs a build)
-node 3d/tools/motion.cjs                           # 3D flicker / jank meter (needs preview on 4399)
-node 3d/tools/checks/lite.cjs                      # "Design your ADU" section checks
-node 3d/tools/checks/verify.cjs                    # studio checks
 ```
+
+**The first full build on a fresh machine is slow.** It generates about 5,300 image variants (AVIF/WebP/JPEG). That takes about an hour on 4 cores. The variants are then cached in `node_modules/.astro`, and later builds take about a minute. So iterate against the dev server, and start the first `npm run build` early, in the background. Final numbers (Lighthouse, final checks) come from the build served by `astro preview`.
 
 Headless checks of anything 3D need the GPU path. Use the flags `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` and the init script `3d/tools/fakegpu.js`. The tools in `3d/tools/` already do this.
 
