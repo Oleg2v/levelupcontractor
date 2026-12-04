@@ -35,7 +35,16 @@ const RULES: Record<string, Rule> = {
   zip: (v) => (/^\d{5}$/.test(v.trim()) ? '' : 'Enter a 5-digit ZIP code.'),
 };
 
-export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: boolean) => void } = {}) {
+export interface LeadFormOptions {
+  onOpenChange?: (open: boolean) => void;
+  /**
+   * Called with the form's values once they are valid, before the thank-you view. This is where
+   * the caller adds the design to what would be sent (the studio page: its summary and link).
+   */
+  onSubmit?: (fields: Record<string, string>) => void;
+}
+
+export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
   // Out of the dark section and above the page chrome.
   document.body.appendChild(root);
 
@@ -72,7 +81,8 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
   const setText = (sel: string, text: string) => root.querySelectorAll(sel).forEach((el) => (el.textContent = text));
 
   function validate(field: HTMLInputElement, show = true): boolean {
-    const msg = RULES[field.name]?.(field.value) ?? '';
+    // (a field that is not required may stay empty: the studio page's email)
+    const msg = !field.required && !field.value.trim() ? '' : (RULES[field.name]?.(field.value) ?? '');
     if (show) {
       const err = document.getElementById(`${field.id}-err`);
       if (err) err.textContent = msg;
@@ -199,6 +209,7 @@ export function initLeadForm(root: HTMLElement, opts: { onOpenChange?: (open: bo
       return;
     }
     // DEMO — no network request. Production: POST { contact, config } to the CRM here.
+    opts.onSubmit?.(Object.fromEntries(Array.from(new FormData(form), ([k, v]) => [k, String(v).trim()])));
     (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'adu_configurator' });
     (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Lead');
     const first = fields[0].value.trim().split(/\s+/)[0] || '';

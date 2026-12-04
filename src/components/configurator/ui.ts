@@ -13,6 +13,7 @@ import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, tweenNumber, se
 import { whenNear } from '../../scripts/lazy';
 import type { AduConfig, AduType, Beds, Baths, Finish, Kitchen, LightMode, Roof, SceneApi } from './types';
 import { initLeadForm } from './form';
+import { placeIndicator, roll, webglAvailable } from './widgets';
 
 const $ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => root.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => Array.from(root.querySelectorAll<T>(sel));
@@ -149,65 +150,6 @@ const extrasText = (c: AduConfig) =>
     .map((w) => w.replace(/ /g, '\u00a0'))
     .join('\u00a0· ');
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-
-/* ---------- Roll: a changed word leaves up through a mask while the new one rises in ---------- */
-
-function roll(el: HTMLElement, text: string, instant: boolean) {
-  const kids = Array.from(el.children) as HTMLElement[];
-  const cur = kids[kids.length - 1];
-  if (cur && cur.textContent === text) return;
-  const next = document.createElement('span');
-  next.textContent = text;
-  gsap.killTweensOf([el, ...kids]);
-  if (instant || !cur || !el.getClientRects().length) {
-    el.style.width = '';
-    el.replaceChildren(next);
-    return;
-  }
-  kids.slice(0, -1).forEach((k) => k.remove()); // words still leaving from a previous change
-  const from = el.getBoundingClientRect().width;
-  el.style.width = '';
-  cur.setAttribute('aria-hidden', 'true');
-  el.appendChild(next);
-  const to = next.getBoundingClientRect().width;
-  gsap.fromTo(el, { width: from }, { width: to, duration: DUR.ui, ease: EASE, clearProps: 'width' });
-  gsap.fromTo(next, { yPercent: 110 }, { yPercent: 0, duration: DUR.ui, ease: EASE, clearProps: 'transform' });
-  gsap.to(cur, { yPercent: -110, duration: DUR.ui, ease: EASE, onComplete: () => cur.remove() });
-}
-
-/* ---------- Shared sliding indicator ---------- */
-
-function placeIndicator(group: HTMLElement, instant = false) {
-  const ind = $(group, ':scope > .cfg-ind');
-  const face = $<HTMLInputElement>(group, 'input:checked')?.closest('label');
-  if (!ind || !face) return;
-  if (!face.offsetWidth) return; // hidden (display:none) — try again on resize
-  const first = !group.classList.contains('is-ready');
-  if (instant || first) group.classList.add('is-instant');
-  ind.style.setProperty('--x', `${face.offsetLeft}px`);
-  ind.style.setProperty('--y', `${face.offsetTop}px`);
-  ind.style.setProperty('--w', `${face.offsetWidth}px`);
-  ind.style.setProperty('--h', `${face.offsetHeight}px`);
-  if (instant || first) {
-    void ind.offsetWidth;
-    group.classList.add('is-ready');
-    group.classList.remove('is-instant');
-  }
-}
-
-/* ---------- Helpers ---------- */
-
-function webglAvailable(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
-    if (!gl) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /* ---------- Init ---------- */
 

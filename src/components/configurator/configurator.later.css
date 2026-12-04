@@ -1,0 +1,3 @@
+/* The configurator's styles as deferred CSS (integrations/css-split.mjs), for pages where it sits
+   below the first screen: the import condition wraps the whole file in @supports (--lu-later: 1). */
+@import './configurator.css' supports(--lu-later: 1);

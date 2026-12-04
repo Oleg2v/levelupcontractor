@@ -1,0 +1,108 @@
+/**
+ * ADU Studio: the rules a design must keep. `normalize` makes any state valid (the share link
+ * is read through it), `blocked` says why an option cannot be picked, and `change` applies one
+ * choice and then adjusts the rooms or the size so the plan still fits.
+ *
+ * Pure. The SB 9 lot checks are passed in by the full studio (see ./sb9.ts), so the homepage
+ * section does not load them.
+ */
+import { AREAS, LEVELS, LOT_RANGE, SQFT_STEP, TYPES, type Level, type State } from './data';
+import { LEGAL_NOTES } from './rules-notes';
+import { clamp, minArea } from './layout';
+import { typeTitle } from './summary';
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+export function normalize(s: State): State {
+  if (!TYPES[s.type]) s.type = 'detached';
+  const t = TYPES[s.type];
+  s.beds = clamp(Math.round(Number(s.beds)) || 0, 0, 4);
+  s.baths = [0, 1, 1.5, 2, 2.5, 3].includes(Number(s.baths)) ? Number(s.baths) : 1;
+  if (s.type === 'jadu') {
+    s.beds = Math.min(s.beds, 1);
+    s.baths = s.baths >= 1 ? 1 : 0;
+  } else if (s.baths < 1) s.baths = 1;
+  s.stories = s.stories === 2 ? 2 : 1;
+  if (!(s.type === 'detached' || s.type === 'sb9') || s.beds === 0) s.stories = 1;
+  s.primary = !!s.primary;
+  if (s.beds === 0 || s.baths < 1.5 || s.type === 'jadu') s.primary = false;
+  if (!['cozy', 'standard', 'spacious'].includes(s.bedSize)) s.bedSize = 'standard';
+  if (!['kitchenette', 'galley', 'l', 'island'].includes(s.kitchen)) s.kitchen = 'l';
+  if (s.bathStyle !== 'tub') s.bathStyle = 'shower';
+  if (!['none', 'closet', 'room'].includes(s.laundry)) s.laundry = 'closet';
+  if (!['gable', 'shed', 'flat'].includes(s.roof)) s.roof = 'gable';
+  s.sqft = Math.round(clamp(Number(s.sqft) || t.def, t.min, t.max) / SQFT_STEP) * SQFT_STEP;
+  s.lot = Math.round(clamp(Number(s.lot) || 7500, LOT_RANGE.min, LOT_RANGE.max) / LOT_RANGE.step) * LOT_RANGE.step;
+  if (![40, 50, 60].includes(s.split)) s.split = 50;
+  if (![0, 1, 2].includes(s.sbAdu)) s.sbAdu = 1;
+  if (!['same', '0', '1', '2'].includes(s.adu2)) s.adu2 = 'same';
+  if (!['jadu', 'attached', 'detached', 'none'].includes(s.lot1)) s.lot1 = 'jadu';
+  if (!['detached', 'attached', 'none'].includes(s.lot2)) s.lot2 = 'detached';
+  for (const a of AREAS) if (!LEVELS.includes(s[a])) s[a] = 'signature';
+  s.pkg = AREAS.every((a) => s[a] === s.fx) ? s.fx : 'custom';
+  return s;
+}
+
+/** Keys that change the floor plan or the site (checked against what fits). */
+export const LAYOUT_KEYS = new Set(['stories', 'beds', 'baths', 'bedSize', 'primary', 'kitchen', 'laundry']);
+export const SITE_KEYS = new Set(['split', 'lot1', 'lot2', 'sbAdu']);
+
+export interface SiteRules {
+  /** Why the design `t` (already at its smallest size) does not fit its lot; '' if it does. */
+  blocked(t: State, key: string): string;
+  /** Adjust `s` until it fits its lot. Returns what was changed, in words. */
+  fit(s: State): string;
+}
+
+/** Why `key` cannot be set to `v` right now ('' when it can). */
+export function blocked(key: string, v: unknown, s: State, site?: SiteRules): string {
+  if (key === 'kitchen' && s.type === 'jadu' && v !== 'kitchenette') return LEGAL_NOTES.jaduKitchen;
+  if (key === 'beds' && s.type === 'jadu' && (v as number) > 1) return LEGAL_NOTES.jaduSize;
+  if (key === 'stories' && v === 2 && s.beds === 0) return 'Add a bedroom first';
+  if (key === 'primary' && v && s.baths < 1.5) return 'Needs 1½ baths or more';
+  if (!LAYOUT_KEYS.has(key) && !SITE_KEYS.has(key)) return '';
+  const t = normalize({ ...s, opts: s.opts, [key]: v } as State);
+  if ((t as unknown as Record<string, unknown>)[key] !== v) return '';
+  const m = minArea(t);
+  if (m === null) return `Needs more than ${fmt(TYPES[s.type].max)} sq ft`;
+  if (t.type === 'sb9' && site) { t.sqft = m; return site.blocked(t, key); }
+  return '';
+}
+
+/**
+ * Apply one choice to `s` (in place), then keep the design buildable: trim the rooms or raise
+ * the size until the plan fits. Returns a sentence about what was adjusted, or ''.
+ */
+export function change(s: State, key: string, v: unknown, site?: SiteRules): string {
+  const prevType = s.type;
+  (s as unknown as Record<string, unknown>)[key] = v;
+  if (key === 'type' && v !== prevType) {
+    const t = TYPES[s.type] || TYPES.detached;
+    if (s.sqft < t.min || s.sqft > t.max || ['jadu', 'conversion', 'two', 'sb9'].includes(prevType) || v === 'sb9' || v === 'two') s.sqft = t.def;
+    if (v === 'sb9') { s.beds = Math.max(s.beds, 3); s.baths = Math.max(s.baths, 2); s.stories = 2; }
+  }
+  if (key === 'pkg') for (const a of AREAS) s[a] = v as Level;
+  normalize(s);
+  let msg = '';
+  let m = minArea(s);
+  if (m === null) {
+    // trim the rooms until they fit this type
+    const before = s.beds;
+    while (m === null && s.beds > 0) { s.beds--; normalize(s); m = minArea(s); }
+    if (m === null) { s.baths = s.type === 'jadu' ? 0 : 1; s.laundry = 'closet'; normalize(s); m = minArea(s) || TYPES[s.type].min; }
+    if (s.beds !== before) msg = `${typeTitle(s)} fits up to ${s.beds ? `${s.beds} bedroom${s.beds > 1 ? 's' : ''}` : 'a studio'}, so we adjusted the rooms.`;
+  }
+  if (s.sqft < m) { msg = msg || `Size raised to ${fmt(m)} sq ft so your rooms fit.`; s.sqft = m; }
+  if (s.type === 'sb9' && site) msg = site.fit(s) || msg;
+  return msg;
+}
+
+/** The size slider moved: keep the size between what the rooms need and what the lot takes. */
+export function resize(s: State, raw: number, maxHome?: number | null): string {
+  const t = TYPES[s.type];
+  s.sqft = clamp(Math.round(raw / SQFT_STEP) * SQFT_STEP, t.min, t.max);
+  const m = minArea(s);
+  if (m && s.sqft < m) { s.sqft = m; return `${fmt(m)} sq ft is the smallest that fits these rooms.`; }
+  if (maxHome && s.sqft > maxHome) { s.sqft = maxHome; return `${fmt(maxHome)} sq ft is the largest new home that fits this lot with the ADUs.`; }
+  return '';
+}

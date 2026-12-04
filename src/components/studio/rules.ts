@@ -68,11 +68,4 @@ export const RULES_FINE = `A plain-language summary of California state law as o
 /** A badge on a type's card. */
 export const TYPE_BADGE: Partial<Record<TypeId, string>> = { two: 'New 2027' };
 
-/** Short legal notes the controls show next to an option that the law rules out or caps. */
-export const LEGAL_NOTES = {
-  jaduKitchen: 'JADUs use an efficiency kitchen',
-  jaduSize: 'JADUs are 500 sq ft or less',
-  twoCap: 'Each ADU can be limited to 800 sq ft under AB 956.',
-  /** drawn on the site plan */
-  setbacks: '4′ setbacks',
-} as const;
+export { LEGAL_NOTES } from './rules-notes';

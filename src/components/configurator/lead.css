@@ -1,0 +1,242 @@
+/* Deferred CSS: the lead form opens on a click, long after the first paint, so the build moves
+   everything in this wrapper to the deferred stylesheet (integrations/css-split.mjs). */
+@supports (--lu-later: 1) {
+
+/* ==========================================================================
+   Lead form — bottom sheet (mobile) / side panel (desktop). Lives in <body>.
+   ========================================================================== */
+html.scroll-locked { overflow: clip; }
+.cfg-lead {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  align-items: end;
+  color: var(--c-ink);
+  color-scheme: light;
+}
+.cfg-lead[hidden] { display: none; }
+.cfg-lead__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(11 11 11 / 0.62);
+  touch-action: none;
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease);
+}
+.cfg-lead.is-open .cfg-lead__scrim { opacity: 1; }
+.cfg-lead__panel {
+  /* where its content starts, its side padding, and the close button's inset from its top right
+     corner (no top padding: browsers disagree whether a sticky child's offset counts from the
+     padding edge or the content edge; with none, they agree) */
+  --lead-pt: 2.25rem;
+  --lead-px: var(--gutter);
+  --lead-x: 0.9rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100dvh - 1.25rem - env(safe-area-inset-top) - var(--cfg-kb, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--lead-px) calc(1.5rem + env(safe-area-inset-bottom));
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--c-paper);
+  box-shadow: 0 -20px 60px rgb(0 0 0 / 0.35);
+  transform: translate3d(0, 104%, 0);
+  transition: transform var(--dur-ui) var(--ease), max-height var(--dur-ui) var(--ease);
+  outline: none;
+}
+/* --cfg-kb: height covered by the on-screen keyboard (set in form.ts). */
+.cfg-lead.is-open .cfg-lead__panel { transform: translate3d(0, calc(var(--cfg-kb, 0px) * -1), 0); }
+.cfg-lead__grab {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  width: 2.25rem;
+  height: 4px;
+  margin-left: -1.125rem;
+  border-radius: 2px;
+  background: var(--c-line-strong);
+}
+/* The close button stays in the top right corner while the panel scrolls (the form is taller than
+   a phone or a laptop screen): sticky, drawn out into the side padding, its bottom margin setting
+   where the content starts; on paper, so the form passes under it cleanly. */
+.cfg-lead__close {
+  position: sticky;
+  top: var(--lead-x);
+  z-index: 2;
+  flex: none;
+  align-self: flex-end;
+  margin: var(--lead-x) calc(var(--lead-x) - var(--lead-px)) calc(var(--lead-pt) - var(--lead-x) - 2.75rem) 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1px var(--c-line-strong);
+  transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease);
+}
+/* A soft paper halo to the left of the button, so a line of the form scrolling up under it fades
+   into the page instead of being sliced at the crisp circle (the button is sticky, so content
+   passes behind it). Invisible over the panel's own paper; only softens content underneath. */
+.cfg-lead__close::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -0.4rem -0.5rem -1.4rem;
+  z-index: -1;
+  background: radial-gradient(130% 120% at 78% 50%, var(--c-paper) 42%, transparent 72%);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cfg-lead__close:hover { background: var(--c-ink); color: var(--c-paper); box-shadow: inset 0 0 0 1px var(--c-ink); }
+}
+.cfg-lead__view { transition: opacity var(--dur-micro) var(--ease); }
+.cfg-lead__view[hidden] { display: none; }
+.cfg-lead__view.is-out { opacity: 0; }
+.cfg-lead__label { color: var(--c-ink-3); }
+.cfg-lead__title { margin-top: 0.6rem; padding-right: 3rem; font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
+.cfg-lead__note { margin-top: 0.75rem; max-width: 26rem; font-size: 1.0625rem; line-height: 1.5; color: var(--c-ink-2); }
+.cfg-lead__design {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-l);
+  background: var(--c-bg);
+}
+.cfg-lead__shot {
+  flex: none;
+  align-self: stretch;
+  width: 5.75rem;
+  min-height: 5.75rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--c-sand);
+}
+.cfg-lead__shot[hidden] { display: none; }
+.cfg-lead__shot img { width: 100%; height: 100%; object-fit: cover; }
+.cfg-lead__design-text { display: grid; gap: 0.25rem; min-width: 0; padding: 0.15rem 0.35rem; }
+.cfg-lead__type { font-family: var(--f-heading); font-size: 1.125rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--c-ink); }
+.cfg-lead__spec { font-family: var(--f-heading); font-size: 0.9375rem; font-weight: 500; line-height: 1.35; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+.cfg-lead__extras { font-size: 0.875rem; line-height: 1.4; color: var(--c-ink-2); }
+.cfg-lead__months {
+  margin-top: 0.15rem;
+  font-family: var(--f-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+  color: var(--c-terracotta);
+}
+.cfg-lead__months span { white-space: nowrap; }
+
+.cfg-lead__form { display: grid; gap: 0.35rem; margin-top: 1.25rem; }
+.cfg-input { display: grid; }
+.cfg-input label {
+  font-family: var(--f-heading);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+.cfg-input input {
+  width: 100%;
+  height: 2.875rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--c-line-strong);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1.125rem;
+  color: var(--c-ink);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease);
+}
+.cfg-input input:focus-visible { outline: none; border-color: var(--c-ink); box-shadow: 0 1px 0 var(--c-ink); }
+.cfg-input input[aria-invalid='true'] { border-color: var(--c-terracotta); box-shadow: 0 1px 0 var(--c-terracotta); }
+.cfg-input input:-webkit-autofill { -webkit-text-fill-color: var(--c-ink); box-shadow: 0 0 0 100px var(--c-paper) inset, 0 1px 0 var(--c-ink); }
+.cfg-input__err {
+  min-height: 1.5rem;
+  padding-top: 0.3rem;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--c-terracotta);
+}
+.cfg-lead__submit { width: 100%; min-height: 3.5rem; margin-top: 0.5rem; }
+.cfg-lead__fine { margin-top: 0.9rem; font-size: 0.9375rem; line-height: 1.45; color: var(--c-ink-3); text-align: center; }
+.cfg-lead__fine .link { color: var(--c-ink); font-family: var(--f-heading); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.cfg-lead__done { flex: 1; display: grid; justify-items: center; align-content: center; text-align: center; padding-block: 1.5rem 0.5rem; outline: none; }
+/* The house mark draws in, one roof after another, ink on orange. */
+.cfg-lead__mark {
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 0.95rem 0.85rem 1.05rem;
+  border-radius: var(--radius);
+  background: var(--c-brand);
+  overflow: visible;
+  transform: scale(0.86);
+  transition: transform var(--dur-reveal) var(--ease);
+}
+.cfg-lead__mark path {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 16;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--dur-reveal) var(--ease);
+}
+.cfg-lead__mark path:nth-child(2) { transition-delay: 0.14s; }
+.cfg-lead__mark path:nth-child(3) { transition-delay: 0.28s; }
+.cfg-lead__done.is-in .cfg-lead__mark { transform: none; }
+.cfg-lead__done.is-in .cfg-lead__mark path { stroke-dashoffset: 0; }
+/* The section's one script line: a handwritten thank-you from a family business. */
+.cfg-lead__thanks {
+  margin-top: 1.4rem;
+  font-size: clamp(2.75rem, 2.2rem + 2.2vw, 3.5rem);
+  line-height: 1.05;
+  color: var(--c-terracotta);
+}
+.cfg-lead__done-lead { margin-top: 0.75rem; max-width: 24rem; color: var(--c-ink-2); }
+.cfg-lead__done > :not(svg) { opacity: 0; transform: translateY(14px); transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease); }
+.cfg-lead__done.is-in > :not(svg) { opacity: 1; transform: none; }
+.cfg-lead__done.is-in > :nth-child(2) { transition-delay: 0.3s; }
+.cfg-lead__done.is-in > :nth-child(3) { transition-delay: 0.38s; }
+.cfg-lead__done.is-in > :nth-child(4) { transition-delay: 0.46s; }
+.cfg-lead__done.is-in > :nth-child(5) { transition-delay: 0.54s; }
+.cfg-lead__done.is-in > :nth-child(6) { transition-delay: 0.62s; }
+.cfg-lead__design--done { width: 100%; margin-top: 1.75rem; justify-content: center; text-align: center; }
+.cfg-lead__back { width: 100%; min-height: 3.5rem; margin-top: 1.5rem; }
+
+@media (min-width: 900px) {
+  .cfg-lead { align-items: stretch; justify-items: end; }
+  .cfg-lead__panel {
+    --lead-pt: 4.5rem;
+    --lead-px: 3rem;
+    --lead-x: 1.5rem;
+    width: min(34rem, 100%);
+    height: 100%;
+    max-height: none;
+    padding: 0 var(--lead-px) 3rem;
+    border-radius: 0;
+    box-shadow: -30px 0 80px rgb(0 0 0 / 0.35);
+    transform: translate3d(104%, 0, 0);
+  }
+  .cfg-lead.is-open .cfg-lead__panel { transform: none; }
+  .cfg-lead__grab { display: none; }
+  .cfg-lead__design { margin-top: 1.75rem; padding: 0.9rem; gap: 1.1rem; }
+  .cfg-lead__shot { width: 8.5rem; min-height: 6.5rem; }
+  .cfg-lead__form { margin-top: 1.75rem; gap: 0.6rem; }
+  .cfg-lead__submit, .cfg-lead__back { margin-top: 1rem; }
+  .cfg-lead__done { padding-block: 0 4.5rem; }
+}
+
+} /* @supports (--lu-later: 1) */

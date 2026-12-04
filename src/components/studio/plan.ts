@@ -5,7 +5,7 @@
  * Pure string building: no DOM, no three.js. Only the full studio loads this.
  */
 import type { State } from './data';
-import { LEGAL_NOTES } from './rules';
+import { LEGAL_NOTES } from './rules-notes';
 import type { FloorLayout, Room } from './layout';
 import { openingsFor, openingsGarage, type Level, type Opening } from './openings';
 import { furnishFloor, furnishGarage, zoneLabels } from './furnish';

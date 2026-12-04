@@ -1,0 +1,113 @@
+/**
+ * Small widgets the "Design your ADU" section and the full studio (/design-your-adu/) share:
+ * the rolling word, the sliding indicator of a segmented control or a card group, the range
+ * slider under a finger, and the WebGL check. Markup and styles: Configurator.astro,
+ * configurator.css.
+ */
+import { gsap, EASE, DUR } from '../../scripts/motion';
+
+/* ---------- Roll: a changed word leaves up through a mask while the new one rises in ---------- */
+
+export function roll(el: HTMLElement, text: string, instant: boolean) {
+  const kids = Array.from(el.children) as HTMLElement[];
+  const cur = kids[kids.length - 1];
+  if (cur && cur.textContent === text) return;
+  const next = document.createElement('span');
+  next.textContent = text;
+  gsap.killTweensOf([el, ...kids]);
+  if (instant || !cur || !el.getClientRects().length) {
+    el.style.width = '';
+    el.replaceChildren(next);
+    return;
+  }
+  kids.slice(0, -1).forEach((k) => k.remove()); // words still leaving from a previous change
+  const from = el.getBoundingClientRect().width;
+  el.style.width = '';
+  cur.setAttribute('aria-hidden', 'true');
+  el.appendChild(next);
+  const to = next.getBoundingClientRect().width;
+  gsap.fromTo(el, { width: from }, { width: to, duration: DUR.ui, ease: EASE, clearProps: 'width' });
+  gsap.fromTo(next, { yPercent: 110 }, { yPercent: 0, duration: DUR.ui, ease: EASE, clearProps: 'transform' });
+  gsap.to(cur, { yPercent: -110, duration: DUR.ui, ease: EASE, onComplete: () => cur.remove() });
+}
+
+/* ---------- Shared sliding indicator ---------- */
+
+export function placeIndicator(group: HTMLElement, instant = false) {
+  const ind = group.querySelector<HTMLElement>(':scope > .cfg-ind');
+  const face = group.querySelector<HTMLInputElement>('input:checked')?.closest('label');
+  if (!ind || !face) return;
+  if (!face.offsetWidth) return; // hidden (display:none) — try again on resize
+  const first = !group.classList.contains('is-ready');
+  if (instant || first) group.classList.add('is-instant');
+  ind.style.setProperty('--x', `${face.offsetLeft}px`);
+  ind.style.setProperty('--y', `${face.offsetTop}px`);
+  ind.style.setProperty('--w', `${face.offsetWidth}px`);
+  ind.style.setProperty('--h', `${face.offsetHeight}px`);
+  if (instant || first) {
+    void ind.offsetWidth;
+    group.classList.add('is-ready');
+    group.classList.remove('is-instant');
+  }
+}
+
+export function webglAvailable(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ---------- Range slider under a finger ---------- */
+
+/**
+ * On touch screens only a horizontal drag (or a tap) changes a .cfg-range, so a vertical swipe
+ * that happens to start on the track scrolls the page and nothing else. The CSS takes the native
+ * input out of hit-testing on coarse pointers; keyboard and assistive tech still use it.
+ * `onSet(value, settle)` is called with a stepped value; `settle` is true for a tap.
+ */
+export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: (v: number, settle: boolean) => void): void {
+  let drag: { id: number; x: number; y: number; on: boolean; grab: number } | null = null;
+  const THUMB = 14; // thumb radius, px (0.875rem)
+  const lim = () => ({ lo: Number(slider.min), hi: Number(slider.max), step: Number(slider.step) || 1 });
+  const thumbX = () => {
+    const r = range.getBoundingClientRect(), { lo, hi } = lim();
+    return r.left + THUMB + ((Number(slider.value) - lo) / (hi - lo)) * (r.width - THUMB * 2);
+  };
+  const valueAt = (clientX: number) => {
+    const r = range.getBoundingClientRect(), { lo, hi, step } = lim();
+    const p = Math.min(1, Math.max(0, (clientX - r.left - THUMB) / (r.width - THUMB * 2)));
+    return Math.round((lo + p * (hi - lo)) / step) * step;
+  };
+  const set = (v: number, settle: boolean) => { if (String(v) !== slider.value) onSet(v, settle); };
+  const end = () => { drag = null; range.classList.remove('is-dragging'); };
+  range.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || getComputedStyle(slider).pointerEvents !== 'none') return;
+    const off = e.clientX - thumbX();
+    // Grabbing the thumb keeps it under the finger; anywhere else it comes to the finger.
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, grab: Math.abs(off) < 30 ? off : 0 };
+  });
+  range.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.on = true;
+      range.classList.add('is-dragging');
+      try { range.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    }
+    set(valueAt(e.clientX - drag.grab), false);
+  });
+  range.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const tap = !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8;
+    end();
+    if (tap) set(valueAt(e.clientX), true);
+  });
+  range.addEventListener('pointercancel', end); // the browser took the gesture: it is a scroll
+}

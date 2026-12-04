@@ -1,0 +1,55 @@
+---
+/**
+ * One choice of the ADU Studio's panel: a fieldset of real radio inputs, drawn as a segmented
+ * control or as cards (the classes are the "Design your ADU" section's, configurator.css).
+ * ui.ts checks, disables and relabels the inputs; the markup never changes after the server
+ * rendered it.
+ */
+import type { Choice } from './options';
+
+interface Props {
+  name: string;
+  label: string;
+  options: readonly Choice[];
+  value: string | number | boolean;
+  kind?: 'seg' | 'cards';
+  /** 24 px line icons by option value (cards) */
+  icons?: Record<string, string>;
+  hidden?: boolean;
+  /** the field's key when two fields share one state key (bathrooms of a JADU) */
+  field?: string;
+}
+const { name, label, options, value, kind = 'seg', icons, hidden = false, field = name } = Astro.props;
+---
+<fieldset class="cfg-field st-field" data-st-field={field} hidden={hidden}>
+  <legend class="sr-only" data-st-label={field}>{label}</legend>
+  <div class="cfg-legend" aria-hidden="true"><span data-st-label={field}>{label}</span></div>
+  {kind === 'seg' ? (
+    <div class="cfg-seg st-seg" data-st-group>
+      <span class="cfg-ind" aria-hidden="true"></span>
+      {options.map((o) => (
+        <label class="cfg-seg__opt">
+          <input type="radio" name={name} value={String(o.v)} checked={o.v === value} aria-describedby={`st-note-${field}`} />
+          <span class="cfg-seg__face">{o.sub ? <span class="st-seg__two">{o.label}<small>{o.sub}</small></span> : o.label}</span>
+        </label>
+      ))}
+    </div>
+  ) : (
+    <div class={`cfg-cards st-cards${icons ? ' st-cards--icons' : ''}`} data-st-group>
+      <span class="cfg-ind cfg-ind--frame" aria-hidden="true"></span>
+      {options.map((o) => (
+        <label class="cfg-card">
+          <input type="radio" name={name} value={String(o.v)} checked={o.v === value} aria-describedby={`st-note-${field}`} />
+          <span class="cfg-card__face">
+            {icons && <svg class="icon cfg-card__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[String(o.v)]} /></svg>}
+            <span class="cfg-card__text">
+              <span class="cfg-card__title">{o.label}</span>
+              {o.sub && <span class="cfg-card__meta">{o.sub}</span>}
+            </span>
+          </span>
+        </label>
+      ))}
+    </div>
+  )}
+  <p class="cfg-note st-note" id={`st-note-${field}`} data-st-note={field}></p>
+</fieldset>
