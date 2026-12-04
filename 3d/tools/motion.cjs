@@ -30,6 +30,10 @@ const only = process.argv.slice(2);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = (p, code) => p.evaluate(code);
+const checkState = async (p, key, value) => {
+  const got = await p.evaluate((key) => window.__studio.state[key], key);
+  if (got !== value) throw new Error(`Scenario expected ${key}=${value}, got ${got}`);
+};
 
 // Each scenario: a name and what to do. `w` waits for the studio to settle afterwards.
 const SCENARIOS = [
@@ -55,7 +59,45 @@ const SCENARIOS = [
     for (const t of ['shed', 'flat', 'gable']) { await S(p, `window.__studio.set('roof', '${t}')`); await sleep(1200); }
   }],
   ['beds', 'bedrooms 1 -> 2 -> 3 -> 1', async (p) => {
-    for (const b of [2, 3, 1]) { await S(p, `window.__studio.set('beds', ${b})`); await sleep(1200); }
+    for (const b of [2, 3, 1]) {
+      await S(p, `window.__studio.set('beds', ${b})`);
+      await checkState(p, 'beds', b);
+      await sleep(1200);
+    }
+    await p.waitForFunction(() => /\b1 bed\b/.test(document.querySelector('[data-st-spec]')?.textContent || ''), null, { timeout: 60000 });
+  }],
+  ['options', 'porch off/on and deck on/off', async (p) => {
+    await S(p, `window.__studio.set('type', 'detached')`); await sleep(1000);
+    for (const [name, checked] of [['porch', false], ['deck', true], ['porch', true], ['deck', false]]) {
+      await p.evaluate(({ name, checked }) => {
+        const input = document.querySelector(`input[name="opt-${name}"]`);
+        input.checked = checked; input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, { name, checked });
+      const got = await p.evaluate((name) => window.__studio.state.opts[name], name);
+      if (got !== checked) throw new Error(`Scenario expected ${name}=${checked}, got ${got}`);
+      await sleep(1200);
+    }
+  }],
+  ['stories', 'one -> two -> one story', async (p) => {
+    await S(p, `window.__studio.set('type', 'detached'); window.__studio.set('baths', 1.5)`); await sleep(1200);
+    for (const n of [2, 1]) { await S(p, `window.__studio.set('stories', ${n})`); await checkState(p, 'stories', n); await sleep(1400); }
+  }],
+  ['two', 'two ADUs with a size change', async (p) => {
+    await S(p, `window.__studio.set('type', 'two')`); await checkState(p, 'type', 'two'); await sleep(1500);
+    for (const n of [600, 800]) { await S(p, `window.__studio.set('sqft', ${n})`); await checkState(p, 'sqft', n); await sleep(1400); }
+  }],
+  ['sb9', 'SB 9 lot split and second-lot choices', async (p) => {
+    await S(p, `window.__studio.set('type', 'sb9')`); await checkState(p, 'type', 'sb9'); await sleep(1600);
+    for (const v of ['none', 'detached']) { await S(p, `window.__studio.set('lot2', '${v}')`); await checkState(p, 'lot2', v); await sleep(1500); }
+  }],
+  ['interrupt', 'reverse roof, size and mode while changes are in flight', async (p) => {
+    await S(p, `window.__studio.set('type', 'detached')`); await sleep(1200);
+    for (const code of [
+      `window.__studio.set('roof', 'shed')`, `window.__studio.set('roof', 'gable')`,
+      `window.__studio.set('sqft', 1000)`, `window.__studio.set('sqft', 800)`,
+      `window.__studio.setMode(true)`, `window.__studio.setMode(false)`,
+    ]) { await S(p, code); await sleep(120); }
+    await sleep(1200);
   }],
   ['orbit', 'drag to turn the model, then let go', async (p) => {
     const c = await p.locator('canvas').first().boundingBox();
@@ -80,7 +122,15 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.goto(`${BASE}/design-your-adu/?studio-debug`, { waitUntil: 'load' });
-  await p.waitForFunction(() => window.__studio?.stage?.built, null, { timeout: 60000 });
+  await p.waitForFunction(() => window.__studio?.stage?.frames > 0, null, { timeout: 60000 });
+  const renderer = await p.evaluate(() => {
+    const gl = window.__studio.stage.renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  });
+  if (REAL && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) {
+    throw new Error(`REAL_GPU requested, but Chromium reported a software renderer: ${renderer}`);
+  }
   await sleep(2500);
 
   const cdp = await ctx.newCDPSession(p);
@@ -90,7 +140,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     if (recording) frames.push({ t: f.metadata.timestamp, arrival: frames.length, data: Buffer.from(f.data, 'base64'), w: f.metadata.deviceWidth, h: f.metadata.deviceHeight });
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: VW, maxHeight: VH, everyNthFrame: 1 });
-  await S(p, `(() => { window.__raf = []; const f = (t) => { window.__raf.push(t); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
+  await S(p, `(() => { window.__raf = []; const f = (t) => { const stage = window.__studio?.stage; window.__raf.push({ t, active: !!(stage?.transition || stage?.lightMotion || stage?.directWasFading) }); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
 
   const report = [];
   let bad = 0;
@@ -99,15 +149,25 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     frames = []; recording = true;
     await S(p, 'window.__raf.length = 0');
     await sleep(300);
+    const actionStart = await S(p, 'performance.now()');
     await run(p);
+    const actionEnd = await S(p, 'performance.now()');
     await sleep(1500);
     recording = false;
     const raf = await S(p, 'window.__raf.slice()');
     const canvas = await p.locator('canvas').first().boundingBox();
-    const long = raf.slice(1).map((t, i) => t - raf[i]).filter((d) => d > 50).length;
+    const intervals = raf.slice(1).map((point, i) => ({ ms: point.t - raf[i].t, active: point.active || raf[i].active, t: point.t }));
+    const long = intervals.filter((d) => d.ms > 50).length;
+    // Size drag and orbit are direct interactions; other scenarios sample the stage's active
+    // transition flags. Keep the sample count so a result with no active frames is not mistaken
+    // for a performance measurement. These are browser rAF intervals, not GPU timings.
+    const sampled = intervals.filter((d) => name === 'sqft' || name === 'orbit'
+      ? d.t >= actionStart && d.t <= actionEnd : d.active).map((d) => d.ms).sort((a, b) => a - b);
+    const medianMs = sampled.length ? sampled[Math.floor(sampled.length / 2)] : null;
 
     const dir = path.join(OUT, name);
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'raf.json'), JSON.stringify({ actionStart, actionEnd, samples: raf }, null, 2));
     // CDP can deliver encoded screencast frames out of capture order. An arrival-order A-B-A
     // can therefore be a false flicker. Keep the raw timing evidence and analyze capture order.
     const timed = frames.every((f) => Number.isFinite(f.t));
@@ -131,14 +191,19 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     g.forEach((x, i) => { if (spread(x) < 6) blank.push(i); });
     const total = g.length > 1 ? mad(g[0], g[g.length - 1]) : 0;
     const cut = d.map((x, i) => [x, i + 1]).filter(([x]) => x > 25).map(([, i]) => i);
-    const row = { name, what, frames: g.length, captureOrderInversions: inversions, flicker, blank, cut: REAL ? cut : `${cut.length} (SwiftShader: advisory)`, long: REAL ? long : 'n/a', biggestStep: +Math.max(0, ...d).toFixed(1), total: +total.toFixed(1) };
+    // A stale screencast can repeat an old composited frame while WebGL continues drawing.
+    // Every scenario above visibly changes the view; do not report success without evidence
+    // that the recording actually captured a change.
+    const biggestStep = Math.max(0, ...d);
+    const invalidCapture = g.length < 3 || biggestStep < 0.05;
+    const row = { name, what, frames: g.length, captureOrderInversions: inversions, invalidCapture, flicker, blank, cut: REAL ? cut : `${cut.length} (SwiftShader: advisory)`, long: REAL ? long : 'n/a', activeSamples: REAL ? sampled.length : 'n/a', medianFps: REAL && medianMs ? +(1000 / medianMs).toFixed(1) : 'n/a', biggestStep: +biggestStep.toFixed(1), total: +total.toFixed(1) };
     report.push(row);
-    const fail = flicker.length || blank.length;
+    const fail = flicker.length || blank.length || invalidCapture;
     if (fail) bad++;
-    console.log(`${fail ? 'FAIL' : 'ok  '} ${name.padEnd(6)} frames ${String(g.length).padStart(3)}  flicker [${flicker}]  blank [${blank}]  cut ${REAL ? `[${cut}]` : row.cut}  long ${row.long}`);
+    console.log(`${fail ? 'FAIL' : 'ok  '} ${name.padEnd(6)} frames ${String(g.length).padStart(3)}  flicker [${flicker}]  blank [${blank}]  invalid ${invalidCapture}  cut ${REAL ? `[${cut}]` : row.cut}  long ${row.long}`);
   }
   await cdp.send('Page.stopScreencast');
-  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ viewport: `${VW}x${VH}`, realGpu: REAL, report, consoleErrors: errors }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ viewport: `${VW}x${VH}`, realGpu: REAL, renderer, report, consoleErrors: errors }, null, 2));
   if (errors.length) { console.log('console errors:'); for (const e of errors) console.log('  ' + e); }
   console.log(`frames in ${OUT}/<scenario>/, report in ${OUT}/report.json`);
   await browser.close();

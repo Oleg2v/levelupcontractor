@@ -18,10 +18,14 @@ export interface BoxOpts { cast?: boolean; unit?: number }
 export interface LabelSpec { text: string; x: number; y: number; z: number; kind: LabelKind }
 export type LabelKind = 'adu' | 'house' | 'room' | 'small' | 'lot';
 export interface Part { mat: string; cast: boolean; geometry: BufferGeometry }
+/** A span in a finished material buffer. Vertex offsets are in vertices, not floats. */
+export interface SnapshotRange { bucket: string; vertexStart: number; vertexCount: number; indexStart: number; indexCount: number }
+export interface SnapshotPart { key: string; kind: 'rigid' | 'deform'; matrix: number[]; signature: string; ranges: SnapshotRange[] }
+export interface GeometrySnapshot { parts: Map<string, SnapshotPart> }
 /** An axis-aligned box, feet. */
 export interface Bounds { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 
-interface Bucket { pos: number[]; nor: number[]; uv: number[]; idx: number[]; n: number }
+interface Bucket { key: string; pos: number[]; nor: number[]; uv: number[]; idx: number[]; n: number }
 
 const _v = new Vector3(), _n = new Vector3(), _nm = new Matrix3(), _m = new Matrix4(), _q = new Quaternion(), _s = new Vector3(1, 1, 1);
 const Z = new Vector3(0, 0, 1);
@@ -49,6 +53,32 @@ export class Builder {
   private m = new Matrix4();
   private flat = true;
   private stack: Matrix4[] = [];
+  private scopes: SnapshotPart[] = [];
+  private parts = new Map<string, SnapshotPart>();
+  private unscoped: SnapshotPart = { key: '__unscoped__', kind: 'deform', matrix: new Matrix4().toArray(), signature: '', ranges: [] };
+
+  /** Give a logical component a stable identity, independent of its position in a batch. */
+  part(key: string, kind: SnapshotPart['kind'], draw: () => void): void {
+    const parent = this.scopes[this.scopes.length - 1];
+    const path = parent ? `${parent.key}/${key}` : key;
+    if (this.parts.has(path)) throw new Error(`Duplicate scene part: ${path}`);
+    const part: SnapshotPart = { key: path, kind, matrix: this.m.toArray(), signature: '', ranges: [] };
+    this.parts.set(path, part);
+    this.scopes.push(part);
+    try { draw(); } finally { this.scopes.pop(); }
+  }
+
+  /** Metadata referring to the buffers returned by finish(); call before finish(). */
+  snapshot(): GeometrySnapshot {
+    if (this.unscoped.ranges.length) this.parts.set(this.unscoped.key, this.unscoped);
+    return { parts: this.parts };
+  }
+
+  private record(b: Bucket, v: number, i: number, shape: string): void {
+    const p = this.scopes[this.scopes.length - 1] || this.unscoped;
+    p.signature += `${b.key}:${shape};`;
+    p.ranges.push({ bucket: b.key, vertexStart: v, vertexCount: b.n - v, indexStart: i, indexCount: b.idx.length - i });
+  }
 
   /** Everything until pop() is placed at (x, y, z) and turned about Y, then X, then Z. */
   push(x: number, y: number, z: number, ry = 0, rx = 0, rz = 0): void {
@@ -75,7 +105,7 @@ export class Builder {
   private bucket(mat: string, cast: boolean): Bucket {
     const key = mat + (cast ? '|1' : '|0');
     let b = this.buckets.get(key);
-    if (!b) this.buckets.set(key, (b = { pos: [], nor: [], uv: [], idx: [], n: 0 }));
+    if (!b) this.buckets.set(key, (b = { key, pos: [], nor: [], uv: [], idx: [], n: 0 }));
     return b;
   }
 
@@ -85,32 +115,49 @@ export class Builder {
     const size = [w, h, d], m = this.m, e = m.elements, flat = this.flat, fr = this.framing;
     for (let f = 0; f < 6; f++) {
       const b = one || this.bucket((mat as readonly string[])[f], cast);
+      const startV = b.n, startI = b.idx.length;
       const [nrm, corners, ui, vi] = FACES[f];
       let nx = nrm[0], ny = nrm[1], nz = nrm[2];
       if (!flat) {
         const tx = e[0] * nx + e[4] * ny + e[8] * nz, ty = e[1] * nx + e[5] * ny + e[9] * nz, tz = e[2] * nx + e[6] * ny + e[10] * nz;
         nx = tx; ny = ty; nz = tz;
       }
-      const us = size[ui] / unit, vs = size[vi] / unit;
+      // Project onto the face's fixed axes, instead of restarting a tile at each box.
+      // Rigid components use their local frame so their finish travels with them.
+      const rigid = this.scopes[this.scopes.length - 1]?.kind === 'rigid';
+      const u = corners[1].map((v, i) => v - corners[0][i]);
+      const v = corners[3].map((v, i) => v - corners[0][i]);
+      if (!flat && !rigid) {
+        for (const a of [u, v]) {
+          const ax = e[0] * a[0] + e[4] * a[1] + e[8] * a[2];
+          const ay = e[1] * a[0] + e[5] * a[1] + e[9] * a[2];
+          const az = e[2] * a[0] + e[6] * a[1] + e[10] * a[2];
+          a[0] = ax; a[1] = ay; a[2] = az;
+        }
+      }
       for (let k = 0; k < 4; k++) {
         const c = corners[k];
         let px = x + c[0] * w, py = y + c[1] * h, pz = z + c[2] * d;
+        const lx = px, ly = py, lz = pz;
         if (!flat) {
           const tx = e[0] * px + e[4] * py + e[8] * pz + e[12], ty = e[1] * px + e[5] * py + e[9] * pz + e[13], tz = e[2] * px + e[6] * py + e[10] * pz + e[14];
           px = tx; py = ty; pz = tz;
         }
         b.pos.push(px, py, pz); b.nor.push(nx, ny, nz);
-        b.uv.push(k === 1 || k === 2 ? us : 0, k >= 2 ? vs : 0);
+        const ux = rigid ? lx : px, uy = rigid ? ly : py, uz = rigid ? lz : pz;
+        b.uv.push((ux * u[0] + uy * u[1] + uz * u[2]) / unit, (ux * v[0] + uy * v[1] + uz * v[2]) / unit);
         if (fr) this.grow(px, py, pz);
       }
       const i = b.n; b.n += 4;
       b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      this.record(b, startV, startI, `box${f}${rigid ? `:${w},${h},${d}` : ''}`);
     }
   }
 
   /** Any geometry, placed by `local` inside the current frame. The geometry is not kept. */
   private add(geo: BufferGeometry, mat: string, cast: boolean, local: Matrix4 | null): void {
     const b = this.bucket(mat, cast);
+    const startV = b.n, startI = b.idx.length;
     const M = local ? _m.copy(this.m).multiply(local) : this.m;
     _nm.getNormalMatrix(M);
     const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
@@ -124,6 +171,9 @@ export class Builder {
     const base = b.n; b.n += pos.count;
     if (geo.index) for (let i = 0; i < geo.index.count; i++) b.idx.push(base + geo.index.getX(i));
     else for (let i = 0; i < pos.count; i++) b.idx.push(base + i);
+    let hash = 2166136261;
+    if (geo.index) for (let i = 0; i < geo.index.count; i++) hash = Math.imul(hash ^ geo.index.getX(i), 16777619);
+    this.record(b, startV, startI, `geometry:${pos.count}:${geo.index?.count ?? 0}:${hash >>> 0}`);
   }
 
   /** A bar from a to b, tw wide and th tall. */
@@ -155,8 +205,11 @@ export class Builder {
   /** A flat disc on the ground (the lawn), centered at (x, z). */
   disc(x: number, z: number, r: number, mat: string, tile: number): void {
     const geo = new CircleGeometry(r, 48);
-    const uv = geo.attributes.uv.array as Float32Array;
-    for (let i = 0; i < uv.length; i++) uv[i] *= tile;
+    const pos = geo.attributes.position, uv = geo.attributes.uv, unit = 2 * r / tile;
+    for (let i = 0; i < pos.count; i++) {
+      _v.set(x + pos.getX(i), 0, z - pos.getY(i)).applyMatrix4(this.m);
+      uv.setXY(i, _v.x / unit, _v.z / unit);
+    }
     this.add(geo, mat, false, new Matrix4().makeTranslation(x, 0, z).multiply(new Matrix4().makeRotationX(-Math.PI / 2)));
     geo.dispose();
   }
@@ -168,7 +221,10 @@ export class Builder {
     geo.rotateY(-Math.PI / 2);          // shape x -> world z, extrusion -> world -x
     geo.translate(x0 + thick, 0, 0);    // extrusion now spans x0 .. x0 + thick
     const pos = geo.attributes.position, uv = geo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getZ(i) / unit, pos.getY(i) / unit);
+    for (let i = 0; i < pos.count; i++) {
+      _v.fromBufferAttribute(pos, i).applyMatrix4(this.m);
+      uv.setXY(i, _v.z / unit, _v.y / unit);
+    }
     geo.computeVertexNormals();
     this.add(geo, mat, true, null);
     geo.dispose();

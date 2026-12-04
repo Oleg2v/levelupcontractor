@@ -12,8 +12,10 @@ function openingCut(c: Ctx, o: Opening, W: number, D: number, y: number): void {
   const { b } = c;
   atOpening(b, o, W, D, y);
   const top = CUT_H + 0.02;
-  if (o.sill < CUT_H) b.box(-o.w / 2, Math.max(o.sill, 0.05), -T / 2 - 0.01, o.w, top - Math.max(o.sill, 0.05), T + 0.02, o.kind === 'door' ? 'door' : 'cutGlass', { cast: false });
-  else b.box(-o.w / 2, top - 0.05, -T / 2 - 0.02, o.w, 0.08, T + 0.04, 'cutGlass', { cast: false });
+  b.part(`cut-opening-${o.id}-${o.side}`, 'rigid', () => {
+    if (o.sill < CUT_H) b.box(-o.w / 2, Math.max(o.sill, 0.05), -T / 2 - 0.01, o.w, top - Math.max(o.sill, 0.05), T + 0.02, o.kind === 'door' ? 'door' : 'cutGlass', { cast: false });
+    else b.box(-o.w / 2, top - 0.05, -T / 2 - 0.02, o.w, 0.08, T + 0.04, 'cutGlass', { cast: false });
+  });
   b.pop();
 }
 

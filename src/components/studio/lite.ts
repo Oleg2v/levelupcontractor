@@ -16,7 +16,7 @@
 import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen, tweenNumber } from '../../scripts/motion';
 import { whenNear, yieldToMain } from '../../scripts/lazy';
 import { initLeadForm } from '../configurator/form';
-import { earlyChoices, glTier, placeIndicators, roll, touchRange } from '../configurator/widgets';
+import { earlyChoices, glTier, placeIndicators, roll, sizeGesture, touchRange } from '../configurator/widgets';
 import type { State } from './data';
 import { TYPES } from './data';
 import { kitchenOf, minArea, solve } from './layout';
@@ -66,6 +66,7 @@ export function initLite(root: HTMLElement) {
   let dusk = false, turned = false;
   let scene: Scene | null = null, stage: Stage | null = null;
   let shownSqft = s.sqft;
+  let visualSqft: number | null = null;
   let sqftTween: gsap.core.Tween | null = null;
 
   // ---- small helpers ----
@@ -106,13 +107,13 @@ export function initLite(root: HTMLElement) {
     const lo = t.min, hi = t.max, floor = minArea(s) || lo;
     slider.min = String(lo);
     slider.max = String(hi);
-    slider.value = String(s.sqft);
+    slider.value = String(visualSqft ?? s.sqft);
     slider.setAttribute('aria-valuetext', `${s.sqft} square feet`);
     text('[data-cfg-min]', fmt(lo));
     text('[data-cfg-max]', fmt(hi));
     rangeEl.classList.toggle('is-instant', instant);
     rangeEl.classList.toggle('is-settling', from !== 'slider' && !instant);
-    rangeEl.style.setProperty('--cfg-p', ((s.sqft - lo) / (hi - lo)).toFixed(4));
+    rangeEl.style.setProperty('--cfg-p', (((visualSqft ?? s.sqft) - lo) / (hi - lo)).toFixed(4));
     rangeEl.style.setProperty('--cfg-f', ((floor - lo) / (hi - lo)).toFixed(4));
     rangeEl.toggleAttribute('data-floor', floor > lo);
     note('area', floor > lo ? `These rooms need ${fmt(floor)}+ sq ft` : '');
@@ -185,8 +186,9 @@ export function initLite(root: HTMLElement) {
   }
   function build() {
     if (!stage || !scene) return;
-    const sol = solve(s), sc = scene;
-    stage.build(s, (b) => sc.buildSingle(b, s, sol, 'outside', 0, null));
+    const design = visualSqft === null ? s : { ...s, sqft: visualSqft };
+    const sol = solve(design), sc = scene;
+    stage.build(design, (b) => sc.buildSingle(b, design, sol, 'outside', 0, null), { direct: visualSqft !== null });
   }
   function set(key: string, v: unknown) {
     const msg = change(s, key, v);
@@ -219,8 +221,12 @@ export function initLite(root: HTMLElement) {
 
   // Size: the numbers follow every move; the model follows once per frame.
   let sizeT = 0;
+  const sizing = sizeGesture(rangeEl, slider, () => {
+    if (visualSqft !== null) { visualSqft = null; update(); }
+  });
   const onSize = (raw: number, settle = false) => {
     resize(s, raw);
+    if (sizing()) visualSqft = Math.max(minArea(s) || TYPES[s.type].min, Math.min(TYPES[s.type].max, raw));
     update(settle ? 'other' : 'slider');
     window.clearTimeout(sizeT);
     sizeT = window.setTimeout(() => announce(`${s.sqft} square feet`), 500);
@@ -349,7 +355,8 @@ export function initLite(root: HTMLElement) {
         await yieldToMain();
         stage = new scene.Stage({
           canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: rm, soft: gl === 'soft', avoid,
-          onReady: () => { view.classList.add('is-live'); armHint(); },
+          onContextLost: () => { view.classList.add('is-context-lost'); view.classList.remove('is-live'); },
+          onReady: () => { view.classList.add('is-live'); view.classList.remove('is-context-lost'); armHint(); },
           onInteract: () => { turned = true; touched(); },
         });
         await yieldToMain();

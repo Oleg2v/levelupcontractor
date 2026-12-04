@@ -124,6 +124,9 @@ export class Materials {
 
   constructor(s: State) { this.table = specs(s); }
 
+  /** Base materials participate in finish changes even while a temporary fade mesh draws them. */
+  values(): IterableIterator<Mat> { return this.made.values(); }
+
   get(name: string): Material {
     let m = this.made.get(name);
     if (!m) {

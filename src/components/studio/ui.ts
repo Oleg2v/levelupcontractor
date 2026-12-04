@@ -6,19 +6,20 @@
  *
  * One change does one pass: the cheap parts (checked inputs, labels, the summary) at once, the
  * model in the next frame (a dragged slider rebuilds once per frame, however many events
- * arrive), and the "which options still fit" check after that, in small slices.
+ * arrive), and the "which options still fit" check off the rendering thread.
  */
 import { idle, yieldToMain } from '../../scripts/lazy';
 import { reducedMotion } from '../../scripts/motion';
 import { initLeadForm } from '../configurator/form';
-import { earlyChoices, glTier, placeIndicators, touchRange } from '../configurator/widgets';
+import { earlyChoices, glTier, placeIndicators, sizeGesture, touchRange } from '../configurator/widgets';
 import { AREAS, LOT_RANGE, PACKAGES, TYPES, defaultState, type Area, type Extra, type State } from './data';
 import { CHOICES, SPECS } from './options';
+import { OptionChecker, type Choice } from './option-checker';
 import { LEGAL_NOTES, RULES } from './rules';
 import { kitchenOf, minArea, solve, type Solution } from './layout';
 import { levelsFor, type Level } from './openings';
 import { projectFor, type Project } from './site';
-import { LAYOUT_KEYS, SITE_KEYS, blocked, change, offLine, offNote, resize } from './state';
+import { LAYOUT_KEYS, SITE_KEYS, change, offLine, offNote, resize } from './state';
 import { maxHome, sb9Rules } from './sb9';
 import { roomLine, timeline, typeTitle } from './summary';
 import { detailLines, extraLabel, finishLine, specLine } from './details';
@@ -64,6 +65,9 @@ export function initStudio(root: HTMLElement) {
   let level: number | null = null, mlevel = 0, ptab = 0;
   let sol: Solution | null = null, levels: Level[] = [], P: Project | null = null;
   let scene: Scene | null = null, stage: Stage | null = null;
+  // The controls keep their ten-square-foot state, while the scene can follow a pointer
+  // between those steps. A cancelled gesture goes back to the committed value.
+  let visualSqft: number | null = null;
   let is3d = true, turned = false;
   // (a link may carry rooms that no longer fit: settle it the way a change would)
   let firstNote = link.found ? change(s, 'sqft', s.sqft, sb9Rules) : '';
@@ -114,6 +118,7 @@ export function initStudio(root: HTMLElement) {
 
   let raf = 0, need: 'none' | 'finish' | 'all' = 'none', checkRun = 0, urlT = 0;
   function update(what: 'finish' | 'all' = 'all', lightPanel = false) {
+    checkRun++;
     compute();
     refreshPanel(lightPanel);
     refreshSummary();
@@ -133,14 +138,17 @@ export function initStudio(root: HTMLElement) {
     }
     refreshViewer();
     placeIndicators(groups);
-    checkOptions();
+    if (!sizing()) checkOptions();
   }
   function build() {
     if (!stage || !scene) return;
     const v = view === 'in' ? 'inside' : 'outside';
     const { buildMulti, buildSingle, insideKit } = scene;
-    if (P) { const p = P; stage.build(s, (b) => buildMulti(b, s, p, v, mlevel, insideKit)); }
-    else { const so = sol!, lv = level || 0; stage.build(s, (b) => buildSingle(b, s, so, v, lv, insideKit)); }
+    const design = visualSqft === null ? s : { ...s, sqft: visualSqft };
+    const project = visualSqft === null ? P : projectFor(design);
+    const direct = visualSqft !== null;
+    if (project) stage.build(design, (b) => buildMulti(b, design, project, v, mlevel, insideKit), { direct });
+    else { const so = visualSqft === null ? sol! : solve(design), lv = level || 0; stage.build(design, (b) => buildSingle(b, design, so, v, lv, insideKit), { direct }); }
   }
 
   // ---- panel ----
@@ -187,11 +195,11 @@ export function initStudio(root: HTMLElement) {
 
   function refreshRange() {
     const t = TYPES[s.type];
-    range.min = String(t.min); range.max = String(t.max); range.value = String(s.sqft);
+    range.min = String(t.min); range.max = String(t.max); range.value = String(visualSqft ?? s.sqft);
     const m = minArea(s) || t.min;
     const mx = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
     const span = t.max - t.min;
-    rangeEl.style.setProperty('--cfg-p', ((s.sqft - t.min) / span).toFixed(4));
+    rangeEl.style.setProperty('--cfg-p', (((visualSqft ?? s.sqft) - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--cfg-f', ((m - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--st-c', ((mx - t.min) / span).toFixed(4));
     rangeEl.toggleAttribute('data-floor', m > t.min);
@@ -208,37 +216,39 @@ export function initStudio(root: HTMLElement) {
     }) : '');
   }
 
-  /**
-   * Which options still fit (each answer lays the rooms out again, so this runs after the model
-   * is on screen, a field at a time). An option that turns out not to fit is switched off with
-   * the reason; picking one before the check gets there is safe: `change` adjusts the design.
-   */
-  async function checkOptions() {
+  const optionChecker = new OptionChecker();
+  window.addEventListener('pagehide', () => { checkRun++; optionChecker.dispose(); });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) checkOptions(); });
+  /** The selected design is validated synchronously by change(). Predict all other choices off-thread. */
+  function checkOptions() {
     const run = ++checkRun;
-    await yieldToMain();
     const shown = fieldShown(s);
-    let t0 = performance.now();
-    for (const name of RADIOS) {
+    const groups: { name: string; controls: HTMLInputElement[]; start: number }[] = [];
+    const choices: Choice[] = [];
+    for (const name of [...RADIOS, 'primary']) {
       const key = KEY[name] || name;
-      const checked = LAYOUT_KEYS.has(key) || SITE_KEYS.has(key);
-      if (!checked || !shown[name as FieldId]) { if (checked) note(name, ''); continue; }
-      if (performance.now() - t0 > 8) { await yieldToMain(); t0 = performance.now(); }
-      if (run !== checkRun) return;
-      const offs: [unknown, string][] = [];
-      for (const inp of inputs(name)) {
-        const v = NUM.has(key) ? Number(inp.value) : inp.value;
-        const why = inp.checked ? '' : blocked(key, v, s, sb9Rules);
-        inp.disabled = !!why;
-        inp.closest('label')!.title = why && offLine(name, [v], why);
-        if (why) offs.push([v, why]);
+      if (!LAYOUT_KEYS.has(key) && !SITE_KEYS.has(key)) continue;
+      if (name !== 'primary' && !shown[name as FieldId]) { note(name, ''); continue; }
+      const controls = inputs(name);
+      groups.push({ name, controls, start: choices.length });
+      for (const inp of controls) {
+        const value = name === 'primary' ? true : NUM.has(key) ? Number(inp.value) : inp.value;
+        choices.push({ key, value, checked: inp.checked });
       }
-      note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : offNote(name, offs));
     }
-    if (run !== checkRun) return;
-    const primary = inputs('primary')[0];
-    const why = s.primary ? '' : blocked('primary', true, s, sb9Rules);
-    primary.disabled = !!why;
-    note('primary', offNote('primary', [[true, why]]));
+    optionChecker.check(s, choices, (reasons) => {
+      if (run !== checkRun) return;
+      for (const { name, controls, start } of groups) {
+        const offs: [unknown, string][] = [];
+        controls.forEach((inp, i) => {
+          const why = reasons[start + i], value = choices[start + i].value;
+          inp.disabled = !!why;
+          inp.closest('label')!.title = why && offLine(name, [value], why);
+          if (why) offs.push([value, why]);
+        });
+        note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : offNote(name, offs));
+      }
+    });
   }
 
   // ---- summary ----
@@ -296,6 +306,7 @@ export function initStudio(root: HTMLElement) {
   // The floor pills scroll sideways when they do not fit (an SB 9 project on a phone): the edge
   // that hides more fades out, and the chosen pill is scrolled into the row.
   let levelsSig = '', levelsCur = -1;
+  let planFade: Animation | null = null, viewerReady = false, shownPlan = false;
   const tabLabel = (n: string) => n.replace(/^New home · /, 'Home · ');
   function levelEdges() {
     const max = levelsEl.scrollWidth - levelsEl.clientWidth;
@@ -305,8 +316,37 @@ export function initStudio(root: HTMLElement) {
   levelsEl.addEventListener('scroll', levelEdges, { passive: true });
   function refreshViewer() {
     root.dataset.stView = view;
-    planEl.hidden = view !== 'plan';
-    canvas.style.visibility = view === 'plan' ? 'hidden' : '';
+    const wantsPlan = view === 'plan';
+    if (!viewerReady || !is3d) {
+      planFade?.cancel(); planFade = null;
+      viewerReady = true; shownPlan = wantsPlan;
+      planEl.hidden = !wantsPlan;
+      planEl.style.opacity = wantsPlan ? '1' : '0';
+      planEl.style.clipPath = wantsPlan ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)';
+    } else if (wantsPlan !== shownPlan) {
+      shownPlan = wantsPlan;
+      const computed = getComputedStyle(planEl);
+      const from = planEl.hidden ? 0 : Number.parseFloat(computed.opacity);
+      const clip = planEl.hidden ? 'inset(100% 0 0 0)' : computed.clipPath;
+      planFade?.cancel();
+      planEl.hidden = false;
+      const reduce = reducedMotion();
+      planEl.style.opacity = reduce ? String(from) : '1';
+      planEl.style.clipPath = reduce ? 'inset(0 0 0 0)' : clip;
+      const frames = reduce
+        ? [{ opacity: from }, { opacity: wantsPlan ? 1 : 0 }]
+        : [{ clipPath: clip }, { clipPath: wantsPlan ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)' }];
+      const a = planFade = planEl.animate(frames, {
+        duration: reduce ? 120 : 500, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards',
+      });
+      a.onfinish = () => {
+        if (planFade !== a) return;
+        planEl.style.opacity = wantsPlan ? '1' : '0';
+        planEl.style.clipPath = wantsPlan ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)';
+        planEl.hidden = !wantsPlan;
+        a.cancel(); planFade = null;
+      };
+    }
     const list = tabs(), cur = tabIndex();
     const sig = list.join('|');
     if (sig !== levelsSig) {
@@ -404,15 +444,25 @@ export function initStudio(root: HTMLElement) {
   let rangeT = 0;
   const onSize = (raw: number) => {
     note('sqft', resize(s, raw, s.type === 'sb9' ? maxHome(s) : null, sb9Rules));
+    if (sizing()) {
+      const t = TYPES[s.type], lo = minArea(s) || t.min, hi = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
+      const candidate = Math.max(lo, Math.min(hi, raw));
+      // SB 9 can have disallowed bands inside the range; retain the legal state there.
+      visualSqft = s.type === 'sb9' && !sb9Rules.ok({ ...s, sqft: candidate }) ? s.sqft : candidate;
+    }
     update('all', true);
     window.clearTimeout(rangeT);
     rangeT = window.setTimeout(() => { announce(`${s.sqft} square feet`); checkOptions(); }, 500);
   };
+  const sizing = sizeGesture(rangeEl, range, () => {
+    if (visualSqft !== null) { visualSqft = null; update('all', true); }
+  });
   range.addEventListener('input', () => onSize(Number(range.value)));
   touchRange(rangeEl, range, (v) => onSize(v));
   // Lot: the readout follows the thumb; the lot is laid out again when it rests.
   let lotT = 0;
   const onLot = (v: number) => {
+    checkRun++;
     s.lot = v;
     lotRange.value = String(v);
     lotRange.setAttribute('aria-valuetext', `${fmt(v)} square feet`);
@@ -545,7 +595,8 @@ export function initStudio(root: HTMLElement) {
       await yieldToMain();
       stage = new scene.Stage({
         canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid, insets,
-        onReady: () => stageEl.classList.add('is-live'),
+        onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
+        onReady: () => { stageEl.classList.add('is-live'); stageEl.classList.remove('is-context-lost'); },
         onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },
       });
       if (link.found && link.view.angle !== undefined) { stage.angle = link.view.angle; turned = true; }

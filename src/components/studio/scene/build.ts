@@ -51,13 +51,14 @@ function wall(b: Builder, side: Side, W: number, D: number, y: number, h: number
 export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
   const { b } = c, lay = lv.lay!, { W, D } = lay, y = lv.y;
   const h = cut ? CUT_H : WALL_H;
-  b.box(-T / 2, y - (lv.i ? 1 : SLAB), -T / 2, W + T, lv.i ? 1 : SLAB, D + T, 'slab', { cast: lv.i > 0 });
+  b.part('slab', 'deform', () => b.box(-T / 2, y - (lv.i ? 1 : SLAB), -T / 2, W + T, lv.i ? 1 : SLAB, D + T, 'slab', { cast: lv.i > 0 }));
   for (const side of SIDES) {
     const shared = lv.shared === side;
-    wall(b, side, W, D, y, h, shared ? 'wallIn' : lv.skin === 'house' ? 'house' : side === 's' ? 'accent' : 'siding', 'wallIn', 'cap');
+    b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, shared ? 'wallIn' : lv.skin === 'house' ? 'house' : side === 's' ? 'accent' : 'siding', 'wallIn', 'cap'));
   }
   const sOpen: State = { ...s, opts: { ...s.opts, slider: s.opts.slider || (s.opts.deck && lv.i > 0 && lv.entry === 'west') } };
   if (cut && c.kit) {
+    b.part('interior', 'deform', () => {
     // floor finish per room, partitions, furniture and the cut openings
     b.box(0, y, 0, W, 0.04, D, 'floor', { cast: false });
     for (const r of lay.rooms) if (r.kind === 'bath' || r.kind === 'half' || r.kind === 'laundry') b.box(r.x, y + 0.01, r.z, r.w, 0.04, r.d, 'bathFloor', { cast: false, unit: c.bathUnit });
@@ -66,7 +67,8 @@ export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
       if (w.axis === 'h') b.box(w.a, y, w.c - t / 2, w.b - w.a, h, t, inn);
       else b.box(w.c - t / 2, y, w.a, t, h, w.b - w.a, inn);
     }
-    c.kit.level(c, lv, sOpen);
+    c.kit!.level(c, lv, sOpen);
+    });
   } else {
     // (a closed floor: nothing inside can be seen, so nothing inside is built)
     for (const o of openingsFor(lay, sOpen, lv.entry, lv.shared)) opening(c, o, W, D, y);
@@ -75,10 +77,10 @@ export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
 
 export function garageLevel(c: Ctx, W: number, D: number, y: number, cut: boolean): void {
   const { b } = c, h = cut ? CUT_H : WALL_H;
-  b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab');
-  if (cut) b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false });
-  for (const side of SIDES) wall(b, side, W, D, y, h, 'siding', 'wallIn', 'cap');
-  if (cut && c.kit) c.kit.garage(c, W, D, y);
+  b.part('slab', 'deform', () => b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab'));
+  if (cut) b.part('floor', 'deform', () => b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false }));
+  for (const side of SIDES) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'siding', 'wallIn', 'cap'));
+  if (cut && c.kit) b.part('interior', 'deform', () => c.kit!.garage(c, W, D, y));
   else for (const o of openingsGarage(W, D)) opening(c, o, W, D, y);
 }
 
@@ -86,11 +88,11 @@ export function garageLevel(c: Ctx, W: number, D: number, y: number, cut: boolea
 export function houseBox(c: Ctx, x0: number, z0: number, W: number, D: number, y: number, { cut = false, door = true, skip = [] as Side[], roofed = false } = {}): void {
   const { b } = c, h = cut ? CUT_H : WALL_H;
   b.push(x0, 0, z0);
-  b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab');
-  if (cut) b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false });
-  for (const side of SIDES) wall(b, side, W, D, y, h, 'house', 'wallIn', 'cap');
+  b.part('slab', 'deform', () => b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab'));
+  if (cut) b.part('floor', 'deform', () => b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false }));
+  for (const side of SIDES) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'house', 'wallIn', 'cap'));
   if (!cut) for (const o of openingsHouse(W, D, { door, skip })) opening(c, { ...o, style: 'panel' }, W, D, y, true);
-  if (roofed && !cut) roof(c, 0, W, D, y + WALL_H, 'gable', { house: true });
+  if (roofed && !cut) b.part('roof-gable', 'deform', () => { roof(c, 0, W, D, y + WALL_H, 'gable', { house: true }); });
   b.pop();
 }
 
@@ -108,6 +110,8 @@ function opening(c: Ctx, o: Opening, W: number, D: number, y: number, house = fa
   const { b } = c;
   const trim = house ? 'houseTrim' : 'trim', door = house ? 'houseDoor' : 'door';
   atOpening(b, o, W, D, y);
+  const style = o.kind === 'door' ? (o.style || c.door) : '';
+  b.part(`opening-${o.id}-${o.side}-${o.kind}-${o.w}-${o.h}-${style}`, 'rigid', () => {
   const out = T / 2, fw = 0.28, fd = 0.34;
   const x0 = -o.w / 2, y0 = o.sill, y1 = o.sill + o.h;
   const frame = () => {
@@ -138,6 +142,7 @@ function opening(c: Ctx, o: Opening, W: number, D: number, y: number, house = fa
     b.box(x0, y0, out - 0.08, o.w, o.h, 0.14, 'garageDoor');
     frame();
   }
+  });
   b.pop();
 }
 
@@ -149,10 +154,10 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
   const roofMat = house ? 'houseRoof' : 'roof', endMat = house ? 'house' : 'accent';
   /** skylights: [x, z, y] of each one's center, in the current frame */
   const addSky = (list: [number, number, number][]) => {
-    for (const [lx, lz, ly] of list) {
+    for (const [i, [lx, lz, ly]] of list.entries()) b.part(`skylight-${i}`, 'deform', () => {
       b.box(lx - 1.35, ly, lz - 1.95, 2.7, 0.35, 3.9, 'trim', { cast: false });
       b.box(lx - 1.15, ly + 0.2, lz - 1.75, 2.3, 0.2, 3.5, 'glass', { cast: false });
-    }
+    });
   };
   const skyXs = (lay: FloorLayout) => {
     const n = clamp(Math.round(lay.Wpub / 8), 1, 3);
@@ -164,27 +169,27 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
       const x = -cols * 3.5 / 2 + i * 3.5 + 0.1;
       const z = rows === 2 ? (j ? 0.2 : -5.6) : -2.7;
-      b.box(x, y, z, 3.3, 0.18, 5.4, 'solar');
+      b.part(`solar-${i}-${j}`, 'deform', () => b.box(x, y, z, 3.3, 0.18, 5.4, 'solar'));
     }
   };
   if (style === 'gable') {
     const p = 4 / 12, half = D / 2, rise = p * half, hr = half + o, len = Math.hypot(hr, p * hr), th = 0.45, ang = Math.atan(p);
     for (const sign of [1, -1]) {
       b.push(mid, yTop + rise - (p * hr) / 2 + th / 2, half + sign * hr / 2, 0, sign * ang);
-      b.box(-(W + 2 * o) / 2, -th / 2, -len / 2, W + 2 * o, th, len, roofMat);
+      b.part(`slope-${sign}`, 'deform', () => b.box(-(W + 2 * o) / 2, -th / 2, -len / 2, W + 2 * o, th, len, roofMat));
       if (sign > 0 && skylights) addSky(skyXs(skylights).map((x) => [x - mid, 0, th / 2]));
       if (sign < 0 && solar) solarOn(W + 2 * o - 3, len, th / 2);
       b.pop();
       // fascia
-      b.box(x0 - o, yTop - p * o - 0.35, sign > 0 ? D + o - 0.2 : -o, W + 2 * o, 0.55, 0.2, house ? 'houseTrim' : 'trim');
+      b.part(`fascia-${sign}`, 'deform', () => b.box(x0 - o, yTop - p * o - 0.35, sign > 0 ? D + o - 0.2 : -o, W + 2 * o, 0.55, 0.2, house ? 'houseTrim' : 'trim'));
     }
-    for (const xe of [x0 - T / 2, x1 - T / 2]) b.prismX([[-T / 2, yTop], [D + T / 2, yTop], [half, yTop + rise]], xe, T, endMat);
+    for (const [i, xe] of [x0 - T / 2, x1 - T / 2].entries()) b.part(`gable-${i}`, 'deform', () => b.prismX([[-T / 2, yTop], [D + T / 2, yTop], [half, yTop + rise]], xe, T, endMat));
     return yTop + rise + th;
   }
   if (style === 'shed') {
     const rise = Math.max(3, D * 0.2), p = rise / D, hr = D + 2 * o, len = Math.hypot(hr, p * hr), th = 0.45, ang = Math.atan(p);
     b.push(mid, yTop + rise / 2 + th / 2 + 0.1, D / 2, 0, ang);
-    b.box(-(W + 2 * o) / 2, -th / 2, -len / 2, W + 2 * o, th, len, roofMat);
+    b.part('slope', 'deform', () => b.box(-(W + 2 * o) / 2, -th / 2, -len / 2, W + 2 * o, th, len, roofMat));
     if (skylights) addSky(skyXs(skylights).map((x) => [x - mid, len * 0.1, th / 2]));
     if (solar) solarOn(W + 2 * o - 3, len * 0.8, th / 2);
     b.pop();
@@ -203,7 +208,7 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
   b.box(x1 - T / 2, yTop, -T / 2, T, ph, D + T, endMat);
   b.box(x0 - T / 2 - 0.1, yTop + ph, -T / 2 - 0.1, W + T + 0.2, 0.2, T + 0.2, 'trim');
   b.box(x0 - T / 2 - 0.1, yTop + ph, D - T / 2 - 0.1, W + T + 0.2, 0.2, T + 0.2, 'trim');
-  if (skylights) for (const x of skyXs(skylights)) addSky([[x0 + x, D * 0.42, yTop + 0.7]]);
+  if (skylights) addSky(skyXs(skylights).map((x) => [x0 + x, D * 0.42, yTop + 0.7]));
   if (solar) {
     const cols = Math.max(1, Math.floor((W - 4) / 3.6)), rows = Math.max(1, Math.floor((D - 6) / 6.5));
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
@@ -245,39 +250,42 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
   const lay = topAdu.lay!;
   const framing = b.framing;
   b.framing = false;
-  b.disc(W / 2, D / 2, 220, 'grass', 40);
+  b.part('ground', 'deform', () => b.disc(W / 2, D / 2, 220, 'grass', 40));
   // patio band around the building
-  b.box(-3.5, 0, -3.5, W + 7, 0.08, D + 7, 'patio', { cast: false, unit: 6 });
+  b.part('patio', 'deform', () => b.box(-3.5, 0, -3.5, W + 7, 0.08, D + 7, 'patio', { cast: false, unit: 6 }));
 
   // the main house (framed with the new part from outside when they are one building: see buildSingle)
   b.framing = framing && whole(s, inside);
   const hw = houseW(W);
   if (s.type === 'detached' || s.type === 'garage' || s.type === 'conversion') {
     const hx = -hw - 18, hz = D + 10, hd = 30;
-    houseBox(c, hx, hz, hw, hd, SLAB, { roofed: true });
+    b.part('existing-house', 'deform', () => houseBox(c, hx, hz, hw, hd, SLAB, { roofed: true }));
     b.label('Your house', hx + hw / 2, WALL_H + 10, hz + hd / 2, 'house');
-    if (s.type !== 'detached') b.box(0.2, 0, D, W - 0.4, 0.1, 44, 'drive', { cast: false, unit: 8 });
-    else b.box(hx + hw - 2, 0, hz + hd, 12, 0.1, 30, 'drive', { cast: false, unit: 8 });
+    b.part('drive', 'deform', () => {
+      if (s.type !== 'detached') b.box(0.2, 0, D, W - 0.4, 0.1, 44, 'drive', { cast: false, unit: 8 });
+      else b.box(hx + hw - 2, 0, hz + hd, 12, 0.1, 30, 'drive', { cast: false, unit: 8 });
+    });
   } else if (s.type === 'attached') {
     const hd = Math.max(30, D);
-    houseBox(c, -hw, D - hd, hw, hd, SLAB, { roofed: true, skip: ['e'] });
+    b.part('existing-house', 'deform', () => houseBox(c, -hw, D - hd, hw, hd, SLAB, { roofed: true, skip: ['e'] }));
     b.label('Your house', -hw / 2, WALL_H + 10, D - hd / 2, 'house');
   } else if (s.type === 'jadu') {
-    houseBox(c, -hw, 0, hw, D, SLAB, { cut: inside, skip: ['e'] });
+    b.part('existing-house', 'deform', () => houseBox(c, -hw, 0, hw, D, SLAB, { cut: inside, skip: ['e'] }));
     if (!inside) b.label('Your house', -hw / 2, WALL_H + 9, D / 2, 'house');
   } else if (s.type === 'above') {
-    houseBox(c, W, 0, 24, D, SLAB, { roofed: true, door: false, skip: ['w'] });
+    b.part('existing-house', 'deform', () => houseBox(c, W, 0, 24, D, SLAB, { roofed: true, door: false, skip: ['w'] }));
     if (!inside || cutAt > 0) b.label('Your house', W / 2 + 6, SLAB + 5, D + 3, 'house');
   }
 
   b.framing = framing;
   // exterior stair to an upper-floor entry
-  if (topAdu.entry === 'west' && (!inside || cutAt >= 1)) stair(b, D, topAdu.y);
+  if (topAdu.entry === 'west' && (!inside || cutAt >= 1)) b.part('stair', 'deform', () => stair(b, D, topAdu.y));
   const entryLv = L.find((l) => l.entry === 'front' || l.entry === 'west');
   const ent = entryLv && openingsFor(entryLv.lay!, s, entryLv.entry, entryLv.shared).find((o) => o.kind === 'door');
 
   // porch / deck / balcony
   const deckOn = s.opts.deck;
+  b.part('entry-features', 'deform', () => {
   if (entryLv && entryLv.entry === 'front' && ent) {
     const ex = ent.at;
     if (deckOn) {
@@ -312,40 +320,41 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
       b.box(0, y + 3.4, D + 4.5, bw, 0.18, 0.25, 'rail');
     }
   }
+  });
 
   // mini-split condenser
-  if (s.opts.ac) {
+  if (s.opts.ac) b.part('ac', 'deform', () => {
     const ax = W + 1.2, az = D * 0.45;
     b.box(ax, 0, az, 1.3, 0.3, 3.2, 'slab');
     b.box(ax + 0.1, 0.3, az + 0.1, 1.1, 2.3, 3, 'appliance');
     b.cyl(ax + 1.25, 1.45, az + 1.6, 0.95, 0.95, 0.05, 'black', 20, true);
-  }
+  });
 
   // fences, trees and planting: the setting, not framed
   b.framing = false;
   const fx0 = Math.min(-hw - 24, -30), fx1 = W + 18, fz0 = -16, fz1 = D + 36;
-  for (let x = fx0; x < fx1; x += 8) b.box(x, 0, fz0, 8.05, 6, 0.4, 'fence', { unit: 6 });
-  for (let z = fz0; z < fz1; z += 8) b.box(fx1, 0, z, 0.4, 6, Math.min(8.05, fz1 - z), 'fence', { unit: 6 });
-  tree(b, W + 9, -9, 1.2);
-  tree(b, -10, -9, 0.95);
-  if (s.type === 'above' || s.type === 'attached' || s.type === 'jadu') tree(b, -hw - 14, D + 14, 1);
+  for (let x = fx0, i = 0; x < fx1; x += 8, i++) b.part(`fence-back-${i}`, 'deform', () => b.box(x, 0, fz0, 8.05, 6, 0.4, 'fence', { unit: 6 }));
+  for (let z = fz0, i = 0; z < fz1; z += 8, i++) b.part(`fence-side-${i}`, 'deform', () => b.box(fx1, 0, z, 0.4, 6, Math.min(8.05, fz1 - z), 'fence', { unit: 6 }));
+  b.part('tree-back-east', 'deform', () => tree(b, W + 9, -9, 1.2));
+  b.part('tree-back-west', 'deform', () => tree(b, -10, -9, 0.95));
+  if (s.type === 'above' || s.type === 'attached' || s.type === 'jadu') b.part('tree-house', 'deform', () => tree(b, -hw - 14, D + 14, 1));
 
   if (s.opts.landscape) {
     // stepping stones from the entry, shrubs and planting beds
     const west = !!entryLv && entryLv.entry === 'west';
     const sx = ent ? (west ? -2.4 : ent.at) : W / 2;
     const sz = west ? D + 13 : D + (deckOn ? 10.5 : 6);
-    for (let i = 0; i < 7; i++) b.box(sx - 1.5 + (i % 2 ? 0.3 : -0.3), 0, sz + i * 2.6, 3, 0.14, 1.8, 'stone', { cast: false });
-    for (let x = 1.5; x < W - 1; x += 4.5) {
+    for (let i = 0; i < 7; i++) b.part(`stone-${i}`, 'deform', () => b.box(sx - 1.5 + (i % 2 ? 0.3 : -0.3), 0, sz + i * 2.6, 3, 0.14, 1.8, 'stone', { cast: false }));
+    for (let x = 1.5, i = 0; x < W - 1; x += 4.5, i++) {
       if (ent && Math.abs(x - ent.at) < 5 && entryLv!.entry === 'front') continue;
-      b.sphere(x, 1, D + 1.6, 1.4, 'shrub', 0.75);
+      b.part(`shrub-front-${i}`, 'deform', () => b.sphere(x, 1, D + 1.6, 1.4, 'shrub', 0.75));
     }
-    b.box(W + 0.8, 0, 1, 2.4, 0.3, D - 2, 'mulch', { cast: false });
-    for (let z = 2.5; z < D - 1; z += 3.2) b.sphere(W + 2, 0.9, z, 1.05, z % 2 ? 'flower' : 'shrub', 0.8);
-    b.box(-6, 0, -12, W + 8, 0.3, 3, 'mulch', { cast: false });
-    for (let x = -4; x < W + 2; x += 3.5) b.sphere(x, 1.1, -10.6, 1.3, 'shrub', 0.85);
-    tree(b, W + 16, -2, 0.9);
-    tree(b, -8, D + 22, 0.8);
+    b.part('bed-side', 'deform', () => b.box(W + 0.8, 0, 1, 2.4, 0.3, D - 2, 'mulch', { cast: false }));
+    for (let z = 2.5, i = 0; z < D - 1; z += 3.2, i++) b.part(`plant-side-${i}`, 'deform', () => b.sphere(W + 2, 0.9, z, 1.05, z % 2 ? 'flower' : 'shrub', 0.8));
+    b.part('bed-back', 'deform', () => b.box(-6, 0, -12, W + 8, 0.3, 3, 'mulch', { cast: false }));
+    for (let x = -4, i = 0; x < W + 2; x += 3.5, i++) b.part(`shrub-back-${i}`, 'deform', () => b.sphere(x, 1.1, -10.6, 1.3, 'shrub', 0.85));
+    b.part('tree-landscape-east', 'deform', () => tree(b, W + 16, -2, 0.9));
+    b.part('tree-landscape-front', 'deform', () => tree(b, -8, D + 22, 0.8));
   }
   b.framing = framing;
 }
@@ -369,9 +378,11 @@ export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside'
   b.framing = true;
   for (const lv of inside ? L.slice(0, cutAt + 1) : L) {
     const cut = lv.i === cutAt;
-    if (lv.kind === 'adu') aduLevel(c, lv, s, cut);
-    else if (lv.kind === 'garage') garageLevel(c, W, D, lv.y, cut);
-    else houseBox(c, 0, 0, W, D, lv.y, { cut, door: true, skip: ['e'] });
+    b.part(`home/floor-${lv.i}-${lv.kind}`, 'deform', () => {
+      if (lv.kind === 'adu') aduLevel(c, lv, s, cut);
+      else if (lv.kind === 'garage') garageLevel(c, W, D, lv.y, cut);
+      else houseBox(c, 0, 0, W, D, lv.y, { cut, door: true, skip: ['e'] });
+    });
   }
   const top = L[L.length - 1];
   const topY = top.y + WALL_H;
@@ -380,11 +391,13 @@ export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside'
     // (a JADU is under the house's roof and a conversion keeps the garage's: their roof style is
     // fixed, but the skylights and the solar panels chosen for them still go on it)
     const extras = { skylights: s.opts.skylights ? top.lay : null, solar: s.opts.solar };
-    if (s.type === 'jadu') roofTop = roof(c, -houseW(W), W, D, topY, 'gable', { house: true, ...extras });
-    else if (s.type === 'conversion') roofTop = roof(c, 0, W, D, topY, 'gable', extras);
-    else roofTop = roof(c, 0, W, D, topY, s.roof, extras);
+    const style = s.type === 'jadu' || s.type === 'conversion' ? 'gable' : s.roof;
+    b.part(`home/roof-${style}`, 'deform', () => {
+      if (s.type === 'jadu') roofTop = roof(c, -houseW(W), W, D, topY, 'gable', { house: true, ...extras });
+      else roofTop = roof(c, 0, W, D, topY, style, extras);
+    });
   }
-  site(c, s, sol, L, inside, cutAt);
+  b.part('site', 'deform', () => site(c, s, sol, L, inside, cutAt));
 
   if (inside) {
     const lv = L[cutAt];

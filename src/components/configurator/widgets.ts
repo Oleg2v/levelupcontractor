@@ -153,3 +153,23 @@ export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: 
   });
   range.addEventListener('pointercancel', end); // the browser took the gesture: it is a scroll
 }
+
+/** Track fine pointer values during a size gesture while keeping the control's keyboard step. */
+export function sizeGesture(range: HTMLElement, slider: HTMLInputElement, settle: () => void): () => boolean {
+  let pointer: number | null = null;
+  const step = slider.step;
+  range.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || pointer !== null) return;
+    pointer = e.pointerId;
+    slider.step = '1';
+  });
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    slider.step = step;
+    settle();
+  };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  return () => pointer !== null;
+}

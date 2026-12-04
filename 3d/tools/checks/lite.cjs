@@ -5,6 +5,9 @@ const { chromium } = require('playwright');
 const OUT = process.env.OUT || require('path').join(__dirname, '..', '..', '.cache', 'shots') + '/';
 require('fs').mkdirSync(OUT, { recursive: true });
 const BASE = process.env.BASE || 'http://127.0.0.1:4399';
+const FAKE = require('path').join(__dirname, '..', 'fakegpu.js');
+// LOW_TIER=1 deliberately leaves SwiftShader detectable for the fallback check.
+const LOW = process.env.LOW_TIER === '1';
 const PAGES = [['home', '/'], ['adu', '/adu-contractor-los-angeles/'], ['garage', '/garage-conversion-los-angeles/']];
 const only = process.argv[2];
 const fails = [];
@@ -16,6 +19,7 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
     for (const [name, url] of PAGES) {
       console.log(`== ${name} ${vp}`);
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+      if (!LOW) await ctx.addInitScript({ path: FAKE });
       const page = await ctx.newPage();
       const logs = [];
       page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/ReadPixels|GPU stall/.test(m.text())) logs.push(m.type() + ': ' + m.text()); });
@@ -25,7 +29,7 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
       // scroll down to the section in steps, like a person
       const top = await page.evaluate(() => document.getElementById('design-your-adu').getBoundingClientRect().top + scrollY);
       for (let y = 0; y < top; y += h * 0.8) { await page.mouse.wheel(0, h * 0.8); await page.waitForTimeout(120); }
-      await page.evaluate((t) => window.scrollTo(0, t), top);
+      await page.evaluate((t) => window.__lenis ? window.__lenis.scrollTo(t, { immediate: true, force: true }) : window.scrollTo(0, t), top);
       await page.waitForFunction(() => window.__aduLite, null, { timeout: 15000 });
       const live = await page.waitForSelector('#design-your-adu .cfg-view.is-live', { timeout: 40000 }).then(() => true, () => false);
       ok(live, '3D view goes live');
@@ -120,4 +124,5 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
   }
   await browser.close();
   console.log(fails.length ? `\n${fails.length} FAILED:\n- ${fails.join('\n- ')}` : '\nall passed');
+  if (fails.length) process.exitCode = 1;
 })();

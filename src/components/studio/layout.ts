@@ -571,6 +571,26 @@ export function bathPlanIn(lay: FloorLayout, r: Room, wet: number, dbl = false, 
 }
 
 const spanCache = new Map<number, number>();
+/** Compact, deterministic feasibility results can be reused by the UI after the worker
+ * has checked alternatives. Never transfer room objects or in-progress layouts. */
+export interface FitEstimates {
+  spans: [number, number][];
+  suites: [number, { w: number; eD: number }][];
+  minimums: [string, number | null][];
+}
+let newEstimates: FitEstimates | null = null;
+export function collectFitEstimates<T>(calculate: () => T): { result: T; estimates: FitEstimates } {
+  const estimates: FitEstimates = { spans: [], suites: [], minimums: [] };
+  newEstimates = estimates;
+  try { return { result: calculate(), estimates }; }
+  finally { newEstimates = null; }
+}
+export function reuseFitEstimates(estimates: FitEstimates): void {
+  for (const [k, v] of estimates.spans) spanCache.set(k, v);
+  for (const [k, v] of estimates.suites) suiteCache.set(k, v);
+  if (minCache.size + estimates.minimums.length > 5000) minCache.clear();
+  for (const [k, v] of estimates.minimums) minCache.set(k, v);
+}
 /**
  * The shortest wall a bathroom `deep` ft deep needs for its fixtures when its door is at one end
  * of that wall (a room in the row along the hall, or in the column of a home without bedrooms).
@@ -587,6 +607,7 @@ function minSpan(kind: 'bath' | 'half', deep: number): number {
     };
     for (w = MINW[kind]; w < 14 && !fits(w); w = Math.round((w + 0.1) * 10) / 10);
     spanCache.set(key, w);
+    newEstimates?.spans.push([key, w]);
   }
   return w;
 }
@@ -619,6 +640,7 @@ function suiteBath(dB: number): { w: number; eD: number } {
   }
   got = got || { w: 12, eD: hiD };
   suiteCache.set(dg, got);
+  newEstimates?.suites.push([dg, got]);
   return got;
 }
 
@@ -732,11 +754,12 @@ const minCache = new Map<string, number | null>();
 export function minArea(s: State, fix?: Fix | null, lo?: number, hi?: number): number | null {
   const t = TYPES[s.type];
   const a0 = lo ?? t.min, a1 = hi ?? t.max;
-  const key = [s.type, s.stories, s.beds, s.baths, s.bedSize, !!s.primary, s.kitchen, s.laundry, a0, a1, fix ? `${(fix.maxW || 0).toFixed(1)}x${(fix.maxD || 0).toFixed(1)}` : ''].join('|');
+  const key = [s.type, s.stories, s.beds, s.baths, s.bedSize, !!s.primary, s.kitchen, s.laundry, a0, a1, fix?.maxW ?? 0, fix?.maxD ?? 0].join('|');
   if (minCache.has(key)) return minCache.get(key)!;
   let res: number | null = null;
   for (let a = a0; a <= a1; a += 10) if (solve({ ...s, sqft: a }, fix).ok) { res = a; break; }
   if (minCache.size > 5000) minCache.clear();
   minCache.set(key, res);
+  newEstimates?.minimums.push([key, res]);
   return res;
 }

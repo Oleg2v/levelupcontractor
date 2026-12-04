@@ -67,16 +67,6 @@
   overflow: hidden;
   background: #1c1b19;
 }
-.cfg-sky {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity var(--dur-hero) var(--ease);
-}
-.cfg-sky--day { background: linear-gradient(180deg, #b9c6cb 0%, #dcd9cd 46%, #efdcbd 72%, #d8c7a8 100%); }
-.cfg-sky--dusk { background: linear-gradient(180deg, #171b29 0%, #2b2a41 38%, #6b4553 64%, #c9764a 84%, #3a2a25 100%); }
-.cfg-view.is-live[data-mode='day'] .cfg-sky--day,
-.cfg-view.is-live[data-mode='dusk'] .cfg-sky--dusk { opacity: 1; }
 
 .cfg-canvas {
   position: absolute;
@@ -111,6 +101,8 @@
   transition: opacity var(--dur-reveal) var(--ease), visibility 0s linear var(--dur-reveal);
 }
 .cfg-view.is-live .cfg-poster { opacity: 0; visibility: hidden; }
+.cfg-view.is-context-lost :is(.cfg-poster, .st-poster) { transition: none; }
+.cfg-view.is-context-lost .st-tags { visibility: hidden; }
 .cfg-poster__art { width: min(74%, 27rem); height: auto; overflow: visible; }
 .cfg-poster__art path {
   stroke: rgb(245 245 243 / 0.62);
@@ -192,7 +184,6 @@ html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
 }
 .cfg-view.is-live .cfg-hud::before,
 .cfg-view.is-live .cfg-hud::after { opacity: 1; }
-.cfg-view.is-live[data-mode='dusk'] .cfg-hud::after { opacity: 0.3; transition-duration: var(--dur-hero); }
 .cfg-hud > * { position: relative; z-index: 1; pointer-events: auto; }
 
 .cfg-hint {

@@ -121,7 +121,7 @@ const scrollTo = (p, sel, dy = 0) => p.evaluate(([sel, dy]) => { const e = docum
 
   // 6. Option notes: every note has its subject
   {
-    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
+    const c = await gpu({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
     await p.goto(`${BASE}/design-your-adu/?studio-debug`, { waitUntil: 'load' });
     await p.waitForTimeout(2500);
     const notes = [];
@@ -136,7 +136,7 @@ const scrollTo = (p, sel, dy = 0) => p.evaluate(([sel, dy]) => { const e = docum
     const all = notes.flatMap((x) => x[1]);
     ok('notes have subjects (no "Some options are off", no lowercase start)', all.every((t) => !/Some options are off|^[a-z]/.test(t)), '');
     await c.close();
-    const c2 = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p2 = await c2.newPage();
+    const c2 = await gpu({ viewport: { width: 1440, height: 900 } }); const p2 = await c2.newPage();
     await p2.goto(`${BASE}/garage-conversion-los-angeles/#design-your-adu`, { waitUntil: 'load' });
     await p2.waitForTimeout(3000);
     console.log('section notes (garage):', JSON.stringify(await p2.evaluate(() => [...document.querySelectorAll('#design-your-adu [data-cfg-note]')].map((e) => e.dataset.cfgNote + ': ' + e.textContent).filter((t) => !t.endsWith(': ')))));
@@ -145,4 +145,5 @@ const scrollTo = (p, sel, dy = 0) => p.evaluate(([sel, dy]) => { const e = docum
 
   await browser.close();
   console.log(`${res.filter((r) => r[1]).length}/${res.length} passed`);
+  if (res.some((r) => !r[1])) process.exitCode = 1;
 })();
