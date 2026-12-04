@@ -56,7 +56,7 @@ export const LEVELS: readonly Level[] = ['essential', 'signature', 'luxe'];
 
 export const PACKAGES: Record<Level, { label: string; blurb: string }> = {
   essential: { label: 'Essential', blurb: 'Clean, durable, budget-smart' },
-  signature: { label: 'Signature', blurb: 'Our most popular level' },
+  signature: { label: 'Signature', blurb: 'Upgraded finishes inside and out' },
   luxe: { label: 'Luxe', blurb: 'Custom, high-end details' },
 };
 

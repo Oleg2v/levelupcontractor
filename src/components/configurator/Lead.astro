@@ -4,9 +4,20 @@
  * contact fields and a thank-you view. Used by the "Design your ADU" section and by the ADU
  * Studio page; behaviour in ./form.ts (which moves it to <body> on init), styles in ./lead.css.
  *
- * DEMO: nothing is sent anywhere (see form.ts).
+ * DEMO: nothing is sent anywhere (see form.ts); it stays so until the Zoho connection.
  */
 import { company } from '../../data/site';
+import { href } from '../../data/routes';
+import { textHtml } from '../../data/holds';
+import contact from '../../content/pages/contact-us.json';
+
+// The SMS consent of their Zoho form, word for word (as /contact-us/ shows it: ContactSheet.astro).
+// Never pre-checked, never required; the links work once the legal pages are built.
+type ZohoField = { type: string; text?: string; links?: { text: string; href: string }[] };
+const zoho = (contact.blocks as { type: string; fields?: ZohoField[] }[]).find((b) => b.type === 'form');
+const consent = zoho?.fields?.find((f) => f.type === 'checkbox');
+if (!consent?.text) throw new Error('Lead: their form has no SMS consent text');
+const consentHtml = textHtml(consent.text, (consent.links ?? []).map((l) => ({ ...l, href: href(l.href, '') })).filter((l) => l.href));
 
 interface Props {
   /** The design as first rendered; form.ts rewrites these lines each time the sheet opens. */
@@ -90,6 +101,13 @@ const {
             <textarea id="cfg-lead-message" name="message" rows="2" maxlength="1000"></textarea>
           </div>
         )}
+        <label class="cfg-consent">
+          <input class="cfg-consent__box" type="checkbox" name="sms_consent" value="yes" />
+          <span set:html={consentHtml} />
+        </label>
+        <p class="cfg-lead__error" data-cfg-lead-error role="alert" hidden>
+          Something went wrong sending your request. Please call us at <a class="link" href={company.phoneHref}>{company.phone}</a>.
+        </p>
         <button class="btn btn--accent cfg-lead__submit" type="submit">
           <span class="btn__label">{submit}</span>
           <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>

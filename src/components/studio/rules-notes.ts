@@ -1,5 +1,5 @@
 /**
- * ADU Studio: the one-line legal notes, exactly as Ray wrote them in his studio. They sit apart
+ * ADU Studio: the one-line legal notes, as Ray wrote them in his studio (the AB 956 line as corrected by the fact-check, see ./rules.ts). They sit apart
  * from the long summaries in ./rules.ts because the homepage section shows them too (a JADU's
  * kitchen and size). Change them only from a checked source, together with ./rules.ts.
  */
@@ -8,7 +8,7 @@
 export const LEGAL_NOTES = {
   jaduKitchen: 'JADUs use an efficiency kitchen',
   jaduSize: 'JADUs are 500 sq ft or less',
-  twoCap: 'Each ADU can be limited to 800 sq ft under AB 956.',
+  twoCap: 'Under AB 956 your city can’t set a floor area limit below 800 sq ft.',
   /** drawn on the site plan */
   setbacks: '4′ setbacks',
 } as const;

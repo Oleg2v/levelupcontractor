@@ -403,13 +403,15 @@ export function initStudio(root: HTMLElement) {
   });
 
   // ---- lead form ----
-  // DEMO: nothing is sent (see ../configurator/form.ts). What would be sent is handed to the page
-  // as an `adu:lead` event, so that connecting the CRM later is one listener.
+  // DEMO: nothing is sent (see ../configurator/form.ts). Once a lead is delivered, what was sent
+  // is handed to the page as an `adu:lead` event.
+  // DEMO: the delivery. Nothing is connected yet, so it answers true without sending anything.
+  let deliver = (_lead: Record<string, unknown>): Promise<boolean> => Promise.resolve(true);
   const bar = $('[data-st-bar]');
   let leadOpen = false;
   const lead = initLeadForm(document.querySelector<HTMLElement>('[data-cfg-lead]')!, {
     onOpenChange: (open) => { leadOpen = open; showBar(); },
-    onSubmit: (f) => {
+    onSubmit: async (f) => {
       const detail = {
         ...f,
         lead_source: 'Website - ADU configurator',
@@ -423,7 +425,9 @@ export function initStudio(root: HTMLElement) {
         design_link: shareUrl(),
         page: location.pathname,
       };
-      window.dispatchEvent(new CustomEvent('adu:lead', { detail }));
+      const sent = await deliver(detail);
+      if (sent) window.dispatchEvent(new CustomEvent('adu:lead', { detail }));
+      return sent;
     },
   });
   for (const b of $$('[data-st-send]')) {
@@ -481,6 +485,6 @@ export function initStudio(root: HTMLElement) {
   else no3d();
 
   if (/[?&]studio-debug\b/.test(location.search)) {
-    (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get stage() { return stage; }, shareUrl };
+    (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get stage() { return stage; }, shareUrl, set deliver(fn: typeof deliver) { deliver = fn; } };
   }
 }

@@ -3,9 +3,9 @@
  * sheet on phones, side panel on desktop) with focus management, validation and a
  * success state. No prices: Ray prices the exact design at the free consultation.
  *
- * DEMO: nothing is sent anywhere. In production the submit handler would POST the
- * contact details plus the design (AduConfig) to Level Up's CRM (or a serverless
- * endpoint that forwards to it) and only show the success state on a 2xx response.
+ * DEMO: nothing is sent anywhere, like every form on the preview, until the Zoho connection.
+ * It is ready for it: the caller's onSubmit delivers the lead and resolves true or false, and the
+ * thank-you view only shows on true.
  */
 import { lockScroll } from '../../scripts/smooth';
 import { reducedMotion } from '../../scripts/motion';
@@ -38,10 +38,12 @@ const RULES: Record<string, Rule> = {
 export interface LeadFormOptions {
   onOpenChange?: (open: boolean) => void;
   /**
-   * Called with the form's values once they are valid, before the thank-you view. This is where
-   * the caller adds the design to what would be sent (the studio page: its summary and link).
+   * Delivers the lead: called with the form's values once they are valid; the caller adds the
+   * design. Resolves true when the lead was delivered: only then does the thank-you view show.
+   * On false (or a rejection) the form stays as typed, with an error and the phone number.
+   * DEMO: nothing is connected yet, so the callers resolve true without sending anything.
    */
-  onSubmit?: (fields: Record<string, string>) => void;
+  onSubmit?: (fields: Record<string, string>) => Promise<boolean>;
 }
 
 export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
@@ -100,6 +102,8 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
       const err = document.getElementById(`${f.id}-err`);
       if (err) err.textContent = '';
     });
+    const err = root.querySelector<HTMLElement>('[data-cfg-lead-error]');
+    if (err) err.hidden = true;
     formView.hidden = false;
     formView.classList.remove('is-out');
     doneView.hidden = true;
@@ -200,18 +204,36 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
     void document.fonts?.load('1em "Brand Script"', fields[0].value).catch(() => {});
   });
 
-  form.addEventListener('submit', (e) => {
+  const errorEl = root.querySelector<HTMLElement>('[data-cfg-lead-error]');
+  const submitBtn = form.querySelector<HTMLButtonElement>('[type="submit"]');
+  let sending = false;
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (sending) return;
     attempted = true;
     const invalid = fields.filter((f) => !validate(f));
     if (invalid.length) {
       invalid[0].focus();
       return;
     }
-    // DEMO — no network request. Production: POST { contact, config } to the CRM here.
-    opts.onSubmit?.(Object.fromEntries(Array.from(new FormData(form), ([k, v]) => [k, String(v).trim()])));
-    (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'adu_configurator' });
-    (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Lead');
+    // DEMO: no network request here. The caller's onSubmit is where the lead will be delivered
+    // (the Zoho connection); the thank-you view only follows a confirmed delivery.
+    sending = true;
+    submitBtn?.setAttribute('aria-busy', 'true');
+    if (errorEl) errorEl.hidden = true;
+    let ok = false;
+    try {
+      ok = opts.onSubmit ? await opts.onSubmit(Object.fromEntries(Array.from(new FormData(form), ([k, v]) => [k, String(v).trim()]))) : true;
+    } catch {
+      ok = false;
+    }
+    sending = false;
+    submitBtn?.removeAttribute('aria-busy');
+    if (!ok) {
+      // what was typed stays; the error is announced (role="alert") and offers the phone
+      if (errorEl) { errorEl.hidden = false; errorEl.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     const first = fields[0].value.trim().split(/\s+/)[0] || '';
     setText('[data-cfg-lead-first]', first ? `, ${first}` : '');
     panel.style.minHeight = `${panel.offsetHeight}px`; // no jump between the two views
