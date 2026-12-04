@@ -11,7 +11,7 @@
 import { idle, yieldToMain } from '../../scripts/lazy';
 import { reducedMotion } from '../../scripts/motion';
 import { initLeadForm } from '../configurator/form';
-import { placeIndicators, touchRange, webglAvailable } from '../configurator/widgets';
+import { glTier, placeIndicators, touchRange } from '../configurator/widgets';
 import { AREAS, LOT_RANGE, PACKAGES, TYPES, defaultState, type Area, type Extra, type State } from './data';
 import { CHOICES, SPECS } from './options';
 import { LEGAL_NOTES, RULES } from './rules';
@@ -403,9 +403,9 @@ export function initStudio(root: HTMLElement) {
   });
 
   // ---- lead form ----
-  // DEMO: nothing is sent (see ../configurator/form.ts). Once a lead is delivered, what was sent
-  // is handed to the page as an `adu:lead` event.
-  // DEMO: the delivery. Nothing is connected yet, so it answers true without sending anything.
+  // DEMO: nothing is sent (see ../configurator/form.ts): `deliver` is where the lead will go, and
+  // until it is connected it answers true without sending anything. A delivered lead is handed
+  // to the page as an `adu:lead` event.
   let deliver = (_lead: Record<string, unknown>): Promise<boolean> => Promise.resolve(true);
   const bar = $('[data-st-bar]');
   let leadOpen = false;
@@ -455,7 +455,7 @@ export function initStudio(root: HTMLElement) {
       scene = await import('./scene/full');
       await yieldToMain();
       stage = new scene.Stage({
-        canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), avoid,
+        canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid,
         onReady: () => stageEl.classList.add('is-live'),
         onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },
       });
@@ -481,7 +481,8 @@ export function initStudio(root: HTMLElement) {
   refreshViewer();
   placeIndicators(groups, true);
   checkOptions();
-  if (webglAvailable()) void idle(600).then(load3d);
+  const gl = glTier();
+  if (gl !== 'none') void idle(600).then(load3d);
   else no3d();
 
   if (/[?&]studio-debug\b/.test(location.search)) {

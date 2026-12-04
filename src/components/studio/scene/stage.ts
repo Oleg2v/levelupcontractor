@@ -7,7 +7,7 @@
  * material), and the buffers of the previous design are disposed on every rebuild.
  */
 import {
-  ACESFilmicToneMapping, DirectionalLight, Group, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PointLight,
+  ACESFilmicToneMapping, BasicShadowMap, DirectionalLight, Group, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PointLight,
   SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import type { State } from '../data';
@@ -22,6 +22,8 @@ export interface StageOpts {
   state: State;
   mode?: Mode;
   reducedMotion?: boolean;
+  /** A software renderer: one pixel per CSS pixel, no antialiasing, plain shadows, no turn-in or glides. */
+  soft?: boolean;
   /** Called once, after the first frame is on screen. */
   onReady?: () => void;
   /** Called the first time the visitor moves the camera. */
@@ -70,9 +72,9 @@ export class Stage {
   frames = 0;
 
   constructor(private o: StageOpts) {
-    const r = this.renderer = new WebGLRenderer({ canvas: o.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new WebGLRenderer({ canvas: o.canvas, antialias: !o.soft, alpha: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true;
-    r.shadowMap.type = PCFShadowMap;
+    r.shadowMap.type = o.soft ? BasicShadowMap : PCFShadowMap;
     r.shadowMap.autoUpdate = false;
     r.outputColorSpace = SRGBColorSpace;
     r.toneMapping = ACESFilmicToneMapping;
@@ -83,7 +85,7 @@ export class Stage {
     this.sun.castShadow = true;
     const sc = this.sun.shadow.camera;
     sc.left = sc.bottom = -75; sc.right = sc.top = 75; sc.near = 10; sc.far = 260;
-    const small = this.phone();
+    const small = this.phone() || !!o.soft;
     this.sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.25;
     this.fill.position.set(-60, 40, -30);
@@ -103,7 +105,22 @@ export class Stage {
     io.observe(o.canvas);
     const vis = () => { if (document.hidden) this.visible = false; else { this.visible = true; io.unobserve(o.canvas); io.observe(o.canvas); } };
     document.addEventListener('visibilitychange', vis);
-    this.off.push(() => ro.disconnect(), () => io.disconnect(), () => document.removeEventListener('visibilitychange', vis));
+    // A lost GPU context (a phone under memory pressure, a driver reset): three.js stops drawing
+    // and sets itself up again when the context comes back, then uploads everything anew. What
+    // was on the GPU is let go while the context is gone (deletes are no-ops then): let go after
+    // the restore, three.js would ask the new context to delete things it never had.
+    const lost = () => {
+      cancelAnimationFrame(this.raf); this.raf = 0; this.dirty = true;
+      for (const m of this.world.children) if (m instanceof Mesh) m.geometry.dispose();
+      this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
+    };
+    const restored = () => { this.renderer.shadowMap.needsUpdate = true; this.request(); };
+    o.canvas.addEventListener('webglcontextlost', lost);
+    o.canvas.addEventListener('webglcontextrestored', restored);
+    this.off.push(
+      () => ro.disconnect(), () => io.disconnect(), () => document.removeEventListener('visibilitychange', vis),
+      () => o.canvas.removeEventListener('webglcontextlost', lost), () => o.canvas.removeEventListener('webglcontextrestored', restored),
+    );
     this.resize();
   }
 
@@ -186,7 +203,7 @@ export class Stage {
     const w = p.clientWidth, h = p.clientHeight;
     if (!w || !h || (w === this.w && h === this.h)) return;
     this.w = w; this.h = h;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.phone() ? 1.5 : 2));
+    this.renderer.setPixelRatio(this.o.soft ? 1 : Math.min(window.devicePixelRatio || 1, this.phone() ? 1.5 : 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -213,7 +230,8 @@ export class Stage {
     if (!this.visible || !this.w) return;
     const c = this.cur, g = this.goal;
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
-    const k = this.o.reducedMotion ? 1 : 1 - Math.exp(-dt * 7.7);
+    // (a software renderer draws a frame in ~50 ms: the camera goes straight to its goal there)
+    const k = this.o.reducedMotion || this.o.soft ? 1 : 1 - Math.exp(-dt * 7.7);
     c.theta += (g.theta - c.theta) * k; c.phi += (g.phi - c.phi) * k; c.r += (g.r - c.r) * k; c.ty += (g.ty - c.ty) * k;
     const moving = Math.abs(g.theta - c.theta) + Math.abs(g.phi - c.phi) + Math.abs(g.r - c.r) / 50 + Math.abs(g.ty - c.ty) / 50 > 0.0004;
     if (!moving) Object.assign(c, g);
@@ -327,7 +345,7 @@ export class Stage {
     if (first) {
       this.cur.phi = this.goal.phi;
       // a short turn into place shows that the model is 3D (the original turned forever)
-      if (!this.o.reducedMotion && !this.touched) this.cur.theta = this.goal.theta - 0.45;
+      if (!this.o.reducedMotion && !this.o.soft && !this.touched) this.cur.theta = this.goal.theta - 0.45;
     }
     // shadows: fit the sun's frustum to the model
     const sc = this.sun.shadow.camera, B = Math.max(60, this.span * 0.75);
