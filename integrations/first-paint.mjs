@@ -164,7 +164,7 @@ export default function firstPaint(options = {}) {
         const findings = [];
 
         for (const rel of pages) {
-          if (ignore.includes(rel)) {
+          if (ignore.includes(rel.split(path.sep).join('/'))) {
             rows.push({ rel, note: 'ignored (firstPaint ignore option)' });
             continue;
           }
