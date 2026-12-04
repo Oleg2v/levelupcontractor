@@ -30,6 +30,7 @@ body {
 }
 
 img, picture, video, canvas, svg { display: block; max-width: 100%; }
+:is(img, picture, video, canvas, svg)[hidden] { display: none; } /* (the rule above would beat the attribute) */
 img { height: auto; }
 input, button, textarea, select { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }

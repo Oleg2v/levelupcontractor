@@ -292,7 +292,9 @@ export class Stage {
     if (v.width !== vw || v.height !== vh) { v.width = vw; v.height = vh; } else x.clearRect(0, 0, vw, vh);
     x.drawImage(src, 0, 0, vw, vh);
     this.veilFade?.cancel(); this.veilFade = null;
-    v.style.opacity = '1'; v.hidden = false;
+    // (shown and hidden with display: the site's base styles make every canvas display:block,
+    // which beats the hidden attribute)
+    v.style.opacity = '1'; v.style.display = 'block';
     this.veiled = true;
   }
   private unveil(): void {
@@ -301,7 +303,7 @@ export class Stage {
     if (!v) return;
     const a = this.veilFade = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' });
     // (hidden first, then the finished fade let go, so it never shows again at full opacity)
-    a.onfinish = () => { if (this.veilFade === a) { v.hidden = true; a.cancel(); this.veilFade = null; } };
+    a.onfinish = () => { if (this.veilFade === a) { v.style.opacity = '0'; v.style.display = 'none'; a.cancel(); this.veilFade = null; } };
   }
 
   /**
