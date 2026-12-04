@@ -248,7 +248,7 @@ export function initCompare(root: HTMLElement) {
     if (modeOf(current) !== 'pip') return;
     const inset = slide.querySelector<HTMLElement>('.is-inset');
     const which = inset?.dataset.pip === 'after' ? 'after' : 'before';
-    swapBtn.setAttribute('aria-label', `Show the ${which} photo large`);
+    swapBtn?.setAttribute('aria-label', `Show the ${which} photo large`);
   }
 
   function activate(i: number, focus = false) {
@@ -286,7 +286,7 @@ export function initCompare(root: HTMLElement) {
 
     // Reduced motion, or a tab chosen before the frame's own reveal ran: switch in place
     // (the reveal then brings in whichever pair is current).
-    if (rm || stage.hasAttribute('data-pre')) {
+    if (rm || stage?.hasAttribute('data-pre')) {
       prev.classList.remove('is-active');
       next.classList.add('is-active');
       prevCap.classList.remove('is-active');

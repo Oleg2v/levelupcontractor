@@ -5,3 +5,10 @@ dist/
 *.log
 .env
 .env.*
+
+# 3D work: local caches, Blender files, raw downloads (see 3d/README.md)
+3d/.cache/
+*.blend
+*.blend1
+*.hdr
+*.exr
