@@ -110,7 +110,6 @@ export function initStudio(root: HTMLElement) {
   }
   function flush() {
     raf = 0;
-    placeIndicators(groups);
     const what = need;
     need = 'none';
     if (view === 'plan') renderPlan();
@@ -119,6 +118,7 @@ export function initStudio(root: HTMLElement) {
       else build();
     }
     refreshViewer();
+    placeIndicators(groups);
     checkOptions();
   }
   function build() {
@@ -280,6 +280,7 @@ export function initStudio(root: HTMLElement) {
   function setView(v: View) {
     if (v !== 'plan' && !is3d) v = 'plan';
     view = v;
+    root.dataset.stView = v;
     for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === v;
     need = 'all';
     if (!raf) raf = requestAnimationFrame(flush);
@@ -300,7 +301,7 @@ export function initStudio(root: HTMLElement) {
   function avoid() {
     if (avoidCache) return avoidCache;
     const o = tagsEl.getBoundingClientRect();
-    avoidCache = $$('.st-tabs, .st-mode, .st-levels, .st-chip, .st-cam')
+    avoidCache = $$(`.st-tabs, .st-mode, .st-levels, .st-chip, .st-cam${turned ? '' : ', .st-hint'}`)
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0)
       .map((r) => ({ x: r.left - o.left - 4, y: r.top - o.top - 4, w: r.width + 8, h: r.height + 8 }));
@@ -452,7 +453,7 @@ export function initStudio(root: HTMLElement) {
       stage = new scene.Stage({
         canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), avoid,
         onReady: () => stageEl.classList.add('is-live'),
-        onInteract: () => { turned = true; stageEl.classList.add('is-touched'); },
+        onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },
       });
       if (link.found && link.view.angle !== undefined) { stage.angle = link.view.angle; turned = true; }
       await yieldToMain();

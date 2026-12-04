@@ -339,10 +339,13 @@ export class Stage {
     if (first) {
       // Compile the shaders off the main thread where the browser can, then show the first frame.
       this.built = true;
-      this.compiling = true;
-      const done = () => { this.compiling = false; this.request(); };
-      this.renderer.compileAsync(this.scene, this.camera).then(done, done);
-    } else this.request();
+      if (this.renderer.extensions.has('KHR_parallel_shader_compile')) {
+        this.compiling = true;
+        const done = () => { this.compiling = false; this.request(); };
+        this.renderer.compileAsync(this.scene, this.camera).then(done, done);
+      }
+    }
+    this.request();
   }
 
   /** Numbers for the checks: what the renderer holds and how much it has drawn. */

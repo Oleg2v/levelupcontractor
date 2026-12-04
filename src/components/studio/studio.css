@@ -62,9 +62,10 @@ html:not(.js) .st-loading { display: none; }
 }
 .st-pill[aria-pressed='true'] { background: var(--c-brand); color: var(--c-ink); }
 .st-pill:focus-visible, .st-cam__btn:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
+.st-mode { justify-self: end; }
 .st-chip { display: none; }
 .st-chip .cfg-chip__time { color: var(--c-on-dark); }
-.st-cam { grid-area: cam; display: none; gap: 0.35rem; }
+.st-cam { grid-area: cam; justify-self: end; display: none; gap: 0.35rem; }
 .st-cam__btn {
   display: grid;
   place-items: center;
@@ -83,6 +84,7 @@ html:not(.js) .st-loading { display: none; }
 }
 /* the floor plan needs no light, camera or hint */
 .st[data-st-view='plan'] :is(.st-mode, .st-cam, .st-chip, .st-hint) { display: none; }
+.st[data-st-view='plan'] .st-view.cfg-view .cfg-sky { opacity: 0; }
 .st[data-st-view='plan'] .cfg-hud::before,
 .st[data-st-view='plan'] .cfg-hud::after { opacity: 0; }
 .st-view.is-static .st-mode { display: none; }
@@ -333,12 +335,13 @@ html:not(.js) .st-loading { display: none; }
   justify-content: center;
   width: 100%;
   min-height: 0;
-  padding: 0.6rem 0.5rem 0.55rem;
+  /* (phones: the drawing keeps clear of the site's bar, which slides over the sticky view) */
+  padding: calc(var(--nav-h) - 0.5rem) 0.5rem 0.55rem;
   border-radius: var(--radius-l);
   background: #ece8e0;
 }
 .st-plan__svg { flex: 1 1 0; width: 100%; min-height: 0; fill: #1f1d1a; font-family: var(--f-heading); }
-.st-plan__name { font-weight: 700; fill: #1f1d1a; }
+.st-plan__name { font-weight: 700; fill: #1f1d1a; paint-order: stroke; stroke: #f5f2ec; stroke-width: 0.3px; stroke-linejoin: round; }
 .st-plan__dim { fill: #6d665c; }
 .st-plan__dimline line { stroke: #9a9286; stroke-width: 0.07; }
 .st-plan__dimline text { font-size: 0.9px; font-weight: 600; fill: #6d665c; }
