@@ -154,22 +154,31 @@ export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: 
   range.addEventListener('pointercancel', end); // the browser took the gesture: it is a scroll
 }
 
-/** Track fine pointer values during a size gesture while keeping the control's keyboard step. */
+/** A track click chooses a destination; only moving the thumb drives the footprint directly. */
 export function sizeGesture(range: HTMLElement, slider: HTMLInputElement, settle: () => void): () => boolean {
-  let pointer: number | null = null;
+  let pointer: { id: number; startX: number; dragging: boolean } | null = null;
   const step = slider.step;
+  const thumb = range.querySelector<HTMLElement>('.cfg-range__thumb');
   range.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || pointer !== null) return;
-    pointer = e.pointerId;
+    const rect = thumb?.getBoundingClientRect();
+    const grabbed = !!rect && e.clientX >= rect.left && e.clientX <= rect.right;
+    pointer = { id: e.pointerId, startX: e.clientX, dragging: grabbed };
     slider.step = '1';
   });
+  window.addEventListener('pointermove', (e) => {
+    if (pointer?.id !== e.pointerId) return;
+    if (Math.abs(e.clientX - pointer.startX) >= 3) pointer.dragging = true;
+    if (pointer.dragging) range.classList.add('is-dragging');
+  }, { capture: true, passive: true });
   const end = (e: PointerEvent) => {
-    if (e.pointerId !== pointer) return;
+    if (e.pointerId !== pointer?.id) return;
     pointer = null;
+    range.classList.remove('is-dragging');
     slider.step = step;
     settle();
   };
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
-  return () => pointer !== null;
+  return () => pointer?.dragging ?? false;
 }

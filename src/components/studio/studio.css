@@ -31,6 +31,8 @@
 .st-plan[hidden] { display: none; }
 .st-view.has-levels .st-plan { padding-bottom: calc(var(--cfg-cap) + 7.5rem); }
 .st-view .cfg-canvas:focus-visible { outline: 2px solid var(--c-brand); outline-offset: -4px; }
+/* A delayed cursor covers labels on the canvas and looks like a second thumb on the size track. */
+body:has([data-st-canvas]:hover, .st .cfg-range:hover) > .cursor { visibility: hidden; }
 
 .st-hud {
   grid-template: 'hint hint' 1fr 'levels levels' auto 'tabs mode' auto / minmax(0, 1fr) auto;

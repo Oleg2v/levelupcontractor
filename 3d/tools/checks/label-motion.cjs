@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
   });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    if (process.env.REAL_GPU !== '1') await page.addInitScript({ path: require('node:path').join(__dirname, '../fakegpu.js') });
     await page.goto((process.env.BASE || 'http://127.0.0.1:4399') + '/design-your-adu/?studio-debug');
     await page.waitForFunction(() => {
       const s = window.__studio?.stage;

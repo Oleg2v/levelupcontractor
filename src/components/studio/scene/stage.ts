@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { State } from '../data';
 import { Builder, type Bounds, type LabelKind, type Decoration, type Footprint } from './batch';
+import type { PhotoSky } from './photo-sky';
 import type { Garden } from './garden';
 import type { LookTier } from './look-assets';
 import type { Framing } from './build';
@@ -107,8 +108,8 @@ const rank = (k: LabelKind, inside: boolean) => (k === 'house' && !inside ? 0.5 
 /**
  * Where a label may go when its own spot is taken, as offsets from its point in label widths and
  * heights: the names of homes and lots up to 3.6 heights up or down and most of a width to the
- * side (a thin line then joins the label to its point), a room's name only a little (it stays in
- * its room). The nearest free one wins.
+ * side. Small rooms also use that range so neighboring names can stagger with leaders. A larger
+ * room's name stays close to its center. The nearest free spot wins.
  */
 const SHIFTS = {
   far: [0, 0.2, -0.2, 0.38, -0.38, 0.6, -0.6, 0.85, -0.85].flatMap((x) => Array.from({ length: 19 }, (_, i) => [x, (i - 9) * 0.4] as [number, number])),
@@ -152,6 +153,7 @@ export class Stage {
   private pool: HTMLSpanElement[] = [];
   private retiring = new Map<Tag, { from: number; start: number; until: number }>();
   private mode: Mode;
+  private photoSky?: PhotoSky;
   private skyDay = skyGradient('day');
   private skyDusk = skyGradient('dusk');
   private sky = new CanvasTexture(this.skyDay.cloneNode() as HTMLCanvasElement);
@@ -167,6 +169,7 @@ export class Stage {
   private targetY = 8;
   private inside = false;
   private built = false;
+  private designType?: State['type'];
   private visible = true;
   private dirty = false;
   private raf = 0;
@@ -283,11 +286,11 @@ export class Stage {
   // ---------- camera / interaction ----------
   private bind(): void {
     const c = this.o.canvas;
-    const pts = new Map<number, { x: number; y: number; type: string }>();
+    const pts = new Map<number, { x: number; y: number; startX: number; startY: number; orbit: boolean }>();
     let pinch = 0;
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, orbit: e.pointerType !== 'touch' });
       pinch = 0;
     };
     const move = (e: PointerEvent) => {
@@ -302,11 +305,17 @@ export class Stage {
         pinch = dist;
         return;
       }
+      // A vertical touch scrolls the page. Once a horizontal swipe owns the gesture,
+      // its vertical component can lower the camera to the horizon or return overhead.
+      if (!p.orbit) {
+        const across = Math.abs(p.x - p.startX);
+        if (across < 8 || across <= Math.abs(p.y - p.startY)) return;
+        p.orbit = true;
+      }
       this.interacted();
       this.goal.theta -= dx * 0.009;
-      // (a finger moves the page up and down; a mouse or a pen also tilts the camera)
-      if (p.type !== 'touch') this.goal.phi = clamp(this.goal.phi - dy * 0.006, 0.15, 1.42);
-      if (p.type === 'mouse') c.setPointerCapture?.(e.pointerId);
+      this.goal.phi = clamp(this.goal.phi - dy * 0.006, 0.15, 1.42);
+      if (e.pointerType === 'mouse') c.setPointerCapture?.(e.pointerId);
       this.request();
     };
     const end = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = 0; };
@@ -319,6 +328,11 @@ export class Stage {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') this.rotateBy(-0.3);
       else if (e.key === 'ArrowRight') this.rotateBy(0.3);
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        this.interacted();
+        this.goal.phi = clamp(this.goal.phi + (e.key === 'ArrowUp' ? .16 : -.16), .15, 1.42);
+        this.request();
+      }
       else if (e.key === '+' || e.key === '=') this.zoomBy(0.85);
       else if (e.key === '-') this.zoomBy(1.18);
       else if (e.key === '0') this.resetView();
@@ -631,7 +645,7 @@ export class Stage {
 
   private async enrich(tier: LookTier): Promise<void> {
     try {
-      const [{ loadLook }, { Garden }] = await Promise.all([import('./look-assets'), import('./garden')]);
+      const [{ loadLook, PhotoSky }, { Garden }] = await Promise.all([import('./look-assets'), import('./garden')]);
       if (this.lookAbort.signal.aborted) return;
       const assets = await loadLook(tier, this.renderer, this.lookAbort.signal);
       window.clearTimeout(this.revealTimer);
@@ -649,6 +663,11 @@ export class Stage {
       this.garden.update(1);
       this.mats.enhance(assets);
       this.scene.environment = assets.environment;
+      if (assets.clouds) {
+        this.photoSky = new PhotoSky(assets.clouds, this.camera);
+        this.scene.add(this.photoSky);
+        this.scene.background = null;
+      }
       this.geometry.syncMaterials();
       this.lookState = 'ready';
       this.renderer.shadowMap.needsUpdate = true;
@@ -663,6 +682,7 @@ export class Stage {
 
   /** A single small, opaque strip avoids a dark gap between two independently fading skies. */
   private paintSky(): void {
+    if (this.photoSky) { this.photoSky.dusk(this.duskAmount); return; }
     if (this.duskAmount === this.drawnDusk) return;
     const ctx = (this.sky.image as HTMLCanvasElement).getContext('2d')!;
     ctx.globalAlpha = 1; ctx.drawImage(this.skyDay, 0, 0);
@@ -818,7 +838,7 @@ export class Stage {
     // New labels are measured once; retained labels already have their size and candidate spots.
     for (const t of this.tags) if (!t.w) {
       t.w = t.el.offsetWidth; t.h = t.el.offsetHeight;
-      const far = t.kind !== 'room' && t.kind !== 'small';
+      const far = t.kind !== 'room';
       t.spots = SHIFTS[far ? 'far' : 'near'].map(([x, y]) => [Math.round(x * t.w), Math.round(y * t.h)] as [number, number])
         .sort((a, b) => Math.hypot(a[0] * 0.7, a[1]) - Math.hypot(b[0] * 0.7, b[1]) || a[1] - b[1]);
     }
@@ -844,11 +864,11 @@ export class Stage {
     const kept: Rect[] = [];
     /** points along the lines drawn so far */
     const inked: { x: number; y: number }[] = [];
-    // (the points the names of homes and lots stand for: no other label or line may cover one,
+    // (the points the names of homes, lots and small rooms stand for: no other label or line may cover one,
     // or that name could only be shown with its line starting under the other label)
     const at = this.tags.map((t) => {
       v.copy(layout?.targets.get(t) || t.p).add(layout?.world || this.world.position).project(layout?.camera || this.camera);
-      return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: v.z < 1, far: t.kind !== 'room' && t.kind !== 'small' };
+      return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: v.z < 1, far: t.kind !== 'room' };
     });
     const pins = at.filter((p) => p.on && p.far && p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h);
     const inBox = (p: { x: number; y: number }, q: Rect, m = 0) => p.x > q.x - m && p.x < q.x + q.w + m && p.y > q.y - m && p.y < q.y + q.h + m;
@@ -1151,6 +1171,8 @@ export class Stage {
     const previousLight = this.captureLight();
     const light = this.lightMotion && { from: previousLight, remaining: Math.max(1, this.lightMotion.start + this.lightMotion.duration - now) };
     const first = !this.built;
+    const typeChanged = !first && this.designType !== s.type;
+    this.designType = s.type;
     // If a pointer catches an in-flight change, keep its remaining time. Resetting the
     // camera and all matched parts directly to their destinations would jump on first input.
     const remaining = options.direct && this.transition ? Math.max(0, this.transition.start + this.transition.duration - now) : 0;
@@ -1239,10 +1261,14 @@ export class Stage {
     }
 
     if (!first && !direct) {
-      const wideRefit = Math.max(fromCamera.r, this.goal.r) > Math.min(fromCamera.r, this.goal.r) * 1.55;
+      const wideRefit = !remaining && (typeChanged || Math.max(fromCamera.r, this.goal.r) > Math.min(fromCamera.r, this.goal.r) * 1.55);
       // Building both batch sets can take a frame. Count motion after preparation so the
       // first visible frame starts at the displayed camera even on a complex multi-home lot.
-      this.transition = { start: performance.now(), duration: remaining || (wideRefit ? 650 : 500), wideRefit, progress: 0, camera: fromCamera, world: fromWorld, targetWorld, offset: fromOffset, targetOffset, labels: labelMotion, lamps: lampMotion, reveal };
+      const start = performance.now();
+      // Repeated drag events share the original deadline even when preparing the new
+      // geometry costs part of a frame. Otherwise the model can trail the pointer indefinitely.
+      const duration = remaining ? Math.max(1, now + remaining - start) : wideRefit ? 650 : 500;
+      this.transition = { start, duration, wideRefit, progress: 0, camera: fromCamera, world: fromWorld, targetWorld, offset: fromOffset, targetOffset, labels: labelMotion, lamps: lampMotion, reveal };
       if (this.w && this.h) this.camera.setViewOffset(this.w, this.h, ...fromOffset, this.w, this.h);
       this.garden?.update(0);
     } else {
@@ -1278,6 +1304,7 @@ export class Stage {
     this.geometry.dispose();
     this.textures.dispose();
     this.mats.dispose();
+    this.photoSky?.dispose();
     this.sky.dispose();
     this.renderer.dispose();
   }

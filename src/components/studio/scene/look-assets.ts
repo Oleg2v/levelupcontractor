@@ -10,11 +10,14 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+export { PhotoSky } from './photo-sky';
+
 export type LookTier = 'mid' | 'high';
 export type Surface = 'lawn' | 'concrete' | 'stucco' | 'cedar' | 'mulch';
 export interface LookAssets {
   tier: LookTier;
   environment: Texture;
+  clouds?: Texture;
   colors: Partial<Record<Surface, Texture>>;
   normals: Partial<Record<Surface, Texture>>;
   finishes: Partial<Record<Surface, Texture>>;
@@ -81,7 +84,11 @@ export async function loadLook(tier: LookTier, renderer: WebGLRenderer, signal: 
   const resources = new Set<Texture | BufferGeometry | Material>();
   const dispose = () => { for (const resource of resources) resource.dispose(); resources.clear(); };
   let environment!: Texture;
+  let clouds: Texture | undefined;
   const jobs: Promise<void>[] = [daylight(signal).then((probe) => { environment = probe; resources.add(probe); })];
+  jobs.push(images.loadAsync(url('clouds.webp')).then((image) => {
+    image.wrapS = RepeatWrapping; resources.add(image); clouds = image;
+  }).catch(() => { /* Keep the base sky if only the photograph is unavailable. */ }));
   const meshNames = ['shrub', 'shrub-round', 'periwinkle', 'entry-pot', 'patio-set'];
   if (tier === 'high') meshNames.push('island-tree');
   for (const name of meshNames) jobs.push(loader.loadAsync(url(name + '.glb')).then(({ scene }) => {
@@ -137,5 +144,5 @@ export async function loadLook(tier: LookTier, renderer: WebGLRenderer, signal: 
     void Promise.allSettled(jobs).then(dispose);
     throw error;
   } finally { signal.removeEventListener('abort', abort); }
-  return { tier, environment, colors, normals, finishes, models, trees, dispose };
+  return { tier, environment, clouds, colors, normals, finishes, models, trees, dispose };
 }

@@ -292,7 +292,6 @@ export class Builder {
       g.setAttribute('normal', new BufferAttribute(new Float32Array(b.nor), 3));
       g.setAttribute('uv', new BufferAttribute(new Float32Array(b.uv), 2));
       g.setIndex(new BufferAttribute(b.n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
-      g.computeBoundingSphere();
       out.push({ mat: key.slice(0, -2), cast: key.endsWith('1'), geometry: g });
     }
     this.buckets.clear();

@@ -41,10 +41,25 @@ const SCENARIOS = [
   ['sqft', 'drag the size slider from small to large and back', async (p) => {
     const r = await p.locator('#st-sqft').boundingBox();
     const y = r.y + r.height / 2;
-    await p.mouse.move(r.x + 4, y); await p.mouse.down();
-    for (let i = 0; i <= 40; i++) { await p.mouse.move(r.x + 4 + (r.width - 8) * i / 40, y); await sleep(25); }
-    for (let i = 40; i >= 10; i--) { await p.mouse.move(r.x + 4 + (r.width - 8) * i / 40, y); await sleep(25); }
-    await p.mouse.up();
+    const touch = VW < 600 ? await p.context().newCDPSession(p) : null;
+    const xAt = (i) => r.x + 14 + (r.width - 28) * i / 40;
+    const point = (i) => ({ x: xAt(i), y });
+    const move = async (i) => {
+      if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(i)] });
+      else await p.mouse.move(xAt(i), y);
+      await sleep(25);
+    };
+    const area = () => S(p, 'window.__studio.state.sqft');
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(0)] });
+    else { await p.mouse.move(xAt(0), y); await p.mouse.down(); }
+    for (let i = 1; i <= 10; i++) await move(i);
+    const low = await area();
+    for (let i = 11; i <= 40; i++) await move(i);
+    const peak = await area();
+    for (let i = 39; i >= 10; i--) await move(i);
+    if (touch) { await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await touch.detach(); }
+    else await p.mouse.up();
+    if (peak - low < 100 || peak - await area() < 100) throw new Error('The range did not resize the house in both directions');
   }],
   ['view', 'outside -> inside -> plan -> outside', async (p) => {
     for (const v of ['in', 'plan', 'out']) { await S(p, `window.__studio.setView('${v}')`); await sleep(1400); }
@@ -118,6 +133,13 @@ const SCENARIOS = [
     for (let i = 1; i <= 30; i++) { await p.mouse.move(cx - i * 12, cy + Math.sin(i / 5) * 10); await sleep(16); }
     await p.mouse.up();
   }],
+  ['type-reverse', 'interrupt a building change with a second type and return to the detached home', async (p) => {
+    for (const type of ['detached', 'attached', 'two', 'detached']) {
+      await p.evaluate(type => window.__studio.set('type', type), type);
+      await checkState(p, 'type', type);
+      await sleep(type === 'detached' ? 800 : 205);
+    }
+  }],
 ];
 
 const gray = (buf, box) => sharp(buf).extract(box).resize(96, 60, { fit: 'fill' }).grayscale().raw().toBuffer();
@@ -127,7 +149,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
 (async () => {
   const args = REAL ? ['--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const browser = await chromium.launch({ args });
-  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: VW < 600 });
   if (!REAL) await ctx.addInitScript({ path: FAKE });
   const p = await ctx.newPage();
   const errors = [];
@@ -225,7 +247,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     const row = { name, what, frames: g.length, captureOrderInversions: inversions, invalidCapture, endpointDiff: +endpointDiff.toFixed(2), flicker, blank, cut: REAL ? cut : `${cut.length} (SwiftShader: advisory)`, long: REAL ? long : 'n/a', activeSamples: REAL ? sampled.length : 'n/a', medianFps: REAL && medianMs ? +(1000 / medianMs).toFixed(1) : 'n/a', biggestStep: +biggestStep.toFixed(1), total: +total.toFixed(1) };
     report.push(row);
     const fail = flicker.length || blank.length || invalidCapture || (REAL &&
-      (cut.length || (report.length > 1 && long) || (medianMs && 1000 / medianMs < 58)));
+      (cut.length || (report.length > 1 && long) || !medianMs || 1000 / medianMs < 58));
     if (fail) bad++;
     console.log(`${fail ? 'FAIL' : 'ok  '} ${name.padEnd(6)} frames ${String(g.length).padStart(3)}  flicker [${flicker}]  blank [${blank}]  invalid ${invalidCapture}  cut ${REAL ? `[${cut}]` : row.cut}  long ${row.long}`);
   }

@@ -42,7 +42,7 @@ export const insideKit: InsideKit = {
   labels(c: Ctx, lv: Level, ox: number, oz: number): void {
     const lay = lv.lay!;
     for (const r of lay.rooms) {
-      if (r.kind === 'hall' || ((r.kind === 'closet' || r.kind === 'wic') && r.w * r.d < 30) || r.w < 3.4) continue;
+      if (r.kind === 'hall' || ((r.kind === 'closet' || r.kind === 'wic') && r.w * r.d < 30)) continue;
       c.b.label(r.name, ox + r.x + r.w / 2, lv.y + 4.6, oz + r.z + r.d / 2, r.kind === 'bed' ? 'room' : 'small');
     }
     for (const z of zoneLabels(lay)) c.b.label(z.name, ox + z.x, lv.y + 4.6, oz + z.z, 'room');

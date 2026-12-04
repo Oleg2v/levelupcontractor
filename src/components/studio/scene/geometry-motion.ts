@@ -14,7 +14,8 @@ interface Range {
   nor: Float32Array;
   uv: Float32Array;
   wipe?: Float32Array;
-  index: number[];
+  index: Uint16Array | Uint32Array;
+  vertexStart: number;
 }
 interface Shape {
   key: string;
@@ -25,12 +26,14 @@ interface Shape {
   opacity: number;
   directFade?: { from: number; to: number; start: number };
   section?: Section;
+  band?: { lo: number; hi: number };
 }
 interface Tween {
   current: Shape;
   from: Shape;
   to: Shape;
   leaving: boolean;
+  sectionAtEnd?: Section;
   rigid?: { a: Vector3; b: Vector3; qa: Quaternion; qb: Quaternion; localA: Float32Array[]; localB: Float32Array[] };
 }
 interface Batch {
@@ -49,13 +52,13 @@ interface Batch {
   pieces: { tween: Tween; range: number; vertex: number }[];
 }
 
-const copyRange = (r: Range): Range => ({ bucket: r.bucket, pos: r.pos.slice(), nor: r.nor.slice(), uv: r.uv.slice(), wipe: r.wipe?.slice(), index: r.index.slice() });
+const copyRange = (r: Range): Range => ({ ...r, pos: r.pos.slice(), nor: r.nor.slice(), uv: r.uv.slice(), wipe: r.wipe?.slice() });
 const copyShape = (s: Shape): Shape => ({ ...s, matrix: s.matrix.clone(), ranges: s.ranges.map(copyRange), directFade: s.directFade && { ...s.directFade } });
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const roof = (key: string) => key.split('/').some((part) => part.startsWith('roof-'));
-interface Section { lo: number; hi: number; reverse: boolean; vertical?: boolean }
-const alongSection = (x: number, y: number, z: number, vertical = false) => x + (vertical ? 0 : 1.4 * y) + 0.06 * z;
+interface Section { lo: number; hi: number; reverse: boolean; vertical?: boolean; axis?: 'x' | 'z' }
+const alongSection = (x: number, y: number, z: number, vertical = false, axis?: Section['axis']) => axis === 'x' ? x : axis === 'z' ? z : x + (vertical ? 0 : 1.4 * y) + 0.06 * z;
 
 /** One plane cuts the old envelope and reveals the rooms on its other side. Ranges are
  * shared across components so the roof, fascia, walls and glass stay physically connected. */
@@ -74,9 +77,9 @@ function sectionCoords(shape: Shape, section: Section): void {
   if (shape.section === section) return;
   shape.section = section;
   for (const r of shape.ranges) {
-    const coords = r.wipe = new Float32Array(r.pos.length / 3);
+    const coords = r.wipe ||= new Float32Array(r.pos.length / 3);
     for (let i = 0; i < coords.length; i++) {
-      const u = clamp((alongSection(r.pos[i * 3], r.pos[i * 3 + 1], r.pos[i * 3 + 2], section.vertical) - section.lo) / (section.hi - section.lo));
+      const u = clamp((alongSection(r.pos[i * 3], r.pos[i * 3 + 1], r.pos[i * 3 + 2], section.vertical, section.axis) - section.lo) / (section.hi - section.lo));
       coords[i] = section.reverse ? 1 - u : u;
     }
   }
@@ -86,7 +89,8 @@ function sectionCoords(shape: Shape, section: Section): void {
  * its walls. Reuse the sampled section when a visitor reverses a partially revealed unit. */
 function siteComponent(key: string): string | undefined {
   if (key.startsWith('unit-')) return key.slice(0, key.indexOf('/'));
-  if (key.startsWith('lot/') || (key.startsWith('site/') && !key.startsWith('site/existing-house/'))) return key;
+  if (key.startsWith('site/existing-house/')) return 'site/existing-house';
+  if (key.startsWith('lot/') || key.startsWith('site/')) return key;
 }
 
 /** The same home may move from its single-building coordinates to its position on a lot.
@@ -123,11 +127,101 @@ function floorSection(frame: FloorFrame, reverse: boolean): Section {
   return { lo: lo - 2, hi: hi + 2, vertical: true, reverse };
 }
 
-function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame): Shape {
+interface Jamb { key: string; at: number; width: number }
+interface Elevation { face: string; axis: 'x' | 'z'; side: string; jambs: Jamb[]; lo: number; hi: number }
+function elevations(shapes: Shape[]): Map<string, Elevation> {
+  const result = new Map<string, Elevation>();
+  for (const shape of shapes) {
+    const match = /^(.*\/elevation-([nsew])):[^/]*\/(.*)$/.exec(shape.key);
+    if (!match) continue;
+    const [, face, side, component] = match, id = shape.key.slice(0, -component.length - 1);
+    let e = result.get(id);
+    if (!e) { e = { face, side, axis: 'ns'.includes(side) ? 'x' : 'z', jambs: [], lo: Infinity, hi: -Infinity }; result.set(id, e); }
+    if (component.endsWith('/after-start') || component.endsWith('/before-end')) {
+      const axis = e.axis === 'x' ? 0 : 2;
+      for (const r of shape.ranges) for (let i = axis; i < r.pos.length; i += 3) { e.lo = Math.min(e.lo, r.pos[i]); e.hi = Math.max(e.hi, r.pos[i]); }
+    }
+    const opening = /-([nsew])-(?:window|slider|door|garage)-([\d.]+)-/.exec(component);
+    if (opening) e.jambs.push({ key: component, at: shape.matrix.elements[e.axis === 'x' ? 12 : 14], width: Number(opening[2]) });
+  }
+  return result;
+}
+function elevationFor(shape: Shape, lookup: Map<string, Elevation>): Elevation | undefined {
+  const start = shape.key.indexOf('/elevation-');
+  if (start >= 0) return lookup.get(shape.key.slice(0, shape.key.indexOf('/', start + 1)));
+}
+function elevationSection(e: Elevation, frame: FloorFrame, reverse: boolean): Section {
+  const lo = frame[e.axis], span = e.axis === 'x' ? frame.w : frame.d;
+  return { axis: e.axis, lo: lo - .25, hi: lo + span + .25, reverse };
+}
+
+/** Each solid pier stretches between two jambs. A window and both edges of its
+ * opening translate together, including while a neighboring window is replaced. */
+function jambProjection(e: Elevation, to: Elevation | undefined, a: FloorFrame, b: FloorFrame) {
+  const axis = e.axis, span = axis === 'x' ? 'w' : 'd';
+  const lo = Number.isFinite(e.lo) ? e.lo : a[axis], hi = Number.isFinite(e.hi) ? e.hi : a[axis] + a[span];
+  const start = lo + b[axis] - a[axis], end = hi + b[axis] + b[span] - a[axis] - a[span];
+  const knots = [[lo, start], [hi, end]];
+  for (const jamb of e.jambs) {
+    const dest = to?.jambs.find((j) => j.key === jamb.key)?.at ?? b[axis] + (jamb.at - a[axis]) * b[span] / a[span];
+    for (const offset of [-jamb.width / 2, jamb.width / 2]) knots.push([jamb.at + offset, dest + offset]);
+  }
+  knots.sort((a, b) => a[0] - b[0]);
+  if (knots.some((k, i) => i > 0 && k[1] < knots[i - 1][1])) {
+    // Rooms can switch sides or a second window can enter a narrow bay. Keep the
+    // donor facade internally ordered, distributing only its solid wall lengths.
+    const glazing = e.jambs.reduce((sum, j) => sum + j.width, 0);
+    const stretch = Math.max(0, end - start - glazing) / Math.max(.001, hi - lo - glazing);
+    let solidEdge = lo, nextEdge = start;
+    for (const jamb of [...e.jambs].sort((a, b) => a.at - b.at)) {
+      const left = jamb.at - jamb.width / 2;
+      nextEdge += (left - solidEdge) * stretch;
+      for (const k of knots) {
+        if (k[0] === left) k[1] = nextEdge;
+        if (k[0] === jamb.at + jamb.width / 2) k[1] = nextEdge + jamb.width;
+      }
+      solidEdge = jamb.at + jamb.width / 2; nextEdge += jamb.width;
+    }
+  }
+  return (p: number) => {
+    let i = 1;
+    while (i < knots.length - 1 && knots[i][0] < p) i++;
+    const [x, y] = knots[i - 1], [x1, y1] = knots[i];
+    return lerp(y, y1, (p - x) / Math.max(.00001, x1 - x));
+  };
+}
+
+/** Extend each face's original UV projection to its intermediate footprint, so a tile
+ * keeps its size while a wall pier moves with an opening that is being replaced. */
+function projectUVs(source: Range, mapped: Range): void {
+  const ab = new Vector3(), ac = new Vector3(), delta = new Vector3(), origin = new Vector3();
+  const index = source.index, uv = source.uv;
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i] - source.vertexStart, b = index[i + 1] - source.vertexStart, c = index[i + 2] - source.vertexStart;
+    origin.fromArray(source.pos, a * 3);
+    ab.fromArray(source.pos, b * 3).sub(origin); ac.fromArray(source.pos, c * 3).sub(origin);
+    const bb = ab.lengthSq(), bc = ab.dot(ac), cc = ac.lengthSq(), determinant = bb * cc - bc * bc;
+    if (determinant < 1e-12) continue;
+    for (let j = i; j < i + 3; j++) {
+      const k = index[j] - source.vertexStart, p = 3 * k;
+      delta.set(mapped.pos[p] - source.pos[p], mapped.pos[p + 1] - source.pos[p + 1], mapped.pos[p + 2] - source.pos[p + 2]);
+      const db = delta.dot(ab), dc = delta.dot(ac);
+      const x = (cc * db - bc * dc) / determinant, y = (bb * dc - bc * db) / determinant;
+      for (let axis = 0; axis < 2; axis++) {
+        const start = uv[2 * a + axis];
+        mapped.uv[2 * k + axis] = uv[2 * k + axis] + x * (uv[2 * b + axis] - start) + y * (uv[2 * c + axis] - start);
+      }
+    }
+  }
+}
+
+function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame, e?: Elevation, destination?: Elevation): Shape {
   if (!a || !b || (a.x === b.x && a.z === b.z && a.w === b.w && a.d === b.d && a.eave === b.eave)) return { ...shape };
   const sx = b.w / a.w, sz = b.d / a.d;
-  const projectX = (x: number) => b.x + (x - a.x) * sx;
-  const projectZ = (z: number) => b.z + (z - a.z) * sz;
+  const projectX = e?.axis === 'x' ? jambProjection(e, destination, a, b)
+    : (x: number) => e ? x + b.x - a.x + (e.side === 'e' ? b.w - a.w : 0) : b.x + (x - a.x) * sx;
+  const projectZ = e?.axis === 'z' ? jambProjection(e, destination, a, b)
+    : (z: number) => e ? z + b.z - a.z + (e.side === 's' ? b.d - a.d : 0) : b.z + (z - a.z) * sz;
   const isRoof = roof(shape.key);
   const projectY = (y: number) => {
     if (!a.eave || !b.eave) return y;
@@ -135,6 +229,18 @@ function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame): Shape {
     return a.eave > b.eave ? Math.min(y, b.eave) : y;
   };
   const mapped = copyShape(shape);
+  const origin = shape.matrix.elements;
+  if (shape.kind === 'rigid') {
+    // Move the jamb's anchor with the facade. Scaling its vertices with the footprint
+    // changes the width of the glazing, especially on the way to a two-home lot.
+    const dx = projectX(origin[12]) - origin[12], dz = projectZ(origin[14]) - origin[14];
+    const dy = /\/floor-[1-9]/.test(shape.key) ? b.eave - a.eave : 0;
+    mapped.matrix.elements[12] += dx; mapped.matrix.elements[13] += dy; mapped.matrix.elements[14] += dz;
+    for (const r of mapped.ranges) for (let i = 0; i < r.pos.length; i += 3) {
+      r.pos[i] += dx; r.pos[i + 1] += dy; r.pos[i + 2] += dz;
+    }
+    return mapped;
+  }
   mapped.matrix.elements[12] = projectX(mapped.matrix.elements[12]);
   mapped.matrix.elements[13] = projectY(mapped.matrix.elements[13]);
   mapped.matrix.elements[14] = projectZ(mapped.matrix.elements[14]);
@@ -143,6 +249,7 @@ function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame): Shape {
     r.pos[i + 1] = projectY(r.pos[i + 1]);
     r.pos[i + 2] = projectZ(r.pos[i + 2]);
   }
+  mapped.ranges.forEach((r, i) => projectUVs(shape.ranges[i], r));
   return mapped;
 }
 
@@ -182,8 +289,8 @@ function readShapes(snapshot: GeometrySnapshot, parts: Part[]): Shape[] {
     const pos = (position.array as Float32Array).subarray(r.vertexStart * 3, end * 3);
     const nor = (normal.array as Float32Array).subarray(r.vertexStart * 3, end * 3);
     const tex = (uv.array as Float32Array).subarray(r.vertexStart * 2, end * 2);
-    const index = Array.from({ length: r.indexCount }, (_, i) => g.index!.getX(r.indexStart + i) - r.vertexStart);
-    return { bucket: r.bucket, pos, nor, uv: tex, index };
+    const index = (g.index.array as Uint16Array | Uint32Array).subarray(r.indexStart, r.indexStart + r.indexCount);
+    return { bucket: r.bucket, pos, nor, uv: tex, index, vertexStart: r.vertexStart };
   };
   const shapes: Shape[] = [];
   for (const p of snapshot.parts.values()) if (p.ranges.length) {
@@ -220,7 +327,7 @@ function prepare(from: Shape, to: Shape, leaving: boolean, section?: Section): T
   }
   const fixed = from.ranges === to.ranges;
   const current = fixed ? { ...from } : copyShape(from), tween: Tween = { current, from, to, leaving };
-  if (!fixed && from.kind === 'rigid' && !leaving && from.opacity > 0) {
+  if (!fixed && from.kind === 'rigid') {
     const a = new Vector3(), b = new Vector3(), qa = new Quaternion(), qb = new Quaternion(), scale = new Vector3();
     from.matrix.decompose(a, qa, scale); to.matrix.decompose(b, qb, scale);
     tween.rigid = { a, b, qa, qb, localA: localPositions(from), localB: localPositions(to) };
@@ -238,9 +345,9 @@ function installRoofWipe(material: Material): void {
       .replace('#include <begin_vertex>', 'vRoofWipeCoord = roofWipeCoord; vRoofWipeCoverage = roofWipeCoverage;\n#include <begin_vertex>');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vRoofWipeCoord; varying float vRoofWipeCoverage;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vRoofWipeCoverage < 0.0001 || vRoofWipeCoord > vRoofWipeCoverage) discard;');
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vRoofWipeCoverage < 0.0001 || vRoofWipeCoord < 0.0 || vRoofWipeCoord > vRoofWipeCoverage) discard;');
   };
-  material.customProgramCacheKey = () => `${previousKey}|studio-roof-wipe-v1`;
+  material.customProgramCacheKey = () => `${previousKey}|studio-roof-wipe-v2`;
   material.needsUpdate = true;
 }
 
@@ -273,6 +380,7 @@ function syncSurface(target: Material, source: Material): void {
 }
 
 export class GeometryMotion {
+  private facadeBands: Shape[][] = [];
   private states: Shape[] = [];
   private tweens: Tween[] = [];
   private batches: Batch[] = [];
@@ -349,39 +457,54 @@ export class GeometryMotion {
       this.upload();
       return;
     }
+    // A drag can produce hundreds of named parts per frame. Only interrupted wipes can
+    // leave multiple candidates for a key; prefer the one that is already most visible.
+    const byKey = new Map<string, Shape[]>();
+    for (const shape of old) {
+      const candidates = byKey.get(shape.key);
+      if (candidates) candidates.push(shape);
+      else byKey.set(shape.key, [shape]);
+    }
+    for (const candidates of byKey.values()) if (candidates.length > 1) candidates.sort((a, b) => b.opacity - a.opacity);
+    const match = (next: Shape) => byKey.get(next.key)?.find((s) => !used.has(s) && compatible(s, next));
+    const getElevations = () => {
+      const previous = elevations(old), next = elevations(target);
+      return { previous, next, oldByFace: new Map([...previous.values()].map((e) => [e.face, e])), newByFace: new Map([...next.values()].map((e) => [e.face, e])) };
+    };
     if (direct) {
       const now = performance.now(), tweens: Tween[] = [];
       // Most slider frames keep the same topology. Preserve the existing GPU buffers and copy
       // just the newly solved coordinates into them, while keeping any running part fades.
       if (this.complete && target.length === old.length) {
-        const pairs: [Shape, Shape][] = [], matched = new Set<Shape>();
+        const pairs: [Shape, Shape][] = [];
         for (const next of target) {
-          const previous = old.find((s) => !matched.has(s) && s.key === next.key && compatible(s, next));
+          const previous = match(next);
           if (!previous) break;
-          matched.add(previous); pairs.push([previous, next]);
+          used.add(previous); pairs.push([previous, next]);
         }
         if (pairs.length === target.length) {
           for (const [previous, next] of pairs) {
             previous.matrix.copy(next.matrix);
-            for (let i = 0; i < previous.ranges.length; i++) {
-              previous.ranges[i].pos.set(next.ranges[i].pos);
-              previous.ranges[i].nor.set(next.ranges[i].nor);
-              previous.ranges[i].uv.set(next.ranges[i].uv);
-              if (previous.ranges[i].wipe && next.ranges[i].wipe) previous.ranges[i].wipe!.set(next.ranges[i].wipe!);
-            }
+            if (previous.section) next.ranges.forEach((r, i) => { r.wipe = previous.ranges[i].wipe; });
+            previous.ranges = next.ranges;
             if (previous.directFade?.to === 0) previous.directFade = { from: previous.opacity, to: 1, start: now };
           }
           this.complete = true;
           this.upload();
           return;
         }
+        used.clear();
       }
+      const facades = getElevations(), oldFrames = floorFrames(old), newFrames = floorFrames(target);
       const fadeTo = (shape: Shape, goal: number, previous?: Shape) => {
         const existing = previous?.directFade;
         shape.directFade = existing?.to === goal ? { ...existing } : Math.abs(shape.opacity - goal) > 0.001
           ? { from: shape.opacity, to: goal, start: now } : undefined;
         const from = { ...shape, opacity: shape.opacity }, to = { ...shape, opacity: goal };
-        if (shape.directFade && !shape.section) sectionCoords(shape, { ...sectionBounds([shape], true), reverse: false });
+        const e = elevationFor(shape, goal ? facades.next : facades.previous);
+        const frame = newFrames.get(buildingKey(shape.key) || '');
+        if (shape.directFade && e && frame) sectionCoords(shape, elevationSection(e, frame, previous?.section?.reverse ?? !goal));
+        else if (shape.directFade && !shape.section) sectionCoords(shape, { ...sectionBounds([shape], true), reverse: false });
         tweens.push({ current: shape, from, to, leaving: goal === 0 });
       };
       for (const next of target) {
@@ -391,20 +514,18 @@ export class GeometryMotion {
           for (const previous of old) if (previous.key === next.key) used.add(previous);
           next.opacity = 1; fadeTo(next, 1); continue;
         }
-        const matches = old.filter((s) => !used.has(s) && s.key === next.key && compatible(s, next));
-        matches.sort((a, b) => b.opacity - a.opacity);
-        const previous = matches[0];
+        const previous = match(next);
         if (previous) {
-          used.add(previous); next.opacity = previous.opacity;
+          used.add(previous); next.opacity = previous.opacity; next.band = previous.band;
           if (previous.section) sectionCoords(next, previous.section);
         }
         else next.opacity = 0;
         fadeTo(next, 1, previous);
       }
       for (const previous of old) if (!used.has(previous) && previous.opacity > 0.001) {
-        // Its last geometry stays in place while its opacity falls; other parts keep following
-        // the finger. Retaining the original timer avoids restarting on every input event.
-        const leaving = copyShape(previous);
+        const key = buildingKey(previous.key) || '';
+        const e = elevationFor(previous, facades.previous);
+        const leaving = followFloor(previous, oldFrames.get(key), newFrames.get(key), e, e && facades.newByFace.get(e.face));
         fadeTo(leaving, 0, previous);
       }
       this.tweens = tweens; this.states = tweens.map((t) => t.current);
@@ -420,6 +541,7 @@ export class GeometryMotion {
     const outgoing = { ...bounds, reverse: !incoming.reverse };
     const units = wholeUnitSections(old, target);
     const oldFrames = floorFrames(old), newFrames = floorFrames(target);
+    const facades = getElevations();
     // Surrounding street and landscaping can change with a view, but lie outside its envelope.
     const sectioned = (shape: Shape) => roof(shape.key) || (!!cutaway && (shape.key.startsWith('home/') || shape.key.startsWith('unit-') || shape.key === 'site/entry-features'));
     const sectionFor = (shape: Shape, frame: FloorFrame | undefined, leaving: boolean) => {
@@ -430,37 +552,51 @@ export class GeometryMotion {
       return { ...sectionBounds([shape], true), reverse: leaving };
     };
     for (const next of target) {
-      const matches = old.filter((s) => !used.has(s) && s.key === next.key && compatible(s, next));
-      matches.sort((a, b) => b.opacity - a.opacity);
-      const previous = matches[0];
+      const previous = match(next);
       if (previous) {
         used.add(previous);
-        tweens.push(prepare(previous, next, false, previous.section));
+        const tw = prepare(previous, next, false, previous.section);
+        const e = elevationFor(next, facades.next), frame = newFrames.get(buildingKey(next.key) || '');
+        if (previous.section?.axis && e && frame) tw.sectionAtEnd = elevationSection(e, frame, previous.section.reverse);
+        tweens.push(tw);
       }
       else {
         // Furnish the closed rooms before the cut reaches them. Furniture, partitions and
         // finished floors must already be solid behind the moving envelope.
         const enclosed = !!cutaway && next.key.endsWith('/interior');
         const key = buildingKey(next.key) || '', frame = newFrames.get(key), oldFrame = oldFrames.get(key);
-        const extruded = !cutaway && changesStory(next, frame, oldFrame);
-        if (!enclosed && !extruded) {
+        const e = elevationFor(next, facades.next);
+        const peer = e && facades.oldByFace.get(e.face);
+        const swapping = !cutaway && peer && e && frame && oldFrame;
+        const extruded = next.kind !== 'rigid' && !cutaway && changesStory(next, frame, oldFrame);
+        if (swapping) sectionCoords(next, elevationSection(e!, frame!, false));
+        else if (!enclosed && !extruded) {
           sectionCoords(next, sectionFor(next, frame, false));
         }
-        const start = followFloor(next, frame, oldFrame);
+        const start = followFloor(next, frame, oldFrame, e, peer);
+        if (swapping) sectionCoords(start, elevationSection(e!, oldFrame!, false));
         start.opacity = enclosed || extruded ? 1 : 0;
-        tweens.push(prepare(start, next, false));
+        const tw = prepare(start, next, false);
+        if (swapping) tw.sectionAtEnd = next.section;
+        tweens.push(tw);
       }
     }
     for (const previous of old) if (!used.has(previous) && previous.opacity > 0.001) {
       const enclosed = !!cutaway && previous.key.endsWith('/interior');
       const key = buildingKey(previous.key) || '', frame = oldFrames.get(key), newFrame = newFrames.get(key);
-      const extruded = !cutaway && changesStory(previous, frame, newFrame);
-      if (!enclosed && !extruded && !previous.section) {
+      const e = elevationFor(previous, facades.previous);
+      const peer = e && facades.newByFace.get(e.face);
+      const swapping = !cutaway && peer && e && frame && newFrame;
+      const extruded = previous.kind !== 'rigid' && !cutaway && changesStory(previous, frame, newFrame);
+      if (swapping && !previous.section) sectionCoords(previous, elevationSection(e!, frame!, true));
+      else if (!enclosed && !extruded && !previous.section) {
         sectionCoords(previous, sectionFor(previous, frame, true));
       }
-      const end = followFloor(previous, frame, newFrame);
+      const end = followFloor(previous, frame, newFrame, e, peer);
       end.opacity = enclosed || extruded ? 1 : 0;
-      tweens.push(prepare(previous, end, true));
+      const tw = prepare(previous, end, true);
+      if (swapping && previous.section?.axis) tw.sectionAtEnd = elevationSection(e!, newFrame!, previous.section.reverse);
+      tweens.push(tw);
     }
     this.tweens = tweens;
     this.states = tweens.map((t) => t.current);
@@ -498,7 +634,10 @@ export class GeometryMotion {
     for (const tw of this.tweens) {
       const { current, from, to, rigid } = tw;
       const movement = t;
-      current.opacity = lerp(from.opacity, to.opacity, t);
+      // Give the piers room to expand before exchanging window patterns. A newly
+      // introduced sash should not pass through the entry while the bay is still narrow.
+      const coverage = tw.sectionAtEnd ? clamp((t - .42) / .56) : t;
+      current.opacity = lerp(from.opacity, to.opacity, coverage);
       if (from.ranges === to.ranges) continue;
       if (rigid) {
         p.copy(rigid.a).lerp(rigid.b, movement); q.copy(rigid.qa).slerp(rigid.qb, movement);
@@ -518,6 +657,8 @@ export class GeometryMotion {
         for (let i = 0; i < r.uv.length; i++) r.uv[i] = lerp(a.uv[i], b.uv[i], movement);
         if (r.wipe && a.wipe && b.wipe) for (let i = 0; i < r.wipe.length; i++) r.wipe[i] = lerp(a.wipe[i], b.wipe[i], movement);
       });
+      const start = from.section, end = tw.sectionAtEnd;
+      if (start && end) sectionCoords(current, { ...end, lo: lerp(start.lo, end.lo, t), hi: lerp(start.hi, end.hi, t) });
     }
     this.upload();
     if (t >= 1) {
@@ -541,14 +682,29 @@ export class GeometryMotion {
   }
 
   private upload(): void {
+    for (const variants of this.facadeBands) {
+      const sum = variants.reduce((total, s) => total + s.opacity, 0);
+      let edge = 0;
+      for (const s of variants) {
+        s.band!.lo = edge;
+        edge += sum ? s.opacity / sum : 0;
+        s.band!.hi = edge;
+      }
+    }
     for (const batch of this.batches) {
       for (const piece of batch.pieces) {
         const s = piece.tween.current, r = s.ranges[piece.range], v0 = piece.vertex;
         batch.pos.set(r.pos, v0 * 3); batch.nor.set(r.nor, v0 * 3); batch.uv.set(r.uv, v0 * 2);
 
         if (r.wipe && batch.wipeCoord && batch.wipeCoverage) {
-          batch.wipeCoord.set(r.wipe, v0);
-          batch.wipeCoverage.fill(s.opacity, v0, v0 + r.wipe.length);
+          if (s.band) {
+            const { lo, hi } = s.band, reverse = s.section?.reverse;
+            for (let i = 0; i < r.wipe.length; i++) batch.wipeCoord[v0 + i] = (reverse ? 1 - r.wipe[i] : r.wipe[i]) - lo;
+            batch.wipeCoverage.fill(hi - lo, v0, v0 + r.wipe.length);
+          } else {
+            batch.wipeCoord.set(r.wipe, v0);
+            batch.wipeCoverage.fill(s.opacity, v0, v0 + r.wipe.length);
+          }
         }
       }
       for (const name of ['position', 'normal', 'uv']) batch.geometry.getAttribute(name).needsUpdate = true;
@@ -575,6 +731,34 @@ export class GeometryMotion {
 
   private rebuildBatches(): void {
     this.clearBatches();
+    // A face can have more than two live opening patterns during a fast scrub.
+    // Partition its entire width between the sampled variants; independently fading
+    // just their leading edges would expose whatever lies between the second and third.
+    const faces = new Map<string, Map<string, Shape[]>>();
+    for (const shape of this.states) {
+      const match = shape.section?.axis && /^(.*\/elevation-[nsew]):([^/]*)\//.exec(shape.key);
+      if (!match) { shape.band = undefined; continue; }
+      const [, face, key] = match;
+      let variants = faces.get(face);
+      if (!variants) faces.set(face, variants = new Map());
+      const group = variants.get(key);
+      if (group) group.push(shape); else variants.set(key, [shape]);
+    }
+    this.facadeBands = [];
+    for (const variants of faces.values()) {
+      if (variants.size < 2) {
+        for (const group of variants.values()) for (const s of group) s.band = undefined;
+        continue;
+      }
+      const leaders = [...variants.values()].map((group) => {
+        const s = group[0], lo = s.band?.lo ?? (s.opacity < .001 ? -1 : 0), hi = s.band?.hi ?? 1;
+        const band = { lo, hi };
+        for (const part of group) part.band = band;
+        return s;
+      });
+      leaders.sort((a, b) => a.band!.lo - b.band!.lo || a.band!.hi - b.band!.hi);
+      this.facadeBands.push(leaders);
+    }
     const groups = new Map<string, { key: string; wipe: boolean; pieces: Batch['pieces']; vertices: number; indices: number[] }>();
     for (const tw of this.tweens) tw.current.ranges.forEach((r, range) => {
       const wipe = tw.from.opacity < 0.999 || tw.to.opacity < 0.999;
@@ -584,7 +768,7 @@ export class GeometryMotion {
       const vertex = group.vertices;
       group.pieces.push({ tween: tw, range, vertex });
       group.vertices += r.pos.length / 3;
-      for (const i of r.index) group.indices.push(vertex + i);
+      for (const i of r.index) group.indices.push(vertex + i - r.vertexStart);
     });
     for (const group of groups.values()) {
       const geometry = new BufferGeometry();

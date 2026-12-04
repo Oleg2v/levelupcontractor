@@ -581,7 +581,7 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
   transition: --cfg-p var(--dur-micro) var(--ease), --cfg-f var(--dur-ui) var(--ease);
 }
 .cfg-range.is-settling { transition-duration: var(--dur-ui); }
-.cfg-range.is-instant { transition: none; }
+.cfg-range.is-instant, .cfg-range.is-dragging { transition: none; }
 .cfg-range input {
   position: absolute;
   inset: 0;

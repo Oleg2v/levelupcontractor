@@ -146,11 +146,12 @@ export function initStudio(root: HTMLElement) {
     if (!stage || !scene) return;
     const v = view === 'in' ? 'inside' : 'outside';
     const { buildMulti, buildSingle, insideKit } = scene;
-    const design = visualSqft === null ? s : { ...s, sqft: visualSqft };
-    const project = visualSqft === null ? P : projectFor(design);
+    const fractional = visualSqft !== null && visualSqft !== s.sqft;
+    const design = fractional ? { ...s, sqft: visualSqft! } : s;
+    const project = fractional ? projectFor(design) : P;
     const direct = visualSqft !== null;
     if (project) stage.build(design, (b) => buildMulti(b, design, project, v, mlevel, insideKit), { direct });
-    else { const so = visualSqft === null ? sol! : solve(design), lv = level || 0; stage.build(design, (b) => buildSingle(b, design, so, v, lv, insideKit), { direct }); }
+    else { const so = fractional ? solve(design) : sol!, lv = level || 0; stage.build(design, (b) => buildSingle(b, design, so, v, lv, insideKit), { direct }); }
   }
 
   // ---- panel ----
@@ -475,6 +476,7 @@ export function initStudio(root: HTMLElement) {
   // Size: every move updates the numbers at once; the model follows once per frame.
   let rangeT = 0;
   const onSize = (raw: number) => {
+    const previousSqft = s.sqft;
     note('sqft', resize(s, raw, s.type === 'sb9' ? maxHome(s) : null, sb9Rules));
     if (sizing()) {
       const t = TYPES[s.type], lo = minArea(s) || t.min, hi = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
@@ -482,7 +484,13 @@ export function initStudio(root: HTMLElement) {
       // SB 9 can have disallowed bands inside the range; retain the legal state there.
       visualSqft = s.type === 'sb9' && !sb9Rules.ok({ ...s, sqft: candidate }) ? s.sqft : candidate;
     }
-    update('all', true);
+    if (sizing() && previousSqft === s.sqft) {
+      // Several pointer coordinates may occupy one legal size step. Reuse its layout
+      // and summary while the model follows the precise footprint on the next frame.
+      refreshRange();
+      need = 'all';
+      if (!raf) raf = requestAnimationFrame(flush);
+    } else update('all', true);
     window.clearTimeout(rangeT);
     rangeT = window.setTimeout(() => { announce(`${s.sqft} square feet`); checkOptions(); }, 500);
   };

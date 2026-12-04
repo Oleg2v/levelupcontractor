@@ -108,6 +108,17 @@ function wall(b: Builder, side: Side, W: number, D: number, y: number, h: number
   }
 }
 
+/** A changed opening pattern replaces a connected elevation. Keeping the jambs and
+ * both neighboring wall piers in the same variant prevents a slit between them. */
+function elevation(c: Ctx, side: Side, W: number, D: number, y: number, h: number, out: string, all: Opening[], cut: boolean, house = false): void {
+  const openings = all.filter((o) => o.side === side);
+  const topology = [...openings].sort((a, b) => a.at - b.at).map((o) => [o.id, o.kind, o.w, o.h, o.sill].join(':')).join(',');
+  c.b.part(`elevation-${side}:${topology}`, 'deform', () => {
+    c.b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(c.b, side, W, D, y, h, out, openings));
+    if (!cut) for (const o of openings) opening(c, house ? { ...o, style: 'panel' } : o, W, D, y, house);
+  });
+}
+
 /** One ADU floor. `cut` slices it open for the inside view. */
 export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
   const { b } = c, lay = lv.lay!, { W, D } = lay, y = lv.y;
@@ -118,7 +129,7 @@ export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
   b.part('slab', 'deform', () => b.box(-T / 2, y - (lv.i ? 1 : SLAB), -T / 2, W + T, lv.i ? 1 : SLAB, D + T, 'slab', { cast: lv.i > 0 }));
   for (const side of SIDES) {
     const shared = lv.shared === side;
-    b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, shared ? 'wallIn' : lv.skin === 'house' ? 'house' : side === 's' ? 'accent' : 'siding', openings));
+    elevation(c, side, W, D, y, h, shared ? 'wallIn' : lv.skin === 'house' ? 'house' : side === 's' ? 'accent' : 'siding', openings, cut);
   }
   if (cut && c.kit) {
     b.part('interior', 'deform', () => {
@@ -132,8 +143,6 @@ export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
     }
     c.kit!.level(c, lv, sOpen);
     });
-  } else {
-    for (const o of openings) opening(c, o, W, D, y);
   }
 }
 
@@ -143,9 +152,8 @@ export function garageLevel(c: Ctx, W: number, D: number, y: number, cut: boolea
   b.footprint(0, 0, W, D);
   b.part('slab', 'deform', () => b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab'));
   if (cut) b.part('floor', 'deform', () => b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false }));
-  for (const side of SIDES) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'siding', openings));
+  for (const side of SIDES) elevation(c, side, W, D, y, h, 'siding', openings, cut);
   if (cut && c.kit) b.part('interior', 'deform', () => c.kit!.garage(c, W, D, y));
-  else for (const o of openings) opening(c, o, W, D, y);
 }
 
 /** The main house (or a part of it): a plain box in the house's own finish. */
@@ -156,8 +164,7 @@ export function houseBox(c: Ctx, x0: number, z0: number, W: number, D: number, y
   b.footprint(0, 0, W, D);
   b.part('slab', 'deform', () => b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab'));
   if (cut) b.part('floor', 'deform', () => b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false }));
-  for (const side of SIDES) if (!skip.includes(side)) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'house', openings));
-  for (const o of openings) opening(c, { ...o, style: 'panel' }, W, D, y, true);
+  for (const side of SIDES) if (!skip.includes(side)) elevation(c, side, W, D, y, h, 'house', openings, cut, true);
   if (roofed && !cut) b.part('roof-gable', 'deform', () => { roof(c, 0, W, D, y + WALL_H, 'gable', { house: true }); });
   b.pop();
 }

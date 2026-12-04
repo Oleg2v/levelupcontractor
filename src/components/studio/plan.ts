@@ -52,7 +52,7 @@ const tw = (t: string, fs: number, bold = true) => {
 };
 /** A name, then the shorter ones to try when it does not fit. */
 const SHORT: Record<string, string[]> = {
-  'Primary bedroom': ['Primary', 'Bed'], Bedroom: ['Bed'], 'Primary bath': ['Bath'], 'Powder room': ['Powder', 'WC'],
+  'Primary bedroom': ['Primary', 'Bed'], Bedroom: ['Bed'], 'Primary bath': ['Bath'], 'Powder room': ['Powder'],
   Laundry: ['W/D'], 'Living + sleeping': ['Living'], 'Two-car garage': ['Garage'], 'Your house': ['House'],
   'Existing house': ['House'], 'Existing house + JADU': ['House + JADU'], 'New home': ['Home'], 'Lot 1 ADU': ['ADU'], 'Lot 2 ADU': ['ADU'],
 };
@@ -269,7 +269,6 @@ function drawPlan(level: Level, s: State, fit: Fit | null | undefined, rb: numbe
     if (!label(b, spots, name, dim, big) && !label(b, spots, name, '', big, true)) later.push({ room: b, name });
   };
   for (const r of lay.rooms as Room[]) {
-    if (r.w < 3.2 || r.d < 3) continue;
     const big = r.kind === 'bed';
     const dim = (r.w >= 6 && r.d >= 5.5) ? `${ftIn(r.w)} × ${ftIn(r.d)}` : '';
     const name = r.kind === 'wic' ? 'WIC' : r.name;

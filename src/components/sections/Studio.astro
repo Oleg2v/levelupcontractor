@@ -94,10 +94,9 @@ const cam: [string, string, string][] = [
         <canvas
           class="cfg-canvas"
           data-st-canvas
-          data-cursor="Drag"
           tabindex="0"
           role="img"
-          aria-label="3D model of your design. Drag or use the arrow keys to turn it, plus and minus to zoom."
+          aria-label="3D model of your design. Drag or use the arrow keys to turn and tilt the camera. Use plus and minus to zoom."
         ></canvas>
         <div class="st-tags" data-st-tags aria-hidden="true"></div>
         <div class="st-plan" data-st-plan hidden></div>
@@ -143,7 +142,7 @@ const cam: [string, string, string][] = [
           <p class="cfg-hint st-hint" data-st-hint aria-hidden="true">
             <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
             <span class="cfg-hint__fine">Drag to turn it around</span>
-            <span class="cfg-hint__touch">Swipe to turn it around</span>
+            <span class="cfg-hint__touch">Swipe sideways to orbit, then drag to tilt</span>
           </p>
 
           <div class="cfg-chip st-chip" aria-hidden="true">
