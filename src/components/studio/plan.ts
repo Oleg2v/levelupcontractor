@@ -1,6 +1,9 @@
 /**
  * ADU Studio: the floor plan and the site plan, as SVG strings drawn from the same layout as
- * the 3D model. Units are feet (1 SVG unit = 1 ft), so font sizes are in feet too.
+ * the 3D model. Units are feet (1 SVG unit = 1 ft), so font sizes are in feet too: given the box
+ * the drawing is fitted into, they are set so that no text is smaller than MIN_PX on screen. A
+ * label that does not fit at that size loses its dimensions first, then takes a shorter name,
+ * and is left out only when even that does not fit.
  *
  * Pure string building: no DOM, no three.js. Only the full studio loads this.
  */
@@ -20,13 +23,33 @@ const FILL: Record<string, string> = { bed: '#f3ebdf', bath: '#e3ecee', half: '#
 const n2 = (v: number) => +v.toFixed(2);
 
 interface Box { x: number; y: number; w: number; h: number }
+/** The box (px) the drawing is fitted into ("meet"). */
+export interface Fit { w: number; h: number }
+/** The smallest text on screen, px. */
+const MIN_PX = 11;
+/** Screen px per foot for a viewBox of vw × vh ft fitted into `fit` (16 without one: a desktop sheet). */
+const pxPerFt = (vw: number, vh: number, fit?: Fit | null) => (fit && fit.w > 0 && fit.h > 0 ? Math.min(fit.w / vw, fit.h / vh) : 16);
+/** Text width estimate (ft) for the heading face; `k` is the average advance per letter, in em. */
+const tw = (t: string, fs: number, k = 0.58) => t.length * k * fs;
+/** A name, then the shorter ones to try when it does not fit. */
+const SHORT: Record<string, string[]> = {
+  'Primary bedroom': ['Primary', 'Bed'], Bedroom: ['Bed'], 'Primary bath': ['Bath'], 'Powder room': ['Powder', 'WC'],
+  Laundry: ['W/D'], 'Living + sleeping': ['Living'], 'Two-car garage': ['Garage'], 'Your house': ['House'],
+  'Existing house': ['House'], 'Existing house + JADU': ['House + JADU', 'House'], 'New home': ['Home'], 'Lot 1 ADU': ['ADU'], 'Lot 2 ADU': ['ADU'],
+};
+const namesFor = (n: string): string[] => {
+  const m = /^(Bedroom|Bath) (\d)$/.exec(n);
+  return m ? [n, m[1] === 'Bedroom' ? `Bed ${m[2]}` : 'Bath'] : [n, ...(SHORT[n] || [])];
+};
 const hit = (a: Box, b: Box) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.05 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.05;
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-export function planSVG(level: Level, s: State): string {
-  if (level.kind === 'garage' || level.kind === 'house' || !level.lay) return planSimple(level);
+export function planSVG(level: Level, s: State, fit?: Fit | null): string {
+  if (level.kind === 'garage' || level.kind === 'house' || !level.lay) return planSimple(level, fit);
   const lay: FloorLayout = level.lay, { W, D } = lay;
   const pad = 5;
+  /** the smallest font, ft */
+  const m = MIN_PX / pxPerFt(W + pad * 2, D + pad * 2, fit);
   const out: string[] = [];
   /** what a label must stay off: door swings and the furniture */
   const swings: Box[] = [], things: Box[] = [];
@@ -78,37 +101,41 @@ export function planSVG(level: Level, s: State): string {
     }
   }
 
-  // Labels. Font sizes shrink to fit narrow rooms. A label never sits on a door swing, and it
-  // stays off the furniture where the room has a free spot: several spots are tried, the
-  // preferred one first, then the label without its dimensions.
+  // Labels. Font sizes shrink to fit narrow rooms, down to the smallest size (m). A label never
+  // sits on a door swing, and it stays off the furniture where the room has a free spot: several
+  // spots are tried, the preferred one first; then the label without its dimensions, then the
+  // shorter names.
   const placed: Box[] = [];
   const label = (bounds: Box, spots: [number, number][], name: string, dim: string, big: boolean) => {
-    const width = bounds.w;
-    const fs = Math.min(big ? 1.05 : 0.78, (width - 0.7) / (name.length * 0.58));
-    if (fs < 0.42) return;
-    const dfs = dim ? Math.min(0.72, (width - 0.6) / (dim.length * 0.5)) : 0;
-    const canDim = !!dim && dfs >= 0.45;
-    const boxAt = (x: number, y: number, withDim: boolean): Box => {
-      const w = Math.max(name.length * 0.58 * fs, withDim ? dim.length * 0.5 * dfs : 0) + 0.3;
-      return withDim ? { x: x - w / 2, y: y - 0.35 - fs, w, h: fs + 1.6 } : { x: x - w / 2, y: y + 0.3 - fs, w, h: fs + 0.3 };
-    };
-    const inside = (b: Box) => b.x >= bounds.x + 0.15 && b.x + b.w <= bounds.x + bounds.w - 0.15 && b.y >= bounds.y + 0.2 && b.y + b.h <= bounds.y + bounds.h - 0.2;
-    let best: { x: number; y: number; withDim: boolean; cost: number } | null = null;
-    for (const withDim of canDim ? [true, false] : [false]) {
+    const room = bounds.w - 0.7, droom = bounds.w - 0.6;
+    const variants: { name: string; dim: boolean }[] = [];
+    namesFor(name).forEach((n, i) => {
+      if (tw(n, m) > room) return;
+      if (i === 0 && dim && tw(dim, m, 0.5) <= droom) variants.push({ name: n, dim: true });
+      variants.push({ name: n, dim: false });
+    });
+    let best: { x: number; y: number; name: string; dim: boolean; fs: number; dfs: number; H: number; box: Box; cost: number; over: number } | null = null;
+    for (let vi = 0; vi < variants.length; vi++) {
+      const v = variants[vi];
+      const fs = Math.max(m, Math.min(big ? 1.05 : 0.78, room / tw(v.name, 1)));
+      const dfs = v.dim ? Math.max(m, Math.min(0.72, droom / tw(dim, 1, 0.5))) : 0;
+      const H = v.dim ? fs * 1.3 + dfs : fs;
+      const w = Math.max(tw(v.name, fs), v.dim ? tw(dim, dfs, 0.5) : 0) + 0.3;
       for (const [x, y] of spots) {
-        const b = boxAt(x, y, withDim);
-        if (!inside(b)) continue;
+        const b = { x: x - w / 2, y: y - H / 2 - 0.1, w, h: H + 0.2 };
+        if (!(b.x >= bounds.x + 0.15 && b.x + b.w <= bounds.x + bounds.w - 0.15 && b.y >= bounds.y + 0.2 && b.y + b.h <= bounds.y + bounds.h - 0.2)) continue;
         if (swings.some((q) => hit(b, q)) || placed.some((q) => hit(b, q))) continue;
-        const cost = things.reduce((a, q) => a + overlap(b, q), 0) + (withDim ? 0 : 0.01);
-        if (!best || cost < best.cost - 1e-6) best = { x, y, withDim, cost };
-        if (cost === 0) break;
+        const over = things.reduce((a, q) => a + overlap(b, q), 0), cost = over + vi * 0.01;
+        if (!best || cost < best.cost - 1e-6) best = { x, y, name: v.name, dim: v.dim, fs, dfs, H, box: b, cost, over };
+        if (over === 0) break;
       }
-      if (best && best.cost < 0.02) break;
+      if (best && best.over < 0.02) break;
     }
     if (!best) return;
-    placed.push(boxAt(best.x, best.y, best.withDim));
-    out.push(`<text x="${n2(best.x)}" y="${n2(best.y - (best.withDim ? 0.35 : -0.3))}" class="st-plan__name" font-size="${fs.toFixed(2)}" text-anchor="middle">${esc(name)}</text>`);
-    if (best.withDim) out.push(`<text x="${n2(best.x)}" y="${n2(best.y + 1.05)}" class="st-plan__dim" font-size="${dfs.toFixed(2)}" text-anchor="middle">${dim}</text>`);
+    placed.push(best.box);
+    const top = best.y - best.H / 2;
+    out.push(`<text x="${n2(best.x)}" y="${n2(top + best.fs / 2)}" class="st-plan__name" font-size="${best.fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${esc(best.name)}</text>`);
+    if (best.dim) out.push(`<text x="${n2(best.x)}" y="${n2(top + best.H - best.dfs / 2)}" class="st-plan__dim" font-size="${best.dfs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${dim}</text>`);
   };
   /** the preferred spot, then a grid over the room, nearest to the preferred spot first */
   const spotsIn = (b: Box, px: number, py: number): [number, number][] => {
@@ -132,8 +159,9 @@ export function planSVG(level: Level, s: State): string {
   for (const z of zoneLabels(lay)) label(pub, [[z.x, z.z], [z.x, z.z - 1.2], [z.x, z.z + 1.2], [z.x - 1.5, z.z], [z.x + 1.5, z.z], [z.x, z.z - 2.4], [z.x, z.z + 2.4], [z.x - 3, z.z], [z.x + 3, z.z]], z.name, '', true);
 
   // overall dimensions
-  out.push(dimLine(0, -2.6, W, -2.6, ftIn(W)));
-  out.push(dimLine(-2.6, 0, -2.6, D, ftIn(D), true));
+  const dfs = Math.max(0.9, m);
+  out.push(dimLine(0, -2.6, W, -2.6, ftIn(W), 'above', dfs));
+  out.push(dimLine(-2.6, 0, -2.6, D, ftIn(D), 'left', dfs));
   out.push('</svg>');
   return out.join('');
 }
@@ -161,16 +189,24 @@ function openingSVG(o: Opening, W: number, D: number): string {
   return s;
 }
 
-function dimLine(x1: number, y1: number, x2: number, y2: number, text: string, vertical = false, tick = 0.6, gap = 0.8): string {
-  let s = `<g class="st-plan__dimline"><line x1="${x1}" y1="${y1}" x2="${n2(x2)}" y2="${n2(y2)}"/>`;
-  if (vertical) s += `<line x1="${x1 - tick}" y1="${y1}" x2="${x1 + tick}" y2="${y1}"/><line x1="${x2 - tick}" y1="${n2(y2)}" x2="${x2 + tick}" y2="${n2(y2)}"/><text transform="translate(${x1 - gap} ${n2((y1 + y2) / 2)}) rotate(-90)" text-anchor="middle">${text}</text>`;
-  else s += `<line x1="${x1}" y1="${y1 - tick}" x2="${x1}" y2="${y1 + tick}"/><line x1="${n2(x2)}" y1="${y2 - tick}" x2="${n2(x2)}" y2="${y2 + tick}"/><text x="${n2((x1 + x2) / 2)}" y="${y1 - gap}" text-anchor="middle">${text}</text>`;
+/** A horizontal or vertical dimension line, its text (font fs) on `side`, gap + fs/2 off the line. */
+function dimLine(x1: number, y1: number, x2: number, y2: number, text: string, side: 'above' | 'below' | 'left' | 'right', fs: number, tick = 0.6, gap = 0.45): string {
+  const vertical = x1 === x2, off = gap + fs / 2;
+  let s = `<g class="st-plan__dimline"><line x1="${n2(x1)}" y1="${n2(y1)}" x2="${n2(x2)}" y2="${n2(y2)}"/>`;
+  if (vertical) {
+    s += `<line x1="${n2(x1 - tick)}" y1="${n2(y1)}" x2="${n2(x1 + tick)}" y2="${n2(y1)}"/><line x1="${n2(x2 - tick)}" y1="${n2(y2)}" x2="${n2(x2 + tick)}" y2="${n2(y2)}"/>`;
+    s += `<text transform="translate(${n2(side === 'left' ? x1 - off : x1 + off)} ${n2((y1 + y2) / 2)}) rotate(-90)" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${text}</text>`;
+  } else {
+    s += `<line x1="${n2(x1)}" y1="${n2(y1 - tick)}" x2="${n2(x1)}" y2="${n2(y1 + tick)}"/><line x1="${n2(x2)}" y1="${n2(y2 - tick)}" x2="${n2(x2)}" y2="${n2(y2 + tick)}"/>`;
+    s += `<text x="${n2((x1 + x2) / 2)}" y="${n2(side === 'above' ? y1 - off : y1 + off)}" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${text}</text>`;
+  }
   return s + '</g>';
 }
 
-function planSimple(level: Level): string {
+function planSimple(level: Level, fit?: Fit | null): string {
   const { W, D } = level.size, pad = 5;
   const garage = level.kind === 'garage';
+  const m = MIN_PX / pxPerFt(W + pad * 2, D + pad * 2, fit);
   const out = [`<svg class="st-plan__svg" viewBox="${-pad} ${-pad} ${n2(W + pad * 2)} ${n2(D + pad * 2)}" role="img" aria-label="${garage ? 'Garage' : 'House'} plan">`];
   out.push(`<rect x="0" y="0" width="${W}" height="${D}" fill="#f1eee8"/>`);
   if (garage) {
@@ -179,58 +215,115 @@ function planSimple(level: Level): string {
   out.push(`<rect x="0" y="0" width="${W}" height="${D}" fill="none" stroke="#1d1b19" stroke-width="${T}"/>`);
   if (garage) for (const o of openingsGarage(W, D)) out.push(openingSVG(o, W, D));
   // (in the garage the label sits between the back shelf and the cars)
-  out.push(`<text x="${n2(W / 2)}" y="${garage ? 4.2 : n2(D / 2)}" class="st-plan__name" font-size="1.05" text-anchor="middle">${garage ? 'Two-car garage' : 'Your house'}</text>`);
-  out.push(dimLine(0, -2.6, W, -2.6, ftIn(W)));
-  out.push(dimLine(-2.6, 0, -2.6, D, ftIn(D), true));
+  const fs = Math.max(1.05, m), name = namesFor(garage ? 'Two-car garage' : 'Your house').find((n) => tw(n, fs) <= W - 1);
+  if (name) out.push(`<text x="${n2(W / 2)}" y="${garage ? n2(3.3 + fs / 2) : n2(D / 2)}" class="st-plan__name" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${name}</text>`);
+  const dfs = Math.max(0.9, m);
+  out.push(dimLine(0, -2.6, W, -2.6, ftIn(W), 'above', dfs));
+  out.push(dimLine(-2.6, 0, -2.6, D, ftIn(D), 'left', dfs));
   out.push('</svg>');
   return out.join('');
 }
 
-/** Site plan for two ADUs / SB 9. */
-export function sitePlanSVG(P: Project): string {
-  const { lot } = P;
+/**
+ * Site plan for two ADUs / SB 9. A lot is deep and narrow: where the box is wider than tall the
+ * plan is turned a quarter, the street on the right, and drawn larger. Text stays upright.
+ */
+export function sitePlanSVG(P: Project, fit?: Fit | null): string {
+  const { lot } = P, W = lot.W, D = lot.D;
   const pad = 12, bottom = 16;
+  const vw = W + pad * 2, vh = D + pad + bottom;
+  const kUp = pxPerFt(vw, vh, fit), kSide = pxPerFt(vh, vw, fit);
+  const side = !!fit && kSide > kUp * 1.05;
+  const m = MIN_PX / (side ? kSide : kUp);
+  // lot coordinates (x across the lot, z from the back fence to the street) → the drawing's
+  const R = (x: number, z: number, w: number, d: number): Box => (side ? { x: z, y: W - x - w, w: d, h: w } : { x, y: z, w, h: d });
+  const Pt = (x: number, z: number) => (side ? [z, W - x] : [x, z]).map(n2).join(' ');
   const o: string[] = [];
-  o.push(`<svg class="st-plan__svg st-plan__svg--site" viewBox="${-pad} ${-pad} ${n2(lot.W + pad * 2)} ${n2(lot.D + pad + bottom)}" role="img" aria-label="Site plan, lot ${Math.round(lot.W)} by ${Math.round(lot.D)} feet">`);
+  o.push(`<svg class="st-plan__svg st-plan__svg--site" viewBox="${-pad} ${-pad} ${n2(side ? vh : vw)} ${n2(side ? vw : vh)}" role="img" aria-label="Site plan, lot ${Math.round(W)} by ${Math.round(D)} feet">`);
+  const rect = (b: Box, attrs: string) => o.push(`<rect x="${n2(b.x)}" y="${n2(b.y)}" width="${n2(b.w)}" height="${n2(b.h)}" ${attrs}/>`);
+  const text = (x: number, y: number, t: string, cls: string, fs: number, anchor = 'middle', up = false) =>
+    o.push(`<text ${up ? `transform="translate(${n2(x)} ${n2(y)}) rotate(-90)"` : `x="${n2(x)}" y="${n2(y)}"`} class="${cls}" font-size="${fs.toFixed(2)}" text-anchor="${anchor}" dominant-baseline="central">${esc(t)}</text>`);
+
   // street and sidewalk
-  o.push(`<rect x="${-pad}" y="${n2(lot.D + 1)}" width="${n2(lot.W + pad * 2)}" height="3.2" fill="#e4e1da"/>`);
-  o.push(`<rect x="${-pad}" y="${n2(lot.D + 4.2)}" width="${n2(lot.W + pad * 2)}" height="${bottom - 4.2}" fill="#cfccc5"/>`);
-  o.push(`<text x="${n2(lot.W / 2)}" y="${n2(lot.D + 11.5)}" class="st-site__street" text-anchor="middle">STREET</text>`);
+  rect(R(-pad, D + 1, vw, 3.2), 'fill="#e4e1da"');
+  rect(R(-pad, D + 4.2, vw, bottom - 4.2), 'fill="#cfccc5"');
+  const sfs = Math.max(3.2, m);
+  if (sfs <= (bottom - 4.2) * 0.8) { const c = R(W / 2, D + 10.1, 0, 0); text(c.x, c.y, 'STREET', 'st-site__street', sfs, 'middle', side); }
   // lot and setbacks
-  o.push(`<rect x="0" y="0" width="${n2(lot.W)}" height="${n2(lot.D)}" fill="#e6ebdc" stroke="#4b4740" stroke-width="0.4"/>`);
-  o.push(`<path d="M${LOT.side} ${n2(lot.D - LOT.front)} V${LOT.rear} H${n2(lot.W - LOT.side)} V${n2(lot.D - LOT.front)}" fill="none" stroke="#9aa08e" stroke-width="0.18" stroke-dasharray="0.9 0.6"/>`);
-  // driveways / access easement
+  rect(R(0, 0, W, D), 'fill="#e6ebdc" stroke="#4b4740" stroke-width="0.4"');
+  o.push(`<path d="M${Pt(LOT.side, D - LOT.front)} L${Pt(LOT.side, LOT.rear)} L${Pt(W - LOT.side, LOT.rear)} L${Pt(W - LOT.side, D - LOT.front)}" fill="none" stroke="#9aa08e" stroke-width="0.18" stroke-dasharray="0.9 0.6"/>`);
+  // driveways / access easement (its note runs along it)
   for (const d of P.drives) {
-    o.push(`<rect x="${n2(d.x)}" y="${n2(d.z)}" width="${n2(d.w)}" height="${n2(d.d)}" fill="#d9d5cd"/>`);
-    if (d.kind === 'access') o.push(`<text transform="translate(${n2(d.x + d.w / 2 + 1)} ${n2(d.z + d.d / 2)}) rotate(-90)" class="st-site__note" text-anchor="middle">Access to lot 2</text>`);
+    const b = R(d.x, d.z, d.w, d.d);
+    rect(b, 'fill="#d9d5cd"');
+    if (d.kind !== 'access') continue;
+    const fs = Math.max(2.3, m), t = ['Access to lot 2', 'Access'].find((x) => tw(x, fs, 0.55) <= d.d - 2 && fs <= d.w * 0.7);
+    if (t) text(b.x + b.w / 2, b.y + b.h / 2, t, 'st-site__note', fs, 'middle', !side);
   }
-  // SB 9 split line and lot labels
-  if (P.splitZ != null && P.lots) {
-    o.push(`<line x1="0" y1="${n2(P.splitZ)}" x2="${n2(lot.W)}" y2="${n2(P.splitZ)}" stroke="#ff6e00" stroke-width="0.55" stroke-dasharray="1.6 0.9"/>`);
-    o.push(`<text x="1.4" y="${n2(P.splitZ - 1.6)}" class="st-site__lot">${P.lots[1].name} · ${P.lots[1].area.toLocaleString('en-US')} sq ft</text>`);
-    o.push(`<text x="1.4" y="${n2(P.splitZ + 4.6)}" class="st-site__lot">${P.lots[0].name} · ${P.lots[0].area.toLocaleString('en-US')} sq ft</text>`);
-  }
-  // buildings
+  // SB 9 split line
+  if (P.splitZ != null) o.push(`<path d="M${Pt(0, P.splitZ)} L${Pt(W, P.splitZ)}" stroke="#ff6e00" stroke-width="0.55" stroke-dasharray="1.6 0.9"/>`);
+  // buildings: the longest name that fits, and the line under it where there is room
   const boxes: Box[] = [];
-  const bld = (x: number, z: number, w: number, d: number, fill: string, stroke: string, name: string, sub: string) => {
-    boxes.push({ x, y: z, w, h: d });
-    o.push(`<rect x="${n2(x)}" y="${n2(z)}" width="${n2(w)}" height="${n2(d)}" fill="${fill}" stroke="${stroke}" stroke-width="0.5"/>`);
-    const fs = Math.min(4.2, (w - 2) / (name.length * 0.58));
-    o.push(`<text x="${n2(x + w / 2)}" y="${n2(z + d / 2 - (sub ? 0.6 : -1.2))}" class="st-site__name" font-size="${fs.toFixed(2)}" text-anchor="middle">${esc(name)}</text>`);
-    if (sub) { const ss = Math.min(2.6, (w - 2) / (sub.length * 0.52)); o.push(`<text x="${n2(x + w / 2)}" y="${n2(z + d / 2 + ss + 1.4)}" class="st-site__sub" font-size="${ss.toFixed(2)}" text-anchor="middle">${esc(sub)}</text>`); }
+  const bld = (x: number, z: number, w: number, d: number, fill: string, stroke: string, name: string, subs: string[]) => {
+    const b = R(x, z, w, d), room = b.w - 2;
+    boxes.push(b);
+    rect(b, `fill="${fill}" stroke="${stroke}" stroke-width="0.5"`);
+    const nm = namesFor(name).find((t) => tw(t, m) <= room && m <= b.h - 1);
+    if (!nm) return;
+    const fs = Math.max(m, Math.min(4.2, room / tw(nm, 1)));
+    let st = '', ss = 0;
+    for (const t of subs) {
+      const f = Math.max(m, Math.min(2.6, room / tw(t, 1, 0.52)));
+      if (tw(t, f, 0.52) <= room && fs * 1.35 + f <= b.h - 1) { st = t; ss = f; break; }
+    }
+    const H = st ? fs * 1.35 + ss : fs, top = b.y + b.h / 2 - H / 2;
+    text(b.x + b.w / 2, top + fs / 2, nm, 'st-site__name', fs);
+    if (st) text(b.x + b.w / 2, top + H - ss / 2, st, 'st-site__sub', ss);
   };
-  for (const h of P.existing) bld(h.x, h.z, h.W, h.D, '#d9d3c7', '#7b7468', h.jadu ? 'Existing house + JADU' : h.name, '');
+  for (const h of P.existing) bld(h.x, h.z, h.W, h.D, '#d9d3c7', '#7b7468', h.jadu ? 'Existing house + JADU' : h.name, []);
   for (const u of P.units) {
-    const sub = `${u.st.sqft.toLocaleString('en-US')} sq ft · ${u.st.beds ? `${u.st.beds} bed` : 'studio'}${u.levels.length > 1 ? ' · 2 stories' : ''}`;
-    bld(u.x, u.z, u.W, u.D, '#ffffff', '#1d1b19', u.name, sub);
+    const area = `${u.st.sqft.toLocaleString('en-US')} sq ft`, rooms = `${area} · ${u.st.beds ? `${u.st.beds} bed` : 'studio'}`;
+    bld(u.x, u.z, u.W, u.D, '#ffffff', '#1d1b19', u.name, u.levels.length > 1 ? [`${rooms} · 2 stories`, rooms, area] : [rooms, area]);
   }
-  // The setback note goes in the back corner unless a building is there.
-  const note: Box = { x: LOT.side + 0.8, y: LOT.rear + 1, w: LEGAL_NOTES.setbacks.length * 1.3, h: 2.8 };
-  if (!boxes.some((b) => hit(b, note))) o.push(`<text x="${note.x}" y="${LOT.rear + 3.4}" class="st-site__note">${LEGAL_NOTES.setbacks}</text>`);
-  else o.push(`<text x="${LOT.side + 0.8}" y="${n2(lot.D - LOT.front + 3)}" class="st-site__note">${LEGAL_NOTES.setbacks}</text>`);
+  // SB 9 lot names, on both sides of the split line, by the lot's left edge (the bottom, turned)
+  /** text boxes already placed (the lot names), which the setback note keeps off as well */
+  const taken: Box[] = [];
+  const free = (b: Box) => !boxes.some((q) => hit(b, q)) && !taken.some((q) => hit(b, q));
+  if (P.splitZ != null && P.lots) {
+    const fs = Math.max(3.2, m);
+    P.lots.forEach((l, i) => {
+      const back = i === 1, avail = side ? (back ? P.splitZ! : D - P.splitZ!) - 0.4 * fs - 1 : W - 2.8;
+      // turned: to the left of the line for the back lot, to the right for the front one
+      const gap = 0.4 * fs, x = side ? (back ? P.splitZ! - gap : P.splitZ! + gap) : 1.4, anchor = side && back ? 'end' : 'start';
+      const y = side ? W - 1.2 - fs / 2 : back ? P.splitZ! - gap - fs / 2 : P.splitZ! + gap + fs / 2;
+      const box = (t: string) => { const w = tw(t, fs, 0.6); return { x: anchor === 'end' ? x - w : x, y: y - fs / 2, w, h: fs }; };
+      // the full line where it stays off the buildings, else the lot's name (on a halo)
+      const fits = [`${l.name} · ${l.area.toLocaleString('en-US')} sq ft`, l.name].filter((t) => tw(t, fs, 0.6) <= avail);
+      const t = fits.find((c) => free(box(c))) || fits[fits.length - 1];
+      if (t) { text(x, y, t, 'st-site__lot', fs, anchor); taken.push(box(t)); }
+    });
+  }
+  // the setback note: in the back corner, or by the front setback, where no building is
+  const nfs = Math.max(2.3, m), note = LEGAL_NOTES.setbacks, nw = tw(note, nfs, 0.55);
+  const spots = side
+    ? [[LOT.rear + 0.8, W - LOT.side - 0.8 - nfs / 2], [D - LOT.front + 1, W - LOT.side - 0.8 - nfs / 2], [LOT.rear + 0.8, LOT.side + 0.8 + nfs / 2]]
+    : [[LOT.side + 0.8, LOT.rear + 1 + nfs / 2], [LOT.side + 0.8, D - LOT.front + 1 + nfs / 2]];
+  const lotBox = side ? { x: 0, y: 0, w: D, h: W } : { x: 0, y: 0, w: W, h: D };
+  for (const [x, y] of spots) {
+    const b = { x, y: y - nfs / 2, w: nw, h: nfs };
+    if (b.x + b.w > lotBox.w - 0.5 || b.y < 0.5 || b.y + b.h > lotBox.h - 0.5 || !free(b)) continue;
+    text(x, y, note, 'st-site__note', nfs, 'start');
+    break;
+  }
   // overall dimensions
-  o.push(dimLine(0, -4.5, lot.W, -4.5, ftIn(lot.W), false, 1.8, 1.4));
-  o.push(dimLine(-4.5, 0, -4.5, lot.D, ftIn(lot.D), true, 1.8, 1.4));
+  const dfs = Math.max(3, m);
+  if (side) {
+    o.push(dimLine(-4.5, 0, -4.5, W, ftIn(W), 'left', dfs, 1.8, 0.9));
+    o.push(dimLine(0, W + 4.5, D, W + 4.5, ftIn(D), 'below', dfs, 1.8, 0.9));
+  } else {
+    o.push(dimLine(0, -4.5, W, -4.5, ftIn(W), 'above', dfs, 1.8, 0.9));
+    o.push(dimLine(-4.5, 0, -4.5, D, ftIn(D), 'left', dfs, 1.8, 0.9));
+  }
   o.push('</svg>');
   return o.join('');
 }

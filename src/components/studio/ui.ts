@@ -24,7 +24,7 @@ import { roomLine, timeline, typeTitle } from './summary';
 import { detailLines, extraLabel, finishLine, specLine } from './details';
 import { decode, encode } from './codec';
 import { fieldLabels, fieldShown, fitLine, sectionShown, sectionTitles, type FieldId, type SectionId } from './panel';
-import { esc, planSVG, sitePlanSVG } from './plan';
+import { esc, planSVG, sitePlanSVG, type Fit } from './plan';
 import type { Stage } from './scene/stage';
 
 type Scene = typeof import('./scene/full');
@@ -247,20 +247,36 @@ export function initStudio(root: HTMLElement) {
   }
   const tabIndex = () => (!P ? level || 0 : view === 'plan' ? ptab : mlevel);
 
+  // The drawing's box (px), from the last time it was on screen: the plan sets its font sizes
+  // for it. The box does not depend on the drawing, so a plan drawn for a new box is drawn once
+  // more, at the right sizes.
+  let planFit: Fit = { w: 0, h: 0 };
   function renderPlan() {
-    let svg = '', foot = '';
-    if (P) {
-      const list = planUnits();
-      if (ptab > list.length) ptab = 0;
-      if (ptab === 0) { svg = sitePlanSVG(P); foot = `${typeTitle(s)} · ${specLine(s, P)}`; }
-      else { const pu = list[ptab - 1]; svg = planSVG(pu.lv, pu.st); foot = `${pu.name} · ${roomLine(pu.st)}`; }
-    } else {
-      const lv = levels[level || 0] || levels[0];
-      svg = planSVG(lv, s);
-      foot = `${lv.kind === 'adu' ? `${typeTitle(s)} · ${specLine(s, null)}` : ''}${levels.length > 1 ? `${lv.kind === 'adu' ? ' · ' : ''}${lv.name}` : ''}`;
+    const draw = () => {
+      let svg = '', foot = '';
+      if (P) {
+        const list = planUnits();
+        if (ptab > list.length) ptab = 0;
+        if (ptab === 0) { svg = sitePlanSVG(P, planFit); foot = `${typeTitle(s)} · ${specLine(s, P)}`; }
+        else { const pu = list[ptab - 1]; svg = planSVG(pu.lv, pu.st, planFit); foot = `${pu.name} · ${roomLine(pu.st)}`; }
+      } else {
+        const lv = levels[level || 0] || levels[0];
+        svg = planSVG(lv, s, planFit);
+        // (the floor's name where there are floors; "ADU" over a garage or a house says nothing new)
+        const floor = levels.length > 1 && !(lv.kind === 'adu' && lv.name === 'ADU');
+        foot = `${lv.kind === 'adu' ? `${typeTitle(s)} · ${specLine(s, null)}` : ''}${floor ? `${lv.kind === 'adu' ? ' · ' : ''}${lv.name}` : ''}`;
+      }
+      planEl.innerHTML = `<div class="st-plan__paper">${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p></div>`;
+    };
+    draw();
+    const box = planEl.querySelector('.st-plan__svg')?.getBoundingClientRect();
+    if (box && box.width && box.height && (Math.abs(box.width - planFit.w) > 1 || Math.abs(box.height - planFit.h) > 1)) {
+      planFit = { w: box.width, h: box.height };
+      draw();
     }
-    planEl.innerHTML = `<div class="st-plan__paper">${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p></div>`;
   }
+  // (a turned phone, a resized window: the text keeps its size on screen)
+  new ResizeObserver(() => { if (view === 'plan' && !planEl.hidden) renderPlan(); }).observe(planEl);
 
   let levelsSig = '';
   function refreshViewer() {
