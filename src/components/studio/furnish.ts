@@ -8,11 +8,13 @@
  * walk from the entry to the rooms, and the windows (for anything tall). A piece then goes to the
  * first spot where it is inside its room, off those zones and off everything placed before it.
  * A piece that finds no spot is tried smaller, and left out if it still does not fit.
+ * Bathrooms are the exception: their fixtures go where the layout's bath plan (layout.ts,
+ * bathPlan) puts them, and a layout whose bathroom cannot hold them does not count as fitting.
  *
  * Pure: no DOM, no three.js. Units are feet; y is the height above the floor.
  */
 import type { State } from './data';
-import { SZ, STAIR_X, clamp, type FloorLayout, type Room, type Side } from './layout';
+import { SHOWER_D, SZ, STAIR_X, WC, bathPlanIn, clamp, type FloorLayout, type Room, type Side } from './layout';
 import { kitchenRun, openingsFor, stairRect, type Entry, type Opening } from './openings';
 
 /** A box of furniture: floor rectangle (x, z, w, d), bottom y and height h, material name `m`. */
@@ -73,7 +75,6 @@ function frame(room: Rect, side: Side): Frame {
   const put: Put = (u, v, wu, dv, y, h, m, extra = {}) => ({ ...rect(u, v, wu, dv), y, h, m, ...extra });
   return { along, deep, rect, put };
 }
-const OPP: Record<Side, Side> = { n: 's', s: 'n', e: 'w', w: 'e' };
 const SIDES: Side[] = ['n', 's', 'e', 'w'];
 /** A room's walls, `first` first, the door's wall last. */
 const wallsOf = (r: Room, first: Side) => [first, ...SIDES.filter((x) => x !== first && x !== r.doorSide), ...(r.doorSide && r.doorSide !== first ? [r.doorSide] : [])];
@@ -147,8 +148,7 @@ export function furnishFloor(lay: FloorLayout, s: State, opts: FurnishOpts = {})
   furnishPublic(sp, lay, s, opts, labels);
   for (const r of lay.rooms) {
     if (r.kind === 'bed') furnishBed(sp, r, s);
-    else if (r.kind === 'bath') furnishBath(sp, r, s);
-    else if (r.kind === 'half') furnishHalf(sp, r, s);
+    else if (r.kind === 'bath' || r.kind === 'half') furnishBath(sp, lay, r, s);
     else if (r.kind === 'laundry') furnishLaundry(sp, r);
     else if (r.kind === 'closet' || r.kind === 'wic') furnishCloset(sp, r);
   }
@@ -203,50 +203,26 @@ function furnishCloset(sp: Space, r: Room) {
 }
 
 // ---- Baths -----------------------------------------------------------------
-/** A fixture against a wall, with clear floor in front of it. */
-function fixture(sp: Space, r: Room, sides: Side[], wu: number, dv: number, y1: number, front: number, pref: (f: Frame, side: Side) => number): { f: Frame; u: number } | null {
-  for (const side of sides) {
-    const f = frame(r, side);
-    if (dv + front > f.deep + 0.01) continue;
-    const max = f.along - wu;
-    if (max < -0.01) continue;
-    const u0 = clamp(pref(f, side), 0, Math.max(0, max));
-    for (let k = 0; k <= Math.ceil(Math.max(0, max) / 0.25) + 1; k++) for (const sg of k ? [-1, 1] : [1]) {
-      const u = u0 + sg * k * 0.25;
-      if (u < -0.01 || u > max + 0.01) continue;
-      const uc = clamp(u, 0, Math.max(0, max));
-      if (!sp.free(f.rect(uc, 0, wu, dv), 0, y1) || !sp.free(f.rect(uc, dv, wu, front), 0, 0, true)) continue;
-      sp.taken.push(f.rect(uc, 0, wu, dv));
-      sp.clear.push(f.rect(uc, dv, wu, front));
-      return { f, u: uc };
-    }
-  }
-  return null;
-}
+// Where each fixture goes is the layout's bathPlan (the room was sized to hold them with their
+// clear floor); this draws them. Only a design that does not fit is drawn from a loose plan.
 /** Tile on a wall: full height, or up to the sill where a window is. */
 function tile(sp: Space, piece: Rect) {
   const w = sp.wins.find((x) => hit(piece, x, 0.01));
   sp.out.push({ ...piece, y: 0, h: w ? w.y0 - 0.15 : 6.6, m: 'showerWall' });
 }
 
-function furnishBath(sp: Space, r: Room, s: State) {
+function furnishBath(sp: Space, lay: FloorLayout, r: Room, s: State) {
   const lvl = s.fb || 'signature';
   const tub = s.bathStyle === 'tub';
+  const half = r.kind === 'half';
+  const dbl = !half && (lvl === 'luxe' || (lvl === 'signature' && r.name === 'Primary bath'));
+  const wetD = half ? 0 : tub ? 2.75 : SHOWER_D;
+  const p = bathPlanIn(lay, r, wetD, dbl) || bathPlanIn(lay, r, wetD, false, true);
+  if (!p) return;
   const out = sp.out;
-  const door = r.doorSide!;
-  // 1. Tub or shower: across the end of the room that is away from the door; in a corner if that end is taken.
-  const ends: Side[] = r.d >= r.w ? ['n', 's'] : ['w', 'e'];
-  if (door === ends[0] || (door !== ends[1] && doorNear(sp, r, ends[0]))) ends.reverse();
-  let wet: Rect | null = null;
-  const bd = tub ? 2.75 : 3;
-  for (const end of ends) {
-    const f = frame(r, end);
-    if (f.along > 8.6 || f.deep < bd + 2.4) continue;
-    const band = f.rect(0, 0, f.along, bd);
-    // (the glass leaves a 2.2 ft way in at one side)
-    const glass = f.rect(0, bd - 0.08, f.along - 2.2, 0.08);
-    if (!sp.free(band, 0, 0.3) || (!tub && !sp.free(glass, 0.25, 6.6))) continue;
-    wet = band;
+  // 1. Tub or shower along one wall; the glass leaves the way in open at one end.
+  if (p.wet) {
+    const f = frame(r, p.wet.side), bd = p.wet.d, ew = Math.min(2.2, f.along);
     tile(sp, f.rect(0, 0, f.along, 0.08));
     if (tub) {
       const tl = Math.min(f.along - 0.1, 5.5);
@@ -254,61 +230,30 @@ function furnishBath(sp: Space, r: Room, s: State) {
       if (f.along - tl > 0.6) out.push(f.put(tl + 0.1, 0.08, f.along - tl - 0.15, bd - 0.08, 0, 1.9, 'showerWall', { plan: true }));
     } else {
       out.push(f.put(0, 0.08, f.along, bd - 0.08, 0, 0.25, 'showerFloor', { plan: true, label: 'shower' }));
-      out.push({ ...glass, y: 0.25, h: 6.4, m: 'glass' });
+      // (it stops short of a window in the side wall, even one it would only touch)
+      let g0 = p.wet.open ? 0 : ew, g1 = p.wet.open ? f.along - ew : f.along;
+      const glass = () => f.rect(g0, bd - 0.08, g1 - g0, 0.08);
+      const clearOf = (q: Rect) => sp.free(q, 0.25, 6.6) && !sp.wins.some((w) => w.y1 > 0.25 && w.y0 < 6.6 && hit(q, w, 0.01));
+      if (!clearOf(glass())) { if (p.wet.open) g0 += 0.75; else g1 -= 0.75; }
+      if (g1 - g0 > 0.5 && clearOf(glass())) out.push({ ...glass(), y: 0.25, h: 6.4, m: 'glass' });
     }
-    sp.clear.push(f.rect(tub ? 0 : f.along - 2.2, bd, tub ? f.along : 2.2, 1.4));
-    break;
+    sp.taken.push(f.rect(0, 0, f.along, bd));
+    sp.clear.push(f.rect(p.wet.open ? f.along - ew : 0, bd, ew, 1.4));
   }
-  if (!wet) {
-    const [a, b] = tub ? [5, 2.6] : [3.2, 3.2];
-    search: for (const [wu, dv] of tub ? [[a, b], [b, a]] : [[a, b]]) for (const side of wallsOf(r, OPP[door])) for (const far of [true, false]) {
-      const f = frame(r, side);
-      if (wu > f.along || dv + 2 > f.deep) continue;
-      const u = far ? f.along - wu : 0;
-      const fp = f.rect(u, 0, wu, dv);
-      const g1 = f.rect(u, dv - 0.06, wu, 0.06), g2 = f.rect(far ? u : u + wu - 0.06, 0, 0.06, dv);
-      if (!sp.free(fp, 0, 0.3) || (!tub && (!sp.free(g1, 0.25, 6.6) || !sp.free(g2, 0.25, 6.6)))) continue;
-      wet = fp;
-      tile(sp, f.rect(u, 0, wu, 0.08));
-      if (tub) out.push({ ...fp, y: 0, h: 1.8, m: 'porcelain', plan: true, label: 'tub' });
-      else {
-        out.push({ ...fp, y: 0, h: 0.25, m: 'showerFloor', plan: true, label: 'shower' });
-        out.push({ ...g1, y: 0.25, h: 6.4, m: 'glass' });
-        out.push({ ...g2, y: 0.25, h: 6.4, m: 'glass' });
-      }
-      sp.clear.push(f.rect(u, dv, wu, 1.4));
-      break search;
-    }
+  // 2. The toilet, centered in its space, with clear floor in front.
+  if (p.wc) {
+    const f = frame(r, p.wc.side), u = p.wc.u + (p.wc.w - WC.w) / 2;
+    out.push(f.put(u, 0, WC.w, WC.d, 0, 1.4, 'porcelain', { plan: true, label: 'wc' }));
+    out.push(f.put(u, 0, WC.w, 0.7, 1.4, 1.2, 'porcelain'));
+    sp.taken.push(f.rect(u, 0, WC.w, WC.d));
+    sp.clear.push(f.rect(p.wc.u, WC.d, p.wc.w, 1.4));
   }
-  if (wet) sp.taken.push(wet);
-  // 2. Toilet: beside the tub or shower. 3. Vanity: toward the door.
-  const beside = (f: Frame, side: Side) => {
-    if (!wet) return 0;
-    const lo = side === 'n' || side === 's' ? wet.x - r.x : wet.z - r.z, len = side === 'n' || side === 's' ? wet.w : wet.d;
-    return lo < 0.1 ? lo + len + 0.2 : lo - 2.4;
-  };
-  const awayFrom = (f: Frame, side: Side) => (beside(f, side) > f.along / 2 ? 0.25 : f.along);
-  const walls = wallsOf(r, ends.includes('n') ? 'e' : 's');
-  const wc = fixture(sp, r, walls, 2.2, 2.4, 2.6, 1.4, beside);
-  if (wc) {
-    out.push(wc.f.put(wc.u + 0.3, 0, 1.6, 2.4, 0, 1.4, 'porcelain', { plan: true, label: 'wc' }));
-    out.push(wc.f.put(wc.u + 0.3, 0, 1.6, 0.7, 1.4, 1.2, 'porcelain'));
+  // 3. The vanity: floating from Signature up; a double one where it fits in a Luxe or primary bath.
+  if (p.van) {
+    const v = p.van, f = frame(r, v.side);
+    vanityItems(sp, f, v.u, v.w, v.d, (s.fb || 'signature') !== 'essential', v.w > 4 ? 2 : 1);
+    sp.taken.push(f.rect(v.u, 0, v.w, v.d));
   }
-  const float = lvl !== 'essential';             // floating vanity from Signature up
-  const dbl = lvl === 'luxe' || (lvl === 'signature' && r.name === 'Primary bath');
-  for (const [vw, vd] of [...(dbl ? [[5.2, 1.75]] : []), [2.6, 1.75], [2, 1.5]]) {
-    const v = fixture(sp, r, walls, vw, vd, 2.95, 1.5, awayFrom);
-    if (!v) continue;
-    vanityItems(sp, v.f, v.u, vw, vd, float, vw > 4 ? 2 : 1);
-    break;
-  }
-}
-/** Is the room's door in the half of the room next to wall `end`? */
-function doorNear(sp: Space, r: Room, end: Side): boolean {
-  const sw = sp.clear.find((c) => c.x >= r.x - 0.01 && c.z >= r.z - 0.01 && c.x + c.w <= r.x + r.w + 0.01 && c.z + c.d <= r.z + r.d + 0.01);
-  if (!sw) return false;
-  const c = end === 'n' || end === 's' ? (sw.z + sw.d / 2 - r.z) / r.d : (sw.x + sw.w / 2 - r.x) / r.w;
-  return end === 'n' || end === 'w' ? c < 0.5 : c > 0.5;
 }
 function vanityItems(sp: Space, f: Frame, u: number, vw: number, vd: number, float: boolean, sinks: number) {
   const out = sp.out, vy = float ? 0.9 : 0, vh = float ? 1.9 : 2.8;
@@ -318,24 +263,6 @@ function vanityItems(sp: Space, f: Frame, u: number, vw: number, vd: number, flo
   // (no mirror across a window)
   const mirror = f.rect(u + 0.1, 0, vw - 0.2, 0.08);
   if (sp.free(mirror, 3.9, 6.5, false)) out.push({ ...mirror, y: 3.9, h: 2.6, m: 'mirror' });
-}
-
-function furnishHalf(sp: Space, r: Room, s: State) {
-  const float = (s.fb || 'signature') !== 'essential';
-  const far = OPP[r.doorSide!];
-  for (const wu of [2.2, 1.7]) {
-    const wc = fixture(sp, r, wallsOf(r, far), wu, 2.3, 2.6, 1.2, (f) => (f.along - wu) / 2);
-    if (!wc) continue;
-    sp.out.push(wc.f.put(wc.u + (wu - 1.6) / 2, 0, 1.6, 2.3, 0, 1.4, 'porcelain', { plan: true, label: 'wc' }));
-    sp.out.push(wc.f.put(wc.u + (wu - 1.6) / 2, 0, 1.6, 0.7, 1.4, 1.2, 'porcelain'));
-    break;
-  }
-  for (const [vw, vd] of [[2, 1.5], [1.6, 1.3]]) {
-    const v = fixture(sp, r, wallsOf(r, far), vw, vd, 2.95, 1.2, (f) => f.along);
-    if (!v) continue;
-    vanityItems(sp, v.f, v.u, vw, vd, float, 1);
-    break;
-  }
 }
 
 function furnishLaundry(sp: Space, r: Room) {
@@ -562,13 +489,17 @@ export function furnishGarage(W: number, D: number): Item[] {
   const out: Item[] = [];
   const n = W >= 19 ? 2 : 1;
   const colors = ['car1', 'car2'];
+  const z = D - 16.3;
   for (let i = 0; i < n; i++) {
     const cx = n === 2 ? W / 2 + (i ? 4.6 : -4.6) : W / 2;
-    const z = D - 16.3;
     out.push({ x: cx - 3.1, z, w: 6.2, d: 15, y: 0.75, h: 2.1, m: colors[i], plan: true, label: 'car' });
     out.push({ x: cx - 2.75, z: z + 4.2, w: 5.5, d: 7, y: 2.85, h: 1.7, m: 'glassDark' });
     for (const [dx, dz] of [[-3.2, 2.2], [2.55, 2.2], [-3.2, 10.6], [2.55, 10.6]]) out.push({ x: cx + dx, z: z + dz, w: 0.65, d: 2.3, y: 0, h: 2.2, m: 'tire' });
   }
-  out.push({ x: 0.3, z: 0.3, w: Math.min(8, W - 0.6), d: 2, y: 0, h: 3, m: 'shelf', plan: true });
+  // a 2 ft shelf on the back wall, clear of the cars; else along the left wall beside the car;
+  // else none
+  const side = (n === 2 ? W / 2 - 7.7 : W / 2 - 3.1) - 0.3;
+  if (z >= 2.6) out.push({ x: 0.3, z: 0.3, w: Math.min(8, W - 0.6), d: 2, y: 0, h: 3, m: 'shelf', plan: true });
+  else if (side >= 2.3) out.push({ x: 0.3, z: 0.3, w: 2, d: Math.min(8, D - 0.6), y: 0, h: 3, m: 'shelf', plan: true });
   return out;
 }

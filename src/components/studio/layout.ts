@@ -25,11 +25,26 @@ export const STAIR_X = 4.3;
  * Smallest clear sizes a room is drawn at (ft): along its door wall, and from that wall inward
  * when the room sits in a row along the hall. Below these a room cannot hold what it is for.
  */
-const MINW: Record<string, number> = { bed: 8.5, bath: 5, half: 3.2, laundry: 3, closet: 2 };
+const MINW: Record<string, number> = { bed: 8.5, bath: 5, half: 3.2, laundry: 3, closet: 3 };
 const ROW_MIN = 5.5;      // a row of baths: 5.5 ft deep at least (a 5.5 x 7.6 bath)
 const BED_MIN = 9.5;      // a row of bedrooms
 const HALL_MAX = 30;      // a hall is no longer than this
+const GARAGE_D = 20;      // a two-car garage (under the home above it) is at least this deep
 const BED_GROW = 1.3;     // a bedroom is at most this much larger than its size class
+/**
+ * Bedroom shapes, tried in turn until the floor fits. deep: a row of bedrooms is at most this
+ * many times as deep as its smallest room is wide (0: as deep as BED_GROW allows at the narrowest
+ * width); lo: the row is deep enough that its largest room is at most this many times as wide as
+ * deep; long: a room widens to at most this many times its depth. The first keeps a standard
+ * bedroom near 10 x 12.5 ft; the last, the deepest rows, is for a small home with many rooms.
+ */
+const BED_SHAPES = [
+  { deep: 1.1, lo: 1.3, long: 1.3 },
+  { deep: 1.25, lo: 1.4, long: 1.4 },
+  { deep: 1.5, lo: 1.5, long: 1.5 },
+  { deep: 0, lo: 1.9, long: 1.75 },
+] as const;
+type BedShape = (typeof BED_SHAPES)[number];
 const ENCLOSED = new Set(['bed', 'bath', 'half', 'laundry', 'closet', 'wic']);
 
 export type RoomKind = 'bed' | 'bath' | 'half' | 'laundry' | 'closet' | 'wic' | 'hall';
@@ -211,35 +226,47 @@ function pubFits(fl: FloorProgram, Wpub: number, D: number, priv: boolean, colum
 // Public zone (kitchen, dining, living) on the left; bedrooms along the back,
 // a hall, then baths / laundry along the front on the right.
 export function layoutFloor(fl: FloorProgram, W: number, D: number): FloorLayout {
-  const rooms: Room[] = [];
-  let ok = true, Wpriv = 0, hall: Room | null = null, dB = 0, dF = 0;
   // the stair and its two landings are fixed: 3 ft, the run, 3 ft
-  if (fl.stair && D < SZ.stairL + 2 * SZ.landing - 0.01) ok = false;
-
+  const stairOk = !fl.stair || D >= SZ.stairL + 2 * SZ.landing - 0.01;
+  const make = (rooms: Room[], Wpriv: number, dB: number, dF: number, hall: Room | null, ok: boolean): FloorLayout => {
+    const Wpub = W - Wpriv;
+    if (!stairOk || Wpub < pubMinW(fl) - 0.01 || Wpub * D < pubMin(fl, D) - 0.01 || !pubFits(fl, Wpub, D, Wpriv > 0, !hall)) ok = false;
+    const lay: FloorLayout = { fl, W, D, Wpub, Wpriv, dB, dF, hall, rooms, ok, doors: [], walls: [] };
+    // every bathroom holds its fixtures, or the floor does not fit (the area grows instead)
+    if (ok) {
+      lay.doors = doorsFor(lay);
+      lay.ok = rooms.every((r) => (r.kind !== 'bath' && r.kind !== 'half') || !!bathPlanIn(lay, r, r.kind === 'bath' ? SHOWER_D : 0));
+    }
+    return lay;
+  };
+  // (doors and walls only for the layout returned: the others are tried and dropped)
+  const done = (lay: FloorLayout) => {
+    if (!lay.doors.length) lay.doors = doorsFor(lay);
+    lay.walls = wallsFor(lay);
+    return lay;
+  };
   if (!fl.beds.length) {
     const col = column(fl.front, D, fl.kitchen ? SZ.kdepth[fl.kitchen] : 0);
-    if (col) { Wpriv = col.cw; for (const r of col.rooms) rooms.push({ ...r, x: W - col.cw }); ok = ok && col.ok; }
-  } else {
-    // Bedrooms along the back; some can move to the front side of the hall (a double-loaded
-    // hallway). Of the arrangements that fit, take the one with the shortest hall.
+    return done(col ? make(col.rooms.map((r) => ({ ...r, x: W - col.cw })), col.cw, 0, 0, null, col.ok) : make([], 0, 0, 0, null, true));
+  }
+  // Bedrooms along the back; some can move to the front side of the hall (a double-loaded
+  // hallway). Of the arrangements that fit, take the one with the shortest hall: with the
+  // bedrooms in their class's shape if the floor fits that way, else in deeper rows.
+  const inShape = (shape: BedShape) => {
     let best: Rows | null = null;
     for (let move = 0; move < fl.beds.length; move++) {
-      const r = rowsLayout(fl, W, D, move);
+      const r = rowsLayout(fl, W, D, move, shape);
       const cost = (q: Rows) => (q.ok ? 0 : 1000) + q.Wpriv + (q.move ? 2 : 0);
       if (!best || cost(r) < cost(best) - 0.01) best = r;
     }
-    ({ Wpriv, dB, dF, hall } = best!);
-    rooms.push(...best!.rooms);
-    ok = ok && best!.ok;
+    return make(best!.rooms, best!.Wpriv, best!.dB, best!.dF, best!.hall, best!.ok);
+  };
+  let lay: FloorLayout | null = null;
+  for (const shape of BED_SHAPES) {
+    lay = inShape(shape);
+    if (lay.ok) break;
   }
-
-  const Wpub = W - Wpriv;
-  if (Wpub < pubMinW(fl) - 0.01 || Wpub * D < pubMin(fl, D) - 0.01 || !pubFits(fl, Wpub, D, Wpriv > 0, !hall)) ok = false;
-
-  const lay: FloorLayout = { fl, W, D, Wpub, Wpriv, dB, dF, hall, rooms, ok, doors: [], walls: [] };
-  lay.doors = doorsFor(lay);
-  lay.walls = wallsFor(lay);
-  return lay;
+  return done(lay!);
 }
 
 /**
@@ -250,16 +277,19 @@ function column(front: Want[], D: number, kd: number): { cw: number; rooms: Omit
   if (!front.length) return null;
   const depth = (r: Want, cw: number) => {
     const min = r.kind === 'bath' ? (cw >= 7.5 ? 5 : 7.5) : r.kind === 'half' ? (cw >= 6 ? 3.2 : 4) : r.name === 'W/D' ? 3 : 5.5;
-    return Math.max(r.area / cw, min);
+    // (a bathroom: long enough for its fixtures, its door at one end of the long side)
+    return Math.max(r.area / cw, min, r.kind === 'bath' || r.kind === 'half' ? minSpan(r.kind, cw) : 0);
   };
   // Back to front: a closet with what is left over, then the rooms in the order that keeps the
   // bathroom doors (at the front end of each room) out of the kitchen's depth.
   const place = (order: Want[], cw: number, left: number) => {
     const rooms: Omit<Room, 'x'>[] = [];
     let z = 0, bad = 0;
-    if (left >= 2.5) { rooms.push({ kind: 'closet', name: 'Closet', z: 0, w: cw, d: left, doorSide: 'w', back: 'e' }); z = left; }
+    // (3 ft deep at least, its door being on its short side; a smaller one goes to the room in
+    // front of it, or, under 2.5 ft, to the front room)
+    if (left >= MINW.closet) { rooms.push({ kind: 'closet', name: 'Closet', z: 0, w: cw, d: left, doorSide: 'w', back: 'e' }); z = left; }
     order.forEach((r, i) => {
-      const d = depth(r, cw) + (left > 0 && left < 2.5 && i === order.length - 1 ? left : 0);
+      const d = depth(r, cw) + (left >= 2.5 && left < MINW.closet ? (i === 0 ? left : 0) : left > 0 && left < 2.5 && i === order.length - 1 ? left : 0);
       rooms.push({ ...r, z, w: cw, d, doorSide: 'w', back: 'e' });
       z += d;
       if ((r.kind === 'bath' || r.kind === 'half') && z - 1.6 < kd) bad++;
@@ -286,45 +316,68 @@ function permutations<T>(a: T[]): T[][] {
 
 interface Rows { rooms: Room[]; Wpriv: number; dB: number; dF: number; hall: Room; ok: boolean; move: number }
 /** A room in a row, before it has a place: its width, or the primary suite's bath + closet column. */
-type Slot = { kind: RoomKind | 'pcol'; name?: string; area?: number; primary?: boolean; w: number; max?: number };
+type Slot = { kind: RoomKind | 'pcol'; name?: string; area?: number; primary?: boolean; w: number; max?: number; eD?: number };
 
-function rowsLayout(fl: FloorProgram, W: number, D: number, move: number): Rows {
+function rowsLayout(fl: FloorProgram, W: number, D: number, move: number, shape: BedShape): Rows {
   const rooms: Room[] = [];
   const backBeds = fl.beds.slice(0, fl.beds.length - move);
   const frontBeds = fl.beds.slice(fl.beds.length - move);
   const span = D - SZ.hall;
 
-  // Row depths. Bedrooms keep to their size class: no deeper than 1.3x the class at the
-  // narrowest width (or 16 ft), no shallower than a bed needs. Between those limits the two
-  // rows are balanced so that neither is much longer than the other.
+  // Row depths. Bedrooms keep to the shape (see BED_SHAPES): a row no deeper than its smallest
+  // room allows, no shallower than a bed needs or than its largest room allows. Between those
+  // limits the two rows are balanced so that neither is much longer than the other.
   const smallest = Math.min(...fl.beds.map((b) => b.area));
-  const largest = Math.max(...backBeds.map((b) => b.area));
-  const bedMax = Math.min(16, BED_GROW * smallest / MINW.bed);
-  const bedLo = Math.max(BED_MIN, Math.sqrt(largest / 1.9));
-  const frontLo = frontBeds.length ? BED_MIN : ROW_MIN;
+  const rowMax = (beds: Want[]) => {
+    const a = shape.deep ? Math.min(...beds.map((b) => b.area)) : smallest;
+    return Math.min(16, shape.deep ? Math.sqrt(shape.deep * a) : BED_GROW * a / MINW.bed);
+  };
+  const rowLo = (beds: Want[]) => Math.max(BED_MIN, Math.sqrt(Math.max(...beds.map((b) => b.area)) / shape.lo));
+  const bedMax = rowMax(backBeds), bedLo = rowLo(backBeds);
+  const frontLo = frontBeds.length ? rowLo(frontBeds) : ROW_MIN;
   const backA = sum(backBeds, (b) => b.area) + (fl.ensuite && backBeds.some((b) => b.primary) ? fl.ensuite.area + SZ.wic : 0);
   const frontA = sum(fl.front, (r) => r.area) + sum(frontBeds, (b) => b.area);
-  const lo = Math.max(bedLo, frontBeds.length ? span - bedMax : 0), hi = Math.min(bedMax, span - frontLo);
-  const dB = clamp(span * backA / (backA + frontA), lo, Math.max(lo, hi));
-  const dF = span - dB;
-  let ok = hi >= lo - 0.01 && dF >= frontLo - 0.01;
+  const lo = Math.max(bedLo, frontBeds.length ? span - rowMax(frontBeds) : 0), hi = Math.min(bedMax, span - frontLo);
+  const ok0 = hi >= lo - 0.01;
 
-  const bedSlot = (b: Want, d: number): Slot => { const w = Math.max(b.area / d, MINW.bed); return { ...b, w, max: Math.max(w, Math.min(BED_GROW * b.area / d, 1.75 * d)) }; };
+  const bedW = (b: Want, d: number) => Math.max(b.area / d, MINW.bed);
+  const frontW = (r: Want, d: number) => Math.max(r.area / d, r.name === 'Laundry' ? 5.5 : MINW[r.kind] || 3, r.kind === 'bath' || r.kind === 'half' ? minSpan(r.kind, d) : 0);
+  /** the length of the longer row, with the back row dB deep */
+  const longer = (dB: number) => {
+    const dF = span - dB;
+    let b = 0, f = 0;
+    for (const r of backBeds) b += bedW(r, dB) + (r.primary && fl.ensuite ? suiteBath(dB).w : 0);
+    for (const r of fl.front) f += frontW(r, dF);
+    for (const r of frontBeds) f += bedW(r, dF);
+    return Math.max(b, f);
+  };
+  // The balanced depths where the open-plan side then has its room; else the deepest or the
+  // shallowest back row (in a shape that keeps the rooms near square), or a front row just deep
+  // enough for a bath's fixtures in line along one wall (with a small sink, a 2 ft or a 2.6 ft
+  // vanity): whichever makes the hall shortest.
+  const pubOk = (w: number) => w <= HALL_MAX && W - w >= pubMinW(fl) - 0.01 && (W - w) * D >= pubMin(fl, D) - 0.01 && pubFits(fl, W - w, D, true, false);
+  const fit = (d: number) => clamp(d, lo, Math.max(lo, hi));
+  let dB = fit(span * backA / (backA + frontA)), Wpriv = longer(dB);
+  if (!pubOk(Wpriv)) for (const d of [...(shape.deep ? [lo, hi] : []), ...(fl.front.some((r) => r.kind === 'bath' || r.kind === 'half') ? [7.35, 7.75, 8.35].map((f) => span - f) : [])]) {
+    const q = fit(d), w = longer(q);
+    if (w < Wpriv - 0.05) { dB = q; Wpriv = w; }
+  }
+  const dF = span - dB;
+  const bedSlot = (b: Want, d: number): Slot => { const w = bedW(b, d); return { ...b, w, max: Math.max(w, Math.min(BED_GROW * b.area / d, shape.long * d)) }; };
   const back: Slot[] = [];
   for (const b of backBeds) {
     back.push(bedSlot(b, dB));
-    if (b.primary && fl.ensuite) back.push({ kind: 'pcol', w: Math.max(7, (fl.ensuite.area + SZ.wic) / dB) });
+    if (b.primary && fl.ensuite) back.push({ kind: 'pcol', ...suiteBath(dB) });
   }
   const front: Slot[] = [
-    ...fl.front.map((r): Slot => {
-      const w = Math.max(r.area / dF, r.name === 'Laundry' ? 5.5 : MINW[r.kind] || 3);
-      return { ...r, w, max: r.kind === 'bath' ? Math.max(w, Math.min(8.5, 72 / dF)) : w };
-    }),
+    ...fl.front.map((r): Slot => { const w = frontW(r, dF); return { ...r, w, max: r.kind === 'bath' ? Math.max(w, Math.min(8.5, 72 / dF)) : w }; }),
     ...frontBeds.map((b) => bedSlot(b, dF)),
   ];
+  let ok = ok0 && dF >= frontLo - 0.01;
   // The longer row sets the hall; the shorter one first widens its rooms a little (bedrooms,
-  // then baths), and what is still left becomes a closet off the hall. Spare floor area as a
-  // whole goes to the living space, not to the rooms.
+  // then baths), and what is still left becomes a closet off the hall (3 ft wide at least: one
+  // can walk in past the shelf). Spare floor area as a whole goes to the living space, not to
+  // the rooms.
   const fill = (row: Slot[], to: number) => {
     let left = to - sum(row, (r) => r.w);
     if (left <= 0.01) return;
@@ -335,16 +388,15 @@ function rowsLayout(fl: FloorProgram, W: number, D: number, move: number): Rows 
       if (give > 0) { for (const r of rs) r.w += give * (r.max! - r.w) / room; left -= give; }
     }
     if (left >= MINW.closet) row.push({ kind: 'closet', name: left > 7 ? 'Storage' : 'Closet', w: left });
-    else if (left > 0.01) for (const r of row) r.w += left / row.length;   // (under 2 ft: shared by the row)
+    else if (left > 0.01) for (const r of row) r.w += left / row.length;   // (under 3 ft: shared by the row)
   };
-  const Wpriv = Math.max(sum(back, (r) => r.w), sum(front, (r) => r.w));
   fill(back, Wpriv);
   fill(front, Wpriv);
 
   let x = W - Wpriv;
   for (const r of back) {
     if (r.kind === 'pcol') {
-      const eD = clamp(fl.ensuite!.area / r.w, 5.5, dB - 4);
+      const eD = r.eD!;
       rooms.push({ ...fl.ensuite!, x, z: 0, w: r.w, d: eD, doorSide: 'w', back: 'e' });
       rooms.push({ kind: 'wic', name: 'Closet', x, z: eD, w: r.w, d: dB - eD, doorSide: 'w', back: 'e' });
     } else rooms.push({ ...room(r), x, z: 0, d: dB, doorSide: 's', back: 'n' });
@@ -353,11 +405,222 @@ function rowsLayout(fl: FloorProgram, W: number, D: number, move: number): Rows 
   x = W - Wpriv;
   for (const r of front) { rooms.push({ ...room(r), x, z: dB + SZ.hall, d: dF, doorSide: 'n', back: 's' }); x += r.w; }
   const hall: Room = { kind: 'hall', name: 'Hall', x: W - Wpriv, z: dB, w: Wpriv, d: SZ.hall };
-  if (W - Wpriv < pubMinW(fl) - 0.01 || (W - Wpriv) * D < pubMin(fl, D) - 0.01 || !pubFits(fl, W - Wpriv, D, true, false)) ok = false;
-  if (Wpriv > HALL_MAX) ok = false;
+  if (!pubOk(Wpriv)) ok = false;
   return { rooms, Wpriv, dB, dF, hall, ok, move };
 }
 const room = (r: Slot) => ({ kind: r.kind as RoomKind, name: r.name!, area: r.area, primary: r.primary, w: r.w });
+
+// ---- Bathrooms: where the fixtures go -------------------------------------
+// A bathroom is laid out here, not only furnished, so that a room is drawn only at a size that
+// holds its fixtures with the clear floor California's residential code asks for (CRC R307.1):
+// the toilet's centerline 15 in from a wall or another fixture, 21 in clear in front of the
+// toilet and the sink, 24 in in front of the way into the shower or tub. The layout sizes the
+// rooms with it (a room grows rather than lose a fixture) and furnish.ts draws what it returns.
+
+/** The toilet: a 1.6 x 2.4 ft piece centered in a 2.5 ft wide space (15 in each side of its centerline). */
+export const WC = { slot: 2.5, w: 1.6, d: 2.4 } as const;
+/** Clear floor in front of a toilet or a sink (21 in); the way into a shower or tub (2.2 ft wide, 24 in deep). */
+const FRONT = 1.75, ENTRY_W = 2.2, ENTRY_D = 2;
+/** Vanities (along the wall x deep), largest first; the last is a small wall-hung sink. */
+const VANITIES: [number, number][] = [[2.6, 1.75], [2, 1.5], [1.6, 1.3]];
+const DOUBLE: [number, number] = [5.2, 1.75];
+/** Depth of the shower (a tub is 2.75 ft): the layout checks with the larger. */
+export const SHOWER_D = 3;
+
+interface Box { x: number; z: number; w: number; d: number }
+/** A piece against wall `side` of a room: u along the wall (from its west or north end), w along, d deep. */
+export interface Spot { side: Side; u: number; w: number; d: number }
+/**
+ * wet: a shower or tub along the whole of wall `side`, `d` deep, its way in at the wall's far end
+ * (open 1) or near end (0). wc: the toilet's space (the piece is centered in it). A plan from a
+ * loose search (a design that does not fit) may lack the toilet or the vanity.
+ */
+export interface BathPlan { wet: { side: Side; d: number; open: 0 | 1 } | null; wc: Spot | null; van: Spot | null }
+
+const NS = (s: Side) => s === 'n' || s === 's';
+const SIDES: Side[] = ['n', 's', 'e', 'w'];
+const OPP: Record<Side, Side> = { n: 's', s: 'n', e: 'w', w: 'e' };
+/** A rectangle against wall `side` of `r`: u along the wall, v from the wall into the room. */
+export function wallRect(r: Box, side: Side, u: number, v: number, wu: number, dv: number): Box {
+  if (side === 'n') return { x: r.x + u, z: r.z + v, w: wu, d: dv };
+  if (side === 's') return { x: r.x + u, z: r.z + r.d - v - dv, w: wu, d: dv };
+  if (side === 'e') return { z: r.z + u, x: r.x + r.w - v - dv, w: dv, d: wu };
+  return { z: r.z + u, x: r.x + v, w: dv, d: wu };
+}
+const meets = (a: Box, b: Box | null) => !!b && Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.001 && Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z) > 0.001;
+/** A door's swing inside its room. */
+export const swingOf = (d: Door): Box => {
+  const g = d.b - d.a;
+  return d.axis === 'h' ? { x: d.a, w: g, z: d.into > 0 ? d.c : d.c - g, d: g } : { z: d.a, d: g, x: d.into > 0 ? d.c : d.c - g, w: g };
+};
+
+/**
+ * Where a bathroom's fixtures go: a shower or tub (`wet` deep; 0 for a powder room), a toilet and
+ * a vanity, each off the door's swing, the way into the shower and each other's clear floor.
+ * face: how far each wall's inner face is from the room's edge. null: they do not fit.
+ * loose: for a design that does not fit: the smaller clearances drawn before, and what fits.
+ */
+export function bathPlan(r: Room, swing: Box | null, face: Record<Side, number>, wet: number, dbl = false, loose = false): BathPlan | null {
+  const SLOT = loose ? 2.2 : WC.slot, FR = loose ? 1.2 : FRONT, ED = loose ? 1.4 : ENTRY_D;
+  let part: BathPlan | null = null;
+  const along = (s: Side) => (NS(s) ? r.w : r.d), deep = (s: Side) => (NS(s) ? r.d : r.w);
+  const lo = (s: Side): Side => (NS(s) ? 'w' : 'n'), hi = (s: Side): Side => (NS(s) ? 'e' : 's');
+  const R = (s: Side, u: number, v: number, wu: number, dv: number) => wallRect(r, s, u, v, wu, dv);
+  const door = r.doorSide!;
+  const dc = swing ? { x: swing.x + swing.w / 2 - r.x, z: swing.z + swing.d / 2 - r.z } : { x: r.w / 2, z: r.d / 2 };
+  /** the door's center along wall s, and its distance from that wall */
+  const uDoor = (s: Side) => (NS(s) ? dc.x : dc.z);
+  const vDoor = (s: Side) => (s === 'n' ? dc.z : s === 's' ? r.d - dc.z : s === 'w' ? dc.x : r.w - dc.x);
+  const edges = (s: Side, list: (Box | null)[]) => list.flatMap((o) => (!o ? [] : NS(s) ? [o.x - r.x, o.x + o.w - r.x] : [o.z - r.z, o.z + o.d - r.z]));
+  /** The places along wall s where a piece wu long passes `ok`, nearest to `pref` first: pref itself, the wall's ends, or touching an obstacle. */
+  const slide = (s: Side, wu: number, pref: number, ends: number[], insets: number[], ok: (u: number) => boolean): number[] => {
+    const a = face[lo(s)], b = along(s) - face[hi(s)] - wu;
+    if (b < a - 1e-6) return [];
+    const cand = [clamp(pref, a, b), a, b];
+    for (const e of ends) for (const k of insets) cand.push(e - k);
+    const got = cand.filter((u) => u >= a - 1e-6 && u <= b + 1e-6).sort((p, q) => Math.abs(p - pref) - Math.abs(q - pref));
+    const out: number[] = [];
+    for (const u of got) if (!out.some((x) => Math.abs(x - u) < 1e-6) && ok(u)) out.push(u);
+    return out;
+  };
+
+  // The shower or tub: along a wall other than the door's, short walls first, away from the door
+  // first; its way in at the end toward the door.
+  type Wet = { side: Side; d: number; open: 0 | 1; band: Box; entry: Box };
+  const wets: (Wet | null)[] = [];
+  if (wet) {
+    const order = SIDES.filter((s) => s !== door).sort((a, b) => (Math.abs(along(a) - along(b)) > 0.3 ? along(a) - along(b) : vDoor(b) - vDoor(a)));
+    for (const s of order) {
+      if (along(s) > 8.6 || deep(s) < wet + WC.d) continue;
+      const band = R(s, 0, 0, along(s), wet);
+      if (swing && meets(band, swing)) continue;
+      const toward: 0 | 1 = uDoor(s) < along(s) / 2 ? 0 : 1;
+      for (const open of [toward, 1 - toward] as (0 | 1)[]) {
+        const ew = Math.min(ENTRY_W, along(s));
+        wets.push({ side: s, d: wet, open, band, entry: R(s, open ? along(s) - ew : 0, wet, ew, ED) });
+      }
+    }
+  } else wets.push(null);
+
+  const ins = (SLOT - WC.w) / 2;
+  const vans = wet ? (dbl ? [DOUBLE, ...VANITIES] : VANITIES) : VANITIES.slice(1);
+  for (const w of wets) {
+    const band = w && w.band, entry = w && w.entry;
+    // the toilet: beside the shower on its closed side, then across from it, then elsewhere;
+    // in a powder room across from the door, centered
+    const closed = w ? (w.open ? lo(w.side) : hi(w.side)) : OPP[door];
+    const tWalls = [closed, ...(w ? [OPP[w.side], OPP[closed]] : SIDES.filter((s) => s !== closed && s !== door)), door].filter((s, i, a) => a.indexOf(s) === i && (!w || s !== w.side));
+    const tPref = (s: Side) => {
+      if (w && lo(s) === w.side) return w.d;
+      if (w && hi(s) === w.side) return along(s) - w.d - SLOT;
+      if (!w && s === closed) return (along(s) - SLOT) / 2;
+      if (w && (lo(s) === closed || hi(s) === closed)) return lo(s) === closed ? 0 : along(s);
+      return uDoor(s) < along(s) / 2 ? along(s) : 0;
+    };
+    const wetOf = w && { side: w.side, d: w.d, open: w.open };
+    if (loose && !part) part = { wet: wetOf, wc: null, van: null };
+    for (const tx of tWalls) {
+      if (WC.d + FR > deep(tx) - face[OPP[tx]] + 1e-6) continue;
+      const parts = (u: number) => ({ slot: R(tx, u, 0, SLOT, WC.d), fp: R(tx, u + ins, 0, WC.w, WC.d), fr: R(tx, u, WC.d, SLOT, FR) });
+      const tOk = (u: number) => { const p = parts(u); return !meets(p.slot, band) && !meets(p.fp, entry) && !meets(p.fp, swing) && !meets(p.fr, band); };
+      const tus = slide(tx, SLOT, tPref(tx), edges(tx, [band, entry, swing]), [0, ins, ins + WC.w, SLOT], tOk).slice(0, 2);
+      for (const tu of tus) {
+        const t = parts(tu), wc = { side: tx, u: tu, w: SLOT, d: WC.d };
+        if (loose && !part!.wc) part = { wet: wetOf, wc, van: null };
+        // the vanity: on the toilet's wall, then across from it, then the others
+        const vWalls = [tx, OPP[tx], ...SIDES.filter((s) => s !== tx && s !== OPP[tx])].filter((s) => !w || s !== w.side);
+        const vPref = (s: Side) => {
+          if (w && (lo(s) === w.side || hi(s) === w.side)) return lo(s) === w.side ? along(s) : 0;
+          if (lo(s) === tx || hi(s) === tx) return lo(s) === tx ? along(s) : 0;
+          return along(s) / 2;
+        };
+        for (const vx of vWalls) for (const [vw, vd] of vans) {
+          if (vd + FR > deep(vx) - face[OPP[vx]] + 1e-6) continue;
+          const vOk = (u: number) => {
+            const f = R(vx, u, 0, vw, vd), fr = R(vx, u, vd, vw, FR);
+            return !meets(f, band) && !meets(f, entry) && !meets(f, swing) && !meets(f, t.slot) && !meets(f, t.fr) && !meets(fr, band) && !meets(fr, t.fp);
+          };
+          const vus = slide(vx, vw, vPref(vx), edges(vx, [band, entry, swing, t.slot, t.fr, t.fp]), [0, vw], vOk);
+          if (vus.length) return { wet: wetOf, wc, van: { side: vx, u: vus[0], w: vw, d: vd } };
+        }
+      }
+    }
+  }
+  return part;
+}
+
+/** Inner faces of the walls: a partition is 0.35 ft thick, an outside wall 0.45 (half of each is in the room's edge). */
+const FACE_IN = 0.175, FACE_OUT = 0.225;
+/** A bathroom's plan on a laid-out floor (its door and walls as they are). */
+const planCache = new WeakMap<Room, { door: Door | undefined; plans: Map<string, BathPlan | null> }>();
+export function bathPlanIn(lay: FloorLayout, r: Room, wet: number, dbl = false, loose = false): BathPlan | null {
+  const door = lay.doors.find((d) => d.room === r);
+  // (the layout checks each bathroom, then the plan and the 3D view furnish it: planned once)
+  let c = planCache.get(r);
+  if (!c || c.door !== door) planCache.set(r, (c = { door, plans: new Map() }));
+  const key = `${wet}|${dbl}|${loose}`;
+  if (c.plans.has(key)) return c.plans.get(key)!;
+  const e = 0.05;
+  const face: Record<Side, number> = {
+    n: r.z < e ? FACE_OUT : FACE_IN, s: r.z + r.d > lay.D - e ? FACE_OUT : FACE_IN,
+    w: r.x < e ? FACE_OUT : FACE_IN, e: r.x + r.w > lay.W - e ? FACE_OUT : FACE_IN,
+  };
+  const p = bathPlan(r, door ? swingOf(door) : null, face, wet, dbl, loose);
+  c.plans.set(key, p);
+  return p;
+}
+
+const spanCache = new Map<number, number>();
+/**
+ * The shortest wall a bathroom `deep` ft deep needs for its fixtures when its door is at one end
+ * of that wall (a room in the row along the hall, or in the column of a home without bedrooms).
+ * Found once per depth (in 0.05 ft steps, rounded down) with every wall taken as an outside wall.
+ */
+function minSpan(kind: 'bath' | 'half', deep: number): number {
+  const g = Math.floor(deep * 20 + 1e-6), dg = g / 20, key = kind === 'bath' ? g : -1 - g;
+  let w = spanCache.get(key);
+  if (w === undefined) {
+    const out = { n: FACE_OUT, s: FACE_OUT, e: FACE_OUT, w: FACE_OUT };
+    const fits = (len: number) => {
+      const g = Math.min(DOOR_W[kind], len - 0.6), off = Math.min(0.4, (len - g) / 2);
+      return !!bathPlan({ kind, name: '', x: 0, z: 0, w: len, d: dg, doorSide: 'n' }, { x: off, z: 0, w: g, d: g }, out, kind === 'bath' ? SHOWER_D : 0);
+    };
+    for (w = MINW[kind]; w < 14 && !fits(w); w = Math.round((w + 0.1) * 10) / 10);
+    spanCache.set(key, w);
+  }
+  return w;
+}
+
+const suiteCache = new Map<number, { w: number; eD: number }>();
+/**
+ * The primary suite's column for a back row `dB` deep: the bath at the top, its door at the top
+ * of its west side, the closet below (4 ft at least). The narrowest column whose bath holds its
+ * fixtures, its bath as shallow as that allows (one with a 2 ft vanity before one with a small
+ * sink, at the same width).
+ */
+function suiteBath(dB: number): { w: number; eD: number } {
+  const dg = Math.floor(dB * 20 + 1e-6) / 20;
+  let got = suiteCache.get(dg);
+  if (got) return got;
+  const out = { n: FACE_OUT, s: FACE_OUT, e: FACE_OUT, w: FACE_OUT };
+  const plan = (w: number, d: number) => {
+    const g = Math.min(DOOR_W.bath, d - 0.6), off = Math.min(0.4, (d - g) / 2);
+    return bathPlan({ kind: 'bath', name: 'Primary bath', x: 0, z: 0, w, d, doorSide: 'w' }, { x: 0, z: off, w: g, d: g }, out, SHOWER_D);
+  };
+  const hiD = Math.max(5.5, dg - 4);
+  search: for (let w = Math.max(7, (SZ.full + SZ.wic) / dg); w < 12; w += 0.25) {
+    let any: { w: number; eD: number } | null = null;
+    for (let eD = clamp(SZ.full / w, 5.5, hiD); eD <= hiD + 1e-6; eD += 0.25) {
+      const p = plan(w, eD);
+      if (p && p.van!.w >= 2) { got = { w, eD }; break search; }
+      if (p && !any) any = { w, eD };
+    }
+    if (any) { got = any; break; }
+  }
+  got = got || { w: 12, eD: hiD };
+  suiteCache.set(dg, got);
+  return got;
+}
 
 /** Door widths (ft). Closets and the washer/dryer closet get a narrow leaf: it has to swing clear of what is inside. */
 const DOOR_W: Record<string, number> = { bed: 2.8, bath: 2.4, half: 2.2, laundry: 2.8, closet: 2.2, wic: 2.4 };
@@ -426,10 +689,11 @@ function wallsFor(lay: FloorLayout): Wall[] {
 }
 
 // ---- 3. Solve: footprint + floors, and the smallest area that fits -------
-function dims(A: number, ratio: number, two: boolean, deep: number, fix?: Fix | null) {
+function dims(A: number, ratio: number, two: boolean, deep: number, fix?: Fix | null, garage = false) {
   // Depth: 15 ft to `deep` (rooms get too deep beyond 26), more only to keep a large home from
-  // turning into a strip; a home with an inside stair needs 18 ft for the run and its landings.
-  const lo = two ? SZ.stairL + 2 * SZ.landing : 15;
+  // turning into a strip; a home with an inside stair needs 18 ft for the run and its landings;
+  // a home over a two-car garage, 20 ft (the cars below are 15 ft long, plus the walk past them).
+  const lo = Math.max(two ? SZ.stairL + 2 * SZ.landing : 15, garage ? GARAGE_D : 0);
   const cap = Math.max(lo, Math.min(Math.max(deep, Math.sqrt(A / 2.5)), fix && fix.maxD ? fix.maxD : 99));
   let D = clamp(Math.sqrt(A / ratio), lo, cap);
   if (fix && fix.maxW && A / D > fix.maxW) D = Math.min(cap, A / fix.maxW);
@@ -443,12 +707,14 @@ export function solve(s: State, fix?: Fix | null): Solution {
   const t = TYPES[s.type];
   const two = isTwoStory(s);
   const tries = two ? s.beds : 1;
-  let first: Solution | null = null;
+  let first: Solution | null = null, D26 = -1;
   // (a deeper footprint, with deeper rooms, only when the usual one does not work)
   for (const deep of [26, 30]) for (let down = 0; down < tries; down++) {
     const fls = program(s, down);
     if (!fls) continue;
-    const { W, D, fits } = dims(s.sqft / fls.length, two ? 0.95 : t.ratio, two, deep, fix);
+    const { W, D, fits } = dims(s.sqft / fls.length, two ? 0.95 : t.ratio, two, deep, fix, s.type === 'garage');
+    if (deep === 26) D26 = D;
+    else if (Math.abs(D - D26) < 1e-9) continue;   // (the same footprint: tried already)
     const floors = fls.map((fl) => layoutFloor(fl, W, D));
     const res: Solution = { W, D, floors, ok: fits && floors.every((f) => f.ok) };
     if (res.ok) return res;
@@ -457,7 +723,7 @@ export function solve(s: State, fix?: Fix | null): Solution {
   if (first) return first;
   // (no way to share the baths between two floors: shown as one floor, marked as not fitting)
   const fls = program({ ...s, stories: 1 })!;
-  const { W, D } = dims(s.sqft, t.ratio, false, 26, fix);
+  const { W, D } = dims(s.sqft, t.ratio, false, 26, fix, s.type === 'garage');
   return { W, D, floors: fls.map((fl) => layoutFloor(fl, W, D)), ok: false };
 }
 
