@@ -345,6 +345,16 @@ html:not(.js) .st-loading { display: none; }
 .st-plan__svg--site .st-plan__dimline line { stroke-width: 0.22; }
 .st-plan__foot, .st-plan__note { margin-top: 0.4rem; font-family: var(--f-heading); font-size: 0.8125rem; font-weight: 600; line-height: 1.3; text-align: center; color: #5d574e; }
 .st-plan__note { margin: 0 0 0.4rem; font-weight: 500; }
+/* a name set in the margin (no room for it in its room), and its line to the room */
+.st-plan__lead { fill: none; stroke: #6d665c; stroke-width: 0.1; }
+.st-plan__svg--site .st-plan__lead { stroke-width: 0.3; }
+.st-plan__dot { fill: #6d665c; }
+/* Short phones: the drawing gets every line it can (the line under it keeps to one) */
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 700px) {
+  .st-plan { padding-top: 0.5rem; }
+  .st-plan__paper { padding-bottom: 0.35rem; }
+  .st-plan__foot { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
 
 .st-toast {
   position: fixed;

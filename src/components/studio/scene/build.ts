@@ -9,7 +9,7 @@ import type { State } from '../data';
 import type { FloorLayout, Side, Solution } from '../layout';
 import { clamp } from '../layout';
 import { FLOOR_H, SLAB, levelsFor, openingsFor, openingsGarage, openingsHouse, type Level, type Opening } from '../openings';
-import type { Builder } from './batch';
+import type { Bounds, Builder } from './batch';
 import { bathUnit, doorStyle, type DoorStyle } from './materials';
 
 export const WALL_H = 9;
@@ -27,8 +27,12 @@ export interface InsideKit {
   labels(c: Ctx, lv: Level, ox: number, oz: number): void;
 }
 export interface Ctx { b: Builder; door: DoorStyle; bathUnit: number; kit: InsideKit | null }
-/** How to frame what was built: the point the camera turns about and how much it must show. */
-export interface Framing { cx: number; cz: number; span: number; targetY: number; inside: boolean }
+/**
+ * How to frame what was built: the point the camera turns about and how much it must show. `box`
+ * is what must be in view (the Builder's `bounds`): with it, and the stage told what covers the
+ * canvas, the camera fits that box into the clear part of the view.
+ */
+export interface Framing { cx: number; cz: number; span: number; targetY: number; inside: boolean; box?: Bounds }
 
 export const ctxFor = (b: Builder, s: State, kit: InsideKit | null = null): Ctx => ({ b, door: doorStyle(s), bathUnit: bathUnit(s), kit });
 export const houseW = (W: number) => Math.max(26, 44 - W * 0.5);
@@ -239,11 +243,14 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
   const { b } = c, { W, D } = sol;
   const topAdu = L[L.length - 1];
   const lay = topAdu.lay!;
+  const framing = b.framing;
+  b.framing = false;
   b.disc(W / 2, D / 2, 220, 'grass', 40);
   // patio band around the building
   b.box(-3.5, 0, -3.5, W + 7, 0.08, D + 7, 'patio', { cast: false, unit: 6 });
 
-  // the main house
+  // the main house (framed with the new part from outside when they are one building: see buildSingle)
+  b.framing = framing && whole(s, inside);
   const hw = houseW(W);
   if (s.type === 'detached' || s.type === 'garage' || s.type === 'conversion') {
     const hx = -hw - 18, hz = D + 10, hd = 30;
@@ -263,6 +270,7 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
     if (!inside || cutAt > 0) b.label('Your house', W / 2 + 6, SLAB + 5, D + 3, 'house');
   }
 
+  b.framing = framing;
   // exterior stair to an upper-floor entry
   if (topAdu.entry === 'west' && (!inside || cutAt >= 1)) stair(b, D, topAdu.y);
   const entryLv = L.find((l) => l.entry === 'front' || l.entry === 'west');
@@ -313,7 +321,8 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
     b.cyl(ax + 1.25, 1.45, az + 1.6, 0.95, 0.95, 0.05, 'black', 20, true);
   }
 
-  // fences and trees
+  // fences, trees and planting: the setting, not framed
+  b.framing = false;
   const fx0 = Math.min(-hw - 24, -30), fx1 = W + 18, fz0 = -16, fz1 = D + 36;
   for (let x = fx0; x < fx1; x += 8) b.box(x, 0, fz0, 8.05, 6, 0.4, 'fence', { unit: 6 });
   for (let z = fz0; z < fz1; z += 8) b.box(fx1, 0, z, 0.4, 6, Math.min(8.05, fz1 - z), 'fence', { unit: 6 });
@@ -338,7 +347,12 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
     tree(b, W + 16, -2, 0.9);
     tree(b, -8, D + 22, 0.8);
   }
+  b.framing = framing;
 }
+
+/** From outside, a JADU (the end of the house), an attached ADU (joined to it) and an ADU above the
+ *  house (on part of it) are framed with the whole house, not only the new part. */
+const whole = (s: State, inside: boolean) => !inside && (s.type === 'jadu' || s.type === 'attached' || s.type === 'above');
 
 /**
  * One building on its lot. `view` 'inside' cuts floor `level` open (needs the kit: without it
@@ -350,6 +364,9 @@ export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside'
   const inside = view === 'inside' && !!kit;
   const L = levelsFor(s, sol);
   const cutAt = inside ? Math.min(level, L.length - 1) : -1;
+  // what the camera frames: the building (from inside, the floors up to the cut one), its roof,
+  // stair, porch and deck, and the labels on it; not the lot around it
+  b.framing = true;
   for (const lv of inside ? L.slice(0, cutAt + 1) : L) {
     const cut = lv.i === cutAt;
     if (lv.kind === 'adu') aduLevel(c, lv, s, cut);
@@ -374,19 +391,21 @@ export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside'
     if (lv.kind === 'adu') kit!.labels(c, lv, 0, 0);
     else if (lv.kind === 'garage') b.label('Garage', W / 2, lv.y + 5, D / 2, 'room');
     else b.label('Your house', W / 2, lv.y + 10, D / 2, 'house');
-    if (s.type === 'jadu') b.label('Main house', -houseW(W) / 2, SLAB + 5, D / 2, 'house');
+    // (just past the shared wall, so that it stays in the frame of the JADU)
+    if (s.type === 'jadu') b.label('Main house', -Math.min(7, houseW(W) / 2), SLAB + 5, D / 2, 'house');
   } else b.label(s.type === 'jadu' ? 'JADU' : 'ADU', W / 2, roofTop + 3, D / 2, 'adu');
 
+  b.framing = false;
+
   const H = inside ? (cutAt + 1) * FLOOR_H : roofTop;
-  // (a JADU is the end of the house, an attached ADU is joined to it and an ADU above the house
-  // sits on part of it: from outside the whole house is framed, not only the new part)
-  const whole = !inside && (s.type === 'jadu' || s.type === 'attached' || s.type === 'above');
-  const x0 = whole && s.type !== 'above' ? -houseW(W) : 0;
-  const x1 = whole && s.type === 'above' ? W + 24 : W;
-  const z0 = whole && s.type === 'attached' ? Math.min(0, D - 30) : 0;
+  const all = whole(s, inside);
+  const x0 = all && s.type !== 'above' ? -houseW(W) : 0;
+  const x1 = all && s.type === 'above' ? W + 24 : W;
+  const z0 = all && s.type === 'attached' ? Math.min(0, D - 30) : 0;
   return {
     cx: (x0 + x1) / 2, cz: (z0 + D) / 2, inside,
     span: Math.max(Math.hypot(x1 - x0, D - z0) * (inside ? 1.05 : 1.15), H * 1.35, 34),
     targetY: inside ? cutAt * FLOOR_H + 1 : H * 0.36,
+    box: { ...b.bounds },
   };
 }

@@ -2,8 +2,9 @@
  * ADU Studio: the floor plan and the site plan, as SVG strings drawn from the same layout as
  * the 3D model. Units are feet (1 SVG unit = 1 ft), so font sizes are in feet too: given the box
  * the drawing is fitted into, they are set so that no text is smaller than MIN_PX on screen. A
- * label that does not fit at that size loses its dimensions first, then takes a shorter name,
- * and is left out only when even that does not fit.
+ * room's label that does not fit at that size loses its dimensions first, then takes a shorter
+ * name, then goes on two lines, then turns along the room, then takes the plan's abbreviation
+ * (BR, BA, CL...); a room too small even for that is named in the margin, with a leader.
  *
  * Pure string building: no DOM, no three.js. Only the full studio loads this.
  */
@@ -27,33 +28,111 @@ interface Box { x: number; y: number; w: number; h: number }
 export interface Fit { w: number; h: number }
 /** The smallest text on screen, px. */
 const MIN_PX = 11;
+/** The smallest size in feet at k px a foot (a little over, as sizes are written to 1/100 ft). */
+const minFt = (k: number) => MIN_PX / k + 0.005;
 /** Screen px per foot for a viewBox of vw × vh ft fitted into `fit` (16 without one: a desktop sheet). */
 const pxPerFt = (vw: number, vh: number, fit?: Fit | null) => (fit && fit.w > 0 && fit.h > 0 ? Math.min(fit.w / vw, fit.h / vh) : 16);
-/** Text width estimate (ft) for the heading face; `k` is the average advance per letter, in em. */
-const tw = (t: string, fs: number, k = 0.58) => t.length * k * fs;
+/** Advance widths (em) of the heading face in bold, measured; any other letter counts as 0.62. */
+const ADV: Record<string, number> = {};
+for (const [cs, w] of [
+  ['′', 0.2], [' ', 0.24], ['ijlI·,.', 0.28], ['/f1″', 0.37], ['rt', 0.44], ['z', 0.5], ['s7J', 0.55], ['kvx+-×2EFLZ', 0.59],
+  ['acegnouyhST35P', 0.62], ['BRY46894', 0.65], ['bdpqK', 0.66], ['0ADHUVX', 0.72], ['CN', 0.74], ['GOQ', 0.79], ['w', 0.82], ['M', 0.89], ['m', 0.95], ['W', 1.02],
+] as [string, number][]) for (const c of cs) ADV[c] = w;
+/** Text width (ft) at font size fs (with a little to spare for a fallback face). */
+const tw = (t: string, fs: number) => { let e = 0; for (const c of t) e += ADV[c] ?? 0.62; return e * fs * 1.04; };
 /** A name, then the shorter ones to try when it does not fit. */
 const SHORT: Record<string, string[]> = {
   'Primary bedroom': ['Primary', 'Bed'], Bedroom: ['Bed'], 'Primary bath': ['Bath'], 'Powder room': ['Powder', 'WC'],
   Laundry: ['W/D'], 'Living + sleeping': ['Living'], 'Two-car garage': ['Garage'], 'Your house': ['House'],
-  'Existing house': ['House'], 'Existing house + JADU': ['House + JADU', 'House'], 'New home': ['Home'], 'Lot 1 ADU': ['ADU'], 'Lot 2 ADU': ['ADU'],
+  'Existing house': ['House'], 'Existing house + JADU': ['House + JADU'], 'New home': ['Home'], 'Lot 1 ADU': ['ADU'], 'Lot 2 ADU': ['ADU'],
 };
+/** The plan's abbreviations: the last names a room's label tries. */
+const ABBR: Record<string, string> = {
+  Bedroom: 'BR', 'Primary bedroom': 'BR', Bath: 'BA', 'Primary bath': 'BA', 'Powder room': 'WC', Closet: 'CL', WIC: 'CL', Storage: 'STO',
+  Laundry: 'W/D', Kitchen: 'KIT', Kitchenette: 'KIT', Dining: 'DIN', Living: 'LIV', 'Living + sleeping': 'LIV', Loft: 'LFT',
+};
+const NUMBERED = /^(Bedroom|Bath) (\d)$/;
+/** The name, then shorter ones that keep its number ("Bedroom 2", "Bed 2"). */
 const namesFor = (n: string): string[] => {
-  const m = /^(Bedroom|Bath) (\d)$/.exec(n);
-  return m ? [n, m[1] === 'Bedroom' ? `Bed ${m[2]}` : 'Bath'] : [n, ...(SHORT[n] || [])];
+  const m = NUMBERED.exec(n);
+  return m ? (m[1] === 'Bedroom' ? [n, `Bed ${m[2]}`] : [n]) : [n, ...(SHORT[n] || [])];
 };
+/** Shorter names that drop the number ("Bath" for "Bath 2"). */
+const looseFor = (n: string): string[] => { const m = NUMBERED.exec(n); return m ? [m[1] === 'Bedroom' ? 'Bed' : 'Bath'] : []; };
+const abbrFor = (n: string): string[] => {
+  const m = NUMBERED.exec(n);
+  return m ? [`${m[1] === 'Bedroom' ? 'BR' : 'BA'} ${m[2]}`] : ABBR[n] && ABBR[n] !== n ? [ABBR[n]] : [];
+};
+/** A name on two lines ("Bedroom" / "2", "House" / "+ JADU"), or null for one word. */
+const stack = (t: string): string[] | null => {
+  const plus = t.indexOf(' + ');
+  if (plus > 0) return [t.slice(0, plus), t.slice(plus + 1)];
+  const i = t.lastIndexOf(' ');
+  return i > 0 ? [t.slice(0, i), t.slice(i + 1)] : null;
+};
+/** Line height of a name on two lines, in font sizes. */
+const LH = 1.12;
+/** The height of a line of text's box on screen (the heading font's ascent and descent), in font sizes. */
+const EM = 1.28;
+/**
+ * The margin (ft) on the sides with the overall dimensions, which must hold their text: `at` is
+ * the dimension line's distance from the drawing, `gap` its text's, `min` the font size's floor.
+ * On a small screen the text is tall in feet, the margin grows, and with it (a little) the
+ * smallest size in feet: a few rounds settle it. Returns the margin and the smallest size.
+ */
+const margin = (base: number, at: number, gap: number, min: number, mFor: (pad: number) => number) => {
+  let pad = base;
+  for (let i = 0; i < 4; i++) pad = Math.max(base, at + gap + Math.max(min, mFor(pad)) * (0.5 + EM / 2) + 0.25);
+  return { pad, m: mFor(pad) };
+};
+/** A name on one or more lines, centred on x, the first line's middle at y. */
+const linesSVG = (x: number, y: number, lines: string[], fs: number, attrs: string) => (lines.length === 1
+  ? `<text x="${n2(x)}" y="${n2(y)}" ${attrs}>${esc(lines[0])}</text>`
+  : `<text ${attrs}>${lines.map((t, i) => `<tspan x="${n2(x)}" y="${n2(y + i * fs * LH)}">${esc(t)}</tspan>`).join('')}</text>`);
 const hit = (a: Box, b: Box) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.05 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.05;
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 export function planSVG(level: Level, s: State, fit?: Fit | null): string {
   if (level.kind === 'garage' || level.kind === 'house' || !level.lay) return planSimple(level, fit);
-  const lay: FloorLayout = level.lay, { W, D } = lay;
-  const pad = 5;
-  /** the smallest font, ft */
-  const m = MIN_PX / pxPerFt(W + pad * 2, D + pad * 2, fit);
+  // A label with no room left in its room goes in the margin under the plan or to its right. On a
+  // small screen the smallest text is tall in feet: a margin then widens until it fits. Where the
+  // box has width to spare (a phone's short, wide box), the right one does, for names written
+  // across, which costs the drawing nothing; else the bottom one, a row of names at a time (the
+  // drawing gets a little smaller, and the smallest size in feet a little taller with it).
+  const { W, D } = level.lay;
+  /** the smallest size (ft) with these margins */
+  const mAt = (b: number, r: number) => margin(5, 2.6, 0.45, 0.9, (p) => minFt(pxPerFt(W + p + r, D + p + b, fit))).m;
+  let rb = 5, rr = 5, r = drawPlan(level, s, fit, rb, rr);
+  for (let i = 0; i < 6 && r.lost; i++) {
+    const wr = r.want + 0.2;
+    if (fit && wr > rr + 0.01 && fit.w / (W + r.pad + wr) >= fit.h / (D + r.pad + rb)) rr = wr;
+    else {
+      // (room for one more row of names than now, at the size they will have then)
+      let nb = rb;
+      for (let n = 1; n <= 4 && nb <= rb + 0.01; n++) {
+        nb = rb;
+        for (let k = 0; k < 4; k++) nb = T / 2 + 0.6 + n * (mAt(nb, rr) * EM + 0.35);
+      }
+      rb = Math.max(rb + 0.5, nb);
+    }
+    r = drawPlan(level, s, fit, rb, rr);
+  }
+  return r.svg;
+}
+
+/**
+ * The plan with `rb` ft of margin at the bottom and `rr` at the right. Also returns how many names
+ * found no place, the smallest size and the top and left margin (ft), and the right margin the
+ * shortest of those names would need, written across.
+ */
+function drawPlan(level: Level, s: State, fit: Fit | null | undefined, rb: number, rr: number): { svg: string; lost: number; m: number; pad: number; want: number } {
+  const lay: FloorLayout = level.lay!, { W, D } = lay;
+  /** the margin at the top and the left (the dimensions), and the smallest font, ft */
+  const { pad, m } = margin(5, 2.6, 0.45, 0.9, (p) => minFt(pxPerFt(W + p + rr, D + p + rb, fit)));
   const out: string[] = [];
   /** what a label must stay off: door swings and the furniture */
   const swings: Box[] = [], things: Box[] = [];
-  out.push(`<svg class="st-plan__svg" viewBox="${-pad} ${-pad} ${n2(W + pad * 2)} ${n2(D + pad * 2)}" role="img" aria-label="Floor plan, ${Math.round(W)} by ${Math.round(D)} feet">`);
+  out.push(`<svg class="st-plan__svg" viewBox="${n2(-pad)} ${n2(-pad)} ${n2(W + pad + rr)} ${n2(D + pad + rb)}" role="img" aria-label="Floor plan, ${Math.round(W)} by ${Math.round(D)} feet">`);
   out.push(`<rect x="0" y="0" width="${W}" height="${D}" fill="#fbfaf7"/>`);
   for (const r of lay.rooms) out.push(`<rect x="${r.x}" y="${r.z}" width="${r.w}" height="${r.d}" fill="${FILL[r.kind] || '#f7f5f1'}"/>`);
   if (lay.hall) out.push(`<rect x="${lay.hall.x}" y="${lay.hall.z}" width="${lay.hall.w}" height="${lay.hall.d}" fill="${FILL.hall}"/>`);
@@ -102,40 +181,70 @@ export function planSVG(level: Level, s: State, fit?: Fit | null): string {
   }
 
   // Labels. Font sizes shrink to fit narrow rooms, down to the smallest size (m). A label never
-  // sits on a door swing, and it stays off the furniture where the room has a free spot: several
-  // spots are tried, the preferred one first; then the label without its dimensions, then the
-  // shorter names.
+  // sits on a wall or another label; it stays off the door swings and, where the room has a free
+  // spot, off the furniture: several spots are tried, the preferred one first. Then come the
+  // other ways to write it (see the top of the file): a later way wins only where it keeps a good
+  // deal more of the label off the furniture. A room where nothing fits takes a label over a
+  // door's swing, and failing that one in the margin, with a leader to the room.
+  interface Way { lines: string[]; up: boolean; dim: boolean; tier: number }
+  /** what a later way of writing a label costs (against the share of it on the furniture, ×2) */
+  const TIER = [0, 1, 2, 3, 4];
   const placed: Box[] = [];
-  const label = (bounds: Box, spots: [number, number][], name: string, dim: string, big: boolean) => {
-    const room = bounds.w - 0.7, droom = bounds.w - 0.6;
-    const variants: { name: string; dim: boolean }[] = [];
-    namesFor(name).forEach((n, i) => {
-      if (tw(n, m) > room) return;
-      if (i === 0 && dim && tw(dim, m, 0.5) <= droom) variants.push({ name: n, dim: true });
-      variants.push({ name: n, dim: false });
+  const share = (b: Box, list: Box[]) => Math.min(1, list.reduce((a, q) => a + overlap(b, q), 0) / (b.w * b.h));
+  const label = (bounds: Box, spots: [number, number][], name: string, dim: string, big: boolean, overSwings = false): boolean => {
+    const names = namesFor(name), ways: Way[] = [];
+    names.forEach((n, i) => {
+      if (i === 0 && dim) ways.push({ lines: [n], up: false, dim: true, tier: 0 });
+      ways.push({ lines: [n], up: false, dim: false, tier: 0 });
     });
-    let best: { x: number; y: number; name: string; dim: boolean; fs: number; dfs: number; H: number; box: Box; cost: number; over: number } | null = null;
-    for (let vi = 0; vi < variants.length; vi++) {
-      const v = variants[vi];
-      const fs = Math.max(m, Math.min(big ? 1.05 : 0.78, room / tw(v.name, 1)));
-      const dfs = v.dim ? Math.max(m, Math.min(0.72, droom / tw(dim, 1, 0.5))) : 0;
-      const H = v.dim ? fs * 1.3 + dfs : fs;
-      const w = Math.max(tw(v.name, fs), v.dim ? tw(dim, dfs, 0.5) : 0) + 0.3;
+    for (const n of names) { const l = stack(n); if (l) ways.push({ lines: l, up: false, dim: false, tier: 1 }); }
+    for (const n of names) ways.push({ lines: [n], up: true, dim: false, tier: 2 });
+    for (const n of looseFor(name)) ways.push({ lines: [n], up: false, dim: false, tier: 3 }, { lines: [n], up: true, dim: false, tier: 3 });
+    for (const n of abbrFor(name)) {
+      const l = stack(n);
+      ways.push({ lines: [n], up: false, dim: false, tier: 4 }, ...(l ? [{ lines: l, up: false, dim: false, tier: 4 }] : []), { lines: [n], up: true, dim: false, tier: 4 });
+    }
+    const droom = bounds.w - 0.6;
+    let best: { x: number; y: number; way: Way; fs: number; dfs: number; H: number; box: Box; cost: number; over: number } | null = null;
+    for (let wi = 0; wi < ways.length; wi++) {
+      const v = ways[wi], n = v.lines.length;
+      // (along the text, and across it: a turned label runs along the room's depth)
+      const along = (v.up ? bounds.h : bounds.w) - 0.7, across = (v.up ? bounds.w : bounds.h) - 0.6;
+      const long = Math.max(...v.lines.map((t) => tw(t, 1)));
+      if (long * m > along || (v.dim && tw(dim, m) > droom)) continue;
+      let fs = Math.max(m, Math.min(big ? 1.05 : 0.78, along / long));
+      const dfs = v.dim ? Math.max(m, Math.min(0.72, droom / tw(dim, 1))) : 0;
+      // (two lines that are too tall at this size take a smaller one, down to m)
+      if (!v.dim && fs * (EM + (n - 1) * LH) > across) fs = across / (EM + (n - 1) * LH);
+      if (fs < m - 1e-9) continue;
+      const H = v.dim ? fs * 1.3 + dfs : fs * (1 + (n - 1) * LH);
+      const len = Math.max(long * fs, v.dim ? tw(dim, dfs) : 0) + 0.3;
+      // (the box is the text's box on screen, a line's full height: what must stay off the walls)
+      const thick = H + (EM - 1) * Math.max(fs, dfs) + 0.1;
+      const [bw, bh] = v.up ? [thick, len] : [len, thick];
       for (const [x, y] of spots) {
-        const b = { x: x - w / 2, y: y - H / 2 - 0.1, w, h: H + 0.2 };
+        const b = { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh };
         if (!(b.x >= bounds.x + 0.15 && b.x + b.w <= bounds.x + bounds.w - 0.15 && b.y >= bounds.y + 0.2 && b.y + b.h <= bounds.y + bounds.h - 0.2)) continue;
-        if (swings.some((q) => hit(b, q)) || placed.some((q) => hit(b, q))) continue;
-        const over = things.reduce((a, q) => a + overlap(b, q), 0), cost = over + vi * 0.01;
-        if (!best || cost < best.cost - 1e-6) best = { x, y, name: v.name, dim: v.dim, fs, dfs, H, box: b, cost, over };
+        if (placed.some((q) => hit(b, q)) || (!overSwings && swings.some((q) => hit(b, q)))) continue;
+        const over = share(b, things) + (overSwings ? share(b, swings) : 0), cost = over * 2 + wi * 0.01 + TIER[v.tier];
+        if (!best || cost < best.cost - 1e-6) best = { x, y, way: v, fs, dfs, H, box: b, cost, over };
         if (over === 0) break;
       }
-      if (best && best.over < 0.02) break;
+      // (done when it is off the furniture, or when no later way can do better)
+      if (best && (best.over < 0.01 || wi + 1 >= ways.length || best.cost <= TIER[ways[wi + 1].tier])) break;
     }
-    if (!best) return;
+    if (!best) return false;
     placed.push(best.box);
-    const top = best.y - best.H / 2;
-    out.push(`<text x="${n2(best.x)}" y="${n2(top + best.fs / 2)}" class="st-plan__name" font-size="${best.fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${esc(best.name)}</text>`);
-    if (best.dim) out.push(`<text x="${n2(best.x)}" y="${n2(top + best.H - best.dfs / 2)}" class="st-plan__dim" font-size="${best.dfs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${dim}</text>`);
+    const { x, y, way, fs, H } = best;
+    const at = `class="st-plan__name" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central"`;
+    if (way.up) {
+      out.push(`<text transform="translate(${n2(x)} ${n2(y)}) rotate(-90)" ${at}>${esc(way.lines[0])}</text>`);
+      return true;
+    }
+    const top = y - H / 2;
+    out.push(linesSVG(x, top + fs / 2, way.lines, fs, at));
+    if (way.dim) out.push(`<text x="${n2(x)}" y="${n2(top + H - best.dfs / 2)}" class="st-plan__dim" font-size="${best.dfs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${dim}</text>`);
+    return true;
   };
   /** the preferred spot, then a grid over the room, nearest to the preferred spot first */
   const spotsIn = (b: Box, px: number, py: number): [number, number][] => {
@@ -143,6 +252,11 @@ export function planSVG(level: Level, s: State, fit?: Fit | null): string {
     for (let i = 1; i < 8; i++) for (let j = 1; j < 10; j++) pts.push([b.x + b.w * i / 8, b.y + b.h * j / 10]);
     pts.sort((p, q) => Math.hypot(p[0] - px, p[1] - py) - Math.hypot(q[0] - px, q[1] - py));
     return [[px, py], ...pts];
+  };
+  /** rooms whose label goes in the margin */
+  const later: { room: Box; name: string }[] = [];
+  const place = (b: Box, spots: [number, number][], name: string, dim: string, big: boolean) => {
+    if (!label(b, spots, name, dim, big) && !label(b, spots, name, '', big, true)) later.push({ room: b, name });
   };
   for (const r of lay.rooms as Room[]) {
     if (r.w < 3.2 || r.d < 3) continue;
@@ -153,17 +267,89 @@ export function planSVG(level: Level, s: State, fit?: Fit | null): string {
     // bedrooms label toward the door side, away from the bed
     const cy = r.kind === 'bed' ? (r.back === 'n' ? r.z + r.d - 2.2 : r.z + 2.4) : r.z + r.d / 2;
     const b = { x: r.x, y: r.z, w: r.w, h: r.d };
-    label(b, spotsIn(b, r.x + r.w / 2, cy), name, dim, big);
+    place(b, spotsIn(b, r.x + r.w / 2, cy), name, dim, big);
   }
   const pub = { x: 0, y: 0, w: lay.Wpub, h: D };
-  for (const z of zoneLabels(lay)) label(pub, [[z.x, z.z], [z.x, z.z - 1.2], [z.x, z.z + 1.2], [z.x - 1.5, z.z], [z.x + 1.5, z.z], [z.x, z.z - 2.4], [z.x, z.z + 2.4], [z.x - 3, z.z], [z.x + 3, z.z]], z.name, '', true);
+  for (const z of zoneLabels(lay)) {
+    const near: [number, number][] = [[z.x, z.z], [z.x, z.z - 1.2], [z.x, z.z + 1.2], [z.x - 1.5, z.z], [z.x + 1.5, z.z], [z.x, z.z - 2.4], [z.x, z.z + 2.4], [z.x - 3, z.z], [z.x + 3, z.z]];
+    place(pub, near, z.name, '', true);
+  }
+  // In the margin: under the plan, or to the right of it, written across or turned (the
+  // dimensions are on the other two sides), as near the room as it goes, at the smallest size; a
+  // leader runs from the room's middle to it.
+  // (the names in full where they all fit so, else the shortest way of writing each)
+  type Spot = { box: Box; t: string; up: boolean; d: number; cx: number; cy: number };
+  const formsOf = (name: string) => [...namesFor(name), ...looseFor(name), ...abbrFor(name)];
+  const inRooms = placed.length, fs = m, th = fs * EM + 0.1;
+  const inMargin = (short: boolean) => {
+    placed.length = inRooms;
+    const spots: Spot[] = [];
+    let lost = 0, want = 0;
+    for (const { room, name } of later) {
+      const cx = room.x + room.w / 2, cy = room.y + room.h / 2;
+      const best = marginSpot(cx, cy, name, short);
+      if (best) { placed.push(best.box); spots.push(best); continue; }
+      lost++;
+      want = Math.max(want, T / 2 + 0.6 + Math.min(...formsOf(name).map((t) => tw(t, fs) + 0.3)));
+    }
+    return { spots, lost, want };
+  };
+  const marginSpot = (cx: number, cy: number, name: string, short: boolean) => {
+    let best = null as Spot | null;
+    const forms = formsOf(name);
+    if (short) forms.sort((a, b) => tw(a, 1) - tw(b, 1));
+    for (const t of forms) {
+      const len = tw(t, fs) + 0.3;
+      for (let i = 0; i <= 40; i++) {
+        // (steps of a quarter of a line: the whole margin, however tall the text is in feet)
+        const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.max(0.75, th / 4);
+        const tries: [Box, boolean][] = [];
+        const x1 = W + T / 2 + 0.5;
+        if (x1 + len <= W + rr - 0.1) {
+          const y = Math.max(-pad + 0.3 + th / 2, Math.min(D + rb - 0.3 - th / 2, cy + off));
+          tries.push([{ x: x1, y: y - th / 2, w: len, h: th }, false]);
+        }
+        // (rows under the plan, columns to its right, the nearest first)
+        for (let row = 0; row < 3; row++) {
+          const y0 = D + T / 2 + 0.5 + row * (th + 0.25), x0 = x1 + row * (th + 0.25);
+          if (y0 + th <= D + rb - 0.1) {
+            const x = Math.max(-pad + 0.3 + len / 2, Math.min(W + rr - 0.3 - len / 2, cx + off));
+            tries.push([{ x: x - len / 2, y: y0, w: len, h: th }, false]);
+          }
+          if (x0 + th <= W + rr - 0.1) {
+            const y = Math.max(-pad + 0.3 + len / 2, Math.min(D + rb - 0.3 - len / 2, cy + off));
+            tries.push([{ x: x0, y: y - len / 2, w: th, h: len }, true]);
+          }
+        }
+        for (const [b, up] of tries) {
+          if (placed.some((q) => hit(b, q))) continue;
+          // (written across reads better: a turned name only where it is a good deal nearer)
+          const d = Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy) + (up ? 2 * th : 0);
+          if (!best || d < best.d - 1e-6) best = { box: b, t, up, d, cx, cy };
+        }
+      }
+      if (best) break;
+    }
+    return best;
+  };
+  let mg = inMargin(false);
+  if (mg.lost) { const sh = inMargin(true); if (sh.lost < mg.lost) mg = sh; }
+  const { lost, want } = mg;
+  for (const { box: b, t, up, cx, cy } of mg.spots) {
+    // (the leader ends at the label's nearest edge)
+    const ex = Math.max(b.x, Math.min(b.x + b.w, cx)), ey = Math.max(b.y, Math.min(b.y + b.h, cy));
+    out.push(`<path class="st-plan__lead" d="M${n2(cx)} ${n2(cy)} L${n2(ex)} ${n2(ey)}"/><circle class="st-plan__dot" cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(Math.max(0.22, m * 0.09))}"/>`);
+    const at = `class="st-plan__name" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central"`;
+    const mx = b.x + b.w / 2, my = b.y + b.h / 2;
+    out.push(up ? `<text transform="translate(${n2(mx)} ${n2(my)}) rotate(-90)" ${at}>${esc(t)}</text>` : `<text x="${n2(mx)}" y="${n2(my)}" ${at}>${esc(t)}</text>`);
+  }
 
   // overall dimensions
   const dfs = Math.max(0.9, m);
   out.push(dimLine(0, -2.6, W, -2.6, ftIn(W), 'above', dfs));
   out.push(dimLine(-2.6, 0, -2.6, D, ftIn(D), 'left', dfs));
   out.push('</svg>');
-  return out.join('');
+  return { svg: out.join(''), lost, m, pad, want };
 }
 
 function openingSVG(o: Opening, W: number, D: number): string {
@@ -204,9 +390,9 @@ function dimLine(x1: number, y1: number, x2: number, y2: number, text: string, s
 }
 
 function planSimple(level: Level, fit?: Fit | null): string {
-  const { W, D } = level.size, pad = 5;
+  const { W, D } = level.size;
   const garage = level.kind === 'garage';
-  const m = MIN_PX / pxPerFt(W + pad * 2, D + pad * 2, fit);
+  const { pad, m } = margin(5, 2.6, 0.45, 0.9, (p) => minFt(pxPerFt(W + p * 2, D + p * 2, fit)));
   const out = [`<svg class="st-plan__svg" viewBox="${-pad} ${-pad} ${n2(W + pad * 2)} ${n2(D + pad * 2)}" role="img" aria-label="${garage ? 'Garage' : 'House'} plan">`];
   out.push(`<rect x="0" y="0" width="${W}" height="${D}" fill="#f1eee8"/>`);
   if (garage) {
@@ -230,25 +416,46 @@ function planSimple(level: Level, fit?: Fit | null): string {
  */
 export function sitePlanSVG(P: Project, fit?: Fit | null): string {
   const { lot } = P, W = lot.W, D = lot.D;
-  const pad = 12, bottom = 16;
+  const bottom = 16;
+  // (the margin holds the dimensions: on the top and the left, or turned, the left and the bottom)
+  let side = false;
+  const { pad, m } = margin(12, 4.5, 0.9, 3, (p) => {
+    const kUp = pxPerFt(W + p * 2, D + p + bottom, fit), kSide = pxPerFt(D + p + bottom, W + p * 2, fit);
+    side = !!fit && kSide > kUp * 1.05;
+    return minFt(side ? kSide : kUp);
+  });
   const vw = W + pad * 2, vh = D + pad + bottom;
-  const kUp = pxPerFt(vw, vh, fit), kSide = pxPerFt(vh, vw, fit);
-  const side = !!fit && kSide > kUp * 1.05;
-  const m = MIN_PX / (side ? kSide : kUp);
   // lot coordinates (x across the lot, z from the back fence to the street) → the drawing's
   const R = (x: number, z: number, w: number, d: number): Box => (side ? { x: z, y: W - x - w, w: d, h: w } : { x, y: z, w, h: d });
   const Pt = (x: number, z: number) => (side ? [z, W - x] : [x, z]).map(n2).join(' ');
   const o: string[] = [];
   o.push(`<svg class="st-plan__svg st-plan__svg--site" viewBox="${-pad} ${-pad} ${n2(side ? vh : vw)} ${n2(side ? vw : vh)}" role="img" aria-label="Site plan, lot ${Math.round(W)} by ${Math.round(D)} feet">`);
   const rect = (b: Box, attrs: string) => o.push(`<rect x="${n2(b.x)}" y="${n2(b.y)}" width="${n2(b.w)}" height="${n2(b.h)}" ${attrs}/>`);
-  const text = (x: number, y: number, t: string, cls: string, fs: number, anchor = 'middle', up = false) =>
+  /** the boxes of the texts drawn so far (and of the dimension lines), which later texts keep off */
+  const taken: Box[] = [];
+  /** draws a text (middle at x, y; `up`: turned) and notes its box; `w` is its width */
+  const text = (x: number, y: number, t: string, cls: string, fs: number, anchor = 'middle', up = false, w = tw(t, fs)) => {
     o.push(`<text ${up ? `transform="translate(${n2(x)} ${n2(y)}) rotate(-90)"` : `x="${n2(x)}" y="${n2(y)}"`} class="${cls}" font-size="${fs.toFixed(2)}" text-anchor="${anchor}" dominant-baseline="central">${esc(t)}</text>`);
+    const x0 = anchor === 'middle' ? -w / 2 : anchor === 'end' ? -w : 0, h = fs * EM;
+    taken.push(up ? { x: x - h / 2, y: y - x0 - w, w: h, h: w } : { x: x + x0, y: y - h / 2, w, h });
+  };
 
   // street and sidewalk
   rect(R(-pad, D + 1, vw, 3.2), 'fill="#e4e1da"');
   rect(R(-pad, D + 4.2, vw, bottom - 4.2), 'fill="#cfccc5"');
   const sfs = Math.max(3.2, m);
-  if (sfs <= (bottom - 4.2) * 0.8) { const c = R(W / 2, D + 10.1, 0, 0); text(c.x, c.y, 'STREET', 'st-site__street', sfs, 'middle', side); }
+  // (spaced out by 0.15em a letter)
+  if (sfs <= (bottom - 4.2) * 0.8) { const c = R(W / 2, D + 10.1, 0, 0); text(c.x, c.y, 'STREET', 'st-site__street', sfs, 'middle', side, tw('STREET', sfs) + 0.9 * sfs); }
+  // overall dimensions (drawn last, over everything): what their lines and texts cover
+  const dfs = Math.max(3, m);
+  const dims: [number, number, number, number, string, 'above' | 'left' | 'below'][] = side
+    ? [[-4.5, 0, -4.5, W, ftIn(W), 'left'], [0, W + 4.5, D, W + 4.5, ftIn(D), 'below']]
+    : [[0, -4.5, W, -4.5, ftIn(W), 'above'], [-4.5, 0, -4.5, D, ftIn(D), 'left']];
+  for (const [x1, y1, x2, y2, t, at] of dims) {
+    const tl = tw(t, dfs), th = dfs * EM, off = 0.9 + dfs / 2;
+    if (x1 === x2) taken.push({ x: x1 - 1.8, y: y1, w: 3.6, h: y2 - y1 }, { x: x1 - off - th / 2, y: (y1 + y2) / 2 - tl / 2, w: th, h: tl });
+    else taken.push({ x: x1, y: y1 - 1.8, w: x2 - x1, h: 3.6 }, { x: (x1 + x2) / 2 - tl / 2, y: (at === 'above' ? y1 - off : y1 + off) - th / 2, w: tl, h: th });
+  }
   // lot and setbacks
   rect(R(0, 0, W, D), 'fill="#e6ebdc" stroke="#4b4740" stroke-width="0.4"');
   o.push(`<path d="M${Pt(LOT.side, D - LOT.front)} L${Pt(LOT.side, LOT.rear)} L${Pt(W - LOT.side, LOT.rear)} L${Pt(W - LOT.side, D - LOT.front)}" fill="none" stroke="#9aa08e" stroke-width="0.18" stroke-dasharray="0.9 0.6"/>`);
@@ -257,38 +464,85 @@ export function sitePlanSVG(P: Project, fit?: Fit | null): string {
     const b = R(d.x, d.z, d.w, d.d);
     rect(b, 'fill="#d9d5cd"');
     if (d.kind !== 'access') continue;
-    const fs = Math.max(2.3, m), t = ['Access to lot 2', 'Access'].find((x) => tw(x, fs, 0.55) <= d.d - 2 && fs <= d.w * 0.7);
+    const fs = Math.max(2.3, m), t = ['Access to lot 2', 'Access'].find((x) => tw(x, fs) <= d.d - 2 && fs <= d.w * 0.7);
     if (t) text(b.x + b.w / 2, b.y + b.h / 2, t, 'st-site__note', fs, 'middle', !side);
   }
   // SB 9 split line
   if (P.splitZ != null) o.push(`<path d="M${Pt(0, P.splitZ)} L${Pt(W, P.splitZ)}" stroke="#ff6e00" stroke-width="0.55" stroke-dasharray="1.6 0.9"/>`);
-  // buildings: the longest name that fits, and the line under it where there is room
+  // buildings: the longest name that fits, on one line, else on two ("House" / "+ JADU"), and
+  // the line under it where there is room
   const boxes: Box[] = [];
+  /** buildings too small on screen for their name: named beside them, after all are drawn */
+  const outside: { b: Box; name: string }[] = [];
+  /** the height of n lines' box at font f */
+  const hOf = (n: number, f: number) => f * (EM + (n - 1) * LH);
+  const forms = (name: string) => { const names = namesFor(name); return [...names.map((t) => [t]), ...names.map(stack).filter((l): l is string[] => !!l)]; };
   const bld = (x: number, z: number, w: number, d: number, fill: string, stroke: string, name: string, subs: string[]) => {
-    const b = R(x, z, w, d), room = b.w - 2;
+    const b = R(x, z, w, d), room = b.w - 2, tall = b.h - 1;
     boxes.push(b);
     rect(b, `fill="${fill}" stroke="${stroke}" stroke-width="0.5"`);
-    const nm = namesFor(name).find((t) => tw(t, m) <= room && m <= b.h - 1);
-    if (!nm) return;
-    const fs = Math.max(m, Math.min(4.2, room / tw(nm, 1)));
+    const fit = forms(name).filter((l) => Math.max(...l.map((t) => tw(t, m))) <= room && hOf(l.length, m) <= tall);
+    if (!fit.length) { outside.push({ b, name }); return; }
+    // (as large as the building lets it be, up to 4.2 ft; the longest name, unless a shorter one
+    // is a good deal larger)
+    const size = (l: string[]) => {
+      const f = Math.max(m, Math.min(4.2, room / Math.max(...l.map((t) => tw(t, 1)))));
+      return hOf(l.length, f) > tall ? Math.max(m, tall / hOf(l.length, 1)) : f;
+    };
+    const big = Math.max(...fit.map(size)), lines = fit.find((l) => size(l) >= big * 0.75)!, fs = size(lines);
+    const NH = hOf(lines.length, fs);
     let st = '', ss = 0;
     for (const t of subs) {
-      const f = Math.max(m, Math.min(2.6, room / tw(t, 1, 0.52)));
-      if (tw(t, f, 0.52) <= room && fs * 1.35 + f <= b.h - 1) { st = t; ss = f; break; }
+      const f = Math.max(m, Math.min(2.6, room / tw(t, 1)));
+      if (tw(t, f) <= room && NH + fs * 0.2 + f * EM <= tall) { st = t; ss = f; break; }
     }
-    const H = st ? fs * 1.35 + ss : fs, top = b.y + b.h / 2 - H / 2;
-    text(b.x + b.w / 2, top + fs / 2, nm, 'st-site__name', fs);
-    if (st) text(b.x + b.w / 2, top + H - ss / 2, st, 'st-site__sub', ss);
+    const H = st ? NH + fs * 0.2 + ss * EM : NH, top = b.y + b.h / 2 - H / 2;
+    o.push(linesSVG(b.x + b.w / 2, top + fs * EM / 2, lines, fs, `class="st-site__name" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central"`));
+    if (st) text(b.x + b.w / 2, top + H - ss * EM / 2, st, 'st-site__sub', ss);
   };
   for (const h of P.existing) bld(h.x, h.z, h.W, h.D, '#d9d3c7', '#7b7468', h.jadu ? 'Existing house + JADU' : h.name, []);
   for (const u of P.units) {
     const area = `${u.st.sqft.toLocaleString('en-US')} sq ft`, rooms = `${area} · ${u.st.beds ? `${u.st.beds} bed` : 'studio'}`;
     bld(u.x, u.z, u.W, u.D, '#ffffff', '#1d1b19', u.name, u.levels.length > 1 ? [`${rooms} · 2 stories`, rooms, area] : [rooms, area]);
   }
-  // SB 9 lot names, on both sides of the split line, by the lot's left edge (the bottom, turned)
-  /** text boxes already placed (the lot names), which the setback note keeps off as well */
-  const taken: Box[] = [];
   const free = (b: Box) => !boxes.some((q) => hit(b, q)) && !taken.some((q) => hit(b, q));
+  // a name beside its building, at the smallest size, as near as it goes, with a leader to it
+  const [VW, VH] = side ? [vh, vw] : [vw, vh];
+  for (const { b, name } of outside) {
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    type Spot = { box: Box; lines: string[]; d: number };
+    let best = null as Spot | null;
+    // (off the buildings if it goes, else only off the other texts)
+    for (const loose of [false, true]) {
+      for (const lines of forms(name)) {
+        const w = Math.max(...lines.map((t) => tw(t, m))) + 0.6, h = hOf(lines.length, m) + 0.2;
+        for (let i = -12; i <= 12; i++) {
+          const along = i * Math.max(1.5, h / 3);
+          for (const q of [
+            { x: cx + along - w / 2, y: b.y - 0.8 - h }, { x: cx + along - w / 2, y: b.y + b.h + 0.8 },
+            { x: b.x - 0.8 - w, y: cy + along - h / 2 }, { x: b.x + b.w + 0.8, y: cy + along - h / 2 },
+          ]) {
+            const box = { x: q.x, y: q.y, w, h };
+            if (box.x < -pad + 0.3 || box.y < -pad + 0.3 || box.x + w > VW - pad - 0.3 || box.y + h > VH - pad - 0.3) continue;
+            if (loose ? taken.some((t) => hit(box, t)) : !free(box)) continue;
+            const d = Math.hypot(box.x + w / 2 - cx, box.y + h / 2 - cy);
+            if (!best || d < best.d - 1e-6) best = { box, lines, d };
+          }
+        }
+        if (best) break;
+      }
+      if (best) break;
+    }
+    if (!best) continue;
+    const { box: q, lines } = best;
+    taken.push(q);
+    const ex = Math.max(q.x, Math.min(q.x + q.w, cx)), ey = Math.max(q.y, Math.min(q.y + q.h, cy));
+    o.push(`<path class="st-plan__lead" d="M${n2(cx)} ${n2(cy)} L${n2(ex)} ${n2(ey)}"/><circle class="st-plan__dot" cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(Math.max(0.5, m * 0.09))}"/>`);
+    o.push(linesSVG(q.x + q.w / 2, q.y + 0.1 + m * EM / 2, lines, m, `class="st-site__name" font-size="${m.toFixed(2)}" text-anchor="middle" dominant-baseline="central"`));
+  }
+  // SB 9 lot names, on both sides of the split line, by the lot's left edge (the bottom, turned),
+  // or further along the line: off the buildings where they can be (else on a halo over one),
+  // and always off the other texts
   if (P.splitZ != null && P.lots) {
     const fs = Math.max(3.2, m);
     P.lots.forEach((l, i) => {
@@ -296,15 +550,23 @@ export function sitePlanSVG(P: Project, fit?: Fit | null): string {
       // turned: to the left of the line for the back lot, to the right for the front one
       const gap = 0.4 * fs, x = side ? (back ? P.splitZ! - gap : P.splitZ! + gap) : 1.4, anchor = side && back ? 'end' : 'start';
       const y = side ? W - 1.2 - fs / 2 : back ? P.splitZ! - gap - fs / 2 : P.splitZ! + gap + fs / 2;
-      const box = (t: string) => { const w = tw(t, fs, 0.6); return { x: anchor === 'end' ? x - w : x, y: y - fs / 2, w, h: fs }; };
-      // the full line where it stays off the buildings, else the lot's name (on a halo)
-      const fits = [`${l.name} · ${l.area.toLocaleString('en-US')} sq ft`, l.name].filter((t) => tw(t, fs, 0.6) <= avail);
-      const t = fits.find((c) => free(box(c))) || fits[fits.length - 1];
-      if (t) { text(x, y, t, 'st-site__lot', fs, anchor); taken.push(box(t)); }
+      const box = (t: string, dx: number, dy: number) => { const w = tw(t, fs); return { x: (anchor === 'end' ? x - w : x) + dx, y: y + dy - fs * EM / 2, w, h: fs * EM }; };
+      const fits = [`${l.name} · ${l.area.toLocaleString('en-US')} sq ft`, l.name].filter((t) => tw(t, fs) <= avail);
+      const moves: [number, number][] = [];
+      for (let k = 0; k < 40; k++) {
+        if (side) { if (y - k * 2 - fs * EM / 2 >= 0.5) moves.push([0, -k * 2]); } else if (x + k * 2 + tw(fits[fits.length - 1] || '', fs) <= W - 1.4) moves.push([k * 2, 0]);
+      }
+      let pick: [string, number, number] | null = null;
+      // (the nearest spot first; at each, the full line, else the name)
+      for (const ok of [free, (b: Box) => !taken.some((q) => hit(b, q))]) {
+        for (const [dx, dy] of moves) for (const t of fits) if (!pick && ok(box(t, dx, dy))) pick = [t, dx, dy];
+        if (pick) break;
+      }
+      if (pick) text(x + pick[1], y + pick[2], pick[0], 'st-site__lot', fs, anchor);
     });
   }
   // the setback note: in the back corner, or by the front setback, where no building is
-  const nfs = Math.max(2.3, m), note = LEGAL_NOTES.setbacks, nw = tw(note, nfs, 0.55);
+  const nfs = Math.max(2.3, m), note = LEGAL_NOTES.setbacks, nw = tw(note, nfs);
   const spots = side
     ? [[LOT.rear + 0.8, W - LOT.side - 0.8 - nfs / 2], [D - LOT.front + 1, W - LOT.side - 0.8 - nfs / 2], [LOT.rear + 0.8, LOT.side + 0.8 + nfs / 2]]
     : [[LOT.side + 0.8, LOT.rear + 1 + nfs / 2], [LOT.side + 0.8, D - LOT.front + 1 + nfs / 2]];
@@ -315,15 +577,7 @@ export function sitePlanSVG(P: Project, fit?: Fit | null): string {
     text(x, y, note, 'st-site__note', nfs, 'start');
     break;
   }
-  // overall dimensions
-  const dfs = Math.max(3, m);
-  if (side) {
-    o.push(dimLine(-4.5, 0, -4.5, W, ftIn(W), 'left', dfs, 1.8, 0.9));
-    o.push(dimLine(0, W + 4.5, D, W + 4.5, ftIn(D), 'below', dfs, 1.8, 0.9));
-  } else {
-    o.push(dimLine(0, -4.5, W, -4.5, ftIn(W), 'above', dfs, 1.8, 0.9));
-    o.push(dimLine(-4.5, 0, -4.5, D, ftIn(D), 'left', dfs, 1.8, 0.9));
-  }
+  for (const [x1, y1, x2, y2, t, at] of dims) o.push(dimLine(x1, y1, x2, y2, t, at, dfs, 1.8, 0.9));
   o.push('</svg>');
   return o.join('');
 }
