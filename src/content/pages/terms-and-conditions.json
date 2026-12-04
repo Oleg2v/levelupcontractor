@@ -163,15 +163,15 @@
     {
       "where": "blocks[5].text",
       "kind": "fix-space",
-      "before": "Level Up Contractor INC ,",
-      "after": "Level Up Contractor INC,",
+      "before": "Level Up Contractor Inc.,",
+      "after": "Level Up Contractor Inc.,",
       "rule": "5",
       "note": "space before the comma"
     },
     {
       "where": "blocks[5].text",
       "kind": "fix-name",
-      "before": "Level Up Contractor INC",
+      "before": "Level Up Contractor Inc.",
       "after": "Level Up Contractor Inc.",
       "rule": "5",
       "note": "the legal name as the Privacy Policy and the footer write it"
@@ -179,7 +179,7 @@
     {
       "where": "blocks[11].text",
       "kind": "fix-name",
-      "before": "Level Up Contractor INC",
+      "before": "Level Up Contractor Inc.",
       "after": "Level Up Contractor Inc.",
       "rule": "5",
       "note": "the legal name as the Privacy Policy and the footer write it"

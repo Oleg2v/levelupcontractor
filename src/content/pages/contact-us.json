@@ -82,10 +82,10 @@
     },
     {
       "type": "paragraph",
-      "text": "6700 Fallbrook Avenue #224b, West Hills, CA",
+      "text": "6700 Fallbrook Ave #224B, West Hills, CA",
       "links": [
         {
-          "text": "6700 Fallbrook Avenue #224b, West Hills, CA",
+          "text": "6700 Fallbrook Ave #224B, West Hills, CA",
           "href": "https://www.google.com/maps/place/6700+Fallbrook+Ave+%23224b,+West+Hills,+CA+91307,+USA/@34.1923771,-118.6254963,599m/data=!3m2!1e3!4b1!4m6!3m5!1s0x80c29c3387eaafdb:0x5fd302348945ed66!8m2!3d34.1923727!4d-118.6229214!16s%2Fg%2F11y98wcqlt?authuser=0&entry=ttu&g_ep=EgoyMDI1MDEwNy4wIKXMDSoASAFQAw%3D%3D"
         }
       ],
@@ -202,7 +202,7 @@
       "type": "embed",
       "kind": "google-maps",
       "src": "https://maps.google.com/maps?q=6700%20Fallbrook%20Avenue%20%23224b%2C%20West%20Hills%2C%20CA&t=m&z=15&output=embed&iwloc=near",
-      "title": "6700 Fallbrook Avenue #224b, West Hills, CA",
+      "title": "6700 Fallbrook Ave #224B, West Hills, CA",
       "section": 3
     }
   ],

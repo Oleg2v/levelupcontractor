@@ -10,7 +10,7 @@
  */
 export const areaReviews = {
   title: 'Reviews From Local Remodeling Clients',
-  lead: 'Homeowners choose Level Up Contractor inc. when they want a practical plan, clear communication, and a finished room that solves the problem they started with.',
+  lead: 'Homeowners choose Level Up Contractor Inc. when they want a practical plan, clear communication, and a finished room that solves the problem they started with.',
   items: [
     {
       name: 'Arleen Taylor',
