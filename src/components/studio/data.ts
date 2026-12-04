@@ -67,8 +67,8 @@ export const EXTRAS: readonly Extra[] = ['porch', 'slider', 'deck', 'skylights',
 export const DEFAULT_STATE: State = {
   type: 'detached', stories: 1, sqft: 800, beds: 2, baths: 1, bedSize: 'standard', primary: false,
   kitchen: 'l', bathStyle: 'shower', laundry: 'closet', roof: 'gable',
-  pkg: 'signature', fx: 'signature', fk: 'signature', fb: 'signature', ff: 'signature',
-  opts: { porch: true, slider: false, deck: false, skylights: false, solar: false, ac: false, landscape: true },
+  pkg: 'essential', fx: 'essential', fk: 'essential', fb: 'essential', ff: 'essential',
+  opts: { porch: false, slider: false, deck: false, skylights: false, solar: false, ac: false, landscape: true },
   // two detached ADUs
   adu2: 'same',
   // SB 9

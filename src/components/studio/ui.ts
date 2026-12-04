@@ -16,7 +16,7 @@ import { AREAS, LOT_RANGE, PACKAGES, TYPES, defaultState, type Area, type Extra,
 import { CHOICES, SPECS } from './options';
 import { OptionChecker, type Choice } from './option-checker';
 import { LEGAL_NOTES, RULES } from './rules';
-import { kitchenOf, minArea, solve, type Solution } from './layout';
+import { kitchenOf, minArea, reuseFitEstimates, solve, type Solution } from './layout';
 import { levelsFor, type Level } from './openings';
 import { projectFor, type Project } from './site';
 import { LAYOUT_KEYS, SITE_KEYS, change, offLine, offNote, resize } from './state';
@@ -58,6 +58,8 @@ export function initStudio(root: HTMLElement) {
   const replayEarly = earlyChoices(root);
 
   // ---- the design ----
+  // Astro already solved the initial design. Shared designs use the same exact cache keys.
+  if (root.dataset.stFit) reuseFitEstimates(JSON.parse(root.dataset.stFit));
   const link = decode(location.search);
   const s: State = link.found ? link.state : defaultState();
   let view: View = link.found && link.view.view ? link.view.view : 'out';
@@ -131,7 +133,7 @@ export function initStudio(root: HTMLElement) {
     raf = 0;
     const what = need;
     need = 'none';
-    if (view === 'plan') renderPlan();
+    if (view === 'plan') renderPlan(!sizing());
     else if (stage && scene) {
       if (what === 'finish') stage.setFinish(s);
       else build();
@@ -276,7 +278,13 @@ export function initStudio(root: HTMLElement) {
   // for it. The box does not depend on the drawing, so a plan drawn for a new box is drawn once
   // more, at the right sizes.
   let planFit: Fit = { w: 0, h: 0 };
-  function renderPlan() {
+  let planDrawingFade: Animation | null = null;
+  function renderPlan(animate = false) {
+    const previous = planEl.lastElementChild as HTMLElement | null;
+    const previousBox = previous?.querySelector('.st-plan__svg')?.getBoundingClientRect();
+    if (previousBox && previousBox.width && previousBox.height && (Math.abs(previousBox.width - planFit.w) > 1 || Math.abs(previousBox.height - planFit.h) > 1)) {
+      planFit = { w: previousBox.width, h: previousBox.height };
+    }
     const draw = () => {
       let svg = '', foot = '';
       if (P) {
@@ -291,13 +299,37 @@ export function initStudio(root: HTMLElement) {
         const floor = levels.length > 1 && !(lv.kind === 'adu' && lv.name === 'ADU');
         foot = `${lv.kind === 'adu' ? `${typeTitle(s)} · ${specLine(s, null)}` : ''}${floor ? `${lv.kind === 'adu' ? ' · ' : ''}${lv.name}` : ''}`;
       }
-      planEl.innerHTML = `<div class="st-plan__paper">${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p></div>`;
+      return `${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p>`;
     };
-    draw();
-    const box = planEl.querySelector('.st-plan__svg')?.getBoundingClientRect();
+    const content = draw();
+    if (previous?.innerHTML === content) return;
+    // Freeze an interrupted blend where it is. Stacking the next sheet above it
+    // preserves the visible composite, even when selections change in quick succession.
+    if (planDrawingFade && previous) {
+      previous.style.opacity = getComputedStyle(previous).opacity;
+      planDrawingFade.cancel(); planDrawingFade = null;
+    }
+    const paper = document.createElement('div');
+    paper.className = 'st-plan__paper';
+    paper.innerHTML = content;
+    const blend = animate && !!previous && !planEl.hidden;
+    if (blend) paper.style.opacity = '0';
+    else planEl.replaceChildren();
+    planEl.append(paper);
+    const box = paper.querySelector('.st-plan__svg')?.getBoundingClientRect();
     if (box && box.width && box.height && (Math.abs(box.width - planFit.w) > 1 || Math.abs(box.height - planFit.h) > 1)) {
       planFit = { w: box.width, h: box.height };
-      draw();
+      paper.innerHTML = draw();
+    }
+    if (blend) {
+      const a = planDrawingFade = paper.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: reducedMotion() ? 120 : 500, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards',
+      });
+      a.onfinish = () => {
+        if (planDrawingFade !== a) return;
+        paper.style.opacity = '1'; a.cancel(); planDrawingFade = null;
+        for (const child of Array.from(planEl.children)) if (child !== paper) child.remove();
+      };
     }
   }
   // (a turned phone, a resized window: the text keeps its size on screen)
@@ -594,7 +626,7 @@ export function initStudio(root: HTMLElement) {
       scene = await import('./scene/full');
       await yieldToMain();
       stage = new scene.Stage({
-        canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid, insets,
+        canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid, insets,
         onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
         onReady: () => { stageEl.classList.add('is-live'); stageEl.classList.remove('is-context-lost'); },
         onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },

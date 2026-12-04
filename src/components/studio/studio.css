@@ -15,20 +15,19 @@
 .st-poster {
   position: absolute;
   inset: 0;
-  left: 50%;
   width: 100%;
-  max-inline-size: var(--cap-m);
-  translate: -50% 0;
-  transition: opacity var(--dur-reveal) var(--ease), visibility 0s linear var(--dur-reveal);
+  height: 100%;
+  visibility: visible;
+  transition: visibility 0s;
 }
 .st-poster img { width: 100%; height: 100%; object-fit: cover; }
-.st-view.is-live .st-poster,
-.st[data-st-view='plan'] .st-poster { opacity: 0; visibility: hidden; }
+.st-view.is-live .st-poster { visibility: hidden; transition: visibility 0s linear var(--dur-reveal); }
+.st[data-st-view='plan'] .st-poster { visibility: hidden; transition: none; }
 .st .st-tags { transition: opacity 500ms cubic-bezier(.333333,1,.666667,1); }
 .st-view .st-tag { transition: opacity 500ms cubic-bezier(.333333,1,.666667,1); }
 .st[data-st-view='plan'] .st-tags { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .st .st-tags, .st-view .st-tag { transition-duration: 120ms; } }
-.st-plan { position: absolute; inset: 0; display: flex; padding: 0.75rem 0.75rem calc(var(--cfg-cap) + 4.25rem); background: #5b605e; pointer-events: none; }
+.st-plan { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0.75rem 0.75rem calc(var(--cfg-cap) + 4.25rem); background: #5b605e; pointer-events: none; }
 .st-plan[hidden] { display: none; }
 .st-view.has-levels .st-plan { padding-bottom: calc(var(--cfg-cap) + 7.5rem); }
 .st-view .cfg-canvas:focus-visible { outline: 2px solid var(--c-brand); outline-offset: -4px; }
@@ -290,7 +289,6 @@ html:not(.js) .st-loading { display: none; }
 /* — Desktop (and a phone held sideways), as the section — */
 @media (min-width: 900px), (min-width: 640px) and (max-height: 540px) and (orientation: landscape) {
   .st-head { gap: 1.1rem; padding-bottom: 2rem; }
-  .st-poster { max-inline-size: var(--cap-d); }
   .st-hud {
     grid-template: 'tabs mode' auto 'levels levels' auto 'hint hint' 1fr 'chip cam' auto / minmax(0, 1fr) auto;
   }
@@ -317,6 +315,43 @@ html:not(.js) .st-loading { display: none; }
 @media (max-width: 899px) and (min-width: 640px) and (max-height: 540px) and (orientation: landscape) {
   .st-chip, .st-cam { display: none; }
 }
+@media (min-width: 640px) and (max-width: 799px) and (max-height: 540px) and (orientation: landscape) {
+  /* The viewer takes half the screen. Keep room for all three view names beside the light icons. */
+  .st-mode .cfg-seg__face { padding-inline: 0; }
+  .st-mode .cfg-seg__face > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+@media (min-width: 900px) and (max-height: 540px) {
+  .st-view { min-height: 0; }
+  .st-hud { padding-block: calc(var(--nav-h) + .5rem) .75rem; }
+  .st-chip, .st-hint { display: none; }
+}
+/* Side-by-side controls preserve drawing height on a short screen. Extra floor pills scroll. */
+@media (min-width: 640px) and (max-height: 540px),
+       (max-width: 390px) and (max-height: 700px) and (orientation: portrait) {
+  .st[data-st-view='plan'] .st-hud {
+    grid-template: 'tabs levels' auto / max-content minmax(0, 1fr);
+    align-items: center; column-gap: .375rem; padding-inline: .5rem;
+  }
+  .st[data-st-view='plan'] .st-tabs .cfg-seg__face { padding-inline: .375rem; }
+  .st[data-st-view='plan'] .st-tabs__long { display: none; }
+  .st[data-st-view='plan'] .st-tabs i { text-transform: capitalize; }
+  .st[data-st-view='plan'] .st-levels { margin: 0; min-width: 0; }
+  .st[data-st-view='plan'] .st-pill { padding-inline: .5rem; }
+}
+@media (min-width: 640px) and (max-height: 540px) {
+  .st[data-st-view='plan'] .st-hud { align-content: start; padding-block: calc(var(--nav-h) + .5rem) .5rem; }
+  .st-view .st-plan, .st-view.has-levels .st-plan {
+    padding: calc(var(--nav-h) + 4rem) .5rem .5rem;
+  }
+  .st-view .st-plan__paper { padding: .35rem; }
+  .st-view .st-plan__foot { font-size: .75rem; line-height: 1.15; margin-top: .15rem; }
+}
+@media (max-width: 390px) and (max-height: 700px) and (orientation: portrait) {
+  .st[data-st-view='plan'] .st-hud { align-content: end; padding-bottom: calc(var(--cfg-cap) + .5rem); }
+  .st[data-st-view='plan'] .st-view.has-levels .st-plan { padding-bottom: calc(var(--cfg-cap) + 3.8rem); }
+}
 /* Phones: what is focused lands between the sticky view and the bar */
 @media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
   .st-panel :is(input, button, summary, a) { scroll-margin-bottom: 6rem; }
@@ -335,6 +370,7 @@ html:not(.js) .st-loading { display: none; }
 
 /* Floor plan: a sheet of paper on the dark table */
 .st-plan__paper {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   justify-content: center;

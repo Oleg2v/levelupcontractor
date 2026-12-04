@@ -9,7 +9,9 @@ import {
   SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import type { State } from '../data';
-import { Builder, type Bounds, type LabelKind } from './batch';
+import { Builder, type Bounds, type LabelKind, type Decoration, type Footprint } from './batch';
+import type { Garden } from './garden';
+import type { LookTier } from './look-assets';
 import type { Framing } from './build';
 import { Materials } from './materials';
 import { GeometryMotion } from './geometry-motion';
@@ -18,6 +20,7 @@ import { TextureMotion } from './texture-motion';
 export type Mode = 'day' | 'dusk';
 export interface StageOpts {
   canvas: HTMLCanvasElement;
+  poster: HTMLElement;
   labels: HTMLElement;
   state: State;
   mode?: Mode;
@@ -39,7 +42,7 @@ export interface StageOpts {
   insets?: () => Insets;
 }
 export interface Insets { top: number; right: number; bottom: number; left: number }
-interface Tag { el: HTMLSpanElement; p: Vector3; kind: LabelKind; w: number; h: number; shown: boolean; tf: string; lead: string; spots: [number, number][] }
+interface Tag { key: string; el: HTMLSpanElement; p: Vector3; kind: LabelKind; w: number; h: number; shown: boolean; tf: string; lead: string; cssUntil: number; dx: number; dy: number; spots: [number, number][] }
 /** a label's line to its point: from (x, y) on the label's edge, `len` long at `a` radians */
 interface Lead { x: number; y: number; len: number; a: number }
 type Rect = { x: number; y: number; w: number; h: number };
@@ -47,14 +50,31 @@ type CameraPose = { theta: number; phi: number; r: number; ty: number };
 interface DesignMotion {
   start: number;
   duration: number;
+  wideRefit: boolean;
+  tracks?: LabelTrack[];
+  labelStart?: number;
+  labelView?: { w: number; h: number; goal: CameraPose; avoid: Rect[] };
   progress: number;
   camera: CameraPose;
   world: Vector3;
   targetWorld: Vector3;
+  offsetStart?: number;
   offset: [number, number];
   targetOffset: [number, number];
   labels: { tag: Tag; from: Vector3; to: Vector3 }[];
+  lamps: { lamp: PointLight; from: Vector3; to: Vector3 }[];
   reveal: { tag: Tag; from: number; threshold: number }[];
+}
+interface LabelTrack {
+  tag: Tag;
+  a: Vector3; b: Vector3;
+  dx0: number; dy0: number; dx1: number; dy1: number;
+  from: number; to: number; threshold: number;
+  firstBlock: number; lastBlock: number;
+}
+interface LabelLayout {
+  camera: PerspectiveCamera; world: Vector3; targets: Map<Tag, Vector3>;
+  slots: Map<Tag, [number, number]>;
 }
 type LitMaterial = MeshLambertMaterial | MeshStandardMaterial;
 interface MaterialLook { color: Color; emissive: Color; emissiveIntensity: number; roughness: number; metalness: number }
@@ -65,7 +85,7 @@ interface LightLook {
 }
 interface LightMotion { start: number; duration: number; from: LightLook; to: LightLook }
 
-const THETA0 = 0.62, PHI_OUT = 1.2, PHI_IN = 0.62;
+const THETA0 = 0.62, PHI_OUT = 1.16, PHI_IN = 0.62;
 /** Screen-space skies without parallax. The renderer presents the sky and the house together. */
 const SKY: Record<Mode, [number, string][]> = {
   day: [[0, '#b9c6cb'], [0.46, '#dcd9cd'], [0.72, '#efdcbd'], [1, '#d8c7a8']],
@@ -110,13 +130,27 @@ export class Stage {
   private lamps: PointLight[] = [];
   private world = new Group();
   private mats: Materials;
+  private lookTier: 'low' | LookTier;
+  private lookState: 'waiting' | 'measuring' | 'loading' | 'ready' | 'fallback' = 'waiting';
+  private garden: Garden | null = null;
+  private resumeLook: (() => void) | null = null;
+  private warmWhenVisible = false;
+  private decorations: Decoration[] = [];
+  private footprints: Footprint[] = [];
+  private revealTimer = 0;
+  private lookAbort = new AbortController();
+  private frameFence: WebGLSync | null = null;
+  private fenceTimer = 0;
+  private frameCosts: number[] = [];
+  private slowRaster = false;
+  private revealBase = false;
   private geometry: GeometryMotion;
   private textures = new TextureMotion();
   private transition: DesignMotion | null = null;
   private lightMotion: LightMotion | null = null;
   private tags: Tag[] = [];
   private pool: HTMLSpanElement[] = [];
-  private retiring = new Map<Tag, number>();
+  private retiring = new Map<Tag, { from: number; start: number; until: number }>();
   private mode: Mode;
   private skyDay = skyGradient('day');
   private skyDusk = skyGradient('dusk');
@@ -154,6 +188,8 @@ export class Stage {
   private reducedFade: Animation | null = null;
   private reducedPending = false;
   private reducedTags = new Set<HTMLElement>();
+  private recoveryStill: HTMLCanvasElement | null = null;
+  private recoveryTimer = 0;
   /** frames rendered so far (the checks read it) */
   frames = 0;
 
@@ -171,21 +207,27 @@ export class Stage {
     this.sky.minFilter = LinearFilter;
     this.sky.generateMipmaps = false;
     this.scene.background = this.sky;
-    this.mats = new Materials(o.state);
+    const device = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+    this.lookTier = o.soft || device.connection?.saveData || r.capabilities.maxTextureSize < 2048 ? 'low'
+      : this.phone() || window.innerWidth < 900 || matchMedia('(pointer: coarse)').matches || (device.deviceMemory || 8) <= 4 ? 'mid' : 'high';
+    this.slowRaster = !!o.soft;
+    this.mats = new Materials(o.state, this.lookTier !== 'low');
     this.geometry = new GeometryMotion(this.world, (name) => {
-      const mat = this.mats.get(name); this.textures.track(mat); return mat;
-    }, (clone, base) => this.textures.attachClone(clone, base));
+      const mat = this.mats.get(name);
+      if (this.mats.blends(name)) this.textures.track(mat);
+      return mat;
+    }, (clone, base) => { if (this.mats.blends(base.name)) this.textures.attachClone(clone, base); });
 
-    this.sun.position.set(45, 90, 60);
+    this.sun.position.set(-70, 96, 65);
     this.sun.castShadow = r.shadowMap.enabled;
     const sc = this.sun.shadow.camera;
     sc.left = sc.bottom = -75; sc.right = sc.top = 75; sc.near = 10; sc.far = 260;
     // The software tier uses fewer shadow pixels while retaining the same blurred fade.
     const compactShadows = o.soft || this.phone();
-    const shadowSize = compactShadows ? 512 : 1024;
+    const shadowSize = o.soft ? 256 : compactShadows ? 1024 : 2048;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
-    this.sun.shadow.radius = compactShadows ? 2 : 4; this.sun.shadow.blurSamples = compactShadows ? 4 : 8;
-    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.25;
+    this.sun.shadow.radius = compactShadows ? 1.25 : 1.65; this.sun.shadow.blurSamples = 4;
+    this.sun.shadow.bias = -0.00018; this.sun.shadow.normalBias = .055;
     this.fill.position.set(-60, 40, -30);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.fill, this.world);
     // Porch lights: a fixed pair, moved to the doors, so the number of lights (and with it
@@ -207,7 +249,16 @@ export class Stage {
     const lost = (e: Event) => {
       e.preventDefault();
       this.contextLost = true;
+      if (this.lookState === 'measuring') {
+        this.clearFrameFence(); this.frameCosts = []; this.lookState = 'waiting';
+      }
+      // The restored renderer allocates fresh shadow targets on its next pass.
+      this.sun.shadow.map?.depthTexture?.dispose();
+      this.sun.shadow.dispose();
+      this.sun.shadow.map = null; this.sun.shadow.mapPass = null;
       this.revealPending = true;
+      clearTimeout(this.recoveryTimer);
+      if (this.recoveryStill && !this.recoveryStill.isConnected) this.o.poster.after(this.recoveryStill);
       this.o.onContextLost?.();
       this.reducedFade?.cancel(); this.reducedFade = null; this.reducedPending = false;
       if (this.reducedStill) this.reducedStill.style.display = 'none';
@@ -286,7 +337,7 @@ export class Stage {
       c.removeEventListener('wheel', wheel); c.removeEventListener('keydown', key);
     });
   }
-  private interacted(): void { if (!this.touched) { this.touched = true; this.o.onInteract?.(); } }
+  private interacted(): void { this.revealBase = true; if (!this.touched) { this.touched = true; this.o.onInteract?.(); } }
   rotateBy(a: number): void { this.interacted(); this.goal.theta += a; this.request(); }
   zoomBy(f: number): void { this.interacted(); this.zoom = clamp(this.zoom * f, 0.45, 1.8); this.goal.r = this.fitR * this.zoom; this.request(); }
   resetView(): void {
@@ -301,17 +352,33 @@ export class Stage {
   get angle(): number { const t = this.goal.theta % (Math.PI * 2); return +(t < 0 ? t + Math.PI * 2 : t).toFixed(2); }
   set angle(t: number) { if (Number.isFinite(t)) { this.goal.theta = this.cur.theta = t; this.touched = true; this.request(); } }
 
+  private pixelRatio(): number {
+    if (this.slowRaster) return Math.min(.8, 480 / Math.max(1, this.w, this.h));
+    return Math.min(window.devicePixelRatio || 1, this.phone() ? 1.5 : 2);
+  }
+
   private resize(): void {
     const p = this.o.canvas.parentElement!;
     const w = p.clientWidth, h = p.clientHeight;
     if (!w || !h || (w === this.w && h === this.h)) return;
+    const view = this.camera.view;
+    const currentOffset: [number, number] = view?.enabled
+      ? [view.offsetX * w / this.w, view.offsetY * h / this.h] : [0, 0];
     this.w = w; this.h = h;
-    this.renderer.setPixelRatio(this.o.soft ? 1 : Math.min(window.devicePixelRatio || 1, this.phone() ? 1.5 : 2));
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     if (this.camera.view) this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     if (this.built) this.fit(false);
+    const m = this.transition;
+    if (m) {
+      m.offsetStart = m.progress;
+      m.offset = currentOffset;
+      const target = this.camera.view;
+      m.targetOffset = target?.enabled ? [target.offsetX, target.offsetY] : [0, 0];
+      this.camera.setViewOffset(w, h, ...currentOffset, w, h);
+    }
     this.request();
   }
 
@@ -339,7 +406,7 @@ export class Stage {
   private fitBox(B: Bounds, ins: Insets): void {
     const w = this.w, h = this.h;
     const aw = Math.max(60, w - ins.left - ins.right), ah = Math.max(60, h - ins.top - ins.bottom);
-    const k = this.inside ? 0.035 : 0.085;
+    const k = this.inside ? 0.035 : this.phone() ? .012 : .085;
     const hw = aw / 2 - Math.max(12, aw * k), hh = ah / 2 - Math.max(12, ah * k);
     const pcx = Math.min(w - 30, ins.left + aw / 2), pcy = Math.min(h - 30, ins.top + ah / 2);
     this.camera.setViewOffset(w, h, w / 2 - pcx, h / 2 - pcy, w, h);
@@ -385,22 +452,28 @@ export class Stage {
     const m = this.transition;
     if (!m) return false;
     const linear = clamp((now - m.start) / m.duration, 0, 1);
-    const t = easeOut(linear);
+    // A whole-lot zoom has much more screen travel than a material or roof change. Bring
+    // it gently up to speed before easing out, using the same clock for every moving part.
+    const t = m.wideRefit ? 1 - (1 - linear) ** 3 * (1 + 3 * linear) : easeOut(linear);
     m.progress = t;
     const c = this.cur, g = this.goal;
     c.theta = m.camera.theta + (g.theta - m.camera.theta) * t;
     c.phi = m.camera.phi + (g.phi - m.camera.phi) * t;
     c.r = m.camera.r + (g.r - m.camera.r) * t;
     c.ty = m.camera.ty + (g.ty - m.camera.ty) * t;
-    if (this.w && this.h) this.camera.setViewOffset(this.w, this.h, m.offset[0] + (m.targetOffset[0] - m.offset[0]) * t, m.offset[1] + (m.targetOffset[1] - m.offset[1]) * t, this.w, this.h);
+    const shift = clamp((t - (m.offsetStart || 0)) / Math.max(.0001, 1 - (m.offsetStart || 0)), 0, 1);
+    if (this.w && this.h) this.camera.setViewOffset(this.w, this.h, m.offset[0] + (m.targetOffset[0] - m.offset[0]) * shift, m.offset[1] + (m.targetOffset[1] - m.offset[1]) * shift, this.w, this.h);
     this.world.position.lerpVectors(m.world, m.targetWorld, t);
     for (const l of m.labels) l.tag.p.lerpVectors(l.from, l.to, t);
-    this.geometry.update(t);
+    for (const { lamp, from, to } of m.lamps) lamp.position.lerpVectors(from, to, t);
+    this.geometry.update(t); this.garden?.update(t);
     this.renderer.shadowMap.needsUpdate = true;
     if (t >= 1) {
-      for (const item of m.reveal) {
-        item.tag.el.style.removeProperty('transition');
-        item.tag.el.style.opacity = item.tag.shown ? '1' : '0';
+      for (const tag of this.retiring.keys()) this.recycleLabel(tag);
+      for (const track of m.tracks || []) if (this.tags.includes(track.tag)) {
+        track.tag.el.style.opacity = String(track.to);
+        track.tag.shown = !!track.to;
+        track.tag.el.style.removeProperty('transition');
       }
       this.transition = null; return false;
     }
@@ -408,24 +481,70 @@ export class Stage {
   }
   private frame = (now: number): void => {
     this.raf = 0;
-    if (!this.visible || !this.w) return;
+    if (!this.visible || !this.w) { this.dirty = true; return; }
+    if (this.warmWhenVisible) { this.warmWhenVisible = false; this.warmFirst(); return; }
     const c = this.cur, g = this.goal;
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     const transitioning = this.advanceDesign(now);
     const changingLight = this.advanceLight(now);
-    const directFading = this.geometry.advanceDirect(now);
+    const gardenFading = this.garden?.advanceDirect(now);
+    const directFading = this.geometry.advanceDirect(now) || !!gardenFading;
     if (directFading || this.directWasFading) this.renderer.shadowMap.needsUpdate = true;
     this.directWasFading = directFading;
     if (!this.transition && !transitioning) {
       const k = this.o.reducedMotion ? 1 : 1 - Math.exp(-dt * 7.7);
       c.theta += (g.theta - c.theta) * k; c.phi += (g.phi - c.phi) * k; c.r += (g.r - c.r) * k; c.ty += (g.ty - c.ty) * k;
     }
-    const moving = transitioning || changingLight || directFading || Math.abs(g.theta - c.theta) + Math.abs(g.phi - c.phi) + Math.abs(g.r - c.r) / 50 + Math.abs(g.ty - c.ty) / 50 > 0.0004;
+    const moving = transitioning || changingLight || directFading || this.retiring.size > 0 || Math.abs(g.theta - c.theta) + Math.abs(g.phi - c.phi) + Math.abs(g.r - c.r) / 50 + Math.abs(g.ty - c.ty) / 50 > 0.0004;
     if (!moving) Object.assign(c, g);
     this.dirty = false;
     this.draw();
-    if (moving) { this.last = now; this.raf = requestAnimationFrame(this.frame); } else this.last = 0;
+    if (this.resumeLook && !this.transition && !this.lightMotion && !directFading) {
+      const resume = this.resumeLook; this.resumeLook = null; resume();
+    }
+    if (moving) { this.last = now; this.raf = requestAnimationFrame(this.frame); }
+    else {
+      this.last = 0;
+      this.scheduleRecoveryStill();
+    }
   };
+
+  /** Keep the last settled design available when the GPU can no longer draw it. */
+  private scheduleRecoveryStill(): void {
+    clearTimeout(this.recoveryTimer);
+    if (this.revealPending) return;
+    const frame = this.frames;
+    const capture = () => {
+      if (frame !== this.frames || this.raf || this.dirty || !this.visible || document.hidden
+        || this.disposed || this.compiling || this.contextLost || this.revealPending) return;
+      const src = this.o.canvas, scale = Math.min(1, 960 / Math.max(src.width, src.height));
+      const w = Math.max(1, Math.round(src.width * scale)), h = Math.max(1, Math.round(src.height * scale));
+      const previous = this.recoveryStill;
+      let still = previous;
+      if (!still || still.width !== w || still.height !== h) {
+        still = document.createElement('canvas');
+        still.width = w; still.height = h;
+        // Occupy the poster's existing layer, below controls and its loading status.
+        still.className = this.o.poster.className; still.setAttribute('aria-hidden', 'true');
+        Object.assign(still.style, { width: '100%', height: '100%', pointerEvents: 'none' });
+      }
+      const x = still.getContext('2d');
+      if (!x) return;
+      // The default framebuffer can be discarded after presentation. Redraw only in this
+      // idle task and copy before returning to the browser, without re-running the shadow pass.
+      try {
+        this.renderer.render(this.scene, this.camera);
+        if (this.renderer.getContext().isContextLost() || x.isContextLost?.()) return;
+        x.drawImage(src, 0, 0, w, h);
+      } catch { return; } // A device that cannot allocate the copy keeps its existing poster.
+      if (previous !== still && previous?.isConnected) previous.replaceWith(still);
+      this.recoveryStill = still;
+    };
+    this.recoveryTimer = window.setTimeout(() => {
+      if (window.requestIdleCallback) window.requestIdleCallback(capture);
+      else capture();
+    }, 180);
+  }
   private placeCamera(): void {
     const c = this.cur, sp = Math.sin(c.phi);
     this.camera.position.set(c.r * sp * Math.sin(c.theta), c.ty + c.r * Math.cos(c.phi), c.r * sp * Math.cos(c.theta));
@@ -433,15 +552,113 @@ export class Stage {
   }
   private draw(reveal = true): void {
     this.placeCamera();
+    this.garden?.orient(this.camera, this.duskAmount);
     this.paintSky();
+    const measure = reveal && this.lookState === 'waiting' && this.lookTier !== 'low';
+    const start = measure ? performance.now() : 0;
     this.renderer.render(this.scene, this.camera);
+    if (measure) this.measureBaseFrame(start);
     this.placeLabels();
     this.frames++;
-    if (reveal && this.revealPending) {
+    if (reveal && this.revealPending && (this.lookTier === 'low' || this.lookState === 'ready' || this.lookState === 'fallback' || this.revealBase)) {
       this.revealPending = false;
       this.o.onReady?.();
     }
     if (reveal && this.reducedPending) this.revealReduced();
+  }
+
+  private beginLook(): void {
+    const tier = this.lookTier;
+    if (tier === 'low') return;
+    this.lookState = 'loading';
+    this.revealTimer = window.setTimeout(() => {
+      this.lookState = 'fallback'; this.lookAbort.abort(); this.request();
+    }, 6500);
+    void this.enrich(tier);
+  }
+
+  private clearFrameFence(): void {
+    clearTimeout(this.fenceTimer);
+    const gl = this.renderer.getContext();
+    if (this.frameFence && !this.contextLost && 'deleteSync' in gl) gl.deleteSync(this.frameFence);
+    this.frameFence = null;
+  }
+
+  /** A renderer name cannot measure throughput. Sample a completed, warmed base scene before
+   * downloading higher detail. Polling a fence leaves the main thread available for controls. */
+  private measureBaseFrame(start: number): void {
+    const gl = this.renderer.getContext();
+    if (!('fenceSync' in gl)) { this.beginLook(); return; }
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) { this.beginLook(); return; }
+    this.lookState = 'measuring'; this.frameFence = fence;
+    let busy = performance.now() - start;
+    gl.flush();
+    const poll = () => {
+      if (this.disposed || this.contextLost) return;
+      if (!this.visible || document.hidden) {
+        this.clearFrameFence(); this.lookState = 'waiting'; this.frameCosts = []; this.request(); return;
+      }
+      const result = gl.clientWaitSync(fence, 0, 0);
+      if (result === gl.TIMEOUT_EXPIRED) {
+        // Record only time for which the GPU was demonstrably busy. A late JS timer that
+        // finds an already signaled fence cannot misclassify a healthy device.
+        busy = performance.now() - start;
+        if (busy < 650) {
+          this.fenceTimer = window.setTimeout(poll, 12);
+          return;
+        }
+        // A still-unsignaled fence already proves this frame is slow. Stop polling and
+        // finish the sample so a GPU that never signals cannot hold the poster forever.
+      }
+      this.clearFrameFence();
+      if (result === gl.WAIT_FAILED) { this.beginLook(); return; }
+      this.frameCosts.push(Math.round(busy));
+      if (busy <= 60) { this.beginLook(); return; }
+      if (this.frameCosts.length === 1) {
+        // Shader warmup can still be queued on the first frame. Confirm on a new shadow pass.
+        this.lookState = 'waiting'; this.renderer.shadowMap.needsUpdate = true; this.request(); return;
+      }
+      this.lookTier = 'low'; this.lookState = 'fallback'; this.slowRaster = true;
+      this.renderer.setPixelRatio(this.pixelRatio());
+      const shadow = this.sun.shadow;
+      shadow.map?.depthTexture?.dispose(); shadow.dispose(); shadow.map = null; shadow.mapPass = null;
+      shadow.mapSize.set(256, 256); this.renderer.shadowMap.needsUpdate = true;
+      this.request();
+    };
+    this.fenceTimer = window.setTimeout(poll, 8);
+  }
+
+  private async enrich(tier: LookTier): Promise<void> {
+    try {
+      const [{ loadLook }, { Garden }] = await Promise.all([import('./look-assets'), import('./garden')]);
+      if (this.lookAbort.signal.aborted) return;
+      const assets = await loadLook(tier, this.renderer, this.lookAbort.signal);
+      window.clearTimeout(this.revealTimer);
+      if (this.disposed || this.lookAbort.signal.aborted) { assets.dispose(); return; }
+      // A late delivery adopts the latest design after its current finish and geometry motion.
+      if (!this.visible || document.hidden || this.contextLost || this.compiling || this.transition || this.lightMotion || this.directWasFading) {
+        await new Promise<void>((resolve) => { this.resumeLook = resolve; this.request(); });
+      }
+      if (this.disposed || this.lookAbort.signal.aborted) { assets.dispose(); return; }
+      // If the visitor already chose to interact with the base scene, blend in the richer surfaces.
+      if (!this.revealPending) this.captureReduced(true);
+      this.garden = new Garden(assets);
+      this.world.add(this.garden.root);
+      this.garden.set(this.decorations, this.footprints, true);
+      this.garden.update(1);
+      this.mats.enhance(assets);
+      this.scene.environment = assets.environment;
+      this.geometry.syncMaterials();
+      this.lookState = 'ready';
+      this.renderer.shadowMap.needsUpdate = true;
+      if (!this.contextLost) this.warmFirst();
+    } catch (error) {
+      if (this.disposed) return;
+      this.lookState = 'fallback';
+      if (!this.lookAbort.signal.aborted) console.warn('[studio] Detailed materials and planting were unavailable', error);
+      this.request();
+    } finally { window.clearTimeout(this.revealTimer); }
   }
 
   /** A single small, opaque strip avoids a dark gap between two independently fading skies. */
@@ -455,8 +672,8 @@ export class Stage {
   }
 
   /** Capture the visible composite before a reduced-motion change, including an earlier fade. */
-  private captureReduced(): void {
-    if (!this.o.reducedMotion || !this.built || !this.frames || !this.visible || !this.w || this.contextLost || this.compiling) return;
+  private captureReduced(enrichingVisibleScene = false): void {
+    if ((!enrichingVisibleScene && !this.o.reducedMotion) || !this.built || !this.frames || !this.visible || !this.w || this.contextLost || this.compiling) return;
     const src = this.o.canvas;
     let still = this.reducedStill;
     if (!still) {
@@ -518,46 +735,85 @@ export class Stage {
   }
 
   // ---------- labels (HTML pills that follow 3D points) ----------
-  private setLabels(list: Builder['labels'], cx: number, cz: number, inside: boolean): void {
+  private labelOpacity(tag: Tag): number {
+    // Only a live CSS transition differs from the inline opacity. Reading computed
+    // style on settled pills would flush unrelated panel changes during a rebuild.
+    return performance.now() < tag.cssUntil
+      ? Number(getComputedStyle(tag.el).opacity) : Number(tag.el.style.opacity);
+  }
+  private recycleLabel(t: Tag): void {
+    this.retiring.delete(t);
+    t.el.remove();
+    t.el.style.removeProperty('transition');
+    this.pool.push(t.el);
+  }
+  private setLabels(list: Builder['labels'], inside: boolean, animated: boolean): void {
     const host = this.o.labels;
+    const now = performance.now();
+    // A new discrete edit takes ownership of any outgoing fade at its displayed opacity.
+    for (const [tag, fade] of this.retiring) {
+      const alpha = Number(tag.el.style.opacity);
+      if (alpha < 1 / 255 || now >= fade.until) this.recycleLabel(tag);
+      else if (animated) { fade.from = alpha; fade.start = now; }
+    }
     // Keep matching labels in place: replacing every node makes an unchanged name blink each
     // time a slider or option rebuilds the model. Queues handle repeated names on multi-home lots.
     const old = new Map<string, Tag[]>();
     for (const t of this.tags) {
-      const key = `${t.kind}|${t.el.textContent}`;
+      const key = t.key;
       const same = old.get(key) || [];
       same.push(t); old.set(key, same);
     }
     this.tags = list.map((l) => {
-      let existing = old.get(`${l.kind}|${l.text}`)?.shift();
+      const key = `${l.kind}|${l.key}`;
+      let existing = old.get(key)?.shift();
       if (!existing) {
-        existing = [...this.retiring.keys()].find((t) => t.kind === l.kind && t.el.textContent === l.text);
+        existing = [...this.retiring.keys()].find((t) => t.key === key);
         if (existing) {
-          clearTimeout(this.retiring.get(existing)); this.retiring.delete(existing);
+          this.retiring.delete(existing);
+          existing.el.style.removeProperty('transition');
           existing.shown = false;
         }
       }
-      if (existing) { existing.p.set(l.x - cx, l.y, l.z - cz); return existing; }
+      if (existing) {
+        if (existing.el.textContent !== l.text) { existing.el.textContent = l.text; existing.w = 0; }
+        existing.p.set(l.x, l.y, l.z); return existing;
+      }
       const el = this.pool.pop() || document.createElement('span');
       el.className = `st-tag st-tag--${l.kind}`;
       el.textContent = l.text;
       el.style.opacity = '0';
       host.appendChild(el);
       el.removeAttribute('data-lead');
-      return { el, p: new Vector3(l.x - cx, l.y, l.z - cz), kind: l.kind, w: 0, h: 0, shown: false, tf: '', lead: '', spots: [] };
+      return { key, el, p: new Vector3(l.x, l.y, l.z), kind: l.kind, w: 0, h: 0, shown: false, tf: '', lead: '', cssUntil: 0, dx: 0, dy: 0, spots: [] };
     });
     for (const same of old.values()) for (const t of same) {
-      t.el.style.opacity = '0';
-      // Leave the retiring pill in collision avoidance until its CSS fade finishes.
-      const timer = window.setTimeout(() => {
-        this.retiring.delete(t); t.el.remove(); this.pool.push(t.el); this.request();
-      }, this.o.reducedMotion ? 140 : 500);
-      this.retiring.set(t, timer);
+      const from = this.labelOpacity(t);
+      t.cssUntil = 0;
+      if (!from || this.o.reducedMotion) { this.recycleLabel(t); continue; }
+      t.el.style.transition = 'none';
+      t.el.style.opacity = String(from);
+      this.retiring.set(t, { from, start: now, until: now + 700 });
     }
     this.tags.sort((a, b) => rank(a.kind, inside) - rank(b.kind, inside));
   }
-  private placeLabels(): void {
-    if (!this.tags.length) return;
+  private placeLabels(layout?: LabelLayout): void {
+    if (!layout && this.transition) {
+      const m = this.transition, view = m.labelView, g = this.goal, avoid = this.o.avoid?.() || [];
+      if (!view || view.w !== this.w || view.h !== this.h || view.goal.theta !== g.theta
+          || view.goal.phi !== g.phi || view.goal.r !== g.r || view.goal.ty !== g.ty
+          || avoid.length !== view.avoid.length || avoid.some((r, i) => {
+            const old = view.avoid[i];
+            return r.x !== old.x || r.y !== old.y || r.w !== old.w || r.h !== old.h;
+          })) {
+        m.labelStart = m.tracks ? m.progress : 0;
+        m.tracks = this.planLabelMotion(m, avoid);
+        m.labelView = { w: this.w, h: this.h, goal: { ...g }, avoid: avoid.map((r) => ({ ...r })) };
+      }
+      this.paintMovingLabels(m);
+      return;
+    }
+    if (!this.tags.length && !this.retiring.size) return;
     const w = this.w, h = this.h, v = new Vector3();
     // New labels are measured once; retained labels already have their size and candidate spots.
     for (const t of this.tags) if (!t.w) {
@@ -567,12 +823,23 @@ export class Stage {
         .sort((a, b) => Math.hypot(a[0] * 0.7, a[1]) - Math.hypot(b[0] * 0.7, b[1]) || a[1] - b[1]);
     }
     const taken = this.o.avoid ? [...this.o.avoid()] : [];
-    if (this.retiring.size) {
-      const host = this.o.labels.getBoundingClientRect();
-      for (const t of this.retiring.keys()) {
-        const r = t.el.getBoundingClientRect();
-        taken.push({ x: r.left - host.left, y: r.top - host.top, w: r.width, h: r.height });
-      }
+    // Keep the outgoing pill and its leader on their old geometry-local pin during refits.
+    // Only direct pointer edits use their own fade clock, since those have no DesignMotion.
+    const now = performance.now();
+    if (!layout) for (const [tag, fade] of this.retiring) {
+      const progress = easeOut(clamp((now - fade.start) / 500, 0, 1));
+      if (progress >= 1) { this.recycleLabel(tag); continue; }
+      v.copy(tag.p).add(this.world.position).project(this.camera);
+      const x = Math.round((v.x * .5 + .5) * w + tag.dx - tag.w / 2);
+      const y = Math.round((.5 - v.y * .5) * h + tag.dy - tag.h / 2);
+      const box = { x, y, w: tag.w, h: tag.h };
+      // The host clips at its edges as the camera moves, so an outgoing label can slide
+      // naturally out of frame without disappearing while most of it is still visible.
+      const visible = v.z < 1 && x < w && y < h && x + tag.w > 0 && y + tag.h > 0 && !taken.some((r) => hit(box, r));
+      tag.tf = `translate(${x}px,${y}px)`;
+      tag.el.style.transform = tag.tf;
+      tag.el.style.opacity = visible ? String(fade.from * (1 - progress)) : '0';
+      if (visible) taken.push(box);
     }
     const kept: Rect[] = [];
     /** points along the lines drawn so far */
@@ -580,7 +847,7 @@ export class Stage {
     // (the points the names of homes and lots stand for: no other label or line may cover one,
     // or that name could only be shown with its line starting under the other label)
     const at = this.tags.map((t) => {
-      v.copy(t.p).project(this.camera);
+      v.copy(layout?.targets.get(t) || t.p).add(layout?.world || this.world.position).project(layout?.camera || this.camera);
       return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: v.z < 1, far: t.kind !== 'room' && t.kind !== 'small' };
     });
     const pins = at.filter((p) => p.on && p.far && p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h);
@@ -610,26 +877,119 @@ export class Stage {
         if (lead) inked.push(...along(lead));
         break;
       }
-      const tf = `translate(${Math.round(x + dx - t.w / 2)}px,${Math.round(y + dy - t.h / 2)}px)`;
-      if (show && tf !== t.tf) { t.el.style.transform = tf; t.tf = tf; }
-      // (the line is drawn by the label's ::after, from its edge, in the label's own frame)
-      const key = show && lead ? `${Math.round(lead.x - x - dx + t.w / 2)} ${Math.round(lead.y - y - dy + t.h / 2)} ${Math.round(lead.len)} ${lead.a.toFixed(3)}` : '';
-      if (key !== t.lead) {
-        t.lead = key;
-        if (key) {
-          const [lx, ly, len, a] = key.split(' '), st = t.el.style;
-          t.el.dataset.lead = '';
-          st.setProperty('--st-lx', `${lx}px`); st.setProperty('--st-ly', `${ly}px`);
-          st.setProperty('--st-ll', `${len}px`); st.setProperty('--st-la', `${a}rad`);
-        } else t.el.removeAttribute('data-lead');
+      if (layout) {
+        if (show) layout.slots.set(t, [dx, dy]);
+        continue;
       }
-      const reveal = this.transition?.reveal.find((item) => item.tag === t);
-      if (reveal) {
-        const progress = clamp((this.transition!.progress - reveal.threshold) / (1 - reveal.threshold), 0, 1);
-        t.el.style.transition = 'none';
-        t.el.style.opacity = show ? String(reveal.from + (1 - reveal.from) * progress) : '0';
-        t.shown = show;
-      } else if (show !== t.shown) { t.el.style.opacity = show ? '1' : '0'; t.shown = show; }
+      if (show) this.positionLabel(t, x, y, dx, dy, lead);
+      const opacity = show ? '1' : '0';
+      if (t.el.style.opacity !== opacity) {
+        t.el.style.opacity = opacity;
+        t.cssUntil = now + (this.o.reducedMotion ? 140 : 500);
+      }
+      t.shown = show;
+    }
+  }
+
+  private positionLabel(t: Tag, x: number, y: number, dx: number, dy: number, lead: Lead | null): void {
+    const tf = `translate(${Math.round(x + dx - t.w / 2)}px,${Math.round(y + dy - t.h / 2)}px)`;
+    t.dx = dx; t.dy = dy;
+    if (tf !== t.tf) { t.el.style.transform = tf; t.tf = tf; }
+    // (the line is drawn by the label's ::after, from its edge, in the label's own frame)
+    const key = lead ? `${Math.round(lead.x - x - dx + t.w / 2)} ${Math.round(lead.y - y - dy + t.h / 2)} ${Math.round(lead.len)} ${lead.a.toFixed(3)}` : '';
+    if (key !== t.lead) {
+      t.lead = key;
+      if (key) {
+        const [lx, ly, len, a] = key.split(' '), st = t.el.style;
+        t.el.dataset.lead = '';
+        st.setProperty('--st-lx', `${lx}px`); st.setProperty('--st-ly', `${ly}px`);
+        st.setProperty('--st-ll', `${len}px`); st.setProperty('--st-la', `${a}rad`);
+      } else t.el.removeAttribute('data-lead');
+    }
+  }
+
+  /** Compute visibility before a refit, so a pill can fade before two moving paths meet. */
+  private planLabelMotion(m: DesignMotion, avoid: Rect[]): LabelTrack[] {
+    const camera = this.camera.clone(), world = new Vector3(), point = new Vector3();
+    const start = m.labelStart || 0;
+    const pose = (local: number) => {
+      const p = start + local * (1 - start);
+      const mix = (a: number, b: number) => a + (b - a) * p;
+      const theta = mix(m.camera.theta, this.goal.theta), phi = mix(m.camera.phi, this.goal.phi);
+      const r = mix(m.camera.r, this.goal.r), ty = mix(m.camera.ty, this.goal.ty);
+      camera.position.set(r * Math.sin(phi) * Math.sin(theta), ty + r * Math.cos(phi), r * Math.sin(phi) * Math.cos(theta));
+      camera.lookAt(0, ty, 0);
+      const shift = clamp((p - (m.offsetStart || 0)) / Math.max(.0001, 1 - (m.offsetStart || 0)), 0, 1);
+      camera.setViewOffset(this.w, this.h, m.offset[0] + (m.targetOffset[0] - m.offset[0]) * shift, m.offset[1] + (m.targetOffset[1] - m.offset[1]) * shift, this.w, this.h);
+      camera.updateMatrixWorld();
+      world.lerpVectors(m.world, m.targetWorld, p);
+    };
+    pose(1);
+    const slots = new Map<Tag, [number, number]>(), targets = new Map(m.labels.map((l) => [l.tag, l.to]));
+    this.placeLabels({ camera, world, slots, targets });
+    const tracks: LabelTrack[] = [...this.tags, ...this.retiring.keys()].map((tag) => {
+      const move = m.labels.find((l) => l.tag === tag), reveal = m.reveal.find((l) => l.tag === tag);
+      const from = m.tracks ? Number(tag.el.style.opacity)
+        : this.retiring.get(tag)?.from ?? reveal?.from ?? this.labelOpacity(tag);
+      const retiring = this.retiring.get(tag);
+      const deadline = retiring ? clamp((retiring.until - m.start) / m.duration, 0, 1) : 1;
+      const stop = m.wideRefit ? 1 - (1 - deadline) ** 3 * (1 + 3 * deadline) : easeOut(deadline);
+      const slot = slots.get(tag), dx1 = slot?.[0] ?? tag.dx, dy1 = slot?.[1] ?? tag.dy;
+      return { tag, a: start ? tag.p.clone() : move?.from || tag.p, b: move?.to || tag.p,
+        dx0: from ? tag.dx : dx1, dy0: from ? tag.dy : dy1, dx1, dy1,
+        from, to: slot ? 1 : 0, threshold: clamp(((reveal?.threshold || 0) - start) / Math.max(.0001, 1 - start), 0, .9999), firstBlock: deadline < 1 ? clamp((stop - start) / Math.max(.0001, 1 - start), 0, 1) : Infinity, lastBlock: -Infinity };
+    });
+    const departing = [...tracks].sort((a, b) => b.from - a.from);
+    const steps = 32;
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps;
+      pose(p);
+      const taken = [...avoid];
+      // The departing labels have priority at the start. The destination has priority at the end.
+      const ordered = p < .5 ? departing : tracks;
+      for (const t of ordered) {
+        if (!t.from && !t.to) continue;
+        point.lerpVectors(t.a, t.b, p).add(world).project(camera);
+        const x = (point.x * .5 + .5) * this.w + t.dx0 + (t.dx1 - t.dx0) * p - t.tag.w / 2;
+        const y = (.5 - point.y * .5) * this.h + t.dy0 + (t.dy1 - t.dy0) * p - t.tag.h / 2;
+        const box = { x: x - 2, y: y - 2, w: t.tag.w + 4, h: t.tag.h + 4 };
+        const blocked = point.z >= 1 || x < 0 || x + t.tag.w > this.w || y < 0 || y + t.tag.h > this.h || taken.some((r) => hit(box, r));
+        // The current frame and the verified destination already have collision-free
+        // placements. Preserve their exact alphas even when the next sample is blocked.
+        if (blocked && !(i === 0 && t.from) && !(i === steps && t.to)) {
+          const pad = 1 / steps;
+          t.firstBlock = Math.min(t.firstBlock, Math.max(p * .5, p - pad));
+          t.lastBlock = Math.max(t.lastBlock, Math.min((1 + p) * .5, p + pad));
+        } else if ((p < 1 && t.from) || (p > t.threshold && t.to)) taken.push(box);
+      }
+    }
+    return tracks;
+  }
+
+  private paintMovingLabels(m: DesignMotion): void {
+    const start = m.labelStart || 0;
+    const p = clamp((m.progress - start) / Math.max(.0001, 1 - start), 0, 1), point = new Vector3();
+    for (const t of m.tracks || []) {
+      const tag = t.tag, dx = t.dx0 + (t.dx1 - t.dx0) * p, dy = t.dy0 + (t.dy1 - t.dy0) * p;
+      point.copy(tag.p).add(this.world.position).project(this.camera);
+      const x = (point.x * .5 + .5) * this.w, y = (.5 - point.y * .5) * this.h;
+      const radius = tag.h / 2;
+      const sx = clamp(x, x + dx - tag.w / 2 + radius, x + dx + tag.w / 2 - radius), sy = y + dy;
+      const d = Math.hypot(x - sx, y - sy);
+      const lead = d > radius + 3 ? { x: sx + (x - sx) / d * radius, y: sy + (y - sy) / d * radius, len: d - radius, a: Math.atan2(y - sy, x - sx) } : null;
+      this.positionLabel(tag, x, y, dx, dy, lead);
+      const phase = clamp((p - t.threshold) / (1 - t.threshold), 0, 1);
+      let opacity = t.from + (t.to - t.from) * phase;
+      if (Number.isFinite(t.firstBlock)) {
+        // Be fully transparent over the collision interval. A pill can leave on the
+        // early side and return on the late side, even when the edit is interrupted.
+        const before = clamp(1 - p / Math.max(.0001, t.firstBlock), 0, 1);
+        const afterStart = Math.max(t.threshold, t.lastBlock);
+        const after = clamp((p - afterStart) / Math.max(.0001, 1 - afterStart), 0, 1);
+        opacity = t.from * before + t.to * after;
+      }
+      tag.el.style.transition = 'none'; tag.cssUntil = 0;
+      tag.el.style.opacity = String(opacity); tag.shown = opacity > 0;
     }
   }
 
@@ -653,6 +1013,7 @@ export class Stage {
   private paintLight(a: LightLook, b: LightLook, t: number): void {
     const mix = (x: number, y: number) => x + (y - x) * t;
     this.duskAmount = mix(a.dusk, b.dusk);
+    this.scene.environmentIntensity = .24 + (.045 - .24) * this.duskAmount;
     this.hemi.color.lerpColors(a.hemi, b.hemi, t); this.hemi.groundColor.lerpColors(a.ground, b.ground, t);
     this.hemi.intensity = mix(a.hemiIntensity, b.hemiIntensity);
     this.sun.color.lerpColors(a.sun, b.sun, t); this.sun.intensity = mix(a.sunIntensity, b.sunIntensity);
@@ -720,19 +1081,20 @@ export class Stage {
     this.paintLight(from, to, 0);
     this.request();
   }
-  setMode(mode: Mode): void { this.changeLight(() => this.applyMode(mode)); }
+  setMode(mode: Mode): void { if (this.built) this.revealBase = true; this.changeLight(() => this.applyMode(mode)); }
   private applyMode(mode: Mode): void {
     this.mode = mode;
     const dusk = mode === 'dusk';
     this.duskAmount = dusk ? 1 : 0;
+    this.scene.environmentIntensity = dusk ? .045 : .24;
     this.hemi.color.set(dusk ? 0x8d86b3 : 0xdfeaf5);
-    this.hemi.groundColor.set(dusk ? 0x3b2a2a : 0x6b5a45);
-    this.hemi.intensity = dusk ? 0.75 : 1.6;
+    this.hemi.groundColor.set(dusk ? 0x3b2a2a : 0x6b674c);
+    this.hemi.intensity = dusk ? 0.65 : .66;
     this.sun.color.set(dusk ? 0xff9a5a : 0xfff3e2);
-    this.sun.intensity = dusk ? 0.9 : 2.6;
+    this.sun.intensity = dusk ? 0.9 : 3.0;
     const len = this.sun.position.length() || 110;
-    this.sun.position.set(dusk ? -70 : 45, dusk ? 28 : 90, dusk ? 40 : 60).setLength(len);
-    this.fill.intensity = dusk ? 0.25 : 0.5;
+    this.sun.position.set(-70, dusk ? 28 : 96, dusk ? 40 : 65).setLength(len);
+    this.fill.intensity = dusk ? 0.2 : .16;
     this.renderer.toneMappingExposure = dusk ? 1.05 : 1;
     this.mats.setDusk(dusk);
     for (const l of this.lamps) l.intensity = dusk && l.userData.on ? 26 : 0;
@@ -747,12 +1109,16 @@ export class Stage {
   /** Compile representative fade programs and render the shadow pass behind the initial poster. */
   private warmFirst(): void {
     if (this.disposed || this.contextLost) return;
+    if (!this.visible || document.hidden) { this.warmWhenVisible = true; this.request(); return; }
     const generation = ++this.warmGeneration;
     this.compiling = true;
     this.geometry.attachWarmup(this.renderer.shadowMap.enabled && this.sun.castShadow);
     this.placeCamera();
     const finish = (error?: unknown) => {
       if (generation !== this.warmGeneration || this.disposed || this.contextLost) return;
+      if (!this.visible || document.hidden) {
+        this.geometry.detachWarmup(); this.compiling = false; this.warmWhenVisible = true; this.request(); return;
+      }
       if (error) console.warn('[studio] Shader warmup was unavailable', error);
       if (this.warmDirty) {
         this.warmDirty = false; this.geometry.detachWarmup(); this.compiling = false; this.warmFirst(); return;
@@ -761,7 +1127,7 @@ export class Stage {
         // The canvas remains hidden by the poster until draw() calls onReady. A real screen render
         // uses the same color/tone program keys and initializes custom depth and VSM blur shaders.
         this.renderer.shadowMap.needsUpdate = true;
-        this.placeCamera(); this.paintSky(); this.renderer.render(this.scene, this.camera);
+        this.placeCamera(); this.garden?.orient(this.camera, this.duskAmount); this.paintSky(); this.renderer.render(this.scene, this.camera);
       } catch (err) {
         console.warn('[studio] Shadow warmup was unavailable', err);
       } finally {
@@ -790,16 +1156,20 @@ export class Stage {
     const remaining = options.direct && this.transition ? Math.max(0, this.transition.start + this.transition.duration - now) : 0;
     const direct = (!!options.direct && !remaining) || !!this.o.reducedMotion || (!first && !this.frames);
     if (!first && !this.frames && this.compiling) this.warmDirty = true;
-    const priorReveal = new Map((this.transition?.reveal || []).map(({ tag }) => [tag, Number.parseFloat(tag.el.style.opacity) || 0]));
-    for (const tag of priorReveal.keys()) tag.el.style.removeProperty('transition');
-    const reducedChange = !!this.o.reducedMotion && !options.direct;
+    const priorReveal = new Map((this.transition?.tracks || []).map(({ tag }) => [tag, Number.parseFloat(tag.el.style.opacity) || 0]));
+    for (const tag of this.retiring.keys()) priorReveal.set(tag, Number(tag.el.style.opacity));
+    if (direct) for (const tag of priorReveal.keys()) tag.el.style.removeProperty('transition');
+    const reducedChange = !!this.o.reducedMotion && !options.direct && this.visible && !document.hidden && !this.contextLost && !!this.frames;
     if (!first && reducedChange) { this.captureReduced(); this.captureReducedLabels(); }
     const fromCamera = { ...this.cur };
     const fromWorld = this.world.position.clone();
     const fromOffset: [number, number] = this.camera.view?.enabled ? [this.camera.view.offsetX, this.camera.view.offsetY] : [0, 0];
-    const fromLabels = new Map(this.tags.map((t) => [t, t.p.clone()]));
-    const b = new Builder();
+    const fromLabels = new Map([...this.tags, ...this.retiring.keys()].map((t) => [t, t.p.clone()]));
+    if (!first) this.revealBase = true;
+    const b = new Builder(!!this.garden);
     const f = compose(b);
+    this.decorations = b.decorations; this.footprints = b.footprints;
+    this.garden?.set(b.decorations, b.footprints, first || direct, !first && direct && !!options.direct && !this.o.reducedMotion);
     const maps = this.textures.capture();
     this.mats.apply(s);
     const mapsChanged = this.textures.retarget(maps, !!light);
@@ -813,17 +1183,21 @@ export class Stage {
     const targetWorld = new Vector3(-cx, 0, -cz);
     if (first || direct) this.world.position.copy(targetWorld);
     this.world.updateMatrixWorld(true);
+    const lampMotion: DesignMotion['lamps'] = [];
     this.lamps.forEach((l, i) => {
       const p = b.lamps[i];
+      if (p) {
+        if (first || direct || (!l.userData.on && l.intensity === 0)) l.position.copy(p);
+        else lampMotion.push({ lamp: l, from: l.position.clone(), to: p });
+      }
       l.userData.on = !!p;
-      if (p) l.position.copy(p);
     });
-    this.setLabels(b.labels, cx, cz, f.inside);
+    this.setLabels(b.labels, f.inside, !first && !direct);
     const enteringInside = !first && !this.inside && f.inside && !direct;
     const reveal = this.tags.flatMap((tag) => {
       const from = priorReveal.get(tag);
       if (from !== undefined && !direct) return [{ tag, from, threshold: 0 }];
-      if (enteringInside && !fromLabels.has(tag)) return [{ tag, from: 0, threshold: 0.6 }];
+      if (!first && !direct && !fromLabels.has(tag)) return [{ tag, from: 0, threshold: enteringInside ? 0.6 : 0 }];
       if (from !== undefined) tag.shown = false;
       return [];
     });
@@ -845,7 +1219,7 @@ export class Stage {
     this.fit(first);
     const targetOffset: [number, number] = this.camera.view?.enabled ? [this.camera.view.offsetX, this.camera.view.offsetY] : [0, 0];
     // shadows: fit the sun's frustum to the model
-    const sc = this.sun.shadow.camera, B = Math.max(60, this.span * 0.75);
+    const sc = this.sun.shadow.camera, B = Math.max(46, this.span * 0.72);
     sc.left = sc.bottom = -B; sc.right = sc.top = B; sc.far = Math.max(260, B * 4);
     sc.updateProjectionMatrix();
     this.sun.position.setLength(Math.max(110, B * 1.6));
@@ -865,13 +1239,16 @@ export class Stage {
     }
 
     if (!first && !direct) {
-      this.transition = { start: now, duration: remaining || 500, progress: 0, camera: fromCamera, world: fromWorld, targetWorld, offset: fromOffset, targetOffset, labels: labelMotion, reveal };
+      const wideRefit = Math.max(fromCamera.r, this.goal.r) > Math.min(fromCamera.r, this.goal.r) * 1.55;
+      // Building both batch sets can take a frame. Count motion after preparation so the
+      // first visible frame starts at the displayed camera even on a complex multi-home lot.
+      this.transition = { start: performance.now(), duration: remaining || (wideRefit ? 650 : 500), wideRefit, progress: 0, camera: fromCamera, world: fromWorld, targetWorld, offset: fromOffset, targetOffset, labels: labelMotion, lamps: lampMotion, reveal };
       if (this.w && this.h) this.camera.setViewOffset(this.w, this.h, ...fromOffset, this.w, this.h);
-      this.geometry.update(0);
+      this.garden?.update(0);
     } else {
       this.transition = null;
       if (!first) Object.assign(this.cur, this.goal);
-      this.geometry.update(1);
+      this.geometry.update(1); this.garden?.update(1);
     }
 
     if (first) {
@@ -884,18 +1261,20 @@ export class Stage {
   /** Numbers for the checks: what the renderer holds and how much it has drawn. */
   stats() {
     const i = this.renderer.info;
-    return { frames: this.frames, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length || 0, calls: i.render.calls, triangles: i.render.triangles, textureIssues: [...this.textures.issues] };
+    return { lookTier: this.lookTier, lookState: this.lookState, baseFrameMs: [...this.frameCosts], frames: this.frames, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length || 0, calls: i.render.calls, triangles: i.render.triangles, textureIssues: [...this.textures.issues] };
   }
 
   dispose(): void {
-    this.disposed = true; this.warmGeneration++;
+    this.disposed = true; this.warmGeneration++; this.clearFrameFence();
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.recoveryTimer); this.recoveryStill?.remove(); this.recoveryStill = null;
     this.reducedFade?.cancel(); this.reducedStill?.remove();
     for (const tag of this.reducedTags) tag.remove();
     this.reducedTags.clear();
-    for (const [t, timer] of this.retiring) { clearTimeout(timer); t.el.remove(); }
+    for (const t of this.retiring.keys()) t.el.remove();
     this.retiring.clear();
     for (const f of this.off) f();
+    clearTimeout(this.revealTimer); this.lookAbort.abort(); this.resumeLook?.(); this.resumeLook = null; this.garden?.dispose();
     this.geometry.dispose();
     this.textures.dispose();
     this.mats.dispose();

@@ -7,15 +7,16 @@
  * Matte surfaces use the cheap Lambert shader; only surfaces whose gloss shows use the
  * physically based one.
  */
-import { Color, MeshLambertMaterial, MeshStandardMaterial, type Material } from 'three';
+import { Color, MeshLambertMaterial, MeshStandardMaterial, type Material, type Texture } from 'three';
 import type { Level, State } from '../data';
 import { texture, type TexName } from './textures';
+import type { LookAssets, Surface } from './look-assets';
 
 interface Spec { c: string; t?: TexName | null; r?: number; m?: number; e?: string; ei?: number; o?: number }
 type Tx = [string, TexName | null];
 
 const EXT: Record<Level, { wall: Tx; accent: Tx | null; trim: string; roof: Tx; door: [string, TexName | null, DoorStyle]; garage: Tx }> = {
-  essential: { wall: ['#e5e0d5', 'stucco'], accent: null, trim: '#f2f1ec', roof: ['#5a5c60', 'shingle'], door: ['#4d5157', null, 'panel'], garage: ['#f1f0ec', 'garage'] },
+  essential: { wall: ['#c6cbd0', 'stucco'], accent: null, trim: '#f2f1ec', roof: ['#8a9097', 'shingle'], door: ['#353b41', null, 'panel'], garage: ['#f1f0ec', 'garage'] },
   signature: { wall: ['#f0eee9', 'smooth'], accent: ['#f3f1ec', 'batten'], trim: '#1d1d1d', roof: ['#2d2f32', 'shingle'], door: ['#1f1f1f', null, 'glass'], garage: ['#3a3c3f', 'garage'] },
   luxe: { wall: ['#ebe6dc', 'smooth'], accent: ['#ffffff', 'cedar'], trim: '#4a3a2b', roof: ['#3b3631', 'seam'], door: ['#ffffff', 'cedar', 'wood'], garage: ['#ffffff', 'cedar'] },
 };
@@ -48,12 +49,21 @@ function specs(s: State): Record<string, Spec> {
     accent: x.accent ? { c: x.accent[0], t: x.accent[1] } : { c: x.wall[0], t: x.wall[1] },
     wallIn: { c: '#f3f0ea', r: 0.95 },
     cap: { c: '#34312d', r: 1 },
+    ridge: { c: x.roof[0], t: x.roof[1], r: .87 },
+    soffit: { c: '#d3d4cf', r: .87 },
+    cmu: { c: '#cdcac3', t: 'cmu', r: .96 },
+    frost: { c: '#4c575c', r: .42, m: .12 },
+    windowScreen: { c: '#6c7579', t: 'screen', r: .25, m: .08 },
+    patioWood: { c: '#af7a48', t: 'planks', r: .8 },
+    patioMetal: { c: '#424546', r: .62, m: .26 },
+    patioPot: { c: '#9f5438', r: .89 },
+    patioLeaf: { c: '#587842', r: .92 },
     roof: { c: x.roof[0], t: x.roof[1], r: s.fx === 'luxe' ? 0.45 : 0.85, m: s.fx === 'luxe' ? 0.35 : 0 },
     membrane: { c: '#a3a19d', r: 0.95 },
     trim: { c: x.trim, r: 0.55 },
     door: { c: x.door[0], t: x.door[1], r: 0.5 },
     garageDoor: { c: x.garage[0], t: x.garage[1], r: 0.6 },
-    glass: { c: '#22303a', r: 0.12, m: 0.35 },
+    glass: { c: '#697782', t: 'glazing', r: .14, m: .12 },
     cutGlass: { c: '#a9cbe0', r: 0.1, m: 0.1 },
     slab: { c: '#c9c4bb', t: 'concrete', r: 0.95 },
     floor: { c: f[0], t: f[1], r: f[2] },
@@ -89,12 +99,15 @@ function specs(s: State): Record<string, Spec> {
     car2: { c: '#efefed', r: 0.3, m: 0.3 },
     glassDark: { c: '#1b2228', r: 0.1, m: 0.5 },
     tire: { c: '#1a1a1a', r: 0.9 },
-    house: { c: '#dcd6ca', t: 'stucco' },
+    house: { c: '#b4b3a9', t: 'stucco' },
+    neighborSand: { c: '#bcb5a9', t: 'stucco', r: .96 },
+    neighborRoof: { c: '#80766c', t: 'shingle', r: .94 },
+    neighborGlass: { c: '#77817e', t: 'screen', r: .34, m: .15 },
     houseRoof: { c: '#5b5e62', t: 'shingle' },
     houseTrim: { c: '#f2f1ec', r: 0.6 },
     houseDoor: { c: '#3a3d40', r: 0.5 },
-    grass: { c: '#ffffff', t: 'grass', r: 1 },
-    patio: { c: '#d9d3c9', t: 'pavers', r: 0.95 },
+    grass: { c: '#81965c', t: 'grass', r: 1 },
+    patio: { c: '#c6b8a2', t: 'pavers', r: 0.95 },
     drive: { c: '#cfcac2', t: 'concrete', r: 0.95 },
     asphalt: { c: '#4a4b4d', t: 'concrete', r: 0.95 },
     split: { c: '#ff6e00', r: 0.6, e: '#ff6e00', ei: 0.25 },
@@ -108,21 +121,33 @@ function specs(s: State): Record<string, Spec> {
     flower: { c: '#d7a9b4', r: 1 },
     solar: { c: '#1d2b45', r: 0.25, m: 0.5 },
     bulb: { c: '#fff3d6', e: '#ffcf8a', ei: 0 },
-    stone: { c: '#cfc9be', r: 0.95 },
+    stone: { c: '#9c8165', t: 'concrete', r: 0.95 },
   };
 }
 
 /** Materials whose gloss or metal shows; `roof` is here because the Luxe roof is metal. */
 const GLOSSY = new Set(['roof', 'trim', 'door', 'garageDoor', 'glass', 'cutGlass', 'floor', 'bathFloor', 'showerFloor', 'showerWall', 'vanity', 'fixture', 'cabinet', 'cabinetUp', 'counter', 'backsplash', 'steel', 'black', 'appliance', 'porcelain', 'mirror', 'showerGlass', 'woodDark', 'stair', 'rail', 'car1', 'car2', 'glassDark', 'houseTrim', 'houseDoor', 'solar']);
 
+const EXTERIOR = new Set(['neighborSand', 'neighborRoof', 'neighborGlass', 'siding', 'accent', 'house', 'houseRoof', 'grass', 'fence', 'mulch', 'patio', 'slab', 'drive', 'stone', 'ridge', 'soffit', 'cmu', 'frost', 'windowScreen']);
+const PROXIES = new Set(['trunk', 'canopy', 'canopy2', 'shrub', 'flower', 'patioWood', 'patioMetal', 'patioPot', 'patioLeaf']);
+const surfaces: Record<string, Surface> = { house: 'stucco', neighborSand: 'stucco', grass: 'lawn', patio: 'concrete', drive: 'concrete', slab: 'concrete', stone: 'concrete', mulch: 'mulch', fence: 'cedar' };
+const scannedColors: Record<string, string> = { grass: '#a0bb86', patio: '#fffdf9', slab: '#ddd8ca', drive: '#e8e8e0', stone: '#c5a594', fence: '#b3d9ef', mulch: '#a4a29b' };
+const finishMaps = new Set(['siding', 'accent', 'door', 'garageDoor', 'roof', 'ridge', 'floor', 'stair', 'bathFloor', 'showerFloor', 'showerWall', 'counter', 'backsplash', 'vanity']);
 type Mat = MeshLambertMaterial | MeshStandardMaterial;
 
 export class Materials {
   private made = new Map<string, Mat>();
   private table: Record<string, Spec>;
   private dusk = false;
+  private look: LookAssets | null = null;
 
-  constructor(s: State) { this.table = specs(s); }
+  constructor(s: State, private physical = false) { this.table = specs(s); }
+  /** Only finishes whose maps change need the interruption shader. */
+  blends(name: string): boolean { return finishMaps.has(name); }
+  enhance(assets: LookAssets): void {
+    this.look = assets;
+    for (const [name, mat] of this.made) this.set(name, mat);
+  }
 
   /** Base materials participate in finish changes even while a temporary fade mesh draws them. */
   values(): IterableIterator<Mat> { return this.made.values(); }
@@ -131,8 +156,9 @@ export class Materials {
     let m = this.made.get(name);
     if (!m) {
       const sp = this.table[name] || this.table.wood;
-      m = GLOSSY.has(name) ? new MeshStandardMaterial() : new MeshLambertMaterial();
+      m = (GLOSSY.has(name) || (this.physical && EXTERIOR.has(name))) ? new MeshStandardMaterial() : new MeshLambertMaterial();
       if (sp.o !== undefined) { m.transparent = true; m.opacity = sp.o; }
+      m.name = name;
       this.made.set(name, m);
       this.set(name, m);
     }
@@ -141,11 +167,25 @@ export class Materials {
 
   private set(name: string, m: Mat): void {
     const sp = this.table[name] || this.table.wood;
-    m.color.set(sp.c);
-    m.map = texture(sp.t);
+    const surface = surfaces[name], fixed = surface && this.look?.colors[surface];
+    const finish = sp.t === 'stucco' || sp.t === 'smooth' ? 'stucco' : sp.t === 'cedar' ? 'cedar' : undefined;
+    let colorMap: Texture | undefined = fixed || undefined;
+    if (!colorMap && finish) colorMap = this.look?.finishes[finish];
+    m.color.set(fixed && scannedColors[name] || sp.c);
+    if (fixed && name === 'patio') m.color.multiplyScalar(1.48);
+    m.map = colorMap || texture(sp.t);
+    m.visible = !this.look || !PROXIES.has(name);
+    if (m instanceof MeshStandardMaterial) {
+      // Stable site normals do not alter the finish-transition shader or its UV transform.
+      const normal = surface && this.look?.normals[surface] || null;
+      if (!!m.normalMap !== !!normal) m.needsUpdate = true;
+      m.normalMap = normal;
+      m.normalScale.setScalar(name === 'grass' ? .46 : name === 'fence' ? .62 : .28);
+      if (name === 'glass' || name === 'windowScreen') m.envMapIntensity = 1.35;
+    }
     if (m instanceof MeshStandardMaterial) { m.roughness = sp.r ?? 0.85; m.metalness = sp.m ?? 0; }
     let e = sp.e || '#000000', ei = sp.ei ?? 0;
-    if (name === 'glass') { e = this.dusk ? '#ffb066' : '#000000'; ei = this.dusk ? 0.85 : 0; }
+    if (name === 'glass' || name === 'windowScreen' || name === 'frost') { e = this.dusk ? '#ffac64' : '#000000'; ei = this.dusk ? (name === 'windowScreen' ? .38 : .85) : 0; }
     if (name === 'bulb') ei = this.dusk ? 2.2 : 0;
     (m.emissive as Color).set(e);
     m.emissiveIntensity = ei;
@@ -158,7 +198,7 @@ export class Materials {
   }
   setDusk(dusk: boolean): void {
     this.dusk = dusk;
-    for (const name of ['glass', 'bulb']) { const m = this.made.get(name); if (m) this.set(name, m); }
+    for (const name of ['glass', 'windowScreen', 'frost', 'bulb']) { const m = this.made.get(name); if (m) this.set(name, m); }
   }
   dispose(): void {
     for (const m of this.made.values()) m.dispose();

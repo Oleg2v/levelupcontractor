@@ -14,8 +14,8 @@ import {
 
 /** One material name, or six for a box: +x, -x, +y, -y, +z, -z. */
 export type Mats = string | readonly string[];
-export interface BoxOpts { cast?: boolean; unit?: number }
-export interface LabelSpec { text: string; x: number; y: number; z: number; kind: LabelKind }
+export interface BoxOpts { cast?: boolean; unit?: number; faces?: number }
+export interface LabelSpec { key: string; text: string; x: number; y: number; z: number; kind: LabelKind }
 export type LabelKind = 'adu' | 'house' | 'room' | 'small' | 'lot';
 export interface Part { mat: string; cast: boolean; geometry: BufferGeometry }
 /** A span in a finished material buffer. Vertex offsets are in vertices, not floats. */
@@ -24,6 +24,9 @@ export interface SnapshotPart { key: string; kind: 'rigid' | 'deform'; matrix: n
 export interface GeometrySnapshot { parts: Map<string, SnapshotPart> }
 /** An axis-aligned box, feet. */
 export interface Bounds { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
+export type DecorationKind = 'citrus' | 'tree' | 'jacaranda' | 'shrub' | 'round-shrub' | 'periwinkle' | 'pot' | 'patio-set';
+export interface Decoration { key: string; kind: DecorationKind; x: number; y: number; z: number; scale: number; yaw: number }
+export interface Footprint { key: string; x: number; z: number; w: number; d: number }
 
 interface Bucket { key: string; pos: number[]; nor: number[]; uv: number[]; idx: number[]; n: number }
 
@@ -32,18 +35,21 @@ const Z = new Vector3(0, 0, 1);
 let ico: IcosahedronGeometry | null = null;
 
 // Faces of a unit box: normal, then four corners as (x, y, z) picks of 0 = min / 1 = max,
-// counter-clockwise seen from outside, and which two sizes its UVs follow (0 = w, 1 = h, 2 = d).
-const FACES: [number[], number[][], number, number][] = [
-  [[1, 0, 0], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], 2, 1],
-  [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], 2, 1],
-  [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], 0, 2],
-  [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], 0, 2],
-  [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], 0, 1],
-  [[0, 0, -1], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], 0, 1],
+// counter-clockwise seen from outside.
+const FACES: [number[], number[][]][] = [
+  [[1, 0, 0], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]]],
+  [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
+  [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]],
+  [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+  [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]],
+  [[0, 0, -1], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]],
 ];
+const FACE_AXES = FACES.map(([, c]) => [c[1].map((p, i) => p - c[0][i]), c[3].map((p, i) => p - c[0][i])]);
 
 export class Builder {
   readonly labels: LabelSpec[] = [];
+  readonly decorations: Decoration[] = [];
+  readonly footprints: Footprint[] = [];
   /** porch lights (world positions), nearest the entry first */
   readonly lamps: Vector3[] = [];
   /** While on, what is drawn (and the labels' points) counts toward `bounds`: what the camera frames. */
@@ -56,6 +62,8 @@ export class Builder {
   private scopes: SnapshotPart[] = [];
   private parts = new Map<string, SnapshotPart>();
   private unscoped: SnapshotPart = { key: '__unscoped__', kind: 'deform', matrix: new Matrix4().toArray(), signature: '', ranges: [] };
+
+  constructor(readonly hidePropFallbacks = false) {}
 
   /** Give a logical component a stable identity, independent of its position in a batch. */
   part(key: string, kind: SnapshotPart['kind'], draw: () => void): void {
@@ -74,9 +82,17 @@ export class Builder {
     return { parts: this.parts };
   }
 
-  private record(b: Bucket, v: number, i: number, shape: string): void {
+  private record(b: Bucket, v: number, i: number, shape: string, samePrimitive = false): void {
     const p = this.scopes[this.scopes.length - 1] || this.unscoped;
     p.signature += `${b.key}:${shape};`;
+    // Consecutive faces of the same material are one span. The transition only needs
+    // separate typed-array views when another material or another component intervenes.
+    const previous = p.ranges[p.ranges.length - 1];
+    if (samePrimitive && previous?.bucket === b.key) {
+      previous.vertexCount += b.n - v;
+      previous.indexCount += b.idx.length - i;
+      return;
+    }
     p.ranges.push({ bucket: b.key, vertexStart: v, vertexCount: b.n - v, indexStart: i, indexCount: b.idx.length - i });
   }
 
@@ -109,14 +125,18 @@ export class Builder {
     return b;
   }
 
-  box(x: number, y: number, z: number, w: number, h: number, d: number, mat: Mats, { cast = true, unit = 4 }: BoxOpts = {}): void {
+  box(x: number, y: number, z: number, w: number, h: number, d: number, mat: Mats, { cast = true, unit = 4, faces = 63 }: BoxOpts = {}): void {
     if (!(w > 0 && h > 0 && d > 0)) return;
     const one = typeof mat === 'string' ? this.bucket(mat, cast) : null;
-    const size = [w, h, d], m = this.m, e = m.elements, flat = this.flat, fr = this.framing;
+    const e = this.m.elements, flat = this.flat, fr = this.framing;
+    const rigid = this.scopes[this.scopes.length - 1]?.kind === 'rigid';
+    const dimensions = rigid ? `:${w},${h},${d}` : '';
+    let firstFace = true;
     for (let f = 0; f < 6; f++) {
+      if (!(faces & (1 << f))) continue;
       const b = one || this.bucket((mat as readonly string[])[f], cast);
       const startV = b.n, startI = b.idx.length;
-      const [nrm, corners, ui, vi] = FACES[f];
+      const [nrm, corners] = FACES[f];
       let nx = nrm[0], ny = nrm[1], nz = nrm[2];
       if (!flat) {
         const tx = e[0] * nx + e[4] * ny + e[8] * nz, ty = e[1] * nx + e[5] * ny + e[9] * nz, tz = e[2] * nx + e[6] * ny + e[10] * nz;
@@ -124,16 +144,16 @@ export class Builder {
       }
       // Project onto the face's fixed axes, instead of restarting a tile at each box.
       // Rigid components use their local frame so their finish travels with them.
-      const rigid = this.scopes[this.scopes.length - 1]?.kind === 'rigid';
-      const u = corners[1].map((v, i) => v - corners[0][i]);
-      const v = corners[3].map((v, i) => v - corners[0][i]);
+      // Rotation preserves dot products. Projecting the world position onto the rotated
+      // axes equals projecting the local vertex plus the projected world translation.
+      const [u, v] = FACE_AXES[f];
+      let uOffset = 0, vOffset = 0;
       if (!flat && !rigid) {
-        for (const a of [u, v]) {
-          const ax = e[0] * a[0] + e[4] * a[1] + e[8] * a[2];
-          const ay = e[1] * a[0] + e[5] * a[1] + e[9] * a[2];
-          const az = e[2] * a[0] + e[6] * a[1] + e[10] * a[2];
-          a[0] = ax; a[1] = ay; a[2] = az;
-        }
+        const tx = e[12] * e[0] + e[13] * e[1] + e[14] * e[2];
+        const ty = e[12] * e[4] + e[13] * e[5] + e[14] * e[6];
+        const tz = e[12] * e[8] + e[13] * e[9] + e[14] * e[10];
+        uOffset = tx * u[0] + ty * u[1] + tz * u[2];
+        vOffset = tx * v[0] + ty * v[1] + tz * v[2];
       }
       for (let k = 0; k < 4; k++) {
         const c = corners[k];
@@ -144,13 +164,13 @@ export class Builder {
           px = tx; py = ty; pz = tz;
         }
         b.pos.push(px, py, pz); b.nor.push(nx, ny, nz);
-        const ux = rigid ? lx : px, uy = rigid ? ly : py, uz = rigid ? lz : pz;
-        b.uv.push((ux * u[0] + uy * u[1] + uz * u[2]) / unit, (ux * v[0] + uy * v[1] + uz * v[2]) / unit);
+        b.uv.push((lx * u[0] + ly * u[1] + lz * u[2] + uOffset) / unit, (lx * v[0] + ly * v[1] + lz * v[2] + vOffset) / unit);
         if (fr) this.grow(px, py, pz);
       }
       const i = b.n; b.n += 4;
       b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
-      this.record(b, startV, startI, `box${f}${rigid ? `:${w},${h},${d}` : ''}`);
+      this.record(b, startV, startI, `box${f}${dimensions}`, !firstFace);
+      firstFace = false;
     }
   }
 
@@ -235,13 +255,31 @@ export class Builder {
     _v.set(x, y, z).applyMatrix4(this.m);
     this.grow(_v.x, _v.y, _v.z);
   }
-  label(text: string, x: number, y: number, z: number, kind: LabelKind): void {
+  label(text: string, x: number, y: number, z: number, kind: LabelKind, key = text): void {
     _v.set(x, y, z).applyMatrix4(this.m);
-    this.labels.push({ text, x: _v.x, y: _v.y, z: _v.z, kind });
+    this.labels.push({ key, text, x: _v.x, y: _v.y, z: _v.z, kind });
     if (this.framing) this.grow(_v.x, _v.y, _v.z);
   }
   lamp(x: number, y: number, z: number): void {
     this.lamps.push(new Vector3(x, y, z).applyMatrix4(this.m));
+  }
+
+  /** Grounded, instanced props use the same local frame and named part as their fallback. */
+  decorate(kind: DecorationKind, x: number, y: number, z: number, scale = 1, yaw = 0): void {
+    _v.set(x, y, z).applyMatrix4(this.m);
+    const basis = this.m.elements, parent = this.scopes[this.scopes.length - 1];
+    this.decorations.push({ key: `${parent.key}/${kind}`, kind, x: _v.x, y: _v.y, z: _v.z, scale, yaw: yaw + Math.atan2(basis[8], basis[10]) });
+  }
+
+  /** A ground-floor slab reserves its world-space rectangle for contact shade and lawn. */
+  footprint(x: number, z: number, w: number, d: number): void {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [dx, dz] of [[0, 0], [w, 0], [0, d], [w, d]]) {
+      _v.set(x + dx, 0, z + dz).applyMatrix4(this.m);
+      x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x);
+      z0 = Math.min(z0, _v.z); z1 = Math.max(z1, _v.z);
+    }
+    this.footprints.push({ key: this.scopes[this.scopes.length - 1].key, x: x0, z: z0, w: x1 - x0, d: z1 - z0 });
   }
 
   /** One geometry per material (and per shadow-casting flag). */

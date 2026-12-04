@@ -5,16 +5,21 @@
 import type { State } from '../data';
 import { openingsFor, openingsGarage, type Level, type Opening } from '../openings';
 import { furnishFloor, furnishGarage, zoneLabels } from '../furnish';
-import { CUT_H, T, atOpening, type Ctx, type InsideKit } from './build';
+import { CUT_H, atOpening, type Ctx, type InsideKit } from './build';
 
 /** In the cutaway, doors are gaps with a threshold and windows are glass strips. */
 function openingCut(c: Ctx, o: Opening, W: number, D: number, y: number): void {
   const { b } = c;
   atOpening(b, o, W, D, y);
-  const top = CUT_H + 0.02;
+  const top = Math.min(CUT_H, o.sill + o.h);
   b.part(`cut-opening-${o.id}-${o.side}`, 'rigid', () => {
-    if (o.sill < CUT_H) b.box(-o.w / 2, Math.max(o.sill, 0.05), -T / 2 - 0.01, o.w, top - Math.max(o.sill, 0.05), T + 0.02, o.kind === 'door' ? 'door' : 'cutGlass', { cast: false });
-    else b.box(-o.w / 2, top - 0.05, -T / 2 - 0.02, o.w, 0.08, T + 0.04, 'cutGlass', { cast: false });
+    if (o.sill >= top) return;
+    const x = -o.w / 2;
+    b.box(x, o.sill + 0.01, -0.13, o.w, 0.065, 0.26, 'trim', { cast: false });
+    if (o.kind === 'door' || o.kind === 'garage') return;
+    b.box(x, o.sill + 0.075, -0.09, 0.12, top - o.sill - 0.075, 0.18, 'trim');
+    b.box(-x - 0.12, o.sill + 0.075, -0.09, 0.12, top - o.sill - 0.075, 0.18, 'trim');
+    b.box(x + 0.12, o.sill + 0.075, -0.025, o.w - 0.24, top - o.sill - 0.075, 0.05, 'cutGlass', { cast: false });
   });
   b.pop();
 }

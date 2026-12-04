@@ -15,7 +15,8 @@
 //            Only meaningful with REAL_GPU=1 (SwiftShader draws few frames per second).
 //   long     frames slower than 50 ms (in-page requestAnimationFrame probe). REAL_GPU=1 only.
 // Frames are saved to 3d/.cache/motion/<scenario>/ so they can be looked at one by one.
-// Exit code 1 when any scenario has flicker or blank frames.
+// Exit code 1 on flicker, blank or invalid captures; hardware runs also fail on cuts,
+// long frames after the first scenario, or a measured active median below 58 fps.
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const fs = require('fs');
@@ -38,7 +39,6 @@ const checkState = async (p, key, value) => {
 // Each scenario: a name and what to do. `w` waits for the studio to settle afterwards.
 const SCENARIOS = [
   ['sqft', 'drag the size slider from small to large and back', async (p) => {
-    await p.locator('#st-sqft').scrollIntoViewIfNeeded();
     const r = await p.locator('#st-sqft').boundingBox();
     const y = r.y + r.height / 2;
     await p.mouse.move(r.x + 4, y); await p.mouse.down();
@@ -66,6 +66,18 @@ const SCENARIOS = [
     }
     await p.waitForFunction(() => /\b1 bed\b/.test(document.querySelector('[data-st-spec]')?.textContent || ''), null, { timeout: 60000 });
   }],
+  ['finish', 'inside: essential -> signature -> luxe -> essential', async (p) => {
+    await S(p, `window.__studio.setView('in')`); await sleep(1400);
+    for (const level of ['signature', 'luxe', 'essential']) {
+      await S(p, `window.__studio.set('pkg', '${level}')`); await checkState(p, 'pkg', level); await sleep(1200);
+    }
+    await S(p, `window.__studio.setView('out')`); await sleep(1400);
+  }],
+  ['plan', 'switch bedrooms and interrupt the change in floor plan', async (p) => {
+    await S(p, `window.__studio.setView('plan')`); await sleep(1400);
+    for (const beds of [2, 3, 1]) { await S(p, `window.__studio.set('beds', ${beds})`); await sleep(160); }
+    await sleep(1400); await S(p, `window.__studio.setView('out')`); await sleep(1400);
+  }],
   ['options', 'porch off/on and deck on/off', async (p) => {
     await S(p, `window.__studio.set('type', 'detached')`); await sleep(1000);
     for (const [name, checked] of [['porch', false], ['deck', true], ['porch', true], ['deck', false]]) {
@@ -83,7 +95,7 @@ const SCENARIOS = [
     for (const n of [2, 1]) { await S(p, `window.__studio.set('stories', ${n})`); await checkState(p, 'stories', n); await sleep(1400); }
   }],
   ['two', 'two ADUs with a size change', async (p) => {
-    await S(p, `window.__studio.set('type', 'two')`); await checkState(p, 'type', 'two'); await sleep(1500);
+    await S(p, `window.__studio.set('type', 'two'); window.__studio.set('beds', 1)`); await checkState(p, 'type', 'two'); await sleep(1500);
     for (const n of [600, 800]) { await S(p, `window.__studio.set('sqft', ${n})`); await checkState(p, 'sqft', n); await sleep(1400); }
   }],
   ['sb9', 'SB 9 lot split and second-lot choices', async (p) => {
@@ -139,14 +151,18 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
     if (recording) frames.push({ t: f.metadata.timestamp, arrival: frames.length, data: Buffer.from(f.data, 'base64'), w: f.metadata.deviceWidth, h: f.metadata.deviceHeight });
   });
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: VW, maxHeight: VH, everyNthFrame: 1 });
   await S(p, `(() => { window.__raf = []; const f = (t) => { const stage = window.__studio?.stage; window.__raf.push({ t, active: !!(stage?.transition || stage?.lightMotion || stage?.directWasFading) }); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
 
   const report = [];
   let bad = 0;
   for (const [name, what, run] of SCENARIOS) {
     if (only.length && !only.includes(name)) continue;
+    // Put the size control in view before recording. On phones this scroll moves the
+    // entire sticky canvas; comparing fixed screen coordinates across that scroll
+    // would classify the page moving as a cut in the 3D transition.
+    if (name === 'sqft') { await p.locator('#st-sqft').scrollIntoViewIfNeeded(); await sleep(300); }
     frames = []; recording = true;
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: VW, maxHeight: VH, everyNthFrame: 1 });
     await S(p, 'window.__raf.length = 0');
     await sleep(300);
     const actionStart = await S(p, 'performance.now()');
@@ -154,6 +170,11 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     const actionEnd = await S(p, 'performance.now()');
     await sleep(1500);
     recording = false;
+    await cdp.send('Page.stopScreencast');
+    // Compare the last streamed frame with a fresh compositor capture. A stream can
+    // lag an entire scenario on an overloaded renderer while still containing motion
+    // from the previous one. Such a recording is not evidence of this scenario.
+    const endpoint = await p.screenshot({ type: 'jpeg', quality: 80 });
     const raf = await S(p, 'window.__raf.slice()');
     const canvas = await p.locator('canvas').first().boundingBox();
     const intervals = raf.slice(1).map((point, i) => ({ ms: point.t - raf[i].t, active: point.active || raf[i].active, t: point.t }));
@@ -167,6 +188,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
 
     const dir = path.join(OUT, name);
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'endpoint.jpg'), endpoint);
     fs.writeFileSync(path.join(dir, 'raf.json'), JSON.stringify({ actionStart, actionEnd, samples: raf }, null, 2));
     // CDP can deliver encoded screencast frames out of capture order. An arrival-order A-B-A
     // can therefore be a false flicker. Keep the raw timing evidence and analyze capture order.
@@ -195,14 +217,18 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     // Every scenario above visibly changes the view; do not report success without evidence
     // that the recording actually captured a change.
     const biggestStep = Math.max(0, ...d);
-    const invalidCapture = g.length < 3 || biggestStep < 0.05;
-    const row = { name, what, frames: g.length, captureOrderInversions: inversions, invalidCapture, flicker, blank, cut: REAL ? cut : `${cut.length} (SwiftShader: advisory)`, long: REAL ? long : 'n/a', activeSamples: REAL ? sampled.length : 'n/a', medianFps: REAL && medianMs ? +(1000 / medianMs).toFixed(1) : 'n/a', biggestStep: +biggestStep.toFixed(1), total: +total.toFixed(1) };
+    const endpointMeta = await sharp(endpoint).metadata();
+    const ek = endpointMeta.width / VW;
+    const endpointBox = { left: Math.max(0, Math.round(canvas.x * ek)), top: Math.max(0, Math.round(canvas.y * ek)), width: Math.min(endpointMeta.width - Math.round(canvas.x * ek), Math.round(canvas.width * ek)), height: Math.min(endpointMeta.height - Math.round(canvas.y * ek), Math.round(canvas.height * ek)) };
+    const endpointDiff = g.length ? mad(g[g.length - 1], await gray(endpoint, endpointBox)) : Infinity;
+    const invalidCapture = g.length < 3 || biggestStep < 0.05 || endpointDiff > 5;
+    const row = { name, what, frames: g.length, captureOrderInversions: inversions, invalidCapture, endpointDiff: +endpointDiff.toFixed(2), flicker, blank, cut: REAL ? cut : `${cut.length} (SwiftShader: advisory)`, long: REAL ? long : 'n/a', activeSamples: REAL ? sampled.length : 'n/a', medianFps: REAL && medianMs ? +(1000 / medianMs).toFixed(1) : 'n/a', biggestStep: +biggestStep.toFixed(1), total: +total.toFixed(1) };
     report.push(row);
-    const fail = flicker.length || blank.length || invalidCapture;
+    const fail = flicker.length || blank.length || invalidCapture || (REAL &&
+      (cut.length || (report.length > 1 && long) || (medianMs && 1000 / medianMs < 58)));
     if (fail) bad++;
     console.log(`${fail ? 'FAIL' : 'ok  '} ${name.padEnd(6)} frames ${String(g.length).padStart(3)}  flicker [${flicker}]  blank [${blank}]  invalid ${invalidCapture}  cut ${REAL ? `[${cut}]` : row.cut}  long ${row.long}`);
   }
-  await cdp.send('Page.stopScreencast');
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ viewport: `${VW}x${VH}`, realGpu: REAL, renderer, report, consoleErrors: errors }, null, 2));
   if (errors.length) { console.log('console errors:'); for (const e of errors) console.log('  ' + e); }
   console.log(`frames in ${OUT}/<scenario>/, report in ${OUT}/report.json`);

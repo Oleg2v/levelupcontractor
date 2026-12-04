@@ -5,7 +5,7 @@ import type { State } from '../data';
 import { SLAB, openingsFor } from '../openings';
 import { LOT, type Project } from '../site';
 import type { Builder } from './batch';
-import { T, WALL_H, aduLevel, ctxFor, houseBox, roof, tree, type Framing, type InsideKit } from './build';
+import { T, WALL_H, aduLevel, ctxFor, houseBox, roof, shrub, tree, type Framing, type InsideKit } from './build';
 
 export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | 'inside', level: number, kit: InsideKit): Framing {
   const c = ctxFor(b, s, kit);
@@ -14,7 +14,7 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
 
   // ground, sidewalk and street
   const R = Math.max(lot.W, lot.D) * 1.5 + 80;
-  b.part('lot/ground', 'deform', () => b.disc(lot.W / 2, lot.D / 2, R, 'grass', R / 5));
+  b.part('site/ground', 'deform', () => b.disc(lot.W / 2, lot.D / 2, R, 'grass', 2 * R / 11));
   b.part('lot/sidewalk', 'deform', () => b.box(-R / 2, 0, lot.D + 2, lot.W + R, 0.06, 5, 'drive', { cast: false, unit: 8 }));
   b.part('lot/street', 'deform', () => b.box(-R / 2, 0, lot.D + 9, lot.W + R, 0.04, 26, 'asphalt', { cast: false, unit: 12 }));
 
@@ -45,8 +45,8 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
   // front of the homes; from inside, the new homes only.
   // existing house(s) stay closed, even in the inside view
   b.framing = !inside;
-  for (const h of P.existing) {
-    b.part(`existing/${h.name}`, 'deform', () => houseBox(c, h.x, h.z, h.W, h.D, SLAB, { roofed: true }));
+  for (const [i, h] of P.existing.entries()) {
+    b.part(i === 0 ? 'site/existing-house' : `existing/${h.name}`, 'deform', () => houseBox(c, h.x, h.z, h.W, h.D, SLAB, { roofed: true }));
     b.label(h.jadu ? 'Existing house + JADU' : h.name, h.x + h.W / 2, WALL_H + 9, h.z + h.D / 2, 'house');
   }
 
@@ -59,7 +59,9 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
     const L = u.levels;
     const cutAt = inside ? Math.min(level, L.length - 1) : -1;
     let top = L[L.length - 1].y + WALL_H;
-    b.part(`unit-${u.key}`, 'deform', () => {
+    // Going from one home to a whole lot keeps that home and the lawn mounted. Their
+    // positions change with the camera instead of replacing opaque surfaces underfoot.
+    b.part(u.key === 'adu1' || u.home ? 'home' : `unit-${u.key}`, 'deform', () => {
     for (const lv of inside ? L.slice(0, cutAt + 1) : L) b.part(`floor-${lv.i}-${lv.kind}`, 'deform', () => aduLevel(c, lv, u.st, lv.i === cutAt));
     if (!inside) b.part(`roof-${u.st.roof}`, 'deform', () => { top = roof(c, 0, u.W, u.D, top, u.st.roof, { skylights: s.opts.skylights ? L[L.length - 1].lay : null, solar: s.opts.solar }); });
     const lv0 = L[0];
@@ -84,7 +86,7 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
     b.framing = false;
     if (s.opts.landscape && !inside) for (let x = 2, i = 0; x < u.W - 1.5; x += 4.5, i++) {
       if (door && door.side === 's' && Math.abs(x - door.at) < 5) continue;
-      b.part(`shrub-front-${i}`, 'deform', () => b.sphere(x, 0.9, u.D + 1.5, 1.25, 'shrub', 0.75));
+      b.part(`shrub-front-${i}`, 'deform', () => shrub(b, 'shrub', x, u.D + 1.5, 1, i * 2.4));
     }
     });
     b.framing = true;
@@ -96,8 +98,8 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
     } else b.label(u.name, u.x + u.W / 2, top + 3, u.z + u.D / 2, 'adu');
   }
   if (P.lots && P.splitZ != null && !inside) {
-    b.label(`${P.lots[0].name} · ${P.lots[0].area.toLocaleString('en-US')} sq ft`, lot.W * 0.3, 0.6, P.splitZ + 9, 'lot');
-    b.label(`${P.lots[1].name} · ${P.lots[1].area.toLocaleString('en-US')} sq ft`, lot.W * 0.3, 0.6, P.splitZ - 7, 'lot');
+    b.label(`${P.lots[0].name} · ${P.lots[0].area.toLocaleString('en-US')} sq ft`, lot.W * 0.3, 0.6, P.splitZ + 9, 'lot', 'lot-1');
+    b.label(`${P.lots[1].name} · ${P.lots[1].area.toLocaleString('en-US')} sq ft`, lot.W * 0.3, 0.6, P.splitZ - 7, 'lot', 'lot-2');
   }
 
   b.framing = false;

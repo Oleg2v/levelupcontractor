@@ -1,7 +1,7 @@
 /**
  * Transitions the Builder's named parts while retaining its material batching. Matched parts
- * interpolate their vertices; parts which enter or leave are isolated in transparent batches.
- * The current arrays and opacity are retained, so a new design starts from the displayed frame.
+ * interpolate their vertices. Changing topology is revealed by a plane shared with the
+ * shadow pass. Its sampled coverage and vertices survive an interrupted transition.
  */
 import {
   BufferAttribute, BufferGeometry, Group, Material, Matrix4, Mesh, MeshDepthMaterial, MeshLambertMaterial, MeshStandardMaterial, Quaternion, RGBADepthPacking, Vector3,
@@ -39,12 +39,11 @@ interface Batch {
   geometry: BufferGeometry;
   material: Material;
   depth: MeshDepthMaterial | null;
-  fade: boolean;
   wipe: boolean;
   pos: Float32Array;
   nor: Float32Array;
   uv: Float32Array;
-  color: Float32Array | null;
+
   wipeCoord: Float32Array | null;
   wipeCoverage: Float32Array | null;
   pieces: { tween: Tween; range: number; vertex: number }[];
@@ -55,20 +54,20 @@ const copyShape = (s: Shape): Shape => ({ ...s, matrix: s.matrix.clone(), ranges
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const roof = (key: string) => key.split('/').some((part) => part.startsWith('roof-'));
-interface Section { lo: number; hi: number; reverse: boolean }
-const alongSection = (x: number, y: number, z: number) => x + 1.4 * y + 0.06 * z;
+interface Section { lo: number; hi: number; reverse: boolean; vertical?: boolean }
+const alongSection = (x: number, y: number, z: number, vertical = false) => x + (vertical ? 0 : 1.4 * y) + 0.06 * z;
 
 /** One plane cuts the old envelope and reveals the rooms on its other side. Ranges are
  * shared across components so the roof, fascia, walls and glass stay physically connected. */
-function sectionBounds(shapes: Shape[]): Omit<Section, 'reverse'> {
+function sectionBounds(shapes: Shape[], vertical = false): Omit<Section, 'reverse'> {
   let lo = Infinity, hi = -Infinity;
-  for (const shape of shapes) if ((shape.key.startsWith('home/') || shape.key.startsWith('unit-')) && (shape.key.endsWith('/slab') || roof(shape.key))) {
+  for (const shape of shapes) if (vertical || ((shape.key.startsWith('home/') || shape.key.startsWith('unit-')) && (shape.key.endsWith('/slab') || roof(shape.key)))) {
     for (const r of shape.ranges) for (let i = 0; i < r.pos.length; i += 3) {
-      const d = alongSection(r.pos[i], r.pos[i + 1], r.pos[i + 2]);
+      const d = alongSection(r.pos[i], r.pos[i + 1], r.pos[i + 2], vertical);
       lo = Math.min(lo, d); hi = Math.max(hi, d);
     }
   }
-  return Number.isFinite(lo) ? { lo: lo - 0.25, hi: hi + 0.25 } : { lo: -40, hi: 80 };
+  return Number.isFinite(lo) ? { lo: lo - 0.25, hi: hi + 0.25, vertical } : { lo: -40, hi: 80, vertical };
 }
 
 function sectionCoords(shape: Shape, section: Section): void {
@@ -77,10 +76,97 @@ function sectionCoords(shape: Shape, section: Section): void {
   for (const r of shape.ranges) {
     const coords = r.wipe = new Float32Array(r.pos.length / 3);
     for (let i = 0; i < coords.length; i++) {
-      const u = clamp((alongSection(r.pos[i * 3], r.pos[i * 3 + 1], r.pos[i * 3 + 2]) - section.lo) / (section.hi - section.lo));
+      const u = clamp((alongSection(r.pos[i * 3], r.pos[i * 3 + 1], r.pos[i * 3 + 2], section.vertical) - section.lo) / (section.hi - section.lo));
       coords[i] = section.reverse ? 1 - u : u;
     }
   }
+}
+
+/** A whole extra unit enters or leaves behind one vertical plane, so its roof remains on
+ * its walls. Reuse the sampled section when a visitor reverses a partially revealed unit. */
+function siteComponent(key: string): string | undefined {
+  if (key.startsWith('unit-')) return key.slice(0, key.indexOf('/'));
+  if (key.startsWith('lot/') || (key.startsWith('site/') && !key.startsWith('site/existing-house/'))) return key;
+}
+
+/** The same home may move from its single-building coordinates to its position on a lot.
+ * Its unmatched windows, wall sections and upper levels travel with its ground-floor slab. */
+interface FloorFrame { x: number; z: number; w: number; d: number; eave: number }
+function buildingKey(key: string): string | undefined {
+  if (key.startsWith('site/existing-house/')) return 'site/existing-house';
+  if (key.startsWith('home/') || key.startsWith('unit-')) return key.slice(0, key.indexOf('/'));
+}
+function floorFrames(shapes: Shape[]): Map<string, FloorFrame> {
+  const frames = new Map<string, FloorFrame>();
+  for (const shape of shapes) {
+    if (!(shape.key === 'site/existing-house/slab' || /\/floor-0-[^/]+\/slab$/.test(shape.key))) continue;
+    const key = buildingKey(shape.key);
+    if (!key || frames.has(key)) continue;
+    let x = Infinity, z = Infinity, right = -Infinity, back = -Infinity;
+    for (const r of shape.ranges) for (let i = 0; i < r.pos.length; i += 3) {
+      x = Math.min(x, r.pos[i]); right = Math.max(right, r.pos[i]);
+      z = Math.min(z, r.pos[i + 2]); back = Math.max(back, r.pos[i + 2]);
+    }
+    if (right > x && back > z) frames.set(key, { x, z, w: right - x, d: back - z, eave: 0 });
+  }
+  for (const shape of shapes) {
+    if (!shape.key.endsWith('/wall-s/corner-start')) continue;
+    const frame = frames.get(buildingKey(shape.key) || '');
+    if (frame) for (const r of shape.ranges) for (let i = 1; i < r.pos.length; i += 3) frame.eave = Math.max(frame.eave, r.pos[i]);
+  }
+  return frames;
+}
+
+function floorSection(frame: FloorFrame, reverse: boolean): Section {
+  const lo = alongSection(frame.x, 0, frame.z, true);
+  const hi = alongSection(frame.x + frame.w, 0, frame.z + frame.d, true);
+  return { lo: lo - 2, hi: hi + 2, vertical: true, reverse };
+}
+
+function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame): Shape {
+  if (!a || !b || (a.x === b.x && a.z === b.z && a.w === b.w && a.d === b.d && a.eave === b.eave)) return { ...shape };
+  const sx = b.w / a.w, sz = b.d / a.d;
+  const projectX = (x: number) => b.x + (x - a.x) * sx;
+  const projectZ = (z: number) => b.z + (z - a.z) * sz;
+  const isRoof = roof(shape.key);
+  const projectY = (y: number) => {
+    if (!a.eave || !b.eave) return y;
+    if (isRoof) return y + b.eave - a.eave;
+    return a.eave > b.eave ? Math.min(y, b.eave) : y;
+  };
+  const mapped = copyShape(shape);
+  mapped.matrix.elements[12] = projectX(mapped.matrix.elements[12]);
+  mapped.matrix.elements[13] = projectY(mapped.matrix.elements[13]);
+  mapped.matrix.elements[14] = projectZ(mapped.matrix.elements[14]);
+  for (const r of mapped.ranges) for (let i = 0; i < r.pos.length; i += 3) {
+    r.pos[i] = projectX(r.pos[i]);
+    r.pos[i + 1] = projectY(r.pos[i + 1]);
+    r.pos[i + 2] = projectZ(r.pos[i + 2]);
+  }
+  return mapped;
+}
+
+/** The new upper floor grows out of the lower eave, at the same height as the rising roof. */
+function changesStory(shape: Shape, tall?: FloorFrame, low?: FloorFrame): boolean {
+  return !!tall && !!low?.eave && tall.eave > low.eave + .01 && /\/floor-[1-9]/.test(shape.key);
+}
+function wholeUnitSections(previous: Shape[], next: Shape[]): Map<string, Section> {
+  const groups = (shapes: Shape[]) => {
+    const byUnit = new Map<string, Shape[]>();
+    for (const shape of shapes) {
+      const unit = siteComponent(shape.key);
+      if (!unit) continue;
+      const group = byUnit.get(unit);
+      if (group) group.push(shape); else byUnit.set(unit, [shape]);
+    }
+    return byUnit;
+  };
+  const before = groups(previous), after = groups(next), sections = new Map<string, Section>();
+  for (const [unit, shapes] of before) if (!after.has(unit)) {
+    sections.set(unit, shapes.find((s) => s.section?.vertical)?.section || { ...sectionBounds(shapes, true), reverse: false });
+  }
+  for (const [unit, shapes] of after) if (!before.has(unit)) sections.set(unit, { ...sectionBounds(shapes, true), reverse: false });
+  return sections;
 }
 
 /** A separate part key may own faces in several material buckets. */
@@ -125,10 +211,16 @@ function localPositions(shape: Shape): Float32Array[] {
 }
 
 function prepare(from: Shape, to: Shape, leaving: boolean, section?: Section): Tween {
-  if (section) { sectionCoords(from, section); sectionCoords(to, section); }
+  if (section) {
+    // On interruption the clipped edge is already attached to these corresponding vertices.
+    // Carry it to their new positions even when the entire footprint changes coordinates.
+    sectionCoords(from, section);
+    to.section = section;
+    to.ranges.forEach((range, i) => { range.wipe = from.ranges[i].wipe; });
+  }
   const fixed = from.ranges === to.ranges;
   const current = fixed ? { ...from } : copyShape(from), tween: Tween = { current, from, to, leaving };
-  if (!fixed && from.kind === 'rigid' && !leaving) {
+  if (!fixed && from.kind === 'rigid' && !leaving && from.opacity > 0) {
     const a = new Vector3(), b = new Vector3(), qa = new Quaternion(), qb = new Quaternion(), scale = new Vector3();
     from.matrix.decompose(a, qa, scale); to.matrix.decompose(b, qb, scale);
     tween.rigid = { a, b, qa, qb, localA: localPositions(from), localB: localPositions(to) };
@@ -136,22 +228,7 @@ function prepare(from: Shape, to: Shape, leaving: boolean, section?: Section): T
   return tween;
 }
 
-/** Both warmup and live fade meshes use this exact shader hook and program cache key. */
-function fadeDepth(): MeshDepthMaterial {
-  const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
-  depth.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying float vPartAlpha;')
-      .replace('#include <begin_vertex>', 'vPartAlpha = color.a;\n#include <begin_vertex>');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPartAlpha;')
-      .replace('#include <alphatest_fragment>', `
-        float partNoise = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-        if (vPartAlpha <= partNoise) discard;
-        #include <alphatest_fragment>`);
-  };
-  return depth;
-}
-
-/** A roof is covered or discarded spatially, never alpha-blended over the rooms below it. */
+/** A moving edge preserves the solid surface and its depth, including on interior cutaways. */
 function installRoofWipe(material: Material): void {
   const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
@@ -173,6 +250,28 @@ function roofWipeDepth(): MeshDepthMaterial {
   return depth;
 }
 
+/** Keep transition and warmup clones on the same shader features as the material they draw. */
+function syncSurface(target: Material, source: Material): void {
+  target.opacity = source.opacity;
+  target.visible = source.visible;
+  if (!(source instanceof MeshLambertMaterial || source instanceof MeshStandardMaterial)
+    || !(target instanceof MeshLambertMaterial || target instanceof MeshStandardMaterial)) return;
+  target.color.copy(source.color);
+  target.emissive.copy(source.emissive);
+  target.emissiveIntensity = source.emissiveIntensity;
+  if (target.map?.channel !== source.map?.channel) target.needsUpdate = true;
+  target.map = source.map;
+  if (source instanceof MeshStandardMaterial && target instanceof MeshStandardMaterial) {
+    if (target.normalMap?.channel !== source.normalMap?.channel || target.normalMapType !== source.normalMapType) target.needsUpdate = true;
+    target.normalMap = source.normalMap;
+    target.normalMapType = source.normalMapType;
+    target.normalScale.copy(source.normalScale);
+    target.roughness = source.roughness;
+    target.metalness = source.metalness;
+    target.envMapIntensity = source.envMapIntensity;
+  }
+}
+
 export class GeometryMotion {
   private states: Shape[] = [];
   private tweens: Tween[] = [];
@@ -180,7 +279,7 @@ export class GeometryMotion {
   private complete = true;
   private warmup: {
     root: Group; geometry: BufferGeometry; fades: Material[]; depths: MeshDepthMaterial[];
-    entries: Map<Material, { opaque: Mesh; transient: Mesh; wipe: Mesh }>;
+    entries: Map<Material, { opaque: Mesh; wipe: Mesh<BufferGeometry, Material> }>;
   } | null = null;
 
   constructor(private world: Group, private getMaterial: (name: string) => Material, private prepareFade?: (fade: Material, base: Material) => void) {}
@@ -193,13 +292,12 @@ export class GeometryMotion {
   attachWarmup(shadows: boolean): void {
     if (!this.warmup) {
       const root = new Group(), geometry = new BufferGeometry(), fades: Material[] = [], depths: MeshDepthMaterial[] = [];
-      // Far outside the view and shadow frusta, yet submitted for compilation. Alpha is zero
-      // for fade/depth variants as an additional safeguard if the camera is changed meanwhile.
+      // Far outside the view and shadow frusta, yet submitted for compilation.
       const far = 1_000_000;
       geometry.setAttribute('position', new BufferAttribute(new Float32Array([far, far, far, far + 1, far, far, far, far + 1, far]), 3));
       geometry.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
       geometry.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
-      geometry.setAttribute('color', new BufferAttribute(new Float32Array([1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0]), 4));
+
       geometry.setAttribute('roofWipeCoord', new BufferAttribute(new Float32Array([0, 0, 0]), 1));
       geometry.setAttribute('roofWipeCoverage', new BufferAttribute(new Float32Array([0, 0, 0]), 1));
       geometry.setIndex([0, 1, 2]);
@@ -214,13 +312,6 @@ export class GeometryMotion {
       const opaque = new Mesh(warmup.geometry, base);
       opaque.receiveShadow = true; opaque.frustumCulled = false;
       warmup.root.add(opaque);
-      const fade = base.clone();
-      fade.transparent = true; fade.depthWrite = false; fade.vertexColors = true;
-      this.prepareFade?.(fade, base);
-      warmup.fades.push(fade);
-      const transient = new Mesh(warmup.geometry, fade);
-      transient.receiveShadow = true; transient.frustumCulled = false;
-      warmup.root.add(transient);
       const wipeMaterial = base.clone();
       wipeMaterial.vertexColors = false;
       this.prepareFade?.(wipeMaterial, base); installRoofWipe(wipeMaterial);
@@ -228,13 +319,12 @@ export class GeometryMotion {
       const wipe = new Mesh(warmup.geometry, wipeMaterial);
       wipe.receiveShadow = true; wipe.frustumCulled = false;
       warmup.root.add(wipe);
-      warmup.entries.set(base, { opaque, transient, wipe });
+      warmup.entries.set(base, { opaque, wipe });
     }
-    for (const { opaque, transient, wipe } of warmup.entries.values()) {
-      opaque.castShadow = shadows; transient.castShadow = shadows; wipe.castShadow = shadows;
-      if (shadows && !transient.customDepthMaterial) {
-        const depth = fadeDepth(); warmup.depths.push(depth); transient.customDepthMaterial = depth;
-      }
+    for (const [base, { opaque, wipe }] of warmup.entries) {
+
+      syncSurface(wipe.material, base);
+      opaque.castShadow = shadows; wipe.castShadow = shadows;
       if (shadows && !wipe.customDepthMaterial) {
         const depth = roofWipeDepth(); warmup.depths.push(depth); wipe.customDepthMaterial = depth;
       }
@@ -291,6 +381,7 @@ export class GeometryMotion {
         shape.directFade = existing?.to === goal ? { ...existing } : Math.abs(shape.opacity - goal) > 0.001
           ? { from: shape.opacity, to: goal, start: now } : undefined;
         const from = { ...shape, opacity: shape.opacity }, to = { ...shape, opacity: goal };
+        if (shape.directFade && !shape.section) sectionCoords(shape, { ...sectionBounds([shape], true), reverse: false });
         tweens.push({ current: shape, from, to, leaving: goal === 0 });
       };
       for (const next of target) {
@@ -327,8 +418,17 @@ export class GeometryMotion {
     const bounds = sectionBounds([...old, ...target]);
     const incoming = { ...bounds, reverse: cutaway !== 'outside' };
     const outgoing = { ...bounds, reverse: !incoming.reverse };
+    const units = wholeUnitSections(old, target);
+    const oldFrames = floorFrames(old), newFrames = floorFrames(target);
     // Surrounding street and landscaping can change with a view, but lie outside its envelope.
     const sectioned = (shape: Shape) => roof(shape.key) || (!!cutaway && (shape.key.startsWith('home/') || shape.key.startsWith('unit-') || shape.key === 'site/entry-features'));
+    const sectionFor = (shape: Shape, frame: FloorFrame | undefined, leaving: boolean) => {
+      const unit = units.get(siteComponent(shape.key) || '');
+      if (unit) return unit;
+      if (cutaway && sectioned(shape)) return leaving ? outgoing : incoming;
+      if (frame) return floorSection(frame, leaving);
+      return { ...sectionBounds([shape], true), reverse: leaving };
+    };
     for (const next of target) {
       const matches = old.filter((s) => !used.has(s) && s.key === next.key && compatible(s, next));
       matches.sort((a, b) => b.opacity - a.opacity);
@@ -341,14 +441,26 @@ export class GeometryMotion {
         // Furnish the closed rooms before the cut reaches them. Furniture, partitions and
         // finished floors must already be solid behind the moving envelope.
         const enclosed = !!cutaway && next.key.endsWith('/interior');
-        const start = { ...next, opacity: enclosed ? 1 : 0 };
-        tweens.push(prepare(start, next, false, !enclosed && sectioned(next) ? incoming : undefined));
+        const key = buildingKey(next.key) || '', frame = newFrames.get(key), oldFrame = oldFrames.get(key);
+        const extruded = !cutaway && changesStory(next, frame, oldFrame);
+        if (!enclosed && !extruded) {
+          sectionCoords(next, sectionFor(next, frame, false));
+        }
+        const start = followFloor(next, frame, oldFrame);
+        start.opacity = enclosed || extruded ? 1 : 0;
+        tweens.push(prepare(start, next, false));
       }
     }
     for (const previous of old) if (!used.has(previous) && previous.opacity > 0.001) {
       const enclosed = !!cutaway && previous.key.endsWith('/interior');
-      const end = { ...previous, opacity: enclosed ? 1 : 0 };
-      tweens.push(prepare(previous, end, true, previous.section || (!enclosed && sectioned(previous) ? outgoing : undefined)));
+      const key = buildingKey(previous.key) || '', frame = oldFrames.get(key), newFrame = newFrames.get(key);
+      const extruded = !cutaway && changesStory(previous, frame, newFrame);
+      if (!enclosed && !extruded && !previous.section) {
+        sectionCoords(previous, sectionFor(previous, frame, true));
+      }
+      const end = followFloor(previous, frame, newFrame);
+      end.opacity = enclosed || extruded ? 1 : 0;
+      tweens.push(prepare(previous, end, true));
     }
     this.tweens = tweens;
     this.states = tweens.map((t) => t.current);
@@ -420,7 +532,7 @@ export class GeometryMotion {
         tween.from = tween.to = tween.current;
         tween.rigid = undefined;
       }
-      if (this.batches.some((batch) => batch.fade) || this.tweens.some((t) => t.leaving)) {
+      if (this.batches.some((batch) => batch.wipe) || this.tweens.some((t) => t.leaving)) {
         this.tweens = this.states.map((current) => ({ current, from: current, to: current, leaving: false }));
         this.rebuildBatches();
         this.upload();
@@ -433,13 +545,13 @@ export class GeometryMotion {
       for (const piece of batch.pieces) {
         const s = piece.tween.current, r = s.ranges[piece.range], v0 = piece.vertex;
         batch.pos.set(r.pos, v0 * 3); batch.nor.set(r.nor, v0 * 3); batch.uv.set(r.uv, v0 * 2);
-        if (batch.color) for (let i = 0; i < r.pos.length / 3; i++) batch.color[(v0 + i) * 4 + 3] = s.opacity;
+
         if (r.wipe && batch.wipeCoord && batch.wipeCoverage) {
           batch.wipeCoord.set(r.wipe, v0);
           batch.wipeCoverage.fill(s.opacity, v0, v0 + r.wipe.length);
         }
       }
-      for (const name of ['position', 'normal', 'uv', ...(batch.color ? ['color'] : [])]) batch.geometry.getAttribute(name).needsUpdate = true;
+      for (const name of ['position', 'normal', 'uv']) batch.geometry.getAttribute(name).needsUpdate = true;
       if (batch.wipe) {
         batch.geometry.getAttribute('roofWipeCoord').needsUpdate = true;
         batch.geometry.getAttribute('roofWipeCoverage').needsUpdate = true;
@@ -449,25 +561,13 @@ export class GeometryMotion {
 
   /** Copy updated finish/daylight properties into temporary fade materials. */
   syncMaterials(): void {
-    for (const b of this.batches) if (b.fade) {
-      const source = this.getMaterial(b.key.slice(0, -2)), target = b.material;
-      target.opacity = source.opacity;
-      if ((source instanceof MeshLambertMaterial || source instanceof MeshStandardMaterial)
-        && (target instanceof MeshLambertMaterial || target instanceof MeshStandardMaterial)) {
-        target.color.copy(source.color); target.emissive.copy(source.emissive); target.emissiveIntensity = source.emissiveIntensity;
-        if (!!target.map !== !!source.map) target.needsUpdate = true;
-        target.map = source.map;
-        if (source instanceof MeshStandardMaterial && target instanceof MeshStandardMaterial) {
-          target.roughness = source.roughness; target.metalness = source.metalness;
-        }
-      }
-    }
+    for (const b of this.batches) if (b.wipe) syncSurface(b.material, this.getMaterial(b.key.slice(0, -2)));
   }
 
   private clearBatches(): void {
     for (const b of this.batches) {
       this.world.remove(b.mesh); b.geometry.dispose();
-      if (b.fade) b.material.dispose();
+      if (b.wipe) b.material.dispose();
       b.depth?.dispose();
     }
     this.batches = [];
@@ -475,13 +575,12 @@ export class GeometryMotion {
 
   private rebuildBatches(): void {
     this.clearBatches();
-    const groups = new Map<string, { key: string; fade: boolean; wipe: boolean; pieces: Batch['pieces']; vertices: number; indices: number[] }>();
+    const groups = new Map<string, { key: string; wipe: boolean; pieces: Batch['pieces']; vertices: number; indices: number[] }>();
     for (const tw of this.tweens) tw.current.ranges.forEach((r, range) => {
-      const fade = tw.from.opacity < 0.999 || tw.to.opacity < 0.999;
-      const wipe = fade && !!r.wipe && !!tw.current.section;
-      const id = `${r.bucket}|${wipe ? 'wipe' : fade ? 'fade' : 'solid'}`;
+      const wipe = tw.from.opacity < 0.999 || tw.to.opacity < 0.999;
+      const id = `${r.bucket}|${wipe ? 'wipe' : 'solid'}`;
       let group = groups.get(id);
-      if (!group) groups.set(id, (group = { key: r.bucket, fade, wipe, pieces: [], vertices: 0, indices: [] }));
+      if (!group) groups.set(id, (group = { key: r.bucket, wipe, pieces: [], vertices: 0, indices: [] }));
       const vertex = group.vertices;
       group.pieces.push({ tween: tw, range, vertex });
       group.vertices += r.pos.length / 3;
@@ -490,39 +589,35 @@ export class GeometryMotion {
     for (const group of groups.values()) {
       const geometry = new BufferGeometry();
       const pos = new Float32Array(group.vertices * 3), nor = new Float32Array(group.vertices * 3), uv = new Float32Array(group.vertices * 2);
-      const color = group.fade && !group.wipe ? new Float32Array(group.vertices * 4).fill(1) : null;
+
       const wipeCoord = group.wipe ? new Float32Array(group.vertices) : null;
       const wipeCoverage = group.wipe ? new Float32Array(group.vertices) : null;
       geometry.setAttribute('position', new BufferAttribute(pos, 3));
       geometry.setAttribute('normal', new BufferAttribute(nor, 3));
       geometry.setAttribute('uv', new BufferAttribute(uv, 2));
-      if (color) geometry.setAttribute('color', new BufferAttribute(color, 4));
+
       if (wipeCoord && wipeCoverage) {
         geometry.setAttribute('roofWipeCoord', new BufferAttribute(wipeCoord, 1));
         geometry.setAttribute('roofWipeCoverage', new BufferAttribute(wipeCoverage, 1));
       }
       geometry.setIndex(new BufferAttribute(group.vertices > 65535 ? new Uint32Array(group.indices) : new Uint16Array(group.indices), 1));
       const base = this.getMaterial(group.key.slice(0, -2));
-      const material = group.fade ? base.clone() : base;
-      if (group.fade) {
-        material.transparent = group.wipe ? base.transparent : true;
-        material.depthWrite = group.wipe ? base.depthWrite : false;
-        material.vertexColors = !group.wipe;
+      const material = group.wipe ? base.clone() : base;
+      if (group.wipe) {
         this.prepareFade?.(material, base);
-        if (group.wipe) installRoofWipe(material);
+        installRoofWipe(material);
       }
       const mesh = new Mesh(geometry, material);
       mesh.castShadow = group.key.endsWith('1'); mesh.receiveShadow = true;
       let depth: MeshDepthMaterial | null = null;
-      if (group.fade && mesh.castShadow) {
-        // Shadow maps cannot blend transparent depths. Stable light-space coverage dithering
-        // lets PCF filter the departing/arriving shadow instead of switching it in one frame.
-        depth = group.wipe ? roofWipeDepth() : fadeDepth();
+      if (group.wipe && mesh.castShadow) {
+        // Clip the cast shadow at exactly the same edge as the visible facade.
+        depth = roofWipeDepth();
         mesh.customDepthMaterial = depth;
       }
       mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
       this.world.add(mesh);
-      this.batches.push({ key: group.key, mesh, geometry, material, depth, fade: group.fade, wipe: group.wipe, pos, nor, uv, color, wipeCoord, wipeCoverage, pieces: group.pieces });
+      this.batches.push({ key: group.key, mesh, geometry, material, depth, wipe: group.wipe, pos, nor, uv, wipeCoord, wipeCoverage, pieces: group.pieces });
     }
   }
 

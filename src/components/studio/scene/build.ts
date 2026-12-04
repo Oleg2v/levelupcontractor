@@ -9,7 +9,7 @@ import type { State } from '../data';
 import type { FloorLayout, Side, Solution } from '../layout';
 import { clamp } from '../layout';
 import { FLOOR_H, SLAB, levelsFor, openingsFor, openingsGarage, openingsHouse, type Level, type Opening } from '../openings';
-import type { Bounds, Builder } from './batch';
+import type { Bounds, Builder, DecorationKind } from './batch';
 import { bathUnit, doorStyle, type DoorStyle } from './materials';
 
 export const WALL_H = 9;
@@ -37,26 +37,89 @@ export interface Framing { cx: number; cz: number; span: number; targetY: number
 export const ctxFor = (b: Builder, s: State, kit: InsideKit | null = null): Ctx => ({ b, door: doorStyle(s), bathUnit: bathUnit(s), kit });
 export const houseW = (W: number) => Math.max(26, 44 - W * 0.5);
 
-/** A wall along one side of a W × D rectangle. Outer face gets `out`, inner faces `inn`. */
-function wall(b: Builder, side: Side, W: number, D: number, y: number, h: number, out: string, inn: string, cap: string) {
-  const len = side === 'n' || side === 's' ? W + T : D + T;
-  // face order: +x, -x, +y, -y, +z, -z
-  if (side === 'n') b.box(-T / 2, y, -T / 2, len, h, T, [inn, inn, cap, inn, inn, out]);
-  else if (side === 's') b.box(-T / 2, y, D - T / 2, len, h, T, [inn, inn, cap, inn, out, inn]);
-  else if (side === 'w') b.box(-T / 2, y, -T / 2, T, h, len, [inn, out, cap, inn, inn, inn]);
-  else b.box(W - T / 2, y, -T / 2, T, h, len, [out, inn, cap, inn, inn, inn]);
+/** Slice the wall at each jamb, then fill only the solid vertical intervals. An interval is
+ * named for the openings bounding it, so its ends follow those jambs during a size morph. */
+function wall(b: Builder, side: Side, W: number, D: number, y: number, h: number, out: string, openings: Opening[]) {
+  const alongX = side === 'n' || side === 's', half = T / 2;
+  const start = alongX ? -half : half, end = alongX ? W + half : D - half;
+  const holes = openings.filter((o) => o.side === side && o.sill < h && o.w > 0);
+  const edges = [{ at: start, key: 'start' }, { at: end, key: 'end' }];
+  for (const o of holes) {
+    edges.push({ at: clamp(o.at - o.w / 2, start, end), key: `${o.id}-l` });
+    edges.push({ at: clamp(o.at + o.w / 2, start, end), key: `${o.id}-r` });
+  }
+  edges.sort((a, b) => a.at - b.at);
+  for (let i = 1; i < edges.length; i++) {
+    const left = edges[i - 1], right = edges[i], len = right.at - left.at;
+    if (len < 0.0001) continue;
+    const center = (left.at + right.at) / 2;
+    const cuts = holes.filter((o) => Math.abs(o.at - center) < o.w / 2).sort((a, b) => a.sill - b.sill);
+    const draw = (a: number, width: number, bottom: number, top: number, key: string) => {
+      if (top <= bottom) return;
+      const cap = top === h ? 'cap' : out;
+      const face = [out, out, cap, out, out, out];
+      face[{ n: 4, s: 5, w: 0, e: 1 }[side]] = 'wallIn';
+      b.part(key, 'deform', () => {
+        // The adjacent pier continues the same surface. Internal end faces can still win
+        // depth/antialias samples along the shared edge, drawing vertical lines in stucco.
+        const faces = alongX ? 0b111100 : 0b001111;
+        if (alongX) b.box(a, y + bottom, side === 's' ? D - half : -half, width, top - bottom, T, face, { faces });
+        else b.box(side === 'e' ? W - half : -half, y + bottom, a, T, top - bottom, width, face, { faces });
+      });
+    };
+    if (!cuts.length) {
+      // Each half-pier belongs to its own jamb. If a neighboring window becomes two,
+      // the wall beside the moving door still follows that door throughout the morph.
+      draw(left.at, len / 2, 0, h, `after-${left.key}`);
+      draw(center, len / 2, 0, h, `before-${right.key}`);
+      continue;
+    }
+    let bottom = 0;
+    for (const o of cuts) {
+      draw(left.at, len, bottom, o.sill, `${left.key}:${right.key}/sill-${o.id}`);
+      bottom = Math.max(bottom, o.sill + o.h);
+    }
+    draw(left.at, len, bottom, h, `${left.key}:${right.key}/header`);
+  }
+  // Close only exposed edges: actual jambs and the ends of the long walls at the corners.
+  const endFace = (at: number, lo: number, hi: number, positive: boolean, key: string) => {
+    const a = positive ? at - T : at;
+    b.part(key, 'deform', () => {
+      if (alongX) b.box(a, y + lo, side === 's' ? D - half : -half, T, hi - lo, T, out, { faces: positive ? 1 : 2 });
+      else b.box(side === 'e' ? W - half : -half, y + lo, a, T, hi - lo, T, out, { faces: positive ? 16 : 32 });
+    });
+  };
+  if (alongX) {
+    endFace(start, 0, h, false, 'corner-start');
+    endFace(end, 0, h, true, 'corner-end');
+  }
+  for (const o of holes) {
+    for (const sign of [-1, 1]) {
+      const at = o.at + sign * o.w / 2;
+      const adjacent = holes.filter((other) => other !== o && Math.abs(at + sign * 0.0001 - other.at) < other.w / 2);
+      const hi = Math.min(h, o.sill + o.h);
+      let lo = o.sill;
+      for (const other of adjacent.sort((a, b) => a.sill - b.sill)) {
+        if (other.sill > lo) endFace(at, lo, Math.min(hi, other.sill), sign < 0, `jamb-${o.id}-${sign}-${other.id}`);
+        lo = Math.max(lo, other.sill + other.h);
+      }
+      if (hi > lo) endFace(at, lo, hi, sign < 0, `jamb-${o.id}-${sign}`);
+    }
+  }
 }
 
 /** One ADU floor. `cut` slices it open for the inside view. */
 export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
   const { b } = c, lay = lv.lay!, { W, D } = lay, y = lv.y;
   const h = cut ? CUT_H : WALL_H;
+  if (lv.i === 0) b.footprint(0, 0, W, D);
+  const sOpen: State = { ...s, opts: { ...s.opts, slider: s.opts.slider || (s.opts.deck && lv.i > 0 && lv.entry === 'west') } };
+  const openings = openingsFor(lay, sOpen, lv.entry, lv.shared);
   b.part('slab', 'deform', () => b.box(-T / 2, y - (lv.i ? 1 : SLAB), -T / 2, W + T, lv.i ? 1 : SLAB, D + T, 'slab', { cast: lv.i > 0 }));
   for (const side of SIDES) {
     const shared = lv.shared === side;
-    b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, shared ? 'wallIn' : lv.skin === 'house' ? 'house' : side === 's' ? 'accent' : 'siding', 'wallIn', 'cap'));
+    b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, shared ? 'wallIn' : lv.skin === 'house' ? 'house' : side === 's' ? 'accent' : 'siding', openings));
   }
-  const sOpen: State = { ...s, opts: { ...s.opts, slider: s.opts.slider || (s.opts.deck && lv.i > 0 && lv.entry === 'west') } };
   if (cut && c.kit) {
     b.part('interior', 'deform', () => {
     // floor finish per room, partitions, furniture and the cut openings
@@ -70,28 +133,31 @@ export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
     c.kit!.level(c, lv, sOpen);
     });
   } else {
-    // (a closed floor: nothing inside can be seen, so nothing inside is built)
-    for (const o of openingsFor(lay, sOpen, lv.entry, lv.shared)) opening(c, o, W, D, y);
+    for (const o of openings) opening(c, o, W, D, y);
   }
 }
 
 export function garageLevel(c: Ctx, W: number, D: number, y: number, cut: boolean): void {
   const { b } = c, h = cut ? CUT_H : WALL_H;
+  const openings = openingsGarage(W, D);
+  b.footprint(0, 0, W, D);
   b.part('slab', 'deform', () => b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab'));
   if (cut) b.part('floor', 'deform', () => b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false }));
-  for (const side of SIDES) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'siding', 'wallIn', 'cap'));
+  for (const side of SIDES) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'siding', openings));
   if (cut && c.kit) b.part('interior', 'deform', () => c.kit!.garage(c, W, D, y));
-  else for (const o of openingsGarage(W, D)) opening(c, o, W, D, y);
+  else for (const o of openings) opening(c, o, W, D, y);
 }
 
 /** The main house (or a part of it): a plain box in the house's own finish. */
 export function houseBox(c: Ctx, x0: number, z0: number, W: number, D: number, y: number, { cut = false, door = true, skip = [] as Side[], roofed = false } = {}): void {
   const { b } = c, h = cut ? CUT_H : WALL_H;
   b.push(x0, 0, z0);
+  const openings = cut ? [] : openingsHouse(W, D, { door, skip });
+  b.footprint(0, 0, W, D);
   b.part('slab', 'deform', () => b.box(-T / 2, 0, -T / 2, W + T, SLAB, D + T, 'slab'));
   if (cut) b.part('floor', 'deform', () => b.box(0, y, 0, W, 0.04, D, 'drive', { cast: false }));
-  for (const side of SIDES) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'house', 'wallIn', 'cap'));
-  if (!cut) for (const o of openingsHouse(W, D, { door, skip })) opening(c, { ...o, style: 'panel' }, W, D, y, true);
+  for (const side of SIDES) if (!skip.includes(side)) b.part(`${cut ? 'cut-wall' : 'wall'}-${side}`, 'deform', () => wall(b, side, W, D, y, h, 'house', openings));
+  for (const o of openings) opening(c, { ...o, style: 'panel' }, W, D, y, true);
   if (roofed && !cut) b.part('roof-gable', 'deform', () => { roof(c, 0, W, D, y + WALL_H, 'gable', { house: true }); });
   b.pop();
 }
@@ -112,36 +178,45 @@ function opening(c: Ctx, o: Opening, W: number, D: number, y: number, house = fa
   atOpening(b, o, W, D, y);
   const style = o.kind === 'door' ? (o.style || c.door) : '';
   b.part(`opening-${o.id}-${o.side}-${o.kind}-${o.w}-${o.h}-${style}`, 'rigid', () => {
-  const out = T / 2, fw = 0.28, fd = 0.34;
-  const x0 = -o.w / 2, y0 = o.sill, y1 = o.sill + o.h;
-  const frame = () => {
-    b.box(x0 - fw, y0 - (o.sill ? fw : 0), out - 0.1, fw, o.h + (o.sill ? 2 * fw : fw), fd, trim);
-    b.box(-x0, y0 - (o.sill ? fw : 0), out - 0.1, fw, o.h + (o.sill ? 2 * fw : fw), fd, trim);
-    b.box(x0 - fw, y1, out - 0.1, o.w + 2 * fw, fw, fd, trim);
-    if (o.sill) b.box(x0 - fw - 0.1, y0 - fw - 0.05, out - 0.1, o.w + 2 * fw + 0.2, fw, fd + 0.15, trim);
-  };
-  if (o.kind === 'window' || o.kind === 'slider') {
-    b.box(x0, y0, out - 0.02, o.w, o.h, 0.06, 'glass', { cast: false });
-    frame();
-    if (o.w >= 4 || o.kind === 'slider') b.box(-0.09, y0, out - 0.05, 0.18, o.h, 0.16, trim);
-    if (o.kind === 'window' && o.h >= 4.5) b.box(x0, y0 + o.h * 0.62, out - 0.05, o.w, 0.14, 0.14, trim);
-  } else if (o.kind === 'door') {
-    const style = o.style || c.door;
-    b.box(x0, y0, out - 0.06, o.w, o.h, 0.14, door);
-    if (style === 'glass') b.box(x0 + o.w * 0.58, y0 + 1, out + 0.05, o.w * 0.26, o.h - 2, 0.06, 'glass', { cast: false });
-    if (style === 'panel') for (const [py, ph] of [[0.9, 2.4], [3.7, 2.6]]) { b.box(x0 + 0.35, y0 + py, out + 0.06, o.w * 0.38, ph, 0.05, door); b.box(x0 + o.w * 0.52, y0 + py, out + 0.06, o.w * 0.38, ph, 0.05, door); }
-    if (style === 'wood') b.box(-x0 + 0.35, y0 + 0.4, out - 0.02, 1, o.h - 0.8, 0.06, 'glass', { cast: false }); // sidelight
-    b.box(x0 + 0.3, y0 + 3.2, out + 0.08, 0.12, style === 'wood' ? 2.4 : 0.7, 0.14, style === 'wood' ? 'black' : 'steel');
-    frame();
-    // porch light
-    const lx = o.w / 2 + 0.9;
-    b.box(lx - 0.25, y0 + 6.2, out, 0.5, 0.9, 0.35, trim);
-    b.box(lx - 0.18, y0 + 6.3, out + 0.3, 0.36, 0.6, 0.1, 'bulb', { cast: false });
-    if (!house) b.lamp(lx, y0 + 6.5, out + 1.5);
-  } else if (o.kind === 'garage') {
-    b.box(x0, y0, out - 0.08, o.w, o.h, 0.14, 'garageDoor');
-    frame();
-  }
+    const x0 = -o.w / 2, x1 = o.w / 2, y0 = o.sill, y1 = y0 + o.h;
+    const face = T / 2, jamb = 0.16, depth = 0.19, front = face - 0.07;
+    // Head and sill span the full opening; the jambs fit between them.
+    const framed = o.kind === 'window' || o.kind === 'slider';
+    const bottom = framed ? jamb : 0;
+    b.box(x0, y0 + bottom, front - depth, jamb, o.h - jamb - bottom, depth, trim);
+    b.box(x1 - jamb, y0 + bottom, front - depth, jamb, o.h - jamb - bottom, depth, trim);
+    b.box(x0, y1 - jamb, front - depth, o.w, jamb, depth, trim);
+    if (framed) {
+      b.box(x0, y0, front - depth, o.w, jamb, depth + 0.055, trim);
+      const glassW = o.w - 2 * jamb, glassH = o.h - 2 * jamb;
+      if (o.w >= 3.5 || o.kind === 'slider') {
+        b.box(x0 + jamb, y0 + jamb, front - 0.18, glassW / 2, glassH, 0.026, 'glass', { cast: false });
+        b.box(0, y0 + jamb, front - 0.12, glassW / 2, glassH, 0.026, 'windowScreen', { cast: false });
+        b.box(-0.055, y0 + jamb, front - 0.16, 0.11, glassH, 0.13, trim);
+      } else {
+        b.box(x0 + jamb, y0 + jamb, front - 0.15, glassW, glassH, 0.026, 'glass', { cast: false });
+        if (o.h > o.w * 1.25) b.box(x0 + jamb, y0 + o.h * 0.49, front - 0.13, glassW, 0.1, 0.11, trim);
+      }
+      if (o.kind === 'slider') b.box(0.15, y0 + 2.8, front - 0.02, 0.085, 0.65, 0.13, 'steel');
+    } else if (o.kind === 'door') {
+      const leaf = front - 0.13;
+      b.box(x0 + jamb, y0 + 0.035, leaf - 0.14, o.w - 2 * jamb, o.h - jamb - 0.035, 0.14, door);
+      if (style === 'glass') b.box(x0 + o.w * 0.58, y0 + 1, leaf, o.w * 0.24, o.h - 2, 0.03, 'frost');
+      if (style === 'panel' && !house) {
+        for (let i = 0; i < 6; i++) b.box(x1 - 1.18, y0 + 1.07 + i * 0.87, leaf, 0.90, 0.18, 0.024, 'frost', { cast: false });
+      } else if (style === 'panel') {
+        for (const py of [0.7, 3.6]) for (const px of [x0 + 0.29, 0.1]) b.box(px, y0 + py, leaf, o.w * 0.36, 2.4, 0.045, door);
+      }
+      const knobX = x0 + 0.38;
+      b.box(knobX, y0 + 3.12, leaf, 0.16, 0.22, 0.14, 'steel');
+      b.box(knobX, y0 + 3.23, leaf + 0.12, style === 'wood' ? 0.13 : 0.42, style === 'wood' ? 1.7 : 0.09, 0.12, 'steel');
+      const lx = x1 + 0.8;
+      b.box(lx - 0.20, y0 + 5.95, face, 0.40, 1.05, 0.30, 'black');
+      b.box(lx - 0.14, y0 + 6.07, face + 0.30, 0.28, 0.76, 0.02, 'bulb', { cast: false });
+      if (!house) b.lamp(lx, y0 + 6.4, face + 1.1);
+    } else {
+      b.box(x0 + jamb, y0, front - 0.23, o.w - 2 * jamb, o.h - jamb, 0.14, 'garageDoor');
+    }
   });
   b.pop();
 }
@@ -173,18 +248,47 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
     }
   };
   if (style === 'gable') {
-    const p = 4 / 12, half = D / 2, rise = p * half, hr = half + o, len = Math.hypot(hr, p * hr), th = 0.45, ang = Math.atan(p);
+    const pitch = (house ? 4 : 3.5) / 12, half = D / 2, rise = pitch * half;
+    const eave = 1.60, rake = 0.95, run = half + eave, len = Math.hypot(run, pitch * run);
+    const th = 0.37, ridgeY = yTop + 0.37 + rise, gutterY = ridgeY - pitch * run;
+    const trim = house ? 'houseTrim' : 'trim', width = W + 2 * rake;
+    const deckMats = [trim, trim, roofMat, 'soffit', trim, trim];
     for (const sign of [1, -1]) {
-      b.push(mid, yTop + rise - (p * hr) / 2 + th / 2, half + sign * hr / 2, 0, sign * ang);
-      b.part(`slope-${sign}`, 'deform', () => b.box(-(W + 2 * o) / 2, -th / 2, -len / 2, W + 2 * o, th, len, roofMat));
+      b.push(mid, ridgeY - pitch * run / 2 - th / 2, half + sign * run / 2, 0, sign * Math.atan(pitch));
+      b.part(`slope-${sign}`, 'deform', () => b.box(-width / 2, -th / 2, -len / 2, width, th, len, deckMats));
       if (sign > 0 && skylights) addSky(skyXs(skylights).map((x) => [x - mid, 0, th / 2]));
-      if (sign < 0 && solar) solarOn(W + 2 * o - 3, len, th / 2);
+      if (sign < 0 && solar) solarOn(width - 3, len, th / 2);
       b.pop();
-      // fascia
-      b.part(`fascia-${sign}`, 'deform', () => b.box(x0 - o, yTop - p * o - 0.35, sign > 0 ? D + o - 0.2 : -o, W + 2 * o, 0.55, 0.2, house ? 'houseTrim' : 'trim'));
+      const ez = half + sign * run;
+      b.part(`fascia-${sign}`, 'deform', () => {
+        b.box(x0 - rake, gutterY - 0.56, ez - 0.07, width, 0.58, 0.14, trim);
+        b.box(x0 - rake + 0.045, gutterY - 0.44, sign > 0 ? ez + 0.07 : ez - 0.40, width - 0.09, 0.28, 0.33, trim);
+        for (const x of [x0 + 0.34, x1 - 0.34]) {
+          const z = half + sign * (half + T / 2 + 0.11);
+          b.box(x - 0.10, 0.55, z - 0.095, 0.20, gutterY - 0.87, 0.19, trim);
+          b.beam([x, gutterY - 0.49, z], [x, gutterY - 0.31, ez + sign * 0.18], 0.20, 0.18, trim);
+          b.beam([x, 0.58, z], [x, 0.29, z + sign * 0.71], 0.21, 0.18, trim);
+        }
+      });
     }
-    for (const [i, xe] of [x0 - T / 2, x1 - T / 2].entries()) b.part(`gable-${i}`, 'deform', () => b.prismX([[-T / 2, yTop], [D + T / 2, yTop], [half, yTop + rise]], xe, T, endMat));
-    return yTop + rise + th;
+    b.part('ridge', 'deform', () => b.box(x0 - rake, ridgeY - 0.075, half - 0.20, width, 0.175, 0.40, house ? roofMat : 'ridge'));
+    for (const [i, xe] of [x0 - T / 2, x1 - T / 2].entries()) {
+      b.part(`gable-${i}`, 'deform', () => {
+        b.prismX([[-T / 2, yTop], [D + T / 2, yTop], [half, ridgeY - th + 0.03]], xe, T, endMat);
+        // Barge boards on the ends conceal the roof decking and continue the fascia.
+        const edge = i ? x1 + rake - 0.13 : x0 - rake;
+        for (const sign of [-1, 1]) {
+          const z = half + sign * run;
+          b.prismX([[half, ridgeY + 0.025], [z, gutterY + 0.025], [z, gutterY - 0.53], [half, ridgeY - 0.53]], edge + (i ? 0.012 : -0.012), 0.13, trim);
+        }
+        if (!house && rise > 1.6) {
+          const ventY = ridgeY - 2.0, ventX = i ? xe + T : xe - 0.055;
+          b.box(ventX, ventY, half - 0.65, 0.055, 0.75, 1.30, trim);
+          for (let l = 0; l < 4; l++) b.box(i ? ventX + 0.055 : ventX - 0.035, ventY + 0.13 + l * 0.14, half - 0.56, 0.035, 0.075, 1.12, 'black');
+        }
+      });
+    }
+    return ridgeY + 0.1;
   }
   if (style === 'shed') {
     const rise = Math.max(3, D * 0.2), p = rise / D, hr = D + 2 * o, len = Math.hypot(hr, p * hr), th = 0.45, ang = Math.atan(p);
@@ -196,7 +300,9 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
     for (const xe of [x0 - T / 2, x1 - T / 2]) b.prismX([[-T / 2, yTop], [D + T / 2, yTop], [D + T / 2, yTop + 0.1], [-T / 2, yTop + rise + 0.1]], xe, T, endMat);
     // clerestory band on the tall back wall
     b.box(x0 - T / 2, yTop, -T / 2, W + T, rise, T, endMat);
-    for (let x = x0 + 2; x < x1 - 4; x += 6) b.box(x, yTop + 0.6, -T / 2 - 0.06, 4, Math.max(1.2, rise - 1.6), 0.08, 'glass', { cast: false });
+    for (let x = x0 + 2, i = 0; x < x1 - 4; x += 6, i++) {
+      b.part(`clerestory-${i}`, 'deform', () => b.box(x, yTop + 0.6, -T / 2 - 0.06, 4, Math.max(1.2, rise - 1.6), 0.08, 'glass', { cast: false }));
+    }
     return yTop + rise + th;
   }
   // flat roof with parapet
@@ -213,18 +319,90 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
     const cols = Math.max(1, Math.floor((W - 4) / 3.6)), rows = Math.max(1, Math.floor((D - 6) / 6.5));
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
       b.push(x0 + 2 + i * 3.6 + 1.65, yTop + 1.4 + 0.075, 2.5 + j * 6.5 + 2.7, 0, -0.18);
-      b.box(-1.65, -0.075, -2.7, 3.3, 0.15, 5.4, 'solar');
+      b.part(`solar-${i}-${j}`, 'rigid', () => b.box(-1.65, -0.075, -2.7, 3.3, 0.15, 5.4, 'solar'));
       b.pop();
     }
   }
   return yTop + ph;
 }
 
-export function tree(b: Builder, x: number, z: number, k = 1): void {
-  b.cyl(x, 0, z, 0.55 * k, 0.75 * k, 9 * k, 'trunk');
-  b.sphere(x, 12 * k, z, 5.2 * k, 'canopy', 0.85);
-  b.sphere(x + 2.6 * k, 10.5 * k, z + 1.5 * k, 3.6 * k, 'canopy2', 0.85);
-  b.sphere(x - 2.4 * k, 11 * k, z - 1.2 * k, 3.4 * k, 'canopy', 0.85);
+export function tree(b: Builder, x: number, z: number, k = 1, kind: 'tree' | 'citrus' | 'jacaranda' = 'tree'): void {
+  b.decorate(kind, x, 0, z, k, kind === 'citrus' ? 0.60 : 1.20);
+  if (b.hidePropFallbacks) return;
+  b.cyl(x, 0, z, 0.32 * k, 0.57 * k, 8 * k, 'trunk');
+  for (const [dx, dy, dz, r] of [[-2.6, 8.7, 1.0, 3.2], [2.1, 9.8, -1.6, 3.5], [-0.4, 12.3, -0.3, 3.7], [1.1, 9.7, 2.9, 2.7]]) {
+    b.sphere(x + dx * k, dy * k, z + dz * k, r * k, dx > 0 ? 'canopy2' : 'canopy', 1.13);
+  }
+}
+
+/** Low-tier shrubs and props have the same ground contact and orientation as their scanned LOD. */
+export function shrub(b: Builder, kind: Extract<DecorationKind, 'shrub' | 'round-shrub' | 'periwinkle'>, x: number, z: number, k: number, yaw = 0): void {
+  b.decorate(kind, x, 0.13, z, k, yaw);
+  if (b.hidePropFallbacks) return;
+  const r = (kind === 'periwinkle' ? 0.54 : 1.08) * k;
+  b.sphere(x, 0.13 + r * 0.56, z, r, kind === 'periwinkle' ? 'flower' : 'shrub', 0.66);
+}
+
+function patioSet(b: Builder, x: number, y: number, z: number): void {
+  b.decorate('patio-set', x, y, z, 1, 0.35);
+  if (b.hidePropFallbacks) return;
+  b.push(x, y, z, 0.35);
+  for (let i = 0; i < 6; i++) b.box(-1.05, 2.40, -1.0 + i * 0.34, 2.10, 0.10, 0.31, 'patioWood');
+  for (const xx of [-0.80, 0.80]) {
+    b.beam([xx, 0.04, -0.77], [xx, 2.4, 0.77], 0.065, 0.085, 'patioMetal');
+    b.beam([xx, 0.04, 0.77], [xx, 2.4, -0.77], 0.065, 0.085, 'patioMetal');
+  }
+  for (const side of [-1, 1]) {
+    b.push(0, 0, side * 1.90, side < 0 ? Math.PI : 0);
+    for (let i = 0; i < 4; i++) {
+      b.box(-0.66, 1.38, -0.65 + i * 0.33, 1.32, 0.09, 0.30, 'patioWood');
+      b.box(-0.66, 1.82 + i * 0.25, 0.55 + i * 0.06, 1.32, 0.22, 0.08, 'patioWood');
+    }
+    for (const xx of [-0.57, 0.57]) {
+      b.beam([xx, 0.03, -0.54], [xx, 2.80, 0.80], 0.06, 0.07, 'patioMetal');
+      b.beam([xx, 0.03, 0.65], [xx, 1.44, -0.55], 0.06, 0.07, 'patioMetal');
+    }
+    b.pop();
+  }
+  b.pop();
+}
+
+function entryPot(b: Builder, x: number, y: number, z: number): void {
+  b.decorate('pot', x, y, z, 0.75, 0.40);
+  if (b.hidePropFallbacks) return;
+  b.cyl(x, y, z, 0.62, 0.44, 0.88, 'patioPot', 12);
+  b.cyl(x, y + 0.81, z, 0.68, 0.65, 0.14, 'patioPot', 12);
+  for (const [dx, dy, dz, radius] of [[0, 1.25, 0, 0.37], [-0.29, 1.15, 0.18, 0.28], [0.32, 1.11, 0.22, 0.3], [0.12, 1.11, -0.30, 0.29]]) {
+    b.sphere(x + dx, y + dy, z + dz, radius, 'patioLeaf', 1.32);
+  }
+}
+
+/** Distant houses beyond the block wall establish neighborhood scale without detailed interiors. */
+function neighbor(b: Builder, x: number, z: number, w: number, d: number, yaw: number, warm = false): void {
+  b.push(x, 0, z, yaw);
+  const siding = warm ? 'neighborSand' : 'house', roof = warm ? 'neighborRoof' : 'houseRoof';
+  const h = warm ? 9.65 : 9.15, pitch = warm ? 0.26 : 0.36;
+  b.box(-w / 2, 0, -d / 2, w, 0.45, d, 'slab');
+  b.box(-w / 2, 0.45, -d / 2, w, h - 0.45, d, siding);
+  const depth = d / 2 + 1.2, rise = depth * pitch;
+  b.prismX([[-d / 2, h], [d / 2, h], [0, h + d * pitch / 2]], -w / 2, w, siding);
+  for (const sign of [-1, 1]) {
+    b.push(0, h - 1.2 * pitch + rise * 0.5, sign * depth * 0.5, 0, sign * Math.atan(pitch));
+    b.box(-w / 2 - 0.8, 0, -Math.hypot(depth, rise) / 2, w + 1.6, 0.40, Math.hypot(depth, rise), ['houseTrim', 'houseTrim', roof, 'soffit', 'houseTrim', 'houseTrim']);
+    b.pop();
+  }
+  const sash = (cx: number, cz: number, turn: number, width: number, sill: number, height: number) => {
+    b.push(cx, sill, cz, turn);
+    b.box(-width / 2, 0, 0, width, height, 0.12, 'houseTrim');
+    for (const left of [-width / 2 + 0.12, 0.055]) {
+      b.box(left, 0.12, 0.12, width / 2 - 0.175, height - 0.24, 0.035, 'neighborGlass', { cast: false });
+    }
+    b.pop();
+  };
+  sash(-w * (warm ? 0.32 : 0.21), d / 2, 0, warm ? 4.5 : 6.1, 3.15, 4.2);
+  sash(w * (warm ? 0.17 : 0.32), d / 2, 0, warm ? 6.0 : 3.6, warm ? 2.8 : 3.6, warm ? 4.6 : 3.8);
+  for (const sign of [-1, 1]) sash(sign * w / 2, d * (warm ? -0.18 : 0.1), sign * Math.PI / 2, warm ? 4.5 : 5.5, 3.1, 4.3);
+  b.pop();
 }
 
 /** Outside stair to an upper-floor entry on the west side. */
@@ -251,8 +429,22 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
   const framing = b.framing;
   b.framing = false;
   b.part('ground', 'deform', () => b.disc(W / 2, D / 2, 220, 'grass', 40));
-  // patio band around the building
-  b.part('patio', 'deform', () => b.box(-3.5, 0, -3.5, W + 7, 0.08, D + 7, 'patio', { cast: false, unit: 6 }));
+  // The reference has a broad front terrace and narrow side paths. Expansion joints are gaps
+  // between concrete slabs; the planted strip occupies its own opening in the east path.
+  const garageDrive = s.type === 'garage' || s.type === 'conversion';
+  const apron = garageDrive ? 3.5 : 10.6, walk = 3.25;
+  b.part('patio', 'deform', () => {
+    const xs = [-walk, 0, W * 0.25, W * 0.5, W * 0.75, W, W + walk];
+    for (let i = 1; i < xs.length; i++) {
+      b.box(xs[i - 1] + 0.012, 0, D + T / 2, xs[i] - xs[i - 1] - 0.024, 0.13, apron, 'patio', { cast: false, unit: 6 });
+    }
+    b.box(-walk, 0, -walk, W + 2 * walk, 0.13, walk - T / 2, 'patio', { cast: false, unit: 6 });
+    b.box(-walk, 0, -T / 2, walk - T / 2, 0.13, D + T, 'patio', { cast: false, unit: 6 });
+    if (s.opts.landscape) {
+      b.box(W + walk - 0.43, 0, -T / 2, 0.43, 0.13, D + T, 'patio', { cast: false });
+      for (const zz of [-T / 2, D - 1.25]) b.box(W + T / 2, 0, zz, walk - T / 2 - 0.43, 0.13, 1.25 + T / 2, 'patio', { cast: false });
+    } else b.box(W + T / 2, 0, -T / 2, walk - T / 2, 0.13, D + T, 'patio', { cast: false, unit: 6 });
+  });
 
   // the main house (framed with the new part from outside when they are one building: see buildSingle)
   b.framing = framing && whole(s, inside);
@@ -330,31 +522,59 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
     b.cyl(ax + 1.25, 1.45, az + 1.6, 0.95, 0.95, 0.05, 'black', 20, true);
   });
 
-  // fences, trees and planting: the setting, not framed
+  // The yard stays outside the camera's fit. A capped block wall and a slatted cedar return
+  // enclose it. Everything is placed in feet relative to the current building footprint.
   b.framing = false;
-  const fx0 = Math.min(-hw - 24, -30), fx1 = W + 18, fz0 = -16, fz1 = D + 36;
-  for (let x = fx0, i = 0; x < fx1; x += 8, i++) b.part(`fence-back-${i}`, 'deform', () => b.box(x, 0, fz0, 8.05, 6, 0.4, 'fence', { unit: 6 }));
-  for (let z = fz0, i = 0; z < fz1; z += 8, i++) b.part(`fence-side-${i}`, 'deform', () => b.box(fx1, 0, z, 0.4, 6, Math.min(8.05, fz1 - z), 'fence', { unit: 6 }));
-  b.part('tree-back-east', 'deform', () => tree(b, W + 9, -9, 1.2));
-  b.part('tree-back-west', 'deform', () => tree(b, -10, -9, 0.95));
-  if (s.type === 'above' || s.type === 'attached' || s.type === 'jadu') b.part('tree-house', 'deform', () => tree(b, -hw - 14, D + 14, 1));
+  const fx0 = -hw - 25, fx1 = W + (s.type === 'above' ? 39 : 18), fz0 = -16, fz1 = D + 36;
+  b.part('masonry', 'deform', () => {
+    b.box(fx0, 0, fz0, fx1 - fx0, 6, 0.65, 'cmu', { unit: 5.33 });
+    b.box(fx0 - 0.06, 6, fz0 - 0.06, fx1 - fx0 + 0.12, 0.16, 0.77, 'patio');
+    b.box(fx0, 0, fz0 + 0.65, 0.65, 6, fz1 - fz0 - 0.65, 'cmu', { unit: 5.33 });
+    b.box(fx0 - 0.06, 6, fz0 + 0.71, 0.77, 0.16, fz1 - fz0 - 0.71, 'patio');
+  });
+  b.part('cedar-slats', 'deform', () => {
+    for (let j = 0; j < 12; j++) b.box(fx1, 0.12 + j * 0.495, fz0, 0.09, 0.455, fz1 - fz0, 'fence', { unit: 6 });
+  });
+  for (let z = fz0, i = 0; z <= fz1; z += 7.6, i++) b.part(`cedar-post-${i}`, 'deform', () => b.box(fx1 + 0.09, 0, z, 0.28, 6.1, 0.28, 'fence'));
+
+  b.part('neighbor-west', 'deform', () => neighbor(b, -28, -59, 38, 24, 0.06));
+  b.part('neighbor-east', 'deform', () => neighbor(b, 20, -54, 32, 25, Math.PI / 2 - 0.05, true));
+  b.part('neighbor-far-east', 'deform', () => neighbor(b, 71, -64, 34, 23, -0.06));
+  b.part('tree-distant-west', 'deform', () => tree(b, -20, -33, 0.95, 'jacaranda'));
+  b.part('tree-distant-east', 'deform', () => tree(b, W * 0.85, -35, 0.92, 'jacaranda'));
+  b.part('tree-back-east', 'deform', () => tree(b, fx1 - 5, -5, 1.10));
+  b.part('tree-neighbor-east', 'deform', () => tree(b, W + 12, -29, 1.10, 'jacaranda'));
+  b.part('tree-front-east', 'deform', () => tree(b, fx1 + 2.5, D + 18, 0.68));
+
+  if (entryLv?.entry === 'front' && ent && !garageDrive) {
+    if (!deckOn && !s.opts.porch) {
+      b.part('door-landing', 'deform', () => b.box(ent.at - 2.45, 0.13, D + T / 2, 4.9, 0.24, 3.45, 'patio', { cast: false }));
+    }
+    if (!inside) {
+      const deckEdge = deckOn ? Math.max(10, Math.min(lay.Wpub + 1, W)) - 0.2 : 0;
+      // Put the set on deck only if it has room; otherwise use the unobstructed end of the patio.
+      const onDeck = deckEdge > W - 5.5;
+      const patioX = onDeck ? Math.max(3, deckEdge - 3.8) : Math.max(W * 0.78, deckEdge + 2.4);
+      b.part('patio-furniture', 'deform', () => patioSet(b, patioX, onDeck ? 0.9 : 0.13, D + 6.05));
+      const potX = ent.at + 2.05;
+      const potY = deckOn && potX < deckEdge ? 0.9 : s.opts.porch ? 0.45 : 0.37;
+      b.part('entry-pot', 'deform', () => entryPot(b, potX, potY, D + 1.55));
+    }
+  }
 
   if (s.opts.landscape) {
-    // stepping stones from the entry, shrubs and planting beds
-    const west = !!entryLv && entryLv.entry === 'west';
+    const west = entryLv?.entry === 'west';
     const sx = ent ? (west ? -2.4 : ent.at) : W / 2;
-    const sz = west ? D + 13 : D + (deckOn ? 10.5 : 6);
-    for (let i = 0; i < 7; i++) b.part(`stone-${i}`, 'deform', () => b.box(sx - 1.5 + (i % 2 ? 0.3 : -0.3), 0, sz + i * 2.6, 3, 0.14, 1.8, 'stone', { cast: false }));
-    for (let x = 1.5, i = 0; x < W - 1; x += 4.5, i++) {
-      if (ent && Math.abs(x - ent.at) < 5 && entryLv!.entry === 'front') continue;
-      b.part(`shrub-front-${i}`, 'deform', () => b.sphere(x, 1, D + 1.6, 1.4, 'shrub', 0.75));
+    const sz = west ? D + 13 : D + apron + 0.60;
+    for (let i = 0; i < 5; i++) b.part(`stone-${i}`, 'deform', () => b.box(sx - 1.5 + (i % 2 ? 0.22 : -0.22), 0, sz + i * 2.64, 3, 0.16, 1.74, 'stone', { cast: false }));
+    b.part('bed-side', 'deform', () => b.box(W + T / 2, 0, 1.25, walk - T / 2 - 0.43, 0.115, D - 2.5, 'mulch', { cast: false }));
+    for (let z = 2.1, i = 0; z < D - 1.5; z += 1.22, i++) {
+      b.part(`plant-side-${i}`, 'deform', () => shrub(b, i % 3 ? 'periwinkle' : 'round-shrub', W + 1.4 + 0.16 * Math.sin(i * 3), z, i % 3 ? 0.8 : 0.49, i * 2.4));
     }
-    b.part('bed-side', 'deform', () => b.box(W + 0.8, 0, 1, 2.4, 0.3, D - 2, 'mulch', { cast: false }));
-    for (let z = 2.5, i = 0; z < D - 1; z += 3.2, i++) b.part(`plant-side-${i}`, 'deform', () => b.sphere(W + 2, 0.9, z, 1.05, z % 2 ? 'flower' : 'shrub', 0.8));
-    b.part('bed-back', 'deform', () => b.box(-6, 0, -12, W + 8, 0.3, 3, 'mulch', { cast: false }));
-    for (let x = -4, i = 0; x < W + 2; x += 3.5, i++) b.part(`shrub-back-${i}`, 'deform', () => b.sphere(x, 1.1, -10.6, 1.3, 'shrub', 0.85));
-    b.part('tree-landscape-east', 'deform', () => tree(b, W + 16, -2, 0.9));
-    b.part('tree-landscape-front', 'deform', () => tree(b, -8, D + 22, 0.8));
+    b.part('bed-back', 'deform', () => b.box(-6, 0, -12, W + 8, 0.13, 3.1, 'mulch', { cast: false }));
+    for (let x = -4.6, i = 0; x < W + 1; x += 3.45, i++) b.part(`shrub-back-${i}`, 'deform', () => shrub(b, 'shrub', x, -10.5, 0.84, i * 2.4));
+    const citrusX = s.type === 'attached' || s.type === 'jadu' ? -hw - 9.5 : -9.5;
+    b.part('citrus', 'deform', () => tree(b, citrusX, D * 0.84, 1.05, 'citrus'));
   }
   b.framing = framing;
 }

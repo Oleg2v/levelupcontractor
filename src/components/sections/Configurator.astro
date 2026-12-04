@@ -21,6 +21,7 @@ import '../configurator/configurator.later.css';
 import '../configurator/lead.css';
 import '../studio/tags.css';
 import Lead from '../configurator/Lead.astro';
+import StudioPoster from '../StudioPoster.astro';
 import { LEVELS, PACKAGES, TYPES, type Level } from '../studio/data';
 import { ICONS } from '../studio/options';
 import { kitchenOf, minArea } from '../studio/layout';
@@ -118,17 +119,7 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
         <div class="st-tags" data-cfg-tags aria-hidden="true"></div>
 
         <div class="cfg-poster" data-cfg-poster aria-hidden="true">
-          <svg class="cfg-poster__art" viewBox="0 0 400 260" fill="none" preserveAspectRatio="xMidYMid meet">
-            <path pathLength="1" d="M24 204H376" />
-            <path pathLength="1" d="M112 204V128L200 72L288 128V204" />
-            <path pathLength="1" d="M96 139L200 60L304 139" />
-            <path pathLength="1" d="M184 204V156H216V204" />
-            <path pathLength="1" d="M132 148H164V178H132ZM148 148V178" />
-            <path pathLength="1" d="M236 148H268V178H236ZM252 148V178" />
-            <path pathLength="1" d="M200 96a8 8 0 1 0 .01 0" />
-            <path pathLength="1" d="M330 204V168M330 176c-14 0-22-10-22-24s10-30 22-30 22 16 22 30-8 24-22 24z" />
-            <path class="cfg-poster__accent" pathLength="1" d="M60 204v-6M60 190v-6M60 176v-6M54 204h12" />
-          </svg>
+          <StudioPoster variant={start === 'conversion' ? 'conversion' : 'lite'} class="cfg-poster__image" />
           <p class="cfg-poster__status" data-cfg-status><span class="cfg-poster__dot"></span><span data-cfg-status-text>Preparing the 3D studio</span></p>
         </div>
 

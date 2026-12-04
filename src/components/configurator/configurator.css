@@ -84,8 +84,10 @@
 }
 .cfg-canvas:active { cursor: grabbing; }
 .cfg-view.is-live .cfg-canvas { opacity: 1; }
+/* The section poster is above the canvas; expose the canvas beneath it before fading it away. */
+.cfg-view:not(.st-view).is-live .cfg-canvas { transition: none; }
 
-/* Poster: line drawing on a warm night gradient until the scene is ready. */
+/* Poster: the settled default view stays visible while its live scene prepares. */
 .cfg-poster {
   position: absolute;
   inset: 0;
@@ -102,29 +104,12 @@
 }
 .cfg-view.is-live .cfg-poster { opacity: 0; visibility: hidden; }
 .cfg-view.is-context-lost :is(.cfg-poster, .st-poster) { transition: none; }
+.cfg-view.is-context-lost .cfg-canvas { opacity: 0; transition: none; }
 .cfg-view.is-context-lost .st-tags { visibility: hidden; }
-.cfg-poster__art { width: min(74%, 27rem); height: auto; overflow: visible; }
-.cfg-poster__art path {
-  stroke: rgb(245 245 243 / 0.62);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--dur-hero) var(--ease);
-}
-.cfg-poster__art .cfg-poster__accent { stroke: var(--c-brand); }
-html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; }
-.reveal-off .cfg-poster__art path { stroke-dashoffset: 0 !important; }
-.cfg-poster__art path:nth-child(2) { transition-delay: 0.08s; }
-.cfg-poster__art path:nth-child(3) { transition-delay: 0.16s; }
-.cfg-poster__art path:nth-child(4) { transition-delay: 0.24s; }
-.cfg-poster__art path:nth-child(5) { transition-delay: 0.32s; }
-.cfg-poster__art path:nth-child(6) { transition-delay: 0.4s; }
-.cfg-poster__art path:nth-child(7) { transition-delay: 0.48s; }
-.cfg-poster__art path:nth-child(8) { transition-delay: 0.56s; }
-.cfg-poster__art path:nth-child(9) { transition-delay: 0.64s; }
+.cfg-poster__image { position: absolute; inset: 0; }
+.cfg-poster__image img { width: 100%; height: 100%; object-fit: cover; }
 .cfg-poster__status {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -137,6 +122,9 @@ html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   text-transform: uppercase;
   text-align: center;
   color: var(--c-on-dark-2);
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: rgb(11 11 11 / 0.72);
 }
 .cfg-poster__dot {
   flex: none;

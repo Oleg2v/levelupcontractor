@@ -578,12 +578,21 @@ export interface FitEstimates {
   suites: [number, { w: number; eD: number }][];
   minimums: [string, number | null][];
 }
-let newEstimates: FitEstimates | null = null;
-export function collectFitEstimates<T>(calculate: () => T): { result: T; estimates: FitEstimates } {
-  const estimates: FitEstimates = { spans: [], suites: [], minimums: [] };
-  newEstimates = estimates;
-  try { return { result: calculate(), estimates }; }
-  finally { newEstimates = null; }
+type FitCollector = {
+  includeCached: boolean;
+  spans: Map<number, number>;
+  suites: Map<number, { w: number; eD: number }>;
+  minimums: Map<string, number | null>;
+};
+let collecting: FitCollector | null = null;
+export function collectFitEstimates<T>(calculate: () => T, includeCached = false): { result: T; estimates: FitEstimates } {
+  const previous = collecting;
+  const batch: FitCollector = { includeCached, spans: new Map(), suites: new Map(), minimums: new Map() };
+  collecting = batch;
+  try {
+    const result = calculate();
+    return { result, estimates: { spans: [...batch.spans], suites: [...batch.suites], minimums: [...batch.minimums] } };
+  } finally { collecting = previous; }
 }
 export function reuseFitEstimates(estimates: FitEstimates): void {
   for (const [k, v] of estimates.spans) spanCache.set(k, v);
@@ -607,8 +616,8 @@ function minSpan(kind: 'bath' | 'half', deep: number): number {
     };
     for (w = MINW[kind]; w < 14 && !fits(w); w = Math.round((w + 0.1) * 10) / 10);
     spanCache.set(key, w);
-    newEstimates?.spans.push([key, w]);
-  }
+    collecting?.spans.set(key, w);
+  } else if (collecting?.includeCached) collecting.spans.set(key, w);
   return w;
 }
 
@@ -622,7 +631,10 @@ const suiteCache = new Map<number, { w: number; eD: number }>();
 function suiteBath(dB: number): { w: number; eD: number } {
   const dg = Math.floor(dB * 20 + 1e-6) / 20;
   let got = suiteCache.get(dg);
-  if (got) return got;
+  if (got) {
+    if (collecting?.includeCached) collecting.suites.set(dg, got);
+    return got;
+  }
   const out = { n: FACE_OUT, s: FACE_OUT, e: FACE_OUT, w: FACE_OUT };
   const plan = (w: number, d: number) => {
     const g = Math.min(DOOR_W.bath, d - 0.6), off = Math.min(0.4, (d - g) / 2);
@@ -640,7 +652,7 @@ function suiteBath(dB: number): { w: number; eD: number } {
   }
   got = got || { w: 12, eD: hiD };
   suiteCache.set(dg, got);
-  newEstimates?.suites.push([dg, got]);
+  collecting?.suites.set(dg, got);
   return got;
 }
 
@@ -755,11 +767,13 @@ export function minArea(s: State, fix?: Fix | null, lo?: number, hi?: number): n
   const t = TYPES[s.type];
   const a0 = lo ?? t.min, a1 = hi ?? t.max;
   const key = [s.type, s.stories, s.beds, s.baths, s.bedSize, !!s.primary, s.kitchen, s.laundry, a0, a1, fix?.maxW ?? 0, fix?.maxD ?? 0].join('|');
-  if (minCache.has(key)) return minCache.get(key)!;
+  // The build-time seed includes the fixture spans used in finding this minimum. Replay the
+  // scan while collecting it so earlier page renders cannot change which entries are included.
+  if (!collecting?.includeCached && minCache.has(key)) return minCache.get(key)!;
   let res: number | null = null;
   for (let a = a0; a <= a1; a += 10) if (solve({ ...s, sqft: a }, fix).ok) { res = a; break; }
   if (minCache.size > 5000) minCache.clear();
   minCache.set(key, res);
-  newEstimates?.minimums.push([key, res]);
+  collecting?.minimums.set(key, res);
   return res;
 }

@@ -354,7 +354,7 @@ export function initLite(root: HTMLElement) {
         scene = await import('./scene/core');
         await yieldToMain();
         stage = new scene.Stage({
-          canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: rm, soft: gl === 'soft', avoid,
+          canvas, poster: $('.cfg-poster__image'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: rm, soft: gl === 'soft', avoid,
           onContextLost: () => { view.classList.add('is-context-lost'); view.classList.remove('is-live'); },
           onReady: () => { view.classList.add('is-live'); view.classList.remove('is-context-lost'); armHint(); },
           onInteract: () => { turned = true; touched(); },

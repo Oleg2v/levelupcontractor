@@ -141,9 +141,20 @@ async function measure(page: import('playwright').Page) {
     const rows: Row[] = [...document.querySelectorAll('img')].map((img) => {
       const src = img.currentSrc || img.getAttribute('src') || '';
       const block = img.closest('main > *, body > footer, body > header');
+      const frame = img.getBoundingClientRect();
+      // Art-directed pictures may have a different original raster at each breakpoint.
+      // Media queries select that source even before a below-the-fold lazy img downloads.
+      const sources = img.parentElement?.tagName === 'PICTURE' ? Array.from(img.parentElement.querySelectorAll<HTMLSourceElement>('source[srcset]')) : [];
+      const source = sources.find((candidate) => !candidate.media || matchMedia(candidate.media).matches);
+      const original = source?.hasAttribute('data-crop-w') ? source : img;
+      let crop = original.getAttribute('data-crop-w');
+      const sourceHeight = original.getAttribute('data-crop-h');
+      if (crop !== null && sourceHeight !== null && frame.height > 0 && getComputedStyle(img).objectFit === 'cover') {
+        crop = String(Math.min(Number(crop), Number(sourceHeight) * frame.width / frame.height));
+      }
       return {
-        crop: img.getAttribute('data-crop-w'),
-        width: img.getBoundingClientRect().width,
+        crop,
+        width: frame.width,
         inMain: !!img.closest('main'),
         svg: /\.svg(?:[?#]|$)/i.test(src) || src.startsWith('data:image/svg'),
         src: src.split('/').pop()!.split('?')[0],
