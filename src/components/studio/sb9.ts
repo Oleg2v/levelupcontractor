@@ -25,7 +25,7 @@ function fit(s: State): string {
   if (projectSB9(s).ok) return '';
   const before = s.sqft;
   if (ok()) return `New home set to ${s.sqft.toLocaleString('en-US')} sq ft so everything fits this lot.`;
-  if (s.stories === 1 && s.beds > 0) {
+  if (s.stories === 1 && s.beds > 0 && s.baths >= 1.5) {
     s.stories = 2; s.sqft = Math.max(s.sqft, minArea(s) || s.sqft);
     if (ok()) return 'Switched the new home to 2 stories so it fits this lot.';
     s.stories = 1; s.sqft = before;
@@ -39,7 +39,7 @@ function fit(s: State): string {
 
 function blocked(t: State, key: string): string {
   let P = projectSB9(t);
-  if (!P.ok && t.stories === 1 && t.beds > 0 && key !== 'stories') {
+  if (!P.ok && t.stories === 1 && t.beds > 0 && t.baths >= 1.5 && key !== 'stories') {
     const t2: State = { ...t, stories: 2 };
     const m2 = minArea(t2);
     if (m2 !== null) { t2.sqft = m2; P = projectSB9(t2); }

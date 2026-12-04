@@ -39,7 +39,6 @@ export function detailLines(s: State, sol: Solution | null, P: Project | null): 
     const rooms: string[] = [];
     if (s.beds) rooms.push(`${pick('bedSize', s.bedSize).label} bedrooms`);
     if (hasPrimary(s)) rooms.push('primary suite');
-    if (sol && sol.floors.some((f) => f.rooms.some((r) => r.kind === 'flex'))) rooms.push('bonus office / flex room');
     if (rooms.length) lines.push(['Rooms', rooms.join(', ')]);
   }
   const layout = [`${pick('kitchen', kitchenOf(s)).label} kitchen`];

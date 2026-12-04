@@ -16,7 +16,7 @@ const T = 0.45;
 
 export const ftIn = (v: number) => { const i = Math.round(v * 12); return `${Math.floor(i / 12)}′${i % 12 ? ` ${i % 12}″` : ''}`; };
 export const esc = (t: unknown) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-const FILL: Record<string, string> = { bed: '#f3ebdf', flex: '#f1ece4', bath: '#e3ecee', half: '#e3ecee', laundry: '#e9e8e3', closet: '#ece8e1', wic: '#ece8e1', hall: '#f8f6f2' };
+const FILL: Record<string, string> = { bed: '#f3ebdf', bath: '#e3ecee', half: '#e3ecee', laundry: '#e9e8e3', closet: '#ece8e1', wic: '#ece8e1', hall: '#f8f6f2' };
 const n2 = (v: number) => +v.toFixed(2);
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -36,7 +36,7 @@ export function planSVG(level: Level, s: State): string {
   if (lay.hall) out.push(`<rect x="${lay.hall.x}" y="${lay.hall.z}" width="${lay.hall.w}" height="${lay.hall.d}" fill="${FILL.hall}"/>`);
 
   // furniture
-  for (const it of furnishFloor(lay, s, {})) {
+  for (const it of furnishFloor(lay, s, { entry: level.entry, shared: level.shared })) {
     if (!it.plan) continue;
     const r = it.planRect || it;
     things.push({ x: r.x, y: r.z, w: r.w, h: r.d });
@@ -119,7 +119,7 @@ export function planSVG(level: Level, s: State): string {
   };
   for (const r of lay.rooms as Room[]) {
     if (r.w < 3.2 || r.d < 3) continue;
-    const big = r.kind === 'bed' || r.kind === 'flex';
+    const big = r.kind === 'bed';
     const dim = (r.w >= 6 && r.d >= 5.5) ? `${ftIn(r.w)} × ${ftIn(r.d)}` : '';
     const name = r.kind === 'wic' ? 'WIC' : r.name;
     if ((r.kind === 'closet' || r.kind === 'wic') && r.w * r.d < 26) continue;

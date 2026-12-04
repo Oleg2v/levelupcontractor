@@ -14,7 +14,7 @@ import { typeTitle } from './summary';
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 export function normalize(s: State): State {
-  if (!TYPES[s.type]) s.type = 'detached';
+  if (!Object.hasOwn(TYPES, s.type)) s.type = 'detached'; // (own keys only: a link may say t=constructor)
   const t = TYPES[s.type];
   s.beds = clamp(Math.round(Number(s.beds)) || 0, 0, 4);
   s.baths = [0, 1, 1.5, 2, 2.5, 3].includes(Number(s.baths)) ? Number(s.baths) : 1;
@@ -23,7 +23,8 @@ export function normalize(s: State): State {
     s.baths = s.baths >= 1 ? 1 : 0;
   } else if (s.baths < 1) s.baths = 1;
   s.stories = s.stories === 2 ? 2 : 1;
-  if (!(s.type === 'detached' || s.type === 'sb9') || s.beds === 0) s.stories = 1;
+  // (two floors need a bedroom to put upstairs and a bathroom for each floor)
+  if (!(s.type === 'detached' || s.type === 'sb9') || s.beds === 0 || s.baths < 1.5) s.stories = 1;
   s.primary = !!s.primary;
   if (s.beds === 0 || s.baths < 1.5 || s.type === 'jadu') s.primary = false;
   if (!['cozy', 'standard', 'spacious'].includes(s.bedSize)) s.bedSize = 'standard';
@@ -59,6 +60,9 @@ export function blocked(key: string, v: unknown, s: State, site?: SiteRules): st
   if (key === 'kitchen' && s.type === 'jadu' && v !== 'kitchenette') return LEGAL_NOTES.jaduKitchen;
   if (key === 'beds' && s.type === 'jadu' && (v as number) > 1) return LEGAL_NOTES.jaduSize;
   if (key === 'stories' && v === 2 && s.beds === 0) return 'Add a bedroom first';
+  if (key === 'stories' && v === 2 && s.baths < 1.5) return 'Needs 1½ baths or more: one for each floor';
+  if (key === 'baths' && (v as number) < 1.5 && s.stories === 2) return 'A 2-story home needs 1½ baths or more';
+  if (key === 'beds' && v === 0 && s.stories === 2) return 'A 2-story home needs a bedroom';
   if (key === 'primary' && v && s.baths < 1.5) return 'Needs 1½ baths or more';
   if (!LAYOUT_KEYS.has(key) && !SITE_KEYS.has(key)) return '';
   const t = normalize({ ...s, opts: s.opts, [key]: v } as State);

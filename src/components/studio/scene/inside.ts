@@ -20,7 +20,7 @@ function openingCut(c: Ctx, o: Opening, W: number, D: number, y: number): void {
 export const insideKit: InsideKit = {
   level(c: Ctx, lv: Level, s: State): void {
     const { b } = c, lay = lv.lay!, y = lv.y;
-    for (const it of furnishFloor(lay, s, { ac: s.opts.ac })) {
+    for (const it of furnishFloor(lay, s, { ac: s.opts.ac, entry: lv.entry, shared: lv.shared })) {
       if (it.y >= CUT_H - 0.4) continue;                       // upper cabinets, mirrors: above the cut
       const hh = Math.min(it.h, CUT_H + 0.9 - it.y);           // tall things are cut a little above the walls
       if (it.m === 'glass') { b.box(it.x, y + it.y, it.z, it.w, Math.min(hh, CUT_H - it.y), it.d, 'showerGlass', { cast: false }); continue; }

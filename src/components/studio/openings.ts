@@ -5,7 +5,7 @@
  * Pure: no DOM, no three.js. Units are feet.
  */
 import type { State } from './data';
-import { SZ, clamp, type FloorLayout, type Side, type Solution } from './layout';
+import { SZ, STAIR_X, clamp, kitchenPlan, type FloorLayout, type Side, type Solution } from './layout';
 
 export type OpeningKind = 'door' | 'window' | 'slider' | 'garage';
 /** An opening in an outside wall: centered `at` along `side`, `w` wide, from `sill` up `h`. */
@@ -33,13 +33,13 @@ export interface Level {
   y: number;
   size: { W: number; D: number };
 }
-/** The kitchen's back-wall run: its length and the part left of the fridge. */
-export function kitchenRun(lay: FloorLayout) {
-  const k = lay.fl.kitchen!;
-  const runL = Math.max(4, Math.min(k === 'kitchenette' ? 8 : 12.5, lay.Wpub - 0.8));
-  return { k, runL, base: runL - 2.6 };
+/** The kitchen on a laid-out floor (see kitchenPlan). */
+export const kitchenRun = (lay: FloorLayout) => kitchenPlan(lay.fl, lay.Wpub, lay.Wpriv > 0, lay.Wpriv > 0 && !lay.hall);
+/** The inside stair's place on the floor: the run, and the landing at each end. */
+export function stairRect(lay: FloorLayout) {
+  const z1 = lay.D - SZ.landing, z0 = z1 - SZ.stairL;
+  return { x: 0, w: SZ.stairW, z0, z1 };
 }
-
 
 // ---- Windows and doors on the outside walls -----------------------------
 /** entry: where the front door is; shared: a side that touches the house. */
@@ -53,28 +53,32 @@ export function openingsFor(lay: FloorLayout, s: State, entry: Entry = 'none', s
       o.push({ side: 's', at: ex, w: 3, sill: 0, h: 7, kind: 'door' });
       b = ex - 2.3;
     }
-    if (fl.stair) a = Math.max(a, 4.4);
+    if (fl.stair) a = Math.max(a, STAIR_X + 0.3);
     const span = b - a;
     if (s.opts.slider && span >= 6.5) o.push({ side: 's', at: a + span / 2, w: Math.min(8, span - 0.4), sill: 0, h: 7, kind: 'slider' });
     else if (span >= 3.4) {
       const n = span >= 12 ? 2 : 1;
       for (let i = 0; i < n; i++) o.push({ side: 's', at: a + span * (i + 0.5) / n, w: Math.min(4.5, span / n - 1), sill: 2.5, h: 5, kind: 'window' });
     }
+    const { x0, base } = kitchenRun(lay);
     if (shared !== 'w') {
       if (entry === 'west') o.push({ side: 'w', at: D - 3, w: 3, sill: 0, h: 7, kind: 'door' });
-      const z1 = fl.kitchen === 'l' || fl.kitchen === 'island' ? 9.4 : 2.5, z2 = entry === 'west' ? D - 5.2 : fl.stair ? D - SZ.stairL - 0.4 : D - 1;
-      if (z2 - z1 >= 4) o.push({ side: 'w', at: (z1 + z2) / 2, w: Math.min(5, z2 - z1 - 1.4), sill: 2.5, h: 5, kind: 'window' });
+      // the side window starts past the kitchen's cabinets on that wall and ends before the stair or the side door
+      const z1 = fl.stair ? 1 : fl.kitchen === 'kitchenette' ? 2.6 : fl.kitchen === 'galley' ? 8.7 : 9.4;
+      const z2 = entry === 'west' ? D - 5.2 : fl.stair ? stairRect(lay).z0 - 0.5 : D - 1;
+      if (z2 - z1 >= 3.4) o.push({ side: 'w', at: (z1 + z2) / 2, w: Math.min(5, z2 - z1 - 1.4), sill: 2.5, h: 5, kind: 'window' });
     }
-    const { base } = kitchenRun(lay);
-    if (base >= 4) o.push({ side: 'n', at: base / 2, w: Math.min(4, base - 1.5), sill: 4, h: 3, kind: 'window' });
+    if (base >= 4) o.push({ side: 'n', at: x0 + base / 2, w: Math.min(4, base - 1.5), sill: 4, h: 3, kind: 'window' });
   } else if (fl.public === 'loft' && Wpub >= 3) {
-    o.push({ side: 's', at: Wpub / 2, w: Math.min(4.5, Wpub - 1.4), sill: 2.5, h: 5, kind: 'window' });
+    // upstairs: the front window sits beside the stair's rail, the side window lights the stair
+    const a = STAIR_X + 0.3, span = Wpub - 0.6 - a;
+    if (span >= 1.6) o.push({ side: 's', at: a + span / 2, w: Math.min(4.5, span - 0.2), sill: 2.5, h: 5, kind: 'window' });
     if (shared !== 'w') o.push({ side: 'w', at: D * 0.35, w: 4, sill: 2.5, h: 5, kind: 'window' });
   }
   for (const r of lay.rooms) {
     const cx = r.x + r.w / 2, cz = r.z + r.d / 2;
     const touchE = Math.abs(r.x + r.w - W) < 0.05;
-    if (r.kind === 'bed' || r.kind === 'flex') {
+    if (r.kind === 'bed') {
       o.push({ side: r.back === 's' ? 's' : 'n', at: cx, w: Math.min(r.primary ? 5 : 4, r.w - 2), sill: 3, h: 4.5, kind: 'window' });
       if (touchE && shared !== 'e') o.push({ side: 'e', at: cz, w: Math.min(4, r.d - 3), sill: 3, h: 4.5, kind: 'window' });
     } else if (r.kind === 'bath' || r.kind === 'half') {
