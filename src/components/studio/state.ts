@@ -10,6 +10,7 @@ import { AREAS, LEVELS, LOT_RANGE, SQFT_STEP, TYPES, defaultState, type Level, t
 import { LEGAL_NOTES } from './rules-notes';
 import { clamp, minArea } from './layout';
 import { typeTitle } from './summary';
+import { pick, type ChoiceKey } from './options';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -75,8 +76,8 @@ const andList = (xs: string[]) => (xs.length < 3 ? xs.join(' and ') : `${xs.slic
 /** Why `key` cannot be set to `v` right now ('' when it can). */
 export function blocked(key: string, v: unknown, s: State, site?: SiteRules): string {
   if (key === 'kitchen' && s.type === 'jadu' && v !== 'kitchenette') return LEGAL_NOTES.jaduKitchen;
-  if (key === 'beds' && s.type === 'jadu' && (v as number) > 1) return LEGAL_NOTES.jaduSize;
-  if (key === 'stories' && v === 2 && s.beds === 0) return 'Add a bedroom first';
+  if (key === 'beds' && s.type === 'jadu' && (v as number) > 1) return 'Doesn’t fit a JADU (500 sq ft or less)';
+  if (key === 'stories' && v === 2 && s.beds === 0) return 'Needs a bedroom';
   if (key === 'stories' && v === 2 && s.baths < 1.5) return 'Needs 1½ baths or more, one for each floor';
   if (key === 'baths' && (v as number) < 1.5 && s.stories === 2) return 'A 2-story home needs 1½ baths or more';
   if (key === 'beds' && v === 0 && s.stories === 2) return 'A 2-story home needs a bedroom';
@@ -88,6 +89,55 @@ export function blocked(key: string, v: unknown, s: State, site?: SiteRules): st
   if (m === null) return `Needs more than ${fmt(TYPES[s.type].max)} sq ft`;
   if (t.type === 'sb9' && site) { t.sqft = m; return site.blocked(t, key); }
   return '';
+}
+
+/** What a note calls options that are off, and whether that takes a plural verb. */
+function offWords(field: string, vs: unknown[]): [string, boolean] {
+  const n = vs.length, many = n > 1;
+  const labels = (key: ChoiceKey) => vs.map((v) => pick(key, v as string | number).label);
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  const a = (w: string) => `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`;
+  switch (field) {
+    case 'beds': {
+      if (vs.includes(0)) return [n === 1 ? 'A studio' : `A studio and ${andList(labels('beds').filter((l) => l !== 'Studio'))} bedrooms`, many];
+      return [`${andList(labels('beds'))} bedroom${many || vs[0] !== 1 ? 's' : ''}`, many || vs[0] !== 1];
+    }
+    case 'baths': return [`${andList(labels('baths'))} bath${many || vs[0] !== 1 ? 's' : ''}`, many || vs[0] !== 1];
+    case 'bathsJadu': return [vs[0] === 1 ? 'A private bath' : 'Sharing the house’s bath', false];
+    case 'stories': return [`${andList(labels('stories'))}`, many || vs[0] !== 1];
+    case 'bedSize': return [cap(`${andList(labels('bedSize').map((l) => l.toLowerCase()))} bedrooms`), true];
+    case 'kitchen': {
+      const ws = vs.map((v) => (v === 'full' ? 'full' : v === 'kitchenette' ? 'kitchenette' : pick('kitchen', v as string).label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())));
+      return [cap(many ? `${andList(ws)} kitchens` : ws[0] === 'kitchenette' ? 'a kitchenette' : `${a(ws[0])} kitchen`), many];
+    }
+    case 'laundry': return [many ? 'These laundry options' : vs[0] === 'room' ? 'A laundry room' : 'A stacked laundry closet', many];
+    case 'primary': return ['A primary suite', false];
+    case 'split': return [`The ${andList(labels('split'))} split${many ? 's' : ''}`, many];
+    case 'lot1': case 'lot2': {
+      const ws = labels(field).map((l) => l.replace(/ ADU$/, '').replace(/^(?!JADU)[A-Z]/, (c) => c.toLowerCase()));
+      return [many ? cap(`${andList(ws)} ADUs`) : cap(ws[0] === 'JADU' ? 'a JADU' : `${a(ws[0])} ADU`), many];
+    }
+    case 'sbAdu': {
+      const ws = labels('sbAdu').map((l) => (l === 'Studio' ? 'studio' : l.replace(' ', '-')));
+      return [cap(many ? `${andList(ws)} ADUs` : `${a(ws[0])} ADU`), many];
+    }
+    default: return ['This option', false];
+  }
+}
+
+/** One option's reason as a sentence with its subject: "Needs a bedroom" → "2 stories need a bedroom". */
+export function offLine(field: string, vs: unknown[], why: string): string {
+  const m = /^(Needs|Doesn’t) (.*)$/.exec(why);
+  if (!m) return why;
+  const [who, many] = offWords(field, vs);
+  return `${who} ${m[1] === 'Needs' ? (many ? 'need' : 'needs') : many ? 'don’t' : 'doesn’t'} ${m[2]}`;
+}
+
+/** The note under a field with options off: each reason once, with the options it switched off. */
+export function offNote(field: string, offs: [unknown, string][]): string {
+  const by = new Map<string, unknown[]>();
+  for (const [v, why] of offs) if (why) by.set(why, [...(by.get(why) || []), v]);
+  return Array.from(by, ([why, vs]) => `${offLine(field, vs, why)}.`).join(' ');
 }
 
 /**

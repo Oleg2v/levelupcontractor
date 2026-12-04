@@ -167,7 +167,7 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
     </div>
 
     <!-- Controls -->
-    <form class="cfg-panel" data-cfg-form novalidate aria-label="ADU options">
+    <form class="cfg-panel" data-cfg-form novalidate autocomplete="off" aria-label="ADU options">
       <div class="cfg-cap" aria-hidden="true"><span class="cfg-cap__grab"></span></div>
 
       <div class="cfg-panel__inner">
@@ -380,7 +380,7 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
           </p>
           <p class="cfg-total__caption">Ray will go over pricing for this exact design at your free consultation.</p>
           <div class="cfg-total__actions">
-            <a class="btn btn--accent cfg-total__cta" href={href('/contact-us/', '/#contact')} data-cfg-send data-magnetic="0.2" aria-haspopup="dialog" aria-controls="cfg-lead">
+            <a class="btn btn--accent cfg-total__cta" href={href('/contact-us/', '/#contact')} data-cfg-send data-replay data-magnetic="0.2" aria-haspopup="dialog" aria-controls="cfg-lead">
               <span class="btn__label">Get a price for this design</span>
               <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             </a>

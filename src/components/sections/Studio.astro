@@ -167,7 +167,7 @@ const cam: [string, string, string][] = [
     </div>
 
     <!-- Controls -->
-    <form class="cfg-panel st-panel" data-st-form novalidate aria-label="Design options">
+    <form class="cfg-panel st-panel" data-st-form novalidate autocomplete="off" aria-label="Design options">
       <div class="cfg-cap" aria-hidden="true"><span class="cfg-cap__grab"></span></div>
 
       <div class="cfg-panel__inner">
@@ -354,7 +354,7 @@ const cam: [string, string, string][] = [
           </p>
           <p class="cfg-total__caption">Ray will go over pricing for this exact design at your free in-person consultation.</p>
           <div class="st-total__actions">
-            <a class="btn btn--accent cfg-total__cta" href={href('/contact-us/', '/#contact')} data-st-send aria-haspopup="dialog" aria-controls="cfg-lead" data-magnetic="0.2">
+            <a class="btn btn--accent cfg-total__cta" href={href('/contact-us/', '/#contact')} data-st-send data-replay aria-haspopup="dialog" aria-controls="cfg-lead" data-magnetic="0.2">
               <span class="btn__label">Get a price for this design</span>
               <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             </a>
@@ -371,7 +371,7 @@ const cam: [string, string, string][] = [
 
   <!-- Phones: the design and the button stay in reach while the options scroll -->
   <div class="st-bar" data-st-bar>
-    <p class="st-bar__text"><strong data-st-spec>{spec}</strong><span>Typical timeline <span data-st-months>{months}</span></span></p>
+    <p class="st-bar__text"><strong data-st-spec>{spec}</strong><span><span class="st-bar__long">Typical timeline</span><span class="st-bar__short">Timeline</span> <span data-st-months>{months}</span></span></p>
     <button class="btn btn--accent st-bar__cta" type="button" data-st-send aria-haspopup="dialog" aria-controls="cfg-lead">
       <span class="btn__label">Get a price</span>
     </button>

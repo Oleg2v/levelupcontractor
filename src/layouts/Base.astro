@@ -377,7 +377,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
 
         var taps = [];
         var keep = function (e) {
-          var t = e.target && e.target.closest && e.target.closest('button, [role="tab"]');
+          var t = e.target && e.target.closest && e.target.closest('button, [role="tab"], [data-replay]');
           if (t) { taps.push([t, performance.now(), w.scrollY]); e.preventDefault(); }
         };
         d.addEventListener('click', keep, true);

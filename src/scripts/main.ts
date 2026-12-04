@@ -129,13 +129,25 @@ function armBlocks() {
       add(el, () => load().then((m) => new Promise<unknown>((resolve) => ready.then(() => resolve(run(() => m.init(el)))))));
     }
   });
+  const setUp = new Set<Element>();
   for (const [block, setups] of blocks) {
     let started: Promise<unknown> | null = null;
     // (through the `ready` queue: blocks that arrive together still set up one per task)
-    const go = () => (started ??= new Promise((resolve) => ready.then(() => resolve(Promise.all(setups.map((s) => Promise.resolve(run(s)).catch(console.error)))))));
+    const go = () => (started ??= new Promise((resolve) => ready.then(() => resolve(Promise.all(setups.map((s) => Promise.resolve(run(s)).catch(console.error)))))).then(() => setUp.add(block)));
     whenNear(block, go, '150% 0px');
     setUpNow.set(block, go);
   }
+  // A link that a block's script turns into something else (data-replay: the ADU section's "Get a
+  // price" opens its form): tapped before the block is set up, it waits for it, then runs again.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.<HTMLElement>('[data-replay]');
+    if (!a) return;
+    const block = blockOf(a), go = setUpNow.get(block);
+    if (!go || setUp.has(block)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void go().then(() => a.isConnected && a.click());
+  }, true);
 }
 
 /** Resolves after the next frame has been rendered (its style and layout done). */

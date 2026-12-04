@@ -16,11 +16,11 @@
 import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen, tweenNumber } from '../../scripts/motion';
 import { whenNear, yieldToMain } from '../../scripts/lazy';
 import { initLeadForm } from '../configurator/form';
-import { glTier, placeIndicators, roll, touchRange } from '../configurator/widgets';
+import { earlyChoices, glTier, placeIndicators, roll, touchRange } from '../configurator/widgets';
 import type { State } from './data';
 import { TYPES } from './data';
 import { kitchenOf, minArea, solve } from './layout';
-import { blocked, change, resize, startState } from './state';
+import { blocked, change, offLine, offNote, resize, startState } from './state';
 import { bathLabel, bedLabel, roomLine, sectionExtras, shortTitle, timeline, typeTitle } from './summary';
 import { detailLines, finishLine } from './details';
 import { encode } from './codec';
@@ -153,15 +153,16 @@ export function initLite(root: HTMLElement) {
     for (const name of CHECKED) {
       const list = inputs(name);
       if (list[0].closest<HTMLElement>('[hidden]')) continue;
-      const reasons: string[] = [];
+      const offs: [unknown, string][] = [];
       for (const inp of list) {
         const v = name === 'kitchen' ? (inp.value === 'full' ? 'l' : 'kitchenette') : Number(inp.value);
         const why = inp.checked ? '' : blocked(KEY[name] || name, v, s);
+        const as = name === 'kitchen' ? inp.value : v; // (the section's kitchens are "Kitchenette" and "Full")
         inp.disabled = !!why;
-        inp.closest('label')!.title = why;
-        if (why && !reasons.includes(why)) reasons.push(why);
+        inp.closest('label')!.title = why && offLine(name, [as], why);
+        if (why) offs.push([as, why]);
       }
-      note(KEY[name] || name, reasons[0] || '');
+      note(KEY[name] || name, offNote(name, offs));
     }
     const laundry = box('laundry');
     const why = laundry.checked ? '' : blocked('laundry', 'closet', s);
@@ -363,6 +364,7 @@ export function initLite(root: HTMLElement) {
   );
 
   // ---- start ----
+  const replayEarly = earlyChoices(root);
   form.setAttribute('autocomplete', 'off');
   paint({ instant: true });
   setMode(false);
@@ -371,6 +373,7 @@ export function initLite(root: HTMLElement) {
   groups.forEach((g) => ro.observe(g));
   document.fonts?.ready.then(() => placeIndicators(groups, true));
   void checkOptions();
+  replayEarly();
 
   if (/[?&]studio-debug\b/.test(location.search)) {
     (window as unknown as Record<string, unknown>).__aduLite = {

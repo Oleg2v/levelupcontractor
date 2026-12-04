@@ -11,14 +11,14 @@
 import { idle, yieldToMain } from '../../scripts/lazy';
 import { reducedMotion } from '../../scripts/motion';
 import { initLeadForm } from '../configurator/form';
-import { glTier, placeIndicators, touchRange } from '../configurator/widgets';
+import { earlyChoices, glTier, placeIndicators, touchRange } from '../configurator/widgets';
 import { AREAS, LOT_RANGE, PACKAGES, TYPES, defaultState, type Area, type Extra, type State } from './data';
 import { CHOICES, SPECS } from './options';
 import { LEGAL_NOTES, RULES } from './rules';
 import { kitchenOf, minArea, solve, type Solution } from './layout';
 import { levelsFor, type Level } from './openings';
 import { projectFor, type Project } from './site';
-import { LAYOUT_KEYS, SITE_KEYS, blocked, change, resize } from './state';
+import { LAYOUT_KEYS, SITE_KEYS, blocked, change, offLine, offNote, resize } from './state';
 import { maxHome, sb9Rules } from './sb9';
 import { roomLine, timeline, typeTitle } from './summary';
 import { detailLines, extraLabel, finishLine, specLine } from './details';
@@ -54,6 +54,7 @@ export function initStudio(root: HTMLElement) {
   const groups = $$('[data-st-group]');
   const fields = new Map($$('[data-st-field]').map((el) => [el.dataset.stField!, el]));
   const inputs = (name: string) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`));
+  const replayEarly = earlyChoices(root);
 
   // ---- the design ----
   const link = decode(location.search);
@@ -223,20 +224,21 @@ export function initStudio(root: HTMLElement) {
       if (!checked || !shown[name as FieldId]) { if (checked) note(name, ''); continue; }
       if (performance.now() - t0 > 8) { await yieldToMain(); t0 = performance.now(); }
       if (run !== checkRun) return;
-      const reasons: string[] = [];
+      const offs: [unknown, string][] = [];
       for (const inp of inputs(name)) {
-        const why = inp.checked ? '' : blocked(key, NUM.has(key) ? Number(inp.value) : inp.value, s, sb9Rules);
+        const v = NUM.has(key) ? Number(inp.value) : inp.value;
+        const why = inp.checked ? '' : blocked(key, v, s, sb9Rules);
         inp.disabled = !!why;
-        inp.closest('label')!.title = why;
-        if (why && !reasons.includes(why)) reasons.push(why);
+        inp.closest('label')!.title = why && offLine(name, [v], why);
+        if (why) offs.push([v, why]);
       }
-      note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : reasons.length ? `Some options are off: ${/^[A-Z][a-z]/.test(reasons[0]) ? reasons[0].charAt(0).toLowerCase() + reasons[0].slice(1) : reasons[0]}.` : '');
+      note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : offNote(name, offs));
     }
     if (run !== checkRun) return;
     const primary = inputs('primary')[0];
     const why = s.primary ? '' : blocked('primary', true, s, sb9Rules);
     primary.disabled = !!why;
-    note('primary', why ? `${why}.` : '');
+    note('primary', offNote('primary', [[true, why]]));
   }
 
   // ---- summary ----
@@ -493,9 +495,23 @@ export function initStudio(root: HTMLElement) {
     });
   }
 
-  // Phones: the bar shows while the studio is on screen and the summary's own button is not.
-  let inStudio = false, atCta = false;
-  function showBar() { bar.classList.toggle('is-on', inStudio && !atCta && !leadOpen); }
+  // Phones: the bar shows while the studio is on screen and the summary's own button is not,
+  // and only once the view's own buttons (Outside/Inside/Plan, Day/Dusk) are above it.
+  let inStudio = false, atCta = false, clear = false;
+  function showBar() { bar.classList.toggle('is-on', inStudio && clear && !atCta && !leadOpen); }
+  let tabsSeen: IntersectionObserver | null = null;
+  const watchTabs = () => {
+    tabsSeen?.disconnect();
+    tabsSeen = new IntersectionObserver((es) => {
+      const e = es[es.length - 1];
+      clear = e.boundingClientRect.bottom <= (e.rootBounds ? e.rootBounds.bottom : innerHeight - bar.offsetHeight) + 1;
+      showBar();
+    }, { rootMargin: `0px 0px -${Math.ceil(bar.offsetHeight)}px 0px`, threshold: [0, 1] });
+    tabsSeen.observe($('.st-tabs'));
+  };
+  watchTabs();
+  let barH = bar.offsetHeight;
+  window.addEventListener('resize', () => { if (bar.offsetHeight !== barH) { barH = bar.offsetHeight; watchTabs(); } }, { passive: true });
   new IntersectionObserver((es) => { inStudio = es[es.length - 1].isIntersecting; showBar(); }).observe(root);
   new IntersectionObserver((es) => { atCta = es[es.length - 1].isIntersecting; showBar(); }, { rootMargin: '0px 0px -72px 0px' }).observe($('[data-st-total] [data-st-send]'));
 
@@ -540,6 +556,7 @@ export function initStudio(root: HTMLElement) {
   const gl = glTier();
   if (gl !== 'none') void idle(600).then(load3d);
   else no3d();
+  replayEarly();
 
   if (/[?&]studio-debug\b/.test(location.search)) {
     (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get stage() { return stage; }, shareUrl, set deliver(fn: typeof deliver) { deliver = fn; } };

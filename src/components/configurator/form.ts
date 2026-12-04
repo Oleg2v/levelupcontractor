@@ -168,7 +168,10 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
     lockScroll(false);
     fitKeyboard();
     opts.onOpenChange?.(false);
-    trigger?.focus({ preventScroll: true });
+    // (the control that opened it may only be shown again on the next frame, as the studio's bar)
+    const back = trigger;
+    back?.focus({ preventScroll: true });
+    if (back && document.activeElement !== back) requestAnimationFrame(() => { if (back.isConnected && !isOpen) back.focus({ preventScroll: true }); });
     closeTimer = window.setTimeout(() => {
       root.hidden = true;
       if (!doneView.hidden && !doneWhileClosed) reset();

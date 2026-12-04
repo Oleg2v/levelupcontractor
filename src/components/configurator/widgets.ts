@@ -87,6 +87,24 @@ export function glTier(): 'gpu' | 'soft' | 'none' {
   }
 }
 
+/**
+ * Choices made while the scripts were still loading (radios and checkboxes work without them):
+ * read before the first paint resets the form to the design, replayed once the listeners are in.
+ * (The forms carry autocomplete="off", so a restored page brings no stale choices here.)
+ */
+export function earlyChoices(root: HTMLElement): () => void {
+  const changed = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"], input[type="checkbox"]'))
+    .filter((i) => i.name && i.checked !== i.defaultChecked && (i.type === 'checkbox' || i.checked))
+    .sort((a, b) => Number(b.name === 'type') - Number(a.name === 'type')); // (the type first: it resets the rest)
+  return () => {
+    for (const i of changed) {
+      if (i.disabled) continue;
+      i.checked = i.type === 'checkbox' ? !i.defaultChecked : true;
+      i.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+}
+
 /* ---------- Range slider under a finger ---------- */
 
 /**
