@@ -28,7 +28,7 @@ async function checkRooms(page) {
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }, { width: 568, height: 320 }]) {
       const touch = viewport.width < 600;
       const page = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch });
       await page.addInitScript({ path: path.resolve(__dirname, '../fakegpu.js') });
@@ -36,7 +36,7 @@ async function checkRooms(page) {
       await page.goto(base + '/design-your-adu/?a=1200&ba=2.5&bs=c&sh=t&l=r&r=s&f=lell&x=dkoal&v=in&studio-debug');
       await page.waitForFunction(() => window.__studio?.stage?.frames && !window.__studio.stage.revealPending);
       await checkRooms(page);
-      if (touch) {
+      if (touch && viewport.height > viewport.width) {
         await page.evaluate(() => {
           const view = document.querySelector('.st-view');
           window.__lenis.scrollTo(view.getBoundingClientRect().top + scrollY + 100, { immediate: true, force: true });
@@ -44,9 +44,17 @@ async function checkRooms(page) {
         await checkRooms(page);
       }
       if (viewport.width === 320) {
-        for (const size of [{ width: 390, height: 844 }, viewport]) {
+        for (const size of [{ width: 390, height: 844 }, viewport, { width: 568, height: 320 }, viewport]) {
           await page.setViewportSize(size);
           await page.waitForFunction(width => window.__studio.stage.w === width && !window.__studio.stage.raf, size.width);
+          if (size.width > size.height) {
+            // On short landscape phones the viewer scrolls normally. Bring it back into view
+            // after rotating a portrait page that was already scrolled beneath the header.
+            await page.evaluate(() => {
+              const view = document.querySelector('.st-view');
+              window.__lenis.scrollTo(view.getBoundingClientRect().top + scrollY, { immediate: true, force: true });
+            });
+          }
           await checkRooms(page);
         }
       }

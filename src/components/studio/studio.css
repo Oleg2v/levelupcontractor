@@ -365,6 +365,9 @@ html:not(.js) .st-loading { display: none; }
   .st-panel summary { scroll-margin-top: calc(var(--cfg-view-h) + 2.5rem); }
 }
 @media (max-width: 639px) and (max-height: 540px) and (orientation: landscape) {
+  /* This viewer scrolls with the page, so its room labels can use the full drawing height. */
+  .st[data-st-view='in'] { --cfg-view-h: max(54svh, 26rem); }
+  .st[data-st-view='in'] .st-hint { display: none; }
   .st-panel summary { scroll-margin-top: calc(var(--nav-h) + 1rem); }
 }
 
