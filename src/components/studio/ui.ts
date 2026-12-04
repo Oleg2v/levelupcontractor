@@ -278,18 +278,42 @@ export function initStudio(root: HTMLElement) {
   // (a turned phone, a resized window: the text keeps its size on screen)
   new ResizeObserver(() => { if (view === 'plan' && !planEl.hidden) renderPlan(); }).observe(planEl);
 
-  let levelsSig = '';
+  // The floor pills scroll sideways when they do not fit (an SB 9 project on a phone): the edge
+  // that hides more fades out, and the chosen pill is scrolled into the row.
+  let levelsSig = '', levelsCur = -1;
+  const tabLabel = (n: string) => n.replace(/^New home · /, 'Home · ');
+  function levelEdges() {
+    const max = levelsEl.scrollWidth - levelsEl.clientWidth;
+    levelsEl.classList.toggle('is-l', max > 1 && levelsEl.scrollLeft > 1);
+    levelsEl.classList.toggle('is-r', max > 1 && levelsEl.scrollLeft < max - 1);
+  }
+  levelsEl.addEventListener('scroll', levelEdges, { passive: true });
   function refreshViewer() {
     root.dataset.stView = view;
     planEl.hidden = view !== 'plan';
     canvas.style.visibility = view === 'plan' ? 'hidden' : '';
     const list = tabs(), cur = tabIndex();
-    const sig = `${list.join('|')}#${cur}`;
+    const sig = list.join('|');
     if (sig !== levelsSig) {
       levelsSig = sig;
+      levelsCur = -1;
       levelsEl.hidden = list.length < 2;
       stageEl.classList.toggle('has-levels', list.length > 1);
-      levelsEl.innerHTML = list.length > 1 ? list.map((n, i) => `<button type="button" class="st-pill" data-st-tab="${i}" aria-pressed="${i === cur}">${esc(n)}</button>`).join('') : '';
+      levelsEl.innerHTML = list.length > 1 ? list.map((n, i) => `<button type="button" class="st-pill" data-st-tab="${i}" aria-pressed="false">${esc(tabLabel(n))}</button>`).join('') : '';
+      levelsEl.scrollLeft = 0;
+    }
+    if (cur !== levelsCur && list.length > 1) {
+      levelsCur = cur;
+      for (const b of levelsEl.children) b.setAttribute('aria-pressed', String(Number((b as HTMLElement).dataset.stTab) === cur));
+      const on = levelsEl.children[cur] as HTMLElement | undefined;
+      const max = levelsEl.scrollWidth - levelsEl.clientWidth;
+      if (on && max > 1) {
+        // (clear of the faded edge)
+        const fade = 40, x = on.offsetLeft;
+        const left = Math.min(Math.max(levelsEl.scrollLeft, x + on.offsetWidth + fade - levelsEl.clientWidth), Math.max(0, x - fade));
+        if (Math.abs(left - levelsEl.scrollLeft) > 1) levelsEl.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      }
+      levelEdges();
     }
     avoidCache = null;
   }
@@ -323,7 +347,7 @@ export function initStudio(root: HTMLElement) {
       .map((r) => ({ x: r.left - o.left - 4, y: r.top - o.top - 4, w: r.width + 8, h: r.height + 8 }));
     return avoidCache;
   }
-  new ResizeObserver(() => { avoidCache = null; placeIndicators(groups, true); }).observe(stageEl);
+  new ResizeObserver(() => { avoidCache = null; placeIndicators(groups, true); levelEdges(); }).observe(stageEl);
 
   // ---- events: the panel ----
   form.addEventListener('submit', (e) => e.preventDefault());
@@ -379,8 +403,6 @@ export function initStudio(root: HTMLElement) {
       if (!P) level = i; else if (view === 'plan') ptab = i; else mlevel = i;
       need = 'all';
       if (!raf) raf = requestAnimationFrame(flush);
-      // the pills are drawn again: keep the keyboard where it was
-      requestAnimationFrame(() => levelsEl.querySelector<HTMLElement>(`[data-st-tab="${i}"]`)?.focus({ preventScroll: true }));
     }
     const cam = b.dataset.stCamBtn;
     if (cam && stage) {

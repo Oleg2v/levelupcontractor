@@ -42,7 +42,14 @@ html:not(.js) .st-loading { display: none; }
 .st-tabs .cfg-seg__face { padding: 0 0.8rem; min-width: 0; font-size: 0.875rem; }
 .st-tabs i { font-style: normal; }
 .st-tabs input:disabled + .cfg-seg__face { opacity: 0.4; }
-.st-levels { grid-area: levels; justify-self: start; display: flex; gap: 0.35rem; max-width: 100%; margin-bottom: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+.st-levels { grid-area: levels; justify-self: start; position: relative; display: flex; gap: 0.35rem; max-width: 100%; margin-bottom: 0.5rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.st-levels::-webkit-scrollbar { display: none; }
+/* (more pills past an edge: that edge fades out; a masked row no longer blurs what is behind it,
+   so its pills get a denser glass) */
+.st-levels.is-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+.st-levels.is-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+.st-levels.is-l.is-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+.st-levels:is(.is-l, .is-r) .st-pill:not([aria-pressed='true']) { background: rgb(24 24 24 / 0.88); }
 .st-levels[hidden] { display: none; }
 .st-pill {
   flex: none;
@@ -255,7 +262,8 @@ html:not(.js) .st-loading { display: none; }
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.6rem var(--gutter) calc(0.6rem + env(safe-area-inset-bottom));
-  background: rgb(17 17 17 / 0.94);
+  /* (opaque: the choices scroll underneath, and their labels showed through the bar's text) */
+  background: #111;
   box-shadow: 0 -1px 0 var(--c-line-dark-strong);
   color: var(--c-on-dark);
   visibility: hidden;
