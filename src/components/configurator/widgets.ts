@@ -1,7 +1,7 @@
 /**
  * Small widgets the "Design your ADU" section and the full studio (/design-your-adu/) share:
  * the rolling word, the sliding indicator of a segmented control or a card group, the range
- * slider under a finger, and the WebGL check. Markup and styles: Configurator.astro,
+ * slider under a finger, and the WebGL check. Markup and styles: Configurator.astro, Studio.astro,
  * configurator.css.
  */
 import { gsap, EASE, DUR } from '../../scripts/motion';
@@ -33,27 +33,10 @@ export function roll(el: HTMLElement, text: string, instant: boolean) {
 
 /* ---------- Shared sliding indicator ---------- */
 
-export function placeIndicator(group: HTMLElement, instant = false) {
-  const ind = group.querySelector<HTMLElement>(':scope > .cfg-ind');
-  const face = group.querySelector<HTMLInputElement>('input:checked')?.closest('label');
-  if (!ind || !face) return;
-  if (!face.offsetWidth) return; // hidden (display:none) — try again on resize
-  const first = !group.classList.contains('is-ready');
-  if (instant || first) group.classList.add('is-instant');
-  ind.style.setProperty('--x', `${face.offsetLeft}px`);
-  ind.style.setProperty('--y', `${face.offsetTop}px`);
-  ind.style.setProperty('--w', `${face.offsetWidth}px`);
-  ind.style.setProperty('--h', `${face.offsetHeight}px`);
-  if (instant || first) {
-    void ind.offsetWidth;
-    group.classList.add('is-ready');
-    group.classList.remove('is-instant');
-  }
-}
-
 /**
- * The same for many groups at once: every size is read first, then every indicator is moved,
- * so the browser lays the panel out once however many groups there are.
+ * Moves the sliding indicator of each group under its checked option. Every size is read first,
+ * then every indicator is moved, so the browser lays the panel out once however many groups
+ * there are. A hidden group is skipped (placed again on resize).
  */
 export function placeIndicators(groups: Iterable<HTMLElement>, instant = false) {
   const jobs: { group: HTMLElement; ind: HTMLElement; box: [number, number, number, number]; snap: boolean }[] = [];
@@ -75,10 +58,6 @@ export function placeIndicators(groups: Iterable<HTMLElement>, instant = false) 
   if (!snapped.length) return;
   void snapped[0].ind.offsetWidth;
   for (const { group } of snapped) { group.classList.add('is-ready'); group.classList.remove('is-instant'); }
-}
-
-export function webglAvailable(): boolean {
-  return glTier() !== 'none';
 }
 
 /**

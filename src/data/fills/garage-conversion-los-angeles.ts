@@ -18,7 +18,7 @@ export const fill: ServiceFill = {
   // 02 Why us: H2 r5, standfirst r6, rows r7 split at the colon, prose r8 (its s2 held)
   why: { title: 5, lead: 6, rows: { list: 7 }, prose: [8] },
   // 03 Design your ADU: the homepage's 3D studio, on the garage conversion
-  studio: { start: 'garage', after: 'why-us' },
+  studio: { start: 'conversion', after: 'why-us' },
   // 04 Services: H2 r9, standfirst r10 (its lead-in trimmed), three rows: H3 r11/r13/r15 + r12/
   // r14/r16 (row 3 links to the ADU page, as r16's own link does)
   services: {

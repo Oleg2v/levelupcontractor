@@ -330,6 +330,7 @@ html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   background: rgb(245 245 243 / 0.045);
   box-shadow: inset 0 0 0 1px var(--c-line-dark);
 }
+.cfg-seg[hidden] { display: none; }
 .cfg-seg__opt { position: relative; display: block; }
 .cfg-seg__opt input,
 .cfg-card input,
@@ -432,11 +433,7 @@ html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   padding: 0.25rem var(--gutter) calc(3.5rem + env(safe-area-inset-bottom));
 }
 
-html.rv .cfg [data-cfg-in] { opacity: 0; }
-.reveal-off [data-cfg-in] { opacity: 1 !important; transform: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  html.rv .cfg [data-cfg-in] { opacity: 1 !important; transform: none !important; }
-}
+/* (the controls' entrance is set up by the script, only while they are below the screen) */
 
 .cfg-field {
   display: block;
@@ -566,12 +563,13 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
   background:
     radial-gradient(rgb(0 0 0 / 0.07) 0.6px, transparent 0.9px) 0 0 / 4px 4px,
     radial-gradient(rgb(255 255 255 / 0.35) 0.6px, transparent 0.9px) 2px 2px / 5px 5px,
-    #e7dfd1;
+    #e5e0d5;
 }
+.cfg-swatch--essential .cfg-swatch__frame { background: #f2f1ec; box-shadow: 0 0 0 2px var(--cfg-surface), inset 0 0 0 1px rgb(0 0 0 / 0.25); }
 .cfg-swatch--signature .cfg-swatch__wall {
   background:
-    repeating-linear-gradient(90deg, transparent 0 6px, rgb(0 0 0 / 0.2) 6px 7px, rgb(255 255 255 / 0.35) 7px 8px),
-    #d9d3c7;
+    repeating-linear-gradient(90deg, transparent 0 6px, rgb(0 0 0 / 0.16) 6px 7px, rgb(255 255 255 / 0.4) 7px 8px),
+    #e9e5dc;
 }
 .cfg-swatch--luxe .cfg-swatch__wall {
   background:
@@ -799,7 +797,11 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
   white-space: nowrap;
 }
 .cfg-total__caption { margin-top: 1.4rem; max-width: 30rem; font-size: 1.0625rem; line-height: 1.5; color: var(--c-on-dark); }
-.cfg-total__cta { width: 100%; min-height: 3.5rem; margin-top: 1.25rem; }
+.cfg-total__cta { width: 100%; min-height: 3.5rem; }
+.cfg-total__actions { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
+.cfg-total__studio { min-height: 3rem; gap: 0.6rem; }
+.cfg-total__studio .icon { width: 1.125rem; height: 1.125rem; }
+.cfg-total__fine { margin-top: 1rem; max-width: 30rem; font-size: 0.8125rem; line-height: 1.5; color: var(--c-on-dark-2); }
 
 /* ==========================================================================
    Desktop
@@ -834,6 +836,7 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
   .cfg-seg--glass .cfg-seg__face { padding: 0 1.1rem; }
   .cfg-poster { padding-bottom: 0; }
   .cfg-total__cta { width: auto; padding-inline: 2rem; }
+  .cfg-total__actions { justify-content: start; } /* (one column as wide as the longer button) */
 }
 
 /* No WebGL: the poster stays, lighting toggle has nothing to light. */

@@ -94,7 +94,7 @@ export interface ServiceFill {
   };
   /** Design your ADU (spec 3.3, 4.0): the homepage's 3D studio, starting on `start`, right after
    *  the chapter `after` (ADU: Services; Garage: Why us) */
-  studio?: { start: 'detached' | 'garage'; after: 'why-us' | 'services' };
+  studio?: { start: 'detached' | 'conversion'; after: 'why-us' | 'services' };
   /** Before & after: their H2 and the pairs, stacked; or the build sequence (Room additions,
    *  spec 3.3.1: 4:3 frames in build order); `link`: "See all {N} photos" closes the chapter
    *  (once the sub-gallery is built) when the page has no Gallery chapter */

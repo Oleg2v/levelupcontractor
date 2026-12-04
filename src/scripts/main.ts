@@ -25,7 +25,6 @@ import { yieldToMain, whenNear, idle } from './lazy';
 import { sectionsShown } from './sections-css';
 import { initHero } from '../components/hero/hero';
 import { initServices } from '../components/services/services';
-import { initConfigurator } from '../components/configurator/ui';
 import { initCompare } from '../components/work/compare';
 import { initGallery } from '../components/work/gallery';
 import { initProcess } from '../components/process/process';
@@ -54,7 +53,6 @@ const blockOf = (el: Element): Element => el.closest(BLOCK) ?? el;
  * task); the ones that wait on `ready` again inside start one more task later, as they always did.
  */
 const behaviors: Array<[string, Init]> = [
-  ['[data-cfg]', (el) => ready.then(() => initConfigurator(el))],
   ['[data-compare]', (el) => ready.then(() => initCompare(el))],
   ['[data-gallery]', (el) => ready.then(() => initGallery(el))],
   ['[data-pr]', (el) => initProcess(el)],

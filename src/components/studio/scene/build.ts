@@ -360,9 +360,12 @@ export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside'
   const topY = top.y + WALL_H;
   let roofTop = topY;
   if (!inside) {
-    if (s.type === 'jadu') roofTop = roof(c, -houseW(W), W, D, topY, 'gable', { house: true });
-    else if (s.type === 'conversion') roofTop = roof(c, 0, W, D, topY, 'gable');
-    else roofTop = roof(c, 0, W, D, topY, s.roof, { skylights: s.opts.skylights ? top.lay : null, solar: s.opts.solar });
+    // (a JADU is under the house's roof and a conversion keeps the garage's: their roof style is
+    // fixed, but the skylights and the solar panels chosen for them still go on it)
+    const extras = { skylights: s.opts.skylights ? top.lay : null, solar: s.opts.solar };
+    if (s.type === 'jadu') roofTop = roof(c, -houseW(W), W, D, topY, 'gable', { house: true, ...extras });
+    else if (s.type === 'conversion') roofTop = roof(c, 0, W, D, topY, 'gable', extras);
+    else roofTop = roof(c, 0, W, D, topY, s.roof, extras);
   }
   site(c, s, sol, L, inside, cutAt);
 

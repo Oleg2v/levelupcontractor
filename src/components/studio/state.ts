@@ -6,7 +6,7 @@
  * Pure. The SB 9 lot checks are passed in by the full studio (see ./sb9.ts), so the homepage
  * section does not load them.
  */
-import { AREAS, LEVELS, LOT_RANGE, SQFT_STEP, TYPES, type Level, type State } from './data';
+import { AREAS, LEVELS, LOT_RANGE, SQFT_STEP, TYPES, defaultState, type Level, type State, type TypeId } from './data';
 import { LEGAL_NOTES } from './rules-notes';
 import { clamp, minArea } from './layout';
 import { typeTitle } from './summary';
@@ -41,6 +41,19 @@ export function normalize(s: State): State {
   if (!['detached', 'attached', 'none'].includes(s.lot2)) s.lot2 = 'detached';
   for (const a of AREAS) if (!LEVELS.includes(s[a])) s[a] = 'signature';
   s.pkg = AREAS.every((a) => s[a] === s.fx) ? s.fx : 'custom';
+  return s;
+}
+
+const OWN_SIZE: TypeId[] = ['jadu', 'conversion', 'two', 'sb9'];
+
+/**
+ * The design a "Design your ADU" section starts on: the studio's default design, on `type` (a
+ * garage conversion with one bedroom, the usual for a two-car garage).
+ */
+export function startState(type: TypeId = 'detached'): State {
+  const s = defaultState();
+  if (type === 'conversion') s.beds = 1;
+  if (type !== s.type) change(s, 'type', type);
   return s;
 }
 
@@ -82,7 +95,9 @@ export function change(s: State, key: string, v: unknown, site?: SiteRules): str
   (s as unknown as Record<string, unknown>)[key] = v;
   if (key === 'type' && v !== prevType) {
     const t = TYPES[s.type] || TYPES.detached;
-    if (s.sqft < t.min || s.sqft > t.max || ['jadu', 'conversion', 'two', 'sb9'].includes(prevType) || v === 'sb9' || v === 'two') s.sqft = t.def;
+    // (a garage, a part of the house, two ADUs, a lot split: their size is their own, so going
+    // to or from one starts at its usual size, not at the size of what was there before)
+    if (s.sqft < t.min || s.sqft > t.max || OWN_SIZE.includes(prevType) || OWN_SIZE.includes(s.type)) s.sqft = t.def;
     if (v === 'sb9') { s.beds = Math.max(s.beds, 3); s.baths = Math.max(s.baths, 2); s.stories = 2; }
   }
   if (key === 'pkg') for (const a of AREAS) s[a] = v as Level;

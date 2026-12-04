@@ -34,6 +34,11 @@ export interface StageOpts {
 interface Tag { el: HTMLSpanElement; p: Vector3; kind: LabelKind; w: number; h: number; shown: boolean; tf: string }
 
 const THETA0 = 0.62, PHI_OUT = 1.2, PHI_IN = 0.62;
+/** The sky behind the canvas (.cfg-sky in configurator.css), painted under a still of the view. */
+const SKY: Record<Mode, [number, string][]> = {
+  day: [[0, '#b9c6cb'], [0.46, '#dcd9cd'], [0.72, '#efdcbd'], [1, '#d8c7a8']],
+  dusk: [[0, '#171b29'], [0.38, '#2b2a41'], [0.64, '#6b4553'], [0.84, '#c9764a'], [1, '#3a2a25']],
+};
 const PRIORITY: Record<LabelKind, number> = { adu: 0, lot: 1, room: 2, house: 3, small: 4 };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const LAMPS = 2;
@@ -248,11 +253,26 @@ export class Stage {
     if (!this.frames++) this.o.onReady?.();
   }
 
-  /** A still of the current view (for the lead form). */
+  /**
+   * A still of the current view (for the lead form), at most 960 px wide. The canvas is
+   * transparent where the sky is (the page's sky shows through it), so the sky is painted under it.
+   */
   snapshot(): string {
     if (!this.built) return '';
     this.draw();
-    try { return this.o.canvas.toDataURL('image/jpeg', 0.82); } catch { return ''; }
+    try {
+      const src = this.o.canvas, k = Math.min(1, 960 / src.width);
+      const out = document.createElement('canvas');
+      out.width = Math.round(src.width * k); out.height = Math.round(src.height * k);
+      const x = out.getContext('2d');
+      if (!x || !out.width || !out.height) return '';
+      const g = x.createLinearGradient(0, 0, 0, out.height);
+      for (const [at, c] of SKY[this.mode]) g.addColorStop(at, c);
+      x.fillStyle = g;
+      x.fillRect(0, 0, out.width, out.height);
+      x.drawImage(src, 0, 0, out.width, out.height);
+      return out.toDataURL('image/jpeg', 0.85);
+    } catch { return ''; }
   }
 
   // ---------- labels (HTML pills that follow 3D points) ----------

@@ -55,7 +55,7 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
   const formView = root.querySelector<HTMLElement>('[data-cfg-lead-form-view]')!;
   const doneView = root.querySelector<HTMLElement>('[data-cfg-lead-done]')!;
   const shot = root.querySelector<HTMLElement>('[data-cfg-lead-shot]')!;
-  const img = root.querySelector<HTMLImageElement>('[data-cfg-lead-img]')!;
+  let img: HTMLImageElement | null = null; // the picture of the design, made on first use
   const fields = Array.from(form.querySelectorAll<HTMLInputElement>('input[name]'));
   const ms = (token: string) => (reducedMotion() ? 0 : parseFloat(getComputedStyle(root).getPropertyValue(token)) * 1000 || 0);
 
@@ -124,7 +124,16 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
     setText('[data-cfg-lead-extras]', summary.extras);
     setText('[data-cfg-lead-months]', summary.months);
     shot.hidden = !summary.image;
-    if (summary.image) img.src = summary.image;
+    if (summary.image) {
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.dataset.cfgLeadImg = '';
+        shot.append(img);
+      }
+      img.src = summary.image;
+    }
 
     root.hidden = false;
     panel.scrollTop = 0;
