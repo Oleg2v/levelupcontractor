@@ -1,0 +1,21 @@
+.lp-model-host { position:relative; isolation:isolate; overflow:hidden; background:#d9d6ce; }
+.lp-model-canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
+.lp-model-canvas:active {cursor:grabbing;}
+.lp-drawing {position:absolute; inset:0; pointer-events:none; overflow:hidden; color:#302e29; font-family:'DM Sans',sans-serif; }
+.lp-drawing.lp-tilt::before {content:"";position:absolute;inset:0;backdrop-filter:blur(1.1px); mask-image:radial-gradient(ellipse at center,transparent 53%,black 100%);}
+.lp-drawing svg {width:100%;height:100%;position:absolute;inset:0;overflow:hidden;}
+.lp-drawing path {fill:none;stroke:#39362e;stroke-width:1;opacity:.67;}
+.lp-drawing .lp-leaders {stroke-width:.8;opacity:.55;}
+.lp-tag {position:absolute;top:0;left:0;opacity:0;white-space:nowrap;line-height:1.1;font-size:11px;font-weight:550;letter-spacing:.01em;transition:opacity .18s; font-variant-numeric:tabular-nums; }
+.lp-house {background:#fffdf6f2;border:1px solid #6f695f55;padding:6px 10px;border-radius:24px;box-shadow:0 2px 12px #2920150c;}
+.lp-setback,.lp-dimension {font-size:10px; background:#fffaf0ed;padding:3px 5px; border-radius:2px;}
+.lp-setback {color:#684628;}
+.lp-scale,.lp-north {position:absolute;bottom:17px;font-size:10px;font-weight:650;letter-spacing:.07em;line-height:1;text-shadow:0 0 5px #faf8f3;}
+.lp-scale {left:53px;display:flex;align-items:baseline;gap:6px;}
+.lp-scale i {display:block;height:4px;border:1px solid currentColor;border-top:0;}
+.lp-north {left:17px;bottom:14px;width:22px;height:28px;display:grid;place-items:center;}
+.lp-north span {font-size:9px;align-self:start;}
+.lp-north i {position:absolute;bottom:0;width:9px;height:16px;background:linear-gradient(90deg,#383630 50%,#a29d92 50%);clip-path:polygon(50% 0,100% 100%,50% 73%,0 100%);transform:rotate(var(--north,0));}
+.lp-height-tip {position:absolute;padding:6px 9px;background:#fffdf6;border-radius:4px;font-size:12px;pointer-events:none;color:#3c342e;z-index:2;}
+@media(max-width:650px) { .lp-tag {font-size:10px;} .lp-house {padding:4px 7px;} .lp-dimension,.lp-setback {font-size:9px;} }
+@media(prefers-reduced-motion:reduce) { .lp-tag {transition-duration:.15s;} }
