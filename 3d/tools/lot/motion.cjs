@@ -30,7 +30,9 @@ async function drag(page, target, invalid = false) {
       const p = stage.project(x, y, z);
       return { x: host.x + p.x, y: host.y + p.y };
     }
-    return [client(pose.x, pose.y, stories * 9), client(target[0], target[1], 0)];
+    const start = client(pose.x, pose.y, stories * 9);
+    const [gx, gy] = stage.unproject(start.x, start.y);
+    return [start, client(gx + target[0] - pose.x, gy + target[1] - pose.y, 0)];
   }, target);
   await page.mouse.move(points[0].x, points[0].y);
   await page.mouse.down();
@@ -45,7 +47,10 @@ const scenarios = {
   arrival: page => load(page, readLot('typical')),
   'drag-limit': async page => {
     const { x, y } = await page.evaluate(() => window.__lot.state.pose);
-    await drag(page, [x + 16, y + 6]);
+    await drag(page, [x - 6, y + 1]);
+    const at = await page.evaluate(() => window.__lot.state);
+    assert(at.fit.fits && at.fit.clearances.side < 4.65 && Math.abs(at.pose.x - x) > 3,
+      'Drag must slide along the four-foot band');
   },
   'invalid-return': async page => {
     await drag(page, [0, 45], true);
@@ -65,6 +70,16 @@ const scenarios = {
     await page.evaluate(() => window.__lot.view('orbit'));
   },
   sun: page => sweep(page, '#lot-time', [0.2, 0.32, 0.45, 0.6, 0.77, 0.9]),
+};
+
+// The timing check includes an actual orbit gesture. Software GL can attest only to pixels.
+if (realGpu) scenarios.orbit = async page => {
+  const box = await page.locator('#lot-adu').boundingBox();
+  const y = box.y + box.height * .25;
+  await page.mouse.move(box.x + box.width * .2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .72, y + 20, { steps: 45 });
+  await page.mouse.up();
 };
 
 function difference(a, b) {
@@ -103,6 +118,17 @@ async function run(browser, size) {
   try {
     await visit(page);
     await page.waitForFunction(() => window.__lot?.load);
+    if (realGpu) {
+      await load(page, readLot('typical'));
+      const gpu = await page.evaluate(() => {
+        const gl = window.__lot.stage.renderer.getContext();
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      });
+      assert(gpu && !/swiftshader|llvmpipe|software/i.test(gpu), 'REAL_GPU requires hardware acceleration. Detected ' + gpu);
+      console.log('Hardware renderer:', gpu);
+      await visit(page);
+    }
     const viewport = page.viewportSize();
     const cdp = await context.newCDPSession(page);
     let capture = null;
@@ -110,8 +136,8 @@ async function run(browser, size) {
       if (capture) capture.push(Buffer.from(frame.data, 'base64'));
       cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {});
     });
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1,
-      maxWidth: viewport.width, maxHeight: viewport.height });
+    const screencast = { format: 'jpeg', quality: 85, everyNthFrame: 1,
+      maxWidth: viewport.width, maxHeight: viewport.height };
     await page.evaluate(() => {
       window.__frameTimes = [];
       const tick = t => { window.__frameTimes.push(t); requestAnimationFrame(tick); };
@@ -123,26 +149,39 @@ async function run(browser, size) {
     for (const [name, action] of Object.entries(scenarios)) {
       if (only.length && !only.includes(name)) continue;
       // Each action begins in a known state even when selected in isolation.
-      if (name !== 'arrival') await load(page, readLot('typical'));
       if (name !== 'arrival') {
+        await load(page, readLot('typical'));
+        // Begin the sunlight recording at morning so a monotonic sweep cannot
+        // look like an afternoon → morning → afternoon reversal to the A–B–A test.
+        if (name === 'sun') await sweep(page, '#lot-time', [.2]);
         const settled = path.join(out, 'settled');
         fs.mkdirSync(settled, { recursive: true });
         await screenshot(page, path.join(settled, name + '.png'));
       }
       capture = [];
+      await cdp.send('Page.startScreencast', screencast);
       await page.evaluate(() => { window.__frameTimes.length = 0; });
       await action(page);
+      const inputFrames = realGpu ? await page.evaluate(() => window.__frameTimes.slice()) : [];
       await pause(1000);
-      const final = path.join(out, 'settled');
-      fs.mkdirSync(final, { recursive: true });
-      await screenshot(page, path.join(final, name + '-end.png'));
+      // Wait for the GPU command queue before reading the final composited frame.
+      await page.evaluate(() => {
+        window.__lot.stage.renderer.getContext().finish();
+        window.__lot.stage.invalidate();
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
       await pause(350);
+      await cdp.send('Page.stopScreencast');
       const frames = capture;
       capture = null;
+      // Screencast backpressure can drop the last presentation on software GL.
+      // Read that final surface directly, so rollback and other settled states are measured.
+      const last = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85, fromSurface: true });
+      frames.push(Buffer.from(last.data, 'base64'));
       const canvas = await page.locator('#lot-adu').boundingBox();
       const row = await analyze(frames, canvas, viewport, path.join(out, name));
       if (realGpu) {
-        const timing = await page.evaluate(() => window.__frameTimes.slice(1).map((t, i) => t - window.__frameTimes[i]));
+        const timing = inputFrames.slice(1).map((t, i) => t - inputFrames[i]);
         timing.sort((a, b) => a - b);
         row.long = timing.filter(ms => ms > 50).length;
         row.medianFps = 1000 / timing[Math.floor(timing.length / 2)];
@@ -150,12 +189,14 @@ async function run(browser, size) {
       report.push({ name, ...row });
       console.log(size, name, JSON.stringify(row));
     }
-    await cdp.send('Page.stopScreencast');
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ size, realGpu, report, errors }, null, 2));
     assert.deepEqual(errors, []);
     for (const row of report) {
       assert(row.frames >= 3 && !row.flicker.length && !row.blank.length, row.name);
-      if (realGpu) assert(!row.cuts.length && (row.name === 'arrival' || !row.long), row.name);
+      if (realGpu) {
+        assert(!row.cuts.length && (row.name === 'arrival' || !row.long), row.name);
+        if (['orbit', 'drag-limit'].includes(row.name)) assert(row.medianFps >= 58, row.name + ' median fps below target');
+      }
     }
   } finally { await context.close(); }
 }

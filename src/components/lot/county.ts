@@ -37,7 +37,9 @@ function addressKey(value: string) {
 async function assessorSuggestions(text: string, signal?: AbortSignal) {
   const tokens = text.trim().match(/^(\d{1,7})\s+(?:(?:N|S|E|W|NE|NW|SE|SW)\s+)?([A-Za-z0-9]{3,})/i);
   if (!tokens) return [];
-  const where = "SitusHouseNo='" + tokens[1] + "' AND SitusStreet LIKE '" + tokens[2].toUpperCase() + "%'";
+  // SitusAddress has an index; searching its leading characters avoids scanning the assessor roll.
+  const prefix = addressKey(tokens[0]);
+  const where = "SitusAddress LIKE '" + prefix + "%'";
   const rows = await read<{ features: Feature[] }>(parcels + '/query', { where, outFields: 'AIN,SitusFullAddress,CENTER_LAT,CENTER_LON,CENTER_X,CENTER_Y',
     returnGeometry: 'false', resultRecordCount: '12' }, signal);
   return rows.features.flatMap(f => {

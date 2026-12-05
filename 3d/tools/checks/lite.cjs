@@ -2,30 +2,47 @@
 // start state, 3D going live, type/roof/baths rules, dusk, turning, the studio link, the lead
 // sheet with the snapshot, console, overflow. Screenshots: shots/lite-<page>-<vp>-<step>.png
 const { chromium } = require('playwright');
-const OUT = process.env.OUT || require('path').join(__dirname, '..', '..', '.cache', 'shots') + '/';
+const path = require('node:path');
+const fakeGpu = path.join(__dirname, '..', 'fakegpu.js');
+const OUT = process.env.OUT || path.join(__dirname, '..', '..', '.cache', 'shots') + '/';
 require('fs').mkdirSync(OUT, { recursive: true });
 const BASE = process.env.BASE || 'http://127.0.0.1:4399';
 const PAGES = [['home', '/'], ['adu', '/adu-contractor-los-angeles/'], ['garage', '/garage-conversion-los-angeles/']];
 const only = process.argv[2];
 const fails = [];
 const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? '  ok ' : '  FAIL'} ${msg}`); };
+// Use the site's scroll controller after its deferred section CSS has established real bounds.
+async function scrollTo(page, selector, center = false) {
+  await page.evaluate(([selector, center]) => {
+    const box = document.querySelector(selector).getBoundingClientRect();
+    window.__lenis.resize();
+    window.__lenis.scrollTo(scrollY + box.top - (center ? (innerHeight - box.height) / 2 : 0), { immediate: true, force: true });
+  }, [selector, center]);
+}
+
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(/^https/.test(BASE) ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
+  const browser = await chromium.launch({ channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(/^https/.test(BASE) ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
   for (const [vp, w, h, mobile] of [['m', 390, 844, true], ['d', 1440, 900, false]]) {
     if (only && only !== vp) continue;
     for (const [name, url] of PAGES) {
       console.log(`== ${name} ${vp}`);
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+      await ctx.addInitScript({ path: fakeGpu });
       const page = await ctx.newPage();
       const logs = [];
       page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/ReadPixels|GPU stall/.test(m.text())) logs.push(m.type() + ': ' + m.text()); });
       page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
       await page.goto(BASE + url + '?studio-debug', { waitUntil: 'load' });
-      await page.waitForTimeout(600);
-      // scroll down to the section in steps, like a person
+      // The first wheel wakes the deferred shell. Measuring before Lenis is ready
+      // reads the placeholder height and can scroll past the actual configurator.
+      await page.mouse.wheel(0, 100);
+      await page.waitForFunction(() => window.__lenis);
       const top = await page.evaluate(() => document.getElementById('design-your-adu').getBoundingClientRect().top + scrollY);
-      for (let y = 0; y < top; y += h * 0.8) { await page.mouse.wheel(0, h * 0.8); await page.waitForTimeout(120); }
-      await page.evaluate((t) => window.scrollTo(0, t), top);
+      for (let y = h * .8; y < top; y += h * .8) {
+        await page.evaluate(y => window.__lenis.scrollTo(y, { immediate: true, force: true }), y);
+        await page.waitForTimeout(120);
+      }
+      await scrollTo(page, '#design-your-adu');
       await page.waitForFunction(() => window.__aduLite, null, { timeout: 15000 });
       const live = await page.waitForSelector('#design-your-adu .cfg-view.is-live', { timeout: 40000 }).then(() => true, () => false);
       ok(live, '3D view goes live');
@@ -39,8 +56,10 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
       // controls visible (not left hidden by the entrance)
       const hiddenIn = await page.evaluate(() => [...document.querySelectorAll('#design-your-adu [data-cfg-in]')].filter((el) => getComputedStyle(el).opacity !== '1').length);
       // (scroll the panel into view first so the entrance runs)
-      await page.evaluate(() => document.querySelector('#design-your-adu [data-cfg-form]').scrollIntoView({ block: 'start' }));
-      await page.waitForTimeout(1500);
+      await scrollTo(page, '#design-your-adu [data-cfg-form]');
+      // A loaded compositor may deliver the last entrance frame after a wall-clock delay.
+      await page.waitForFunction(() => [...document.querySelectorAll('#design-your-adu [data-cfg-in]')]
+        .every(el => getComputedStyle(el).opacity === '1'), null, { timeout: 6000 }).catch(() => {});
       const hiddenAfter = await page.evaluate(() => [...document.querySelectorAll('#design-your-adu [data-cfg-in]')].filter((el) => getComputedStyle(el).opacity !== '1').length);
       ok(hiddenAfter === 0, `controls shown after scrolling to them (hidden before: ${hiddenIn}, after: ${hiddenAfter})`);
 
@@ -61,7 +80,7 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
         };
       });
       ok(j.type === 'jadu' && j.aduHidden && !j.jaduHidden && j.roofDisabled && /house/.test(j.roofNote || ''), `JADU: baths groups swap, roof locked ("${j.roofNote}"), chip "${j.chip}", ${j.sqft} sq ft, extras "${j.extras}"`);
-      await page.evaluate(() => document.querySelector('#design-your-adu [data-cfg-view]').scrollIntoView({ block: "start" }));
+      await scrollTo(page, '#design-your-adu [data-cfg-view]');
       await page.waitForTimeout(900);
       await sec.screenshot({ path: `${OUT}lite-${name}-${vp}-jadu.png` });
 
@@ -72,7 +91,7 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
       await page.waitForTimeout(900);
       const d = await page.evaluate(() => ({ roof: window.__aduLite.state.roof, kitchen: window.__aduLite.state.kitchen, mode: document.querySelector('#design-your-adu [data-cfg-view]').dataset.mode, link: window.__aduLite.link }));
       ok(d.roof === 'flat' && d.kitchen === 'kitchenette' && d.mode === 'dusk' && /m=d/.test(d.link), `detached, flat roof, kitchenette, dusk → ${d.link}`);
-      await page.evaluate(() => document.querySelector('#design-your-adu [data-cfg-view]').scrollIntoView({ block: 'start' }));
+      await scrollTo(page, '#design-your-adu [data-cfg-view]');
       await page.waitForTimeout(700);
       // turn the model by dragging
       const cb = await page.evaluate(() => { const r = document.querySelector('#design-your-adu [data-cfg-canvas]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
@@ -84,7 +103,7 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
       await sec.screenshot({ path: `${OUT}lite-${name}-${vp}-dusk.png` });
 
       // the lead sheet with the snapshot
-      await page.evaluate(() => document.querySelector('#design-your-adu [data-cfg-send]').scrollIntoView({ block: 'center' }));
+      await scrollTo(page, '#design-your-adu [data-cfg-send]', true);
       await page.waitForTimeout(400);
       await page.click('#design-your-adu [data-cfg-send]');
       await page.waitForTimeout(1200);
@@ -120,4 +139,5 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); console.log(`${cond ? ' 
   }
   await browser.close();
   console.log(fails.length ? `\n${fails.length} FAILED:\n- ${fails.join('\n- ')}` : '\nall passed');
+  if (fails.length) process.exitCode = 1;
 })();

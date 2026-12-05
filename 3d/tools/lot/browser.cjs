@@ -11,7 +11,7 @@ const viewports = process.env.VP ? [process.env.VP] : ['1440x900', '390x844'];
 const readLot = name => JSON.parse(fs.readFileSync(path.join(fixtures, name + '.json'), 'utf8'));
 
 async function launch() {
-  return chromium.launch({ args: realGpu ? ['--enable-gpu', '--ignore-gpu-blocklist'] :
+  return chromium.launch({ channel: 'chromium', args: realGpu ? ['--enable-gpu', '--ignore-gpu-blocklist'] :
     ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 }
 
@@ -56,12 +56,11 @@ async function load(page, lot, settle = true) {
 }
 
 // CDP captures the actual compositor output without a scroll or animation freeze.
+const captureSessions = new WeakMap();
 async function screenshot(page, file) {
   await page.evaluate(() => window.__lot?.stage?.invalidate());
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
-    fs.writeFileSync(file, Buffer.from(data, 'base64'));
-  } finally { await cdp.detach(); }
+  if (!captureSessions.has(page)) captureSessions.set(page, await page.context().newCDPSession(page));
+  const { data } = await captureSessions.get(page).send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+  fs.writeFileSync(file, Buffer.from(data, 'base64'));
 }
 module.exports = { screenshot, base, cache, fixtures, readLot, realGpu, viewports, launch, setup, visit, load };

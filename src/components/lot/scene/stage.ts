@@ -5,12 +5,13 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { glTier } from '../../configurator/widgets';
 import { RULES } from '../../studio/rules';
 import { DUR, reducedMotion } from '../../../scripts/motion';
-import type { LotData, Pt } from '../data';
+import { contains, residential, type LotData, type Pt } from '../data';
 import { centerOf, distance } from '../edges';
 import { daylightSun } from '../sun';
-import { buildBlock, inside } from './block';
+import { buildBlock } from './block';
+import { clearView } from './sightline';
+import type { Pose, Dims } from '../fit';
 import { annotations, type Dimension } from './labels';
-import './scene.css';
 
 const RAD=Math.PI/180;
 type View='orbit'|'top';
@@ -54,7 +55,7 @@ export function createStage(host:HTMLElement,data:LotData) {
   const house=block.house;
   if(house) {
     const {sqft,yearBuilt}=data.lot.house;
-    const name=data.manual?'House':'Your house';
+    const name=data.manual?'House':residential(data)?'Your house':'Main building';
     labels.add({point:centerOf(house.ring),height:house.height??14,kind:'house',
       text:[name,sqft?`${sqft.toLocaleString('en-US')} sq ft`:'',yearBuilt?`built ${yearBuilt}`:''].filter(Boolean).join(' · ')});
   }
@@ -104,7 +105,7 @@ export function createStage(host:HTMLElement,data:LotData) {
     return {radius:hi,phi:angle,theta:orientation,look};
   }
   let tween:{start:number;duration:number;from:T.Spherical;to:T.Spherical;look:T.Vector3;end:T.Vector3}|null=null;
-  let mapLocked=false, pulseStart:number|null=null;
+  let mapLocked=false, userCamera=false, pulseStart:number|null=null;
   function invalidate() { if(!disposed&&!frameId) frameId=requestAnimationFrame(render); }
   function refreshShadow(){ renderer.shadowMap.needsUpdate=true;invalidate(); }
   function view(name:View,immediate=false) {
@@ -119,6 +120,13 @@ export function createStage(host:HTMLElement,data:LotData) {
     const to=new T.Spherical(d.radius,d.phi,from.theta+delta);
     tween={start:performance.now(),duration:immediate?0:(reduced?150:600),from,to,look:controls.target.clone(),end:d.look};
     if(immediate) updateTween(performance.now());invalidate();
+  }
+  function framePlan(pose:Pose,dims:Dims) {
+    if(userCamera || mode==='top' || mapLocked) return;
+    const bearing=theta-root.rotation.y;
+    const next=clearView(data,pose,dims,bearing,polar,modelView('orbit').radius);
+    if(Math.abs(next.yaw-bearing)<.001 && next.polar===polar) return;
+    theta=next.yaw+root.rotation.y;polar=next.polar;view('orbit');
   }
   function focusParcel(index:number) {
     const ring=data.neighbors[index];
@@ -172,8 +180,8 @@ export function createStage(host:HTMLElement,data:LotData) {
   }
   function pickLot(clientX:number,clientY:number) {
     const p=unproject(clientX,clientY);
-    if(inside(...p,data.lot.rings[0]))return -1;
-    const i=data.neighbors.findIndex(r=>inside(...p,r));
+    if(contains(p,data.lot.rings[0]))return -1;
+    const i=data.neighbors.findIndex(r=>contains(p,r));
     return i===-1?-2:i;
   }
   function setSun(azimuthDeg:number,elevationDeg:number) {
@@ -226,9 +234,11 @@ export function createStage(host:HTMLElement,data:LotData) {
   }
   const listen=new AbortController(), opts={signal:listen.signal};
   const onChange=()=>invalidate();
-  const onStart=()=>{tween=null;mapLocked=false;interrupt();};
+  const onStart=()=>{tween=null;mapLocked=false;userCamera=true;interrupt();};
   controls.addEventListener('change',onChange);controls.addEventListener('start',onStart);
-  host.addEventListener('pointerdown',interrupt,opts);
+  const planner=host.closest<HTMLElement>('#lot-planner')??host;
+  planner.addEventListener('pointerdown',interrupt,{...opts,capture:true});
+  planner.addEventListener('wheel',interrupt,{...opts,passive:true});
   window.addEventListener('keydown',interrupt,opts);
   canvas.addEventListener('webglcontextrestored',refreshShadow,opts);
   const tip=document.createElement('span');tip.className='lp-height-tip';tip.hidden=true;host.append(tip);
@@ -250,13 +260,18 @@ export function createStage(host:HTMLElement,data:LotData) {
     canvas.addEventListener('pointerleave',()=>{tip.hidden=true;},opts);
   }
   const obs=new ResizeObserver(resize);obs.observe(host);resize();
-  const day=daylightSun(new Date(),data.location?.lat??34.19,data.location?.lon??-118.48,.57);
+  const day=daylightSun(new Date(),data.location?.lat??34.20,data.location?.lon??-118.49,.58);
   setSun(Math.atan2(day.east,day.north)/RAD,Math.asin(day.up)/RAD);
   root.updateMatrixWorld(true);
   if(reduced) canvas.animate([{opacity:0},{opacity:1}],{duration:150});
   function dispose() {
+    if(disposed) return;
     disposed=true;finishIntro();cancelAnimationFrame(frameId);listen.abort();obs.disconnect();callbacks.clear();
-    controls.dispose();
+    controls.dispose();canvas.remove();tip.remove();labels.layer.remove();
+    // Paint the replacement UI before blocking on a slow GL driver's resource teardown.
+    setTimeout(releaseGpu,0);
+  }
+  function releaseGpu() {
     const mats=new Set<T.Material>();
     root.traverse(obj=>{
       if(obj instanceof T.Mesh || obj instanceof T.LineSegments) {
@@ -264,12 +279,14 @@ export function createStage(host:HTMLElement,data:LotData) {
       }
     });
     for(const m of mats)m.dispose();
-    sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove();tip.remove();labels.layer.remove();
+    sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();
   }
   return {host,scene,root,camera,renderer,controls,ready,dispose,project,unproject,pickLot,matchMap,focusParcel,pulseParcel,
-    view,interrupt,invalidate,setSun,
+    view,interrupt,invalidate,setSun,framePlan,
     setDimensions(d:Dimension[]){labels.setDimensions(d);invalidate();},
-    selectBuilding(index:number|null){block.selectBuilding(index);invalidate();},
+    selectBuilding(index:number|null,immediate=false){
+      block.selectBuilding(index);if(immediate) block.updateTint(performance.now()+300);invalidate();
+    },
     onFrame(callback:(time:number)=>void){callbacks.add(callback);invalidate();return ()=>{callbacks.delete(callback);};},
   };
 }

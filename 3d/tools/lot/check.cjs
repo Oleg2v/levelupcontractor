@@ -14,24 +14,31 @@ async function readState(page) {
       return el.getClientRects().length && style.visibility !== 'hidden' && Number(style.opacity) > .5;
     }).map(el => ({ text: el.textContent, rect: el.getBoundingClientRect().toJSON() }));
     return { pose: state.pose, fit: state.fit, size: state.size, text, labels,
+      authority: document.querySelector('#lot-permit').textContent,
+      source: document.querySelector('#lot-source').textContent,
       live: document.querySelector('#lot-live').textContent, calls: stage.renderer.info.render.calls };
   });
 }
 
-async function keyboard(page, before) {
-  const target = page.locator('#lot-adu');
-  await target.focus();
-  // Auto-placement often sits on a limit. At least one inward move must be possible when fitted.
-  for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
-    await page.keyboard.press(key);
-    const after = await readState(page);
-    if (Math.hypot(after.pose.x - before.pose.x, after.pose.y - before.pose.y) > .01) {
-      assert(after.live.trim(), 'Keyboard movement must update the live status');
-      return;
+async function keyboard(page, name, before) {
+  // On the tight fixture establish a fitting footprint before testing a one-foot move.
+  if (!before.fit.fits) {
+    await page.evaluate(() => window.__lot.set('size', 400));
+    if (!(await readState(page)).fit.fits) {
+      const position = page.locator('#lot-fit-action');
+      await position.waitFor();
+      await position.evaluate(el => el.click());
+      await page.waitForFunction(() => window.__lot.state.fit.fits);
     }
   }
-  assert(!before.fit.fits, 'None of the four arrow keys moved a fitting ADU');
-  assert(before.live.trim(), 'A blocked move needs an accessible explanation');
+  const start = await readState(page);
+  await page.locator('#lot-adu').focus();
+  const key = ['typical', 'large', 'burbank', 'tight'].includes(name) ? 'ArrowDown' : 'ArrowUp';
+  await page.keyboard.press(key);
+  const after = await readState(page);
+  const moved = Math.hypot(after.pose.x - start.pose.x, after.pose.y - start.pose.y);
+  assert(Math.abs(moved - 1) < .01 && after.fit.fits, 'A one-foot keyboard nudge must remain valid');
+  assert.match(after.live, /feet from/i, 'Keyboard live status must announce the clearances');
 }
 
 function assertLabels(labels, viewport) {
@@ -67,6 +74,9 @@ async function run(browser, size) {
         assert(state.text.includes(lot.lot.area.toLocaleString('en-US')), 'Visible recorded lot area');
         assert(state.text.includes(String(lot.lot.house.yearBuilt)), 'Visible year');
         assert(state.text.includes(lot.lot.house.sqft.toLocaleString('en-US')), 'Visible living area');
+        assert.equal(state.authority, name === 'burbank' ? 'City of Burbank' : 'LADBS');
+        assert.match(state.source, /County of Los Angeles public records/);
+        assert.match(state.source, /2020/);
         assert.match(state.live, state.fit.fits ? /fits/i : /fit/i);
         for (const kind of ['side', 'rear', 'house']) {
           const ft = state.fit.clearances[kind];
@@ -77,7 +87,7 @@ async function run(browser, size) {
         }
         assert(state.calls > 0 && state.calls < 60, 'Draw calls ' + state.calls);
         assertLabels(state.labels, page.viewportSize());
-        await keyboard(page, state);
+        await keyboard(page, name, state);
         report.push({ name, fit: state.fit.fits, clearances: state.fit.clearances, calls: state.calls });
       } catch (err) {
         report.push({ name, error: err.message });

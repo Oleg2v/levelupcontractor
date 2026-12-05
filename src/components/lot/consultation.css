@@ -1,0 +1,10 @@
+#lot-lead { display:grid; gap:.35rem; padding:1rem 0; }
+#lot-lead button, #lot-lead a { min-height:44px; display:grid; place-items:center; font:600 .9rem var(--f-heading); cursor:pointer; }
+#lot-lead button { background:#292b26; color:white; border-radius:6px; border:0; }
+#lot-lead a { color:#363931; text-decoration:underline; text-underline-offset:4px; }
+.lot-dialog { position:fixed; margin:auto; inset:0; max-height:90dvh; width:min(530px,94vw); border:0; background:var(--c-graphite-2); color:var(--c-on-dark); border-radius:14px; padding:0; overscroll-behavior:contain; }
+.lot-dialog::backdrop {background:#1e211ec9;}
+.lot-dialog .cs-card {padding:clamp(22px,4vw,42px);}
+.lot-dialog .lot-close {position:absolute; z-index:2; right:10px; top:10px; width:44px; height:44px; border:0; background:transparent; color:white; font-size:26px; cursor:pointer;}
+.lot-plan-preview {display:flex; align-items:center; gap:15px; margin:20px 0; font-size:14px; line-height:1.45;}
+.lot-plan-preview img {object-fit:cover; width:38%; height:auto; border-radius:5px;}

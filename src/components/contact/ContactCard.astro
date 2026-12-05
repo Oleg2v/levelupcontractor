@@ -1,0 +1,134 @@
+---
+/** Shared consultation card, including the original Zoho field definitions and demo receipt. */
+import { href } from '../../data/routes';
+import { textHtml } from '../../data/holds';
+import type { ContactSheetProps } from './sheet';
+
+type Props = Pick<ContactSheetProps, 'heading' | 'form' | 'steps' | 'page'>;
+const { heading, form, steps, page } = Astro.props;
+
+// — Their Zoho fields, in their order, labelled in the homepage's sentence case ("Here..." trimmed:
+//   spec 9). A field their form no longer has fails the build. —
+interface FieldSpec {
+  zoho: string;
+  name: string;
+  type: 'text' | 'tel' | 'email' | 'textarea';
+  autocomplete?: string;
+  inputmode?: 'tel' | 'email';
+}
+const SPECS: FieldSpec[] = [
+  { zoho: 'First Name', name: 'first_name', type: 'text', autocomplete: 'given-name' },
+  { zoho: 'Last Name', name: 'last_name', type: 'text', autocomplete: 'family-name' },
+  { zoho: 'Phone', name: 'phone', type: 'tel', autocomplete: 'tel', inputmode: 'tel' },
+  { zoho: 'Email', name: 'email', type: 'email', autocomplete: 'email', inputmode: 'email' },
+  { zoho: 'Describe Your Project Here...', name: 'message', type: 'textarea' },
+];
+const sentenceCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+const fields = SPECS.map((spec) => {
+  const z = form.fields.find((f) => f.label === spec.zoho);
+  if (!z) throw new Error(`ContactSheet: their form has no "${spec.zoho}" field`);
+  return { ...spec, label: sentenceCase(spec.zoho.replace(/\s*Here\.\.\.$/, '')), required: z.required, id: `cs-${spec.name.replace(/_/g, '-')}` };
+});
+const pairs = [fields.slice(0, 2), fields.slice(2, 4)];
+const message = fields[4];
+const consent = form.fields.find((f) => f.type === 'checkbox');
+if (!consent?.text) throw new Error('ContactSheet: their form has no SMS consent text');
+// (their links to the legal pages, once those pages are built; until then the words stay text)
+const consentLinks = (consent.links ?? []).map((l) => ({ ...l, href: href(l.href, '') })).filter((l) => l.href);
+const consentHtml = textHtml(consent.text, consentLinks);
+const hidden = [
+  ...(form.hiddenFields ?? []).map((h) => ({ name: h.label.toLowerCase().replace(/\W+/g, '_'), value: h.value })),
+  { name: 'page', value: page },
+];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+// the roof over step 01: bottom, middle, top chevron (the order they draw in)
+const roof = ['M1 11 L7 7 L13 11', 'M1 8 L7 4 L13 8', 'M1 5 L7 1 L13 5'];
+---
+<section class="cs-card" id="contact" aria-labelledby="contact-title" data-init="contact-sheet">
+  <h2 class="cs-card__title" id="contact-title" tabindex="-1">{heading}</h2>
+  <slot />
+  <form class="cs-form" action="#contact" method="get" novalidate data-cs-form>
+    {pairs.map((pair) => (
+      <div class="cs-form__pair">
+        {pair.map((f) => (
+          <div class="cs-field">
+            <label class="cs-field__label" for={f.id}>
+              {f.label}
+              {f.required && <span class="cs-field__req" aria-hidden="true">*</span>}
+              {f.required && <span class="sr-only"> Required</span>}
+            </label>
+            <div class="cs-field__control">
+              <input
+                class:list={['cs-field__input', { tnum: f.type === 'tel' }]}
+                id={f.id}
+                name={f.name}
+                type={f.type}
+                autocomplete={f.autocomplete}
+                inputmode={f.inputmode}
+                enterkeyhint="next"
+                autocapitalize={f.type === 'text' ? 'words' : 'off'}
+                spellcheck="false"
+                maxlength={f.type === 'tel' ? 20 : 120}
+                aria-describedby={`${f.id}-err`}
+              />
+              <span class="cs-field__line" aria-hidden="true"></span>
+            </div>
+            <p class="cs-field__err" id={`${f.id}-err`} aria-live="polite"></p>
+          </div>
+        ))}
+      </div>
+    ))}
+    <div class="cs-field cs-field--msg">
+      <label class="cs-field__label" for={message.id}>{message.label}</label>
+      <div class="cs-field__control">
+        <textarea class="cs-field__input cs-field__area" id={message.id} name={message.name} rows="3" maxlength="2000"></textarea>
+        <span class="cs-field__line" aria-hidden="true"></span>
+      </div>
+    </div>
+    <label class="cs-consent">
+      <input class="cs-consent__box" type="checkbox" name="sms_consent" value="yes" />
+      <span class="cs-consent__text" set:html={consentHtml} />
+    </label>
+    {hidden.map((h) => <input type="hidden" name={h.name} value={h.value} />)}
+    <div class="cs-form__actions">
+      {/* type="button" until contact-sheet.init.ts takes over: without JS this demo sends nothing */}
+      <button class="btn btn--accent cs-form__submit" type="button" data-magnetic data-cs-submit>
+        <span class="btn__label" data-cs-submit-label>Send request</span>
+        <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+        <span class="cs-form__progress" aria-hidden="true"></span>
+      </button>
+    </div>
+    <p class="sr-only" role="status" data-cs-status></p>
+  </form>
+
+  <div class="cs-done" data-cs-done role="status" hidden>
+    <svg class="cs-done__check" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+      <circle pathLength="1" cx="36" cy="36" r="34" />
+      <path pathLength="1" d="M23 37.5l9 9L50 27.5" />
+    </svg>
+    <h3 class="cs-done__title" id="cs-done-title" tabindex="-1">Thank you<span data-cs-first></span>.</h3>
+    <p class="cs-done__text">We’ll get back to you as soon as possible.</p>
+    <ol class="cs-rail" role="list">
+      {steps.map((s, i) => (
+        <li class:list={['cs-rail__step', { 'is-done': i === 0, 'is-next': i === 1 }]} aria-current={i === 1 ? 'step' : undefined}>
+          <span class="cs-rail__seg" aria-hidden="true"><i></i></span>
+          <span class="cs-rail__idx">
+            {pad(i + 1)}
+            {i === 0 && (
+              <svg class="cs-rail__roof" viewBox="0 0 14 12" aria-hidden="true">
+                {roof.map((d, k) => <path d={d} pathLength="1" style={`--k:${k}`} />)}
+              </svg>
+            )}
+          </span>
+          <span class="cs-rail__title">{s.title}</span>
+        </li>
+      ))}
+    </ol>
+    <p class="cs-rail__text">{steps[1].text}</p>
+    <p class="cs-done__note">Concept preview: this form doesn’t send anything yet.</p>
+    <button class="btn btn--ghost btn--sm cs-done__again" type="button" data-cs-again>
+      <span class="btn__label">Start over</span>
+    </button>
+  </div>
+</section>

@@ -1,15 +1,14 @@
 /** An editable plan owns one detachable model. Surveyed masses stay with the block. */
 import { TYPES, SQFT_STEP } from '../studio/data';
 import { RULES } from '../studio/rules';
-import type { LotData } from './data';
+import { residential, type LotData } from './data';
 import { ringArea } from './edges';
 import { prepareSite, evaluateFit, footprint, autoPlace, conversionPlan, type Pose, type Verdict } from './fit';
 import { daylightSun } from './sun';
 import type { LotStage } from './scene/stage';
 import { createAdu } from './scene/adu';
-import { bindDrag } from './drag';
+import { bindDrag, boundarySlide } from './drag';
 import { panelMarkup } from './play-panel';
-import './play.css';
 
 const rad = Math.PI/180;
 const clamp = (v:number,min:number,max:number) => Math.max(min,Math.min(max,v));
@@ -52,16 +51,17 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
   let candidate: ReturnType<typeof autoPlace>|null=null;
   let worker:Worker|undefined;
   let detached:{pose:Pose;size:number;stories:1|2;beds:number}|null=null;
-  const dimData = () => fit.dimensions.map(d=>({from:d.from,to:d.to,label:`${d.kind[0].toUpperCase()+d.kind.slice(1)} · ${feet(d.feet)}`}));
+  const mainName = residential(data) ? 'your house' : 'the main building';
+  const dimData = (verdict = fit) => verdict.dimensions.map(d=>({from:d.from,to:d.to,label:`${d.kind==='house' && !residential(data) ? 'Building' : d.kind[0].toUpperCase()+d.kind.slice(1)} · ${feet(d.feet)}`}));
 
   function refresh() {
     const title=converted ? 'Garage conversion' : 'Detached ADU';
     el('plan-name').textContent=title;
     const verdict=el('verdict');
-    verdict.textContent=fit.fits ? 'Fits' : "Doesn’t fit as drawn";
-    verdict.dataset.invalid=String(!fit.fits);
-    const note=converted ? RULES.conversion[0] : fit.fits ? format.format(fit.yardLeft)+' sq ft of open yard.' : fit.reason;
-    el('fit-note').textContent=note+(fit.frontYard ? ' Front-yard placement depends on your city’s rules; we check this in the consultation.' : '');
+    verdict.textContent=!initialized ? 'Placing…' : fit.fits ? 'Fits' : "Doesn’t fit as drawn";
+    verdict.dataset.invalid=String(initialized && !fit.fits);
+    const note=!initialized ? 'Checking the footprint against your lot lines.' : converted ? RULES.conversion[0] : fit.fits ? format.format(fit.yardLeft)+' sq ft of open yard.' : fit.reason;
+    el('fit-note').textContent=note+(initialized && fit.fits && fit.frontYard ? ' Front-yard placement depends on your city’s rules; we check this in the consultation.' : '');
     const available=candidate?.verdict.fits ? size : nearestSize;
     fitAction.hidden=fit.fits || available===null;
     fitAction.textContent=available===size ? 'Find a fitting position' : `Place ${format.format(available ?? 0)} sq ft`;
@@ -86,9 +86,9 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     stage.renderer.shadowMap.needsUpdate=true;
     stage.invalidate();
   }
-  function announce() {
-    const distances=fit.dimensions.map(d=>Math.round(d.feet*10)/10+' feet from '+(d.kind==='house' ? 'your house' : 'the '+d.kind+' line'));
-    el('live').textContent=(fit.fits ? 'Fits.' : 'Doesn’t fit as drawn. '+fit.reason)+' '+distances.join(', ')+'.';
+  function announce(prefix = '') {
+    const distances=fit.dimensions.map(d=>Math.round(d.feet*10)/10+' feet from '+(d.kind==='house' ? mainName : 'the '+d.kind+' line'));
+    el('live').textContent=prefix+(fit.fits ? 'Fits.' : 'Doesn’t fit as drawn. '+fit.reason)+' '+distances.join(', ')+'.';
   }
   function place(x:number,y:number,rotation:number) {
     if (converted || ![x,y,rotation].every(Number.isFinite)) return;
@@ -120,12 +120,14 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     if (applyCandidate) {
       place(result.pose.x,result.pose.y,result.pose.rotation);
       if (!initialized) {
+        stage.framePlan(result.pose,dims);
         initialized=true;
         void stage.ready.then(()=>{
           if (signal.aborted) return;
           adu.group.visible=!converted;
           landing=performance.now();
           adu.elevation(reduced ? 0 : 30);
+          if (reduced) adu.opacity(0);
           stage.invalidate();
         });
       }
@@ -209,15 +211,17 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
   function release(start:Pose) {
     if (fit.fits) {announce();return;}
     const to=lastValid ?? start;
-    const from={...pose};
+    const from={...pose}, reason=fit.reason;
     // Commit the accepted drop immediately. Its display may still be gliding home when
     // a form opens or a second gesture starts on a device rendering long frames.
     positionTween={from,to:{...to},start:performance.now()};
     place(to.x,to.y,to.rotation);
     displayPose(from);
-    announce();
+    announce('Move returned. '+reason+' ');
   }
+  const slide=boundarySlide(site);
   bindDrag(stage,site,adu.body,handle,{
+    slide,
     pose:()=>pose,dims:()=>dims,lastValid:()=>lastValid,available:()=>!converted && ready,
     cancelTween:interruptReturn,move:p=>place(p.x,p.y,p.rotation),release,
     snap:()=>{handle.dataset.snap='true';clearTimeout(tickTimer);tickTimer=window.setTimeout(()=>delete handle.dataset.snap,180);},
@@ -230,7 +234,9 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     const dx=e.key==='ArrowLeft' ? -n : e.key==='ArrowRight' ? n : 0;
     const dy=e.key==='ArrowDown' ? -n : e.key==='ArrowUp' ? n : 0;
     const turn=e.key.toLowerCase()==='q' ? 15 : e.key.toLowerCase()==='e' ? -15 : 0;
-    place(pose.x+dx,pose.y+dy,pose.rotation+turn);release(start);
+    let next={x:pose.x+dx,y:pose.y+dy,rotation:pose.rotation+turn};
+    if (!turn && fit.fits && !evaluateFit(site,next,dims).fits) next=slide(pose,next,dims,true) ?? next;
+    place(next.x,next.y,next.rotation);release(start);
   }
   canvas.addEventListener('keydown',keydown,{capture:true,signal});
   handle.addEventListener('keydown',keydown,{signal});
@@ -255,6 +261,7 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     if (landing!==null) {
       const t=clamp((now-landing)/(reduced ? 150 : 650),0,1);
       adu.elevation(reduced ? 0 : 30*(1-ease(t)));
+      if (reduced && !converted) adu.opacity(t);
       stage.renderer.shadowMap.needsUpdate=true;
       if (t>=1) {ready=true;landing=null;refresh();announce();resolvePlaced();}
       else stage.invalidate();
@@ -264,7 +271,7 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
       const shown={x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,rotation:from.rotation+signed(to.rotation-from.rotation)*f};
       displayPose(shown);
       const measures=evaluateFit(site,shown,dims);
-      stage.setDimensions(measures.dimensions.map(d=>({from:d.from,to:d.to,label:`${d.kind[0].toUpperCase()+d.kind.slice(1)} · ${feet(d.feet)}`})));
+      stage.setDimensions(dimData(measures));
       if (t>=1) positionTween=null;
     }
     if (shapeTween) {
@@ -288,6 +295,7 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     positionTween=null;shapeTween=null;fade=null;
     opacity=converted ? 0 : 1;
     adu.opacity(opacity);
+    stage.selectBuilding(converted ? data.buildings.indexOf(garage) : null,true);
     if (!converted) {
       draw={...dims,height:stories*9.25};
       adu.shape(draw.width,draw.depth,draw.height);

@@ -149,7 +149,12 @@ export function createAdu() {
       contact.visible = value >= .6;
       pieces.castShadow = gables.castShadow = value >= .5;
     },
-    invalid(value: boolean) { selection.color.set(value ? '#cc3e18' : '#ef771f'); },
+    invalid(value: boolean) {
+      selection.color.set(value ? '#cc3e18' : '#ef771f');
+      // A recorded wall may cover an invalid proposal; keep its outline legible through the wall.
+      selection.depthTest = !value;
+      rim.renderOrder = value ? 4 : 0;
+    },
     dispose() {
       group.removeFromParent();
       pieces.dispose();

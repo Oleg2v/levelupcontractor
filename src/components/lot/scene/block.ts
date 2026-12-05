@@ -2,7 +2,7 @@
  * Building pads sit at ELEV − HEIGHT. Triangulating the land around these pads retains
  * their elevations, including where the surrounding street is many feet lower. */
 import * as T from 'three';
-import type { LotData, Pt, Ring } from '../data';
+import { contains, type LotData, type Pt, type Ring } from '../data';
 import { centerOf, classifyEdges, closestPoint, distance, ringArea } from '../edges';
 
 const color = (hex: string) => new T.Color(hex);
@@ -15,14 +15,6 @@ const flat = (ring: Ring) => {
   if (points.length && points[0][0] === points.at(-1)![0] && points[0][1] === points.at(-1)![1]) points.pop();
   return points;
 };
-export function inside(x: number, y: number, ring: Ring) {
-  let hit = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i], b = ring[j];
-    if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit;
-  }
-  return hit;
-}
 type XYZ = [number, number, number];
 const vertex = ([x,y]: Pt, z:number):XYZ => [x,z,-y];
 
@@ -70,7 +62,7 @@ export function buildBlock(data:LotData, contactShadows:boolean) {
   const house=data.buildings.filter(b=>b.onLot).sort((a,b)=>Math.abs(ringArea(b.ring))-Math.abs(ringArea(a.ring)))[0];
   const datum=house?.ground??0;
   const buildings=data.buildings.map((b,index)=>({
-    ...b,index,ring:flat(b.ring),center:centerOf(b.ring),ground:(b.ground??datum)-datum,
+    ...b,index,ring:flat(b.ring),holes:(b.holes??[]).map(flat).filter(h=>h.length>=3),center:centerOf(b.ring),ground:(b.ground??datum)-datum,
   })).filter(b=>b.ring.length>=3);
   // The selected lot is a level pad. Its accessories are seated on that same pad.
   for (const b of buildings) if (b.onLot) b.ground=0;
@@ -81,7 +73,7 @@ export function buildBlock(data:LotData, contactShadows:boolean) {
   function ground(p:Pt) {
     const recorded=heights.get(p);
     if (recorded!==undefined) return recorded;
-    if (inside(p[0],p[1],outline)) return 0;
+    if (contains(p,outline)) return 0;
     let sum=0,weight=0;
     for (const b of buildings) {
       const d2=(p[0]-b.center[0])**2+(p[1]-b.center[1])**2+25;
@@ -102,7 +94,7 @@ export function buildBlock(data:LotData, contactShadows:boolean) {
     if (ring.length<3) continue;
     const focus=i===0, faces=focus?focusPad:pads;
     const height=focus?()=>0:ground;
-    const owned=buildings.filter(b=>inside(...b.center,ring)&&b.ring.every(p=>inside(...p,ring)));
+    const owned=buildings.filter(b=>contains(b.center,ring)&&b.ring.every(p=>contains(p,ring)));
     const exclusions=focus ? data.lot.rings.slice(1).map(flat) : [];
     const holes=[...exclusions,...owned.map(b=>b.ring)];
     faces.surface(ring,holes,height,paper);
@@ -125,9 +117,9 @@ export function buildBlock(data:LotData, contactShadows:boolean) {
     const start=masses.positions.length/3, ls=roofEdge.length;
     const z=b.ground,roof=z+(b.height??14);
     const wallInk=b.height==null?'#f5f0e6':'#e9e3d8', roofInk=b.height==null?'#fffdf4':'#f7f3e9';
-    masses.surface(b.ring,[],()=>roof,color(roofInk));
-    for (let i=0;i<b.ring.length;i++) {
-      const a=b.ring[i],c=b.ring[(i+1)%b.ring.length];
+    masses.surface(b.ring,b.holes,()=>roof,color(roofInk));
+    for (const wall of [b.ring,...b.holes]) for (let i=0;i<wall.length;i++) {
+      const a=wall[i],c=wall[(i+1)%wall.length];
       masses.wall(a,c,z-.02,z-.02,roof,roof,color(wallInk));
       segment(roofEdge,a,c,roof+.025);
     }
@@ -163,7 +155,7 @@ export function buildBlock(data:LotData, contactShadows:boolean) {
     for (let s=1;s<length-1;s+=2) {
       const diagonal=Math.min(4,length-s);
       const end=point(s+diagonal,diagonal);
-      if(inside(...end,outline)) segment(hatching,point(s,0),end,.05);
+      if(contains(end,outline)) segment(hatching,point(s,0),end,.05);
     }
   }
   if(contactShadows && contactPositions.length) {

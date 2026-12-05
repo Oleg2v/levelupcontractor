@@ -15,7 +15,8 @@ const lat = 34.196, lon = -118.548;
 
 async function mockData(page) {
   const lot = readLot('typical'), house = lot.lot.house;
-  let applicationBytes = 0;
+  let applicationBytes = 0, release;
+  const records = new Promise(resolve => { release = resolve; });
   const features = (route, fs) => reply(route, { features: fs });
   function reply(route, obj) {
     const body = JSON.stringify(obj);
@@ -28,7 +29,7 @@ async function mockData(page) {
     return reply(route, { candidates: [{ address: label, score: 100, location: { x: lon, y: lat },
       attributes: { Addr_type: 'StreetAddress', City: 'LOS ANGELES' } }] });
   });
-  await page.route('https://services.arcgis.com/**', route => {
+  await page.route('https://services.arcgis.com/**', async route => {
     const u = new URL(route.request().url()), { pathname, searchParams: q } = u;
     if (!pathname.endsWith('/query')) return reply(route, { editingInfo: { dataLastEditDate: Date.UTC(2026,10,12) } });
     if (pathname.includes('/LA_County_Parcels_')) {
@@ -40,9 +41,13 @@ async function mockData(page) {
         SQFTmain1: house.sqft, YearBuilt1: house.yearBuilt, CENTER_X: 0, CENTER_Y: 0, CENTER_LAT: lat, CENTER_LON: lon },
         geometry: { rings: lot.lot.rings } }]);
     }
-    if (pathname.includes('Building_Outlines')) return features(route, lot.buildings.map(b => ({
+    if (pathname.includes('Building_Outlines')) {
+      // Hold the data until the street can be photographed. Flight must proceed independently.
+      await records;
+      return features(route, lot.buildings.map(b => ({
       attributes: { HEIGHT: b.height, ELEV: b.ground === null || b.height === null ? null : b.height + b.ground },
       geometry: { rings: [b.ring] } })));
+    }
     return features(route, lot.roads.map(r => ({ attributes: { Type: r.type }, geometry: { paths: r.paths } })));
   });
   const live = process.env.LIVE_MAP === '1';
@@ -65,7 +70,7 @@ async function mockData(page) {
     return route.fulfill({ headers: { 'access-control-allow-origin': '*' },
       contentType: url.pathname.endsWith('.pbf') ? 'application/x-protobuf' : 'application/json', body: fs.readFileSync(file) });
   });
-  return () => applicationBytes;
+  return { bytes: () => applicationBytes, release };
 }
 
 async function run(browser, size) {
@@ -73,7 +78,7 @@ async function run(browser, size) {
   const dir = path.join(cache, size, 'scenes');
   fs.mkdirSync(dir, { recursive: true });
   const shot = name => screenshot(page, path.join(dir, name + '.png'));
-  const bytes = await mockData(page);
+  const records = await mockData(page);
   try {
     await visit(page);
     await page.waitForTimeout(900);
@@ -86,8 +91,15 @@ async function run(browser, size) {
     await shot('01-address');
     await field.press('Enter');
     await page.locator('#lot-map canvas').waitFor({ timeout: 20000 });
-    await page.waitForTimeout(650);
+    await page.locator('#lot-map .lot-map-print').waitFor();
+    await shot('02-valley');
+    if (process.env.LIVE_MAP === '1') {
+      await page.waitForFunction(() => document.querySelector('#lot-map canvas')?.style.opacity === '1',
+        null, { timeout: 25000 });
+      await page.waitForTimeout(550);
+    }
     await shot('02-flight');
+    records.release();
     await page.waitForFunction(() => document.querySelector('#lot-map')?.dataset.handoffPx);
     const errorPx = await page.locator('#lot-map').getAttribute('data-handoff-px');
     assert(Number(errorPx) < 2, 'Map handoff ' + errorPx + ' px');
@@ -107,15 +119,28 @@ async function run(browser, size) {
     await shot('06-play');
     await page.getByRole('button', { name: /get a free consultation/i }).click();
     await page.waitForTimeout(650);
+    const dialog = page.locator('dialog[open]');
+    await dialog.waitFor();
+    const thumbnailBytes = await dialog.locator('img').evaluate(img => {
+      if (!img.complete || !img.naturalWidth || !img.src.startsWith('data:image/png;base64,')) return 0;
+      return atob(img.src.split(',')[1]).length;
+    });
+    assert(thumbnailBytes > 0 && thumbnailBytes <= 200 * 1024, 'Bounded PNG plan attachment');
+    assert.match(await dialog.locator('textarea').inputValue(), /800 sq ft/);
     await shot('08-consultation');
+    await dialog.getByRole('button', { name: 'Close consultation' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /Get a free consultation/);
     await visit(page);
     await page.getByRole('button', { name: /enter dimensions/i }).first().click();
+    await page.locator('#lot-width').waitFor();
+    await page.waitForTimeout(450);
     await shot('07-manual-input');
     await page.getByRole('button', { name: /draw my lot/i }).click();
     await page.waitForFunction(() => window.__lot?.state?.ready);
     await page.waitForTimeout(750);
     await shot('07-manual-lot');
-    const report = { size, liveBasemap: process.env.LIVE_MAP === '1', handoffPx: Number(errorPx), mockResponseBytes: bytes(), errors };
+    const report = { size, liveBasemap: process.env.LIVE_MAP === '1', handoffPx: Number(errorPx), mockResponseBytes: records.bytes(), thumbnailBytes, errors };
     fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
     assert.deepEqual(errors, []);

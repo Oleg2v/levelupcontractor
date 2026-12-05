@@ -3,17 +3,45 @@ import { Raycaster, Vector2, type Object3D } from 'three';
 import { closestPoint, distance } from './edges';
 import { evaluateFit, type Dims, type Pose, type Site } from './fit';
 import type { LotStage } from './scene/stage';
+import type { Point } from './data';
 
 type Gesture = { id: number; target: HTMLElement; start: Pose; dx: number; dy: number; turning: boolean; angle: number };
 
+/** Sliding tangents are computed once per lot. A reversed parallel edge adds no new direction. */
+export function boundarySlide(site: Site) {
+  const axes: Point[] = [];
+  const edges = [...site.edges.map(e=>[e.a,e.b] as const), ...site.obstacles.flatMap(o=>o.edges)];
+  for (const [a,b] of edges) {
+    const length = distance(a,b);
+    if (!length) continue;
+    const tx=(b[0]-a[0])/length, ty=(b[1]-a[1])/length;
+    if (!axes.some(([x,y]) => Math.abs(tx*x+ty*y)>.999999)) axes.push([tx,ty]);
+  }
+  return (last:Pose,wanted:Pose,dims:Dims,keyboard=false):Pose|null => {
+    const dx=wanted.x-last.x, dy=wanted.y-last.y, step=Math.hypot(dx,dy);
+    let closest=Infinity, best:Pose|null=null;
+    for (const [tx,ty] of axes) {
+      const projected=dx*tx+dy*ty;
+      const off=Math.hypot(dx-projected*tx,dy-projected*ty);
+      // Pointer pulls past the limit become an invalid preview. A cardinal key nudge
+      // keeps the full one- or five-foot step while following the oblique boundary.
+      if (off >= closest || Math.abs(projected)<.03) continue;
+      if (keyboard ? Math.abs(projected)<step*.66 : off>2.5) continue;
+      const along=keyboard ? Math.sign(projected)*step : projected;
+      const next={...last,x:last.x+along*tx,y:last.y+along*ty};
+      if (evaluateFit(site,next,dims).fits) {closest=off;best=next;}
+    }
+    return best;
+  };
+}
+
 export function bindDrag(stage: LotStage, site: Site, mesh: Object3D, handle: HTMLButtonElement, api: {
-  pose(): Pose; dims(): Dims; available(): boolean; lastValid(): Pose | null; cancelTween(): void;
+  slide: ReturnType<typeof boundarySlide>; pose(): Pose; dims(): Dims; available(): boolean; lastValid(): Pose | null; cancelTween(): void;
   move(p: Pose): void; release(start: Pose): void; snap(): void;
 }, signal: AbortSignal) {
   const canvas = stage.renderer.domElement, ray = new Raycaster();
   const options = {capture: true, signal};
   let gesture: Gesture | null = null;
-  const boundaries = [...site.edges.map(e => [e.a,e.b] as const), ...site.obstacles.flatMap(o => o.edges)];
   function start(e: PointerEvent) {
     if (!api.available() || gesture || e.button !== 0 || !e.isPrimary) return;
     const target = e.currentTarget as HTMLElement;
@@ -63,19 +91,7 @@ export function bindDrag(stage: LotStage, site: Site, mesh: Object3D, handle: HT
       }
     } else {
       const last = api.lastValid();
-      if (last) {
-        const dx = pose.x-last.x, dy = pose.y-last.y;
-        // Project motion onto each recorded boundary tangent. A further pull past the
-        // boundary becomes an invalid preview, then returns to the last valid point.
-        let closest = 2.5;
-        for (const [a,b] of boundaries) {
-          const length = distance(a,b), tx = (b[0]-a[0])/length, ty=(b[1]-a[1])/length;
-          const along = dx*tx+dy*ty, off = Math.hypot(dx-along*tx,dy-along*ty);
-          if (off >= closest || Math.abs(along) < .03) continue;
-          const next = {...last,x:last.x+along*tx,y:last.y+along*ty};
-          if (evaluateFit(site,next,dims).fits) { closest=off; pose=next; }
-        }
-      }
+      if (last) pose = api.slide(last,pose,dims) ?? pose;
     }
     api.move(pose);
   }

@@ -19,12 +19,19 @@ export interface LotData {
     area: number;
     jurisdiction: string;
     use: string;
+    useType?: string;
     house: { sqft: number | null; yearBuilt: number | null; units: number | null; beds: number | null; baths: number | null };
   };
   neighbors: Ring[];
-  buildings: { ring: Ring; height: number | null; ground: number | null; onLot: boolean }[];
+  buildings: { ring: Ring; holes?: Ring[]; height: number | null; ground: number | null; onLot: boolean }[];
   roads: { type: string; paths: Ring[] }[];
 }
+/** A civic or office parcel also has an SQFTmain1 field. Call its mass a building. */
+export function residential(data: LotData) {
+  return !!data.manual || /^residential$/i.test(data.lot.useType ?? '') ||
+    /^(single|duplex|triplex|fourplex|condo|apartment|residential|multi.family)/i.test(data.lot.use);
+}
+
 export interface Feature {
   attributes: Record<string, unknown>;
   geometry: { rings?: Ring[]; paths?: Ring[] };
@@ -67,7 +74,7 @@ function signedArea(r: Ring) {
     return s + x * v - u * y;
   }, 0) / 2;
 }
-function contains([x, y]: Point, r: Ring) {
+export function contains([x, y]: Point, r: Ring) {
   let inside = false;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
     const [ax, ay] = r[i], [bx, by] = r[j];
@@ -92,11 +99,19 @@ export function normalizeLot(parcel: Feature, lots: Feature[], structures: Featu
   const masses = structures.flatMap(f => {
     const rings = (f.geometry.rings ?? []).map(local);
     const winding = Math.sign(signedArea(rings[0] ?? []));
-    // ArcGIS orders island exteriors and holes with opposite winding.
-    return rings.filter(r => r.length >= 3 && Math.sign(signedArea(r)) === winding).map(ring => {
+    // ArcGIS uses opposite winding for exterior and courtyard boundaries. A hole
+    // belongs to its smallest enclosing exterior, including in multipart features.
+    const exteriors = rings.filter(r => r.length >= 3 && Math.sign(signedArea(r)) === winding);
+    const interiors = new Map<Ring, Ring[]>();
+    for (const hole of rings.filter(r => r.length >= 3 && Math.sign(signedArea(r)) === -winding)) {
+      const enclosing = exteriors.filter(r => contains(hole[0], r)).sort((p, q) => Math.abs(signedArea(p)) - Math.abs(signedArea(q)))[0];
+      if (enclosing) interiors.set(enclosing, [...(interiors.get(enclosing) ?? []), hole]);
+    }
+    return exteriors.map(ring => {
       const height = record(f.attributes.HEIGHT), elev = num(f.attributes.ELEV);
       const center = ring.reduce<Point>((s, p) => [s[0] + p[0] / ring.length, s[1] + p[1] / ring.length], [0, 0]);
-      return { ring, height, ground: height == null || elev == null ? null : elev - height,
+      const holes = interiors.get(ring);
+      return { ring, ...(holes ? { holes } : {}), height, ground: height == null || elev == null ? null : elev - height,
         onLot: outline.reduce((within, boundary) => contains(center, boundary) !== within, false) };
     });
   });
@@ -110,7 +125,7 @@ export function normalizeLot(parcel: Feature, lots: Feature[], structures: Featu
     address: String(a.SitusFullAddress ?? '').trim(), ain: String(a.AIN), origin: { x, y, crs: 'EPSG:2229' },
     location: lat != null && lon != null && cx != null && cy != null ? { lat, lon } : undefined,
     lot: { rings: outline, area: Math.round(Math.abs(outline.reduce((sum, r) => sum + signedArea(r), 0))),
-      jurisdiction: String(a.TaxRateCity ?? ''), use: String(a.UseDescription ?? ''),
+      jurisdiction: String(a.TaxRateCity ?? ''), use: String(a.UseDescription ?? ''), useType: String(a.UseType ?? ''),
       house: { sqft: record(a.SQFTmain1), yearBuilt: record(a.YearBuilt1), units: record(a.Units1), beds: record(a.Bedrooms1), baths: record(a.Bathrooms1) } },
     neighbors: neighbors.map(f => local(f.geometry.rings![0])),
     neighborAins: neighbors.map(f => String(f.attributes.AIN)),

@@ -1,0 +1,18 @@
+---
+/** An inert template keeps contact fields out of the initial focus order and section initializer. */
+import { getEntry } from 'astro:content';
+import ContactCard from '../contact/ContactCard.astro';
+import { contact } from '../../data/fills/contact-us';
+import { process } from '../../data/content';
+const entry = await getEntry('pages', 'contact-us');
+const form = entry?.data.blocks[contact.form];
+if (form?.type !== 'form') throw new Error('The consultation form is missing.');
+---
+<template id="lot-consultation">
+  <dialog class="lot-dialog" aria-labelledby="contact-title" data-lenis-prevent>
+    <button type="button" class="lot-close" aria-label="Close consultation">×</button>
+    <ContactCard heading="Your consultation" {form} steps={process} page="/adu-on-your-lot/">
+      <figure class="lot-plan-preview"><img alt="Your current lot plan" width="160" height="108" /><figcaption></figcaption></figure>
+    </ContactCard>
+  </dialog>
+</template>

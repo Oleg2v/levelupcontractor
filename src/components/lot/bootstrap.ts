@@ -10,14 +10,17 @@ export function mountPlanner(root: HTMLElement) {
   const host = root.querySelector<HTMLElement>('#lot-stage')!;
   const mapHost = root.querySelector<HTMLElement>('#lot-map')!;
   let stage: LotStage | undefined, play: Play | undefined, data: LotData | undefined;
+  let releaseLead: (() => void) | undefined;
   let life = new AbortController();
   function reset() {
     life.abort();
     life = new AbortController();
+    releaseLead?.(); releaseLead = undefined;
     play?.dispose(); play = undefined;
     stage?.dispose(); stage = undefined;
     data = undefined;
     host.replaceChildren();
+    mapHost.replaceChildren();
     root.querySelector('.lot-confirm')?.remove();
   }
   const error = (message: string) => document.dispatchEvent(new CustomEvent('lot:error', {detail:{message}}));
@@ -36,6 +39,8 @@ export function mountPlanner(root: HTMLElement) {
     if (signal.aborted) return;
     play = initPlay(stage, data);
     if (data.exact === false) confirmParcel(data, stage, signal);
+    const {connectLead} = await import('./consultation');
+    if (!signal.aborted) releaseLead = connectLead(next, stage, play);
   }
   async function load(next: LotData) {
     reset();
@@ -53,7 +58,8 @@ export function mountPlanner(root: HTMLElement) {
     const local = new AbortController();
     signal.addEventListener('abort', () => local.abort(), {once:true});
     prompt.querySelector('button')!.onclick = () => { local.abort(); prompt.remove(); };
-    let selection = 0;
+    let pending: AbortController | undefined;
+    local.signal.addEventListener('abort', () => pending?.abort(), {once:true});
     let start = [0,0];
     host.addEventListener('pointerdown', e => { start = [e.clientX,e.clientY]; }, {signal:local.signal});
     host.addEventListener('pointerup', async e => {
@@ -61,25 +67,50 @@ export function mountPlanner(root: HTMLElement) {
       const idx = currentStage.pickLot(e.clientX, e.clientY);
       const ain = current.neighborAins?.[idx];
       if (!ain) return;
-      const request = ++selection;
+      pending?.abort();
+      const request = new AbortController();
+      pending = request;
       currentStage.focusParcel(idx);
       prompt.querySelector('span')!.textContent = 'Reading the selected lot…';
       try {
         const {fetchLotByAin} = await import('./county');
-        const lot = await fetchLotByAin(ain, local.signal);
-        if (request !== selection || local.signal.aborted) return;
+        if (request.signal.aborted) return;
+        const lot = await fetchLotByAin(ain, request.signal);
+        if (request.signal.aborted) return;
         if (!lot) throw new Error('No parcel.');
         await load({...lot,exact:true});
       } catch {
-        if (!local.signal.aborted && request === selection) {
+        if (!request.signal.aborted) {
           currentStage.view('orbit');
           prompt.querySelector('span')!.textContent = 'This record could not be read. Tap to try again.';
         }
       }
     }, {signal:local.signal});
   }
-  document.addEventListener('lot:intent', () => {
-    void Promise.allSettled([import('./scene/stage'), import('./map')]);
+  let interactive = false;
+  document.addEventListener('lot:intent', async event => {
+    if (interactive) return;
+    if ((event as CustomEvent).detail?.idle && import.meta.env.PROD) {
+      try {
+        const response = await fetch('/lot-planner-chunks.json');
+        if (!response.ok || interactive) return;
+        const paths: string[] = await response.json();
+        for (const path of paths) {
+          if (!path.startsWith('/_a/') || interactive) continue;
+          const hint = document.createElement('link');
+          hint.rel = 'modulepreload'; hint.fetchPriority = 'low'; hint.crossOrigin = 'anonymous';
+          hint.href = path;
+          document.head.append(hint);
+        }
+      } catch { /* The normal dynamic import still works with prefetch blocked. */ }
+    } else {
+      interactive = true;
+      void Promise.allSettled([import('./scene/stage'), import('./map')]);
+    }
+  });
+  document.addEventListener('lot:locating', () => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      void import('./map').then(m => m.warmOverview()).catch(() => {});
   }, {once:true});
   document.addEventListener('lot:load', event => { void load((event as CustomEvent<LotData>).detail).catch(() => {}); });
   document.addEventListener('lot:reset', reset);
@@ -95,7 +126,11 @@ export function mountPlanner(root: HTMLElement) {
         if (signal.aborted) return;
         try { flight = fly(mapHost, detail.match, signal); } catch { /* Records can still open without a basemap. */ }
       }
-      const [lot] = await Promise.all([records, flight?.arrived]);
+      const surveyed = records.then(lot => {
+        if (lot && !signal.aborted) flight?.records(lot);
+        return lot;
+      });
+      const [lot] = await Promise.all([surveyed, flight?.arrived]);
       if (signal.aborted) return;
       if (!lot) { flight?.dispose(); error('County records are unavailable for this address. Enter dimensions to continue.'); return; }
       await show(lot, signal, flight);
@@ -104,7 +139,7 @@ export function mountPlanner(root: HTMLElement) {
       if (!signal.aborted) error('The model could not open. Change lot or enter dimensions to try again.');
     }
   });
-  window.addEventListener('pagehide', reset);
+  window.addEventListener('pagehide', event => { if (!event.persisted) reset(); });
   if (new URLSearchParams(location.search).has('lot-debug')) {
     Object.assign(window, {__lot: {load, get stage(){return stage;}, get state(){return play?.state ?? {ready:false};},
       get data(){return data;}, place:(x:number,y:number,rotation:number) => play?.place(x,y,rotation),

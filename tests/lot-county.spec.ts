@@ -66,7 +66,7 @@ test('when CAMS fails, assessor suggestions preserve the full typed street, city
     const u = new URL(String(url));
     if (u.host === 'geocode.gis.lacounty.gov') return new Response(null, { status: 403 });
     queries++;
-    expect(u.searchParams.get('where')).toContain("SitusHouseNo='100'");
+    expect(u.searchParams.get('where')).toMatch(/^SitusAddress LIKE '100 MOD(?:EL)?%'$/);
     expect(u.searchParams.get('returnGeometry')).toBe('false');
     return Response.json({ features: [{ attributes: { AIN: '1234567890', SitusFullAddress: '100 MODEL AVE BURBANK CA 91502', CENTER_LAT: 34.2, CENTER_LON: -118.4, CENTER_X: 6300000, CENTER_Y: 1800000 } }] });
   };
@@ -83,4 +83,14 @@ test('when CAMS fails, assessor suggestions preserve the full typed street, city
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test('multipart structures retain courtyard boundaries on the correct exterior', () => {
+  const ring = (a: number, b: number, c: number, d: number): Ring => [[a,b],[a,d],[c,d],[c,b],[a,b]];
+  const lot: Feature = { attributes: { AIN: '1234567890', CENTER_X: 0, CENTER_Y: 0 }, geometry: { rings: [ring(-50,-50,50,50)] } };
+  const outer = ring(-20,-15,0,15), detached = ring(10,0,20,10), court = ring(-15,-5,-5,5).reverse();
+  const result = normalizeLot(lot, [], [{ attributes: { HEIGHT: 16, ELEV: 420 }, geometry: { rings: [detached, outer, court] } }], []);
+  expect(result.buildings).toHaveLength(2);
+  expect(result.buildings[0].holes).toBeUndefined();
+  expect(result.buildings[1].holes).toEqual([court]);
 });

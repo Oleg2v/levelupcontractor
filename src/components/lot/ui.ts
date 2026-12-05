@@ -1,11 +1,13 @@
 /** Address lookup is independent of the drawing engine. Each edit cancels the preceding
  * lookup so late County responses cannot replace a newer site or a manual model. */
-import { permitAuthority, type LotData } from './data';
+import { permitAuthority, residential, type LotData } from './data';
 import type { Suggestion } from './county';
 
 const NO_MATCH = 'This address wasn’t found in Los Angeles County records. For Ventura County or an unlisted address, enter your dimensions.';
 const UNAVAILABLE = 'County records are unavailable. Try the address again or enter dimensions to draw a typical lot.';
-const isVentura = (text: string) => /,\s*(?:Oak Park|Thousand Oaks|Simi Valley)\b/i.test(text.trim());
+// Match the locality at the end of an address, with or without commas. Oak Park
+// Avenue in Los Angeles is a street name and still belongs in the County search.
+const isVentura = (text: string) => /(?:^|[\s,])(?:Oak Park|Thousand Oaks|Simi Valley)(?:[\s,]+(?:CA|California))?(?:[\s,]+\d{5}(?:-\d{4})?)?(?:[\s,]+USA?)?$/i.test(text.trim());
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 export function initLookup(root: HTMLElement) {
@@ -16,7 +18,18 @@ export function initLookup(root: HTMLElement) {
   const status = get('#lot-status');
   const manual = get<HTMLFormElement>('#lot-manual');
   const flightManual = get<HTMLButtonElement>('#lot-flight-status button');
-  const cache = new Map<string, Suggestion[]>();
+  // Global chrome normally points at an in-page contact band. The planner's
+  // consultation includes the plan when available, and uses the site contact page on entry.
+  document.querySelectorAll<HTMLAnchorElement>('.nav__cta, .menu__cta, .sticky-cta a[href="#contact"]').forEach(link => {
+    link.href = '/contact-us/#contact';
+    link.addEventListener('click', event => {
+      const consult = get<HTMLButtonElement>('#lot-lead button');
+      if (!consult || root.dataset.mode !== 'model' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (link.closest('#menu')) document.querySelector<HTMLButtonElement>('[data-menu-toggle][aria-expanded="true"]')?.click();
+      consult.click();
+    });
+  });
   let options: Suggestion[] = [];
   let active = -1;
   let request: AbortController | undefined;
@@ -27,7 +40,7 @@ export function initLookup(root: HTMLElement) {
   function intent() {
     if (intentSent) return;
     intentSent = true;
-    document.dispatchEvent(new CustomEvent('lot:intent'));
+    document.dispatchEvent(new CustomEvent('lot:intent', { detail: { idle: false } }));
     document.removeEventListener('pointermove', nearInput);
   }
   function nearInput(e: PointerEvent) {
@@ -36,7 +49,9 @@ export function initLookup(root: HTMLElement) {
   }
   document.addEventListener('pointermove', nearInput, { passive: true });
   input.addEventListener('focus', intent);
-  const idle = () => window.setTimeout(intent, 2000);
+  const idle = () => window.setTimeout(() => {
+    if (!intentSent) document.dispatchEvent(new CustomEvent('lot:intent', { detail: { idle: true } }));
+  }, 2000);
   if (document.readyState === 'complete') idle();
   else window.addEventListener('load', idle, { once: true });
 
@@ -123,18 +138,14 @@ export function initLookup(root: HTMLElement) {
     const term = input.value.trim();
     status.textContent = '';
     if (term.length < 3) return;
-    const key = term.toLowerCase();
     if (isVentura(term)) { status.textContent = NO_MATCH; return; }
     const signal = (request = new AbortController()).signal;
     timeout = window.setTimeout(async () => {
-      const cached = cache.get(key);
-      if (cached) { show(cached); return; }
       pending('Looking for matching addresses…');
       try {
         const { suggest } = await import('./county');
         const matches = await suggest(term, signal);
         if (signal.aborted) return;
-        cache.set(key, matches);
         settled();
         show(matches);
       } catch {
@@ -150,6 +161,7 @@ export function initLookup(root: HTMLElement) {
     input.value = term;
     if (isVentura(term)) { status.textContent = NO_MATCH; return; }
     pending('Finding your lot…');
+    document.dispatchEvent(new Event('lot:locating'));
     const signal = (request = new AbortController()).signal;
     try {
       const { geocode, fetchLot } = await import('./county');
@@ -188,6 +200,7 @@ export function initLookup(root: HTMLElement) {
     get('#lot-title').textContent = data.manual ? 'Typical lot, not your records.' : data.address || 'Example parcel';
     get('#lot-area').textContent = format.format(data.lot.area);
     get('#lot-record').hidden = Boolean(data.manual);
+    get('#lot-living-label').textContent = residential(data) ? 'Living area' : 'Floor area';
     get('#lot-living').textContent = data.lot.house.sqft ? format.format(data.lot.house.sqft) + ' sq ft' : 'Unrecorded';
     get('#lot-year').textContent = String(data.lot.house.yearBuilt || 'Unrecorded');
     get('#lot-permit').textContent = permitAuthority(data.lot.jurisdiction);
@@ -196,6 +209,7 @@ export function initLookup(root: HTMLElement) {
     const note = [];
     if (data.manual) note.push('Based on your dimensions.');
     else {
+      if (!residential(data) && data.lot.use) note.push('Recorded use: ' + data.lot.use + '. This study checks physical space only.');
       if (!data.buildings.some(b => b.onLot)) note.push('The 2020 survey shows no building on this lot. Check existing structures on site.');
       if (data.buildings.some(b => b.height == null)) note.push('Unrecorded building heights are drawn at 14 ft.');
     }
@@ -207,13 +221,14 @@ export function initLookup(root: HTMLElement) {
   document.addEventListener('lot:ready', e => openModel((e as CustomEvent<LotData>).detail));
   document.addEventListener('lot:error', e => failure((e as CustomEvent).detail?.message || UNAVAILABLE));
 
-  root.querySelectorAll('[data-lot-manual]').forEach(button => button.addEventListener('click', () => {
+  function showManual() {
     cancel();
     intent();
     document.dispatchEvent(new Event('lot:reset'));
     mode('manual');
     get('#lot-width').focus();
-  }));
+  }
+  root.querySelectorAll('[data-lot-manual]').forEach(button => button.addEventListener('click', showManual));
   root.querySelectorAll('[data-lot-back]').forEach(button => button.addEventListener('click', () => {
     cancel();
     document.dispatchEvent(new Event('lot:reset'));
@@ -236,18 +251,25 @@ export function initLookup(root: HTMLElement) {
     if (root.dataset.mode !== 'manual') return;
     document.dispatchEvent(new CustomEvent('lot:load', { detail: manualLot(width, depth, house.valueAsNumber) }));
   });
-  get('#lot-sample').addEventListener('click', async () => {
+  async function loadSample() {
     cancel();
     intent();
     const signal = (request = new AbortController()).signal;
     try {
-      const { default: fixture } = await import('../../../3d/lot/fixtures/typical.json');
+      const { default: fixture } = await import('../../../3d/lot/fixtures/pie.json');
       if (!signal.aborted) document.dispatchEvent(new CustomEvent('lot:load', { detail: fixture }));
     } catch {
       if (!signal.aborted) status.textContent = 'The sample could not load. Try again or enter your dimensions.';
     }
-  });
+  }
+  get('#lot-sample').addEventListener('click', loadSample);
   // The field accepts input before the deferred module runs.
-  if (input.value.trim()) lookup();
+  root.dispatchEvent(new Event('lot:armed'));
+  const pendingAction = root.dataset.pending;
+  delete root.dataset.pending;
+  if (pendingAction === 'search') search.requestSubmit();
+  else if (pendingAction === 'sample') void loadSample();
+  else if (pendingAction === 'manual') showManual();
+  else if (input.value.trim()) lookup();
   else if (document.activeElement === input) intent();
 }

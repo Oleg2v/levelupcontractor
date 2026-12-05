@@ -7,3 +7,13 @@
 #lot-map canvas {transition:opacity .38s ease-out;}
 [data-mode='flight'] #lot-facts {visibility:hidden;}
 [data-mode='flight'] #lot-panel::before {content:'Reading the County site record…';font-size:.94rem;color:#54574e;}
+#lot-map .lot-map-ink {position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+#lot-map .maplibregl-control-container {position:absolute;inset:0;z-index:1;pointer-events:none;}
+/* Let the atlas cover the whole workbench. Camera padding reserves the inspector's
+   final footprint so the selected parcel stays registered as the drawer is revealed. */
+.lot-workbench {position:relative;isolation:isolate;}
+[data-mode='flight'] .lot-drawing {overflow:visible;z-index:1;}
+[data-mode='flight'] #lot-map {right:calc(0px - clamp(285px,24vw,385px));background:#e9e5da;}
+@media(max-width:760px) {
+  [data-mode='flight'] #lot-map {right:0;bottom:calc(-100% * 47 / 53);}
+}

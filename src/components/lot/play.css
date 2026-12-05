@@ -28,3 +28,9 @@
 [data-lot-rotate] span{display:grid;place-items:center;width:27px;height:27px;border:1px solid #988b7c;border-radius:50%;background:#fff9ed;color:#373a33;font:18px/1 var(--f-heading);box-shadow:0 2px 6px #302a1c19}
 [data-lot-rotate][data-snap=true] span{outline:2px solid #d47632}
 [data-lot-rotate][hidden]{display:none}
+/* Keep the grab points on both sliders stationary as the verdict and fit help change. */
+.lot-design{container-type:inline-size}
+.lot-design-head h2{font-size:clamp(1.1rem,7.4cqw,1.8rem);white-space:nowrap}
+.lot-fit-summary{min-height:4.75rem;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.lot-fit-summary #lot-fit-note{margin:.3rem 0}
+.lot-fit-summary .lot-text-action{min-height:44px}
