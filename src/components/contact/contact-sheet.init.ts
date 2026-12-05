@@ -1,7 +1,8 @@
 /**
- * /contact-us/'s form (design spec 3.6, 8): validation and the demo success. Nothing is sent,
- * stored or logged: the markup ships a plain button (type="button", action="#contact"), this
- * module turns it into the submit button and cancels every submit before anything else.
+ * /contact-us/'s form (design spec 3.6, 8): validation, then the lead goes to /api/lead
+ * (scripts/lead.ts; the worker files it in Zoho CRM). The markup ships a plain button
+ * (type="button", action="#contact"); this module turns it into the submit button and cancels
+ * the page's own submit before anything else.
  *
  * Required: first and last name (as their Zoho form marks them) and a phone number or an email
  * address; a phone given must have 10 digits, an email given must look like one. Errors are tied
@@ -9,10 +10,12 @@
  * was typed, or on submit; a fixed field clears at once. On submit the first problem gets focus.
  * The phone formats itself as the homepage band's does, through the band's own helpers
  * (closing/contact.ts, spec 2.1; the app already loads that module on every page). A valid
- * request: a short "Sending…" beat, then the band's thank-you with the step rail; focus moves to
- * its heading. "Start over" brings the form back. Reduced motion: no beat, no transitions.
+ * request: "Sending…" while it goes, then the band's thank-you with the step rail; focus moves to
+ * its heading. If it could not be sent, the status line says so with the phone number and what
+ * they typed stays. "Start over" brings the form back. Reduced motion: no transitions.
  */
 import { formatPhone, isPhone, PHONE_MSG } from '../closing/contact';
+import { sendLead, LEAD_FAILED } from '../../scripts/lead';
 
 const MSG = {
   first: 'Please enter your first name.',
@@ -38,6 +41,7 @@ export function init(root: HTMLElement) {
   const message = form.querySelector<HTMLTextAreaElement>('textarea');
   const submit = form.querySelector<HTMLButtonElement>('[data-cs-submit]');
   const submitLabel = form.querySelector<HTMLElement>('[data-cs-submit-label]');
+  const fail = form.querySelector<HTMLElement>('[data-cs-fail]');
   const status = form.querySelector<HTMLElement>('[data-cs-status]');
   const fields = [first, last, phone, email];
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -104,8 +108,8 @@ export function init(root: HTMLElement) {
     message.style.height = `${message.scrollHeight + 1}px`;
   });
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault(); // (first of all: this demo never leaves the page)
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); // (first of all: the page never reloads; the lead goes by fetch)
     if (busy) return;
     attempted = true;
     const problems = check();
@@ -116,12 +120,36 @@ export function init(root: HTMLElement) {
       return;
     }
     busy = true;
+    if (fail) fail.hidden = true;
     if (submit) submit.style.minWidth = `${submit.offsetWidth}px`; // the label changes, the button doesn't
     submit?.classList.add('is-busy');
     if (submitLabel) submitLabel.textContent = 'Sending…';
     if (status) status.textContent = 'Sending…';
-    window.setTimeout(showDone, reduce() ? 50 : 950);
+    const sent = await sendLead({
+      form: 'Contact page',
+      first_name: first.value,
+      last_name: last.value,
+      phone: phone.value,
+      email: email.value,
+      message: message?.value,
+      sms_consent: form.querySelector<HTMLInputElement>('input[name="sms_consent"]')?.checked ? 'yes' : '',
+    });
+    if (!sent) {
+      resetSubmit();
+      if (status) status.textContent = LEAD_FAILED;
+      if (fail) fail.hidden = false;
+      return;
+    }
+    showDone();
   });
+
+  /** The submit button back to its resting state. */
+  const resetSubmit = () => {
+    busy = false;
+    submit?.classList.remove('is-busy');
+    if (submit) submit.style.minWidth = '';
+    if (submitLabel) submitLabel.textContent = 'Send request';
+  };
 
   const showDone = () => {
     const name = first.value.trim().split(/\s+/)[0] || '';
@@ -135,10 +163,7 @@ export function init(root: HTMLElement) {
     const top = root.getBoundingClientRect().top;
     if (top < 0) root.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' });
     if (status) status.textContent = '';
-    busy = false;
-    submit?.classList.remove('is-busy');
-    if (submit) submit.style.minWidth = '';
-    if (submitLabel) submitLabel.textContent = 'Send request';
+    resetSubmit();
   };
 
   done.querySelector('[data-cs-again]')?.addEventListener('click', () => {

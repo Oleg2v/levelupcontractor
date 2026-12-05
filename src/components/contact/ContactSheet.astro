@@ -11,15 +11,16 @@
  * contact form's fields (r11) in the homepage's sentence case and underlined field style on dark:
  * first and last name (required, as Zoho marks them), phone and email (at least one), the project,
  * the SMS consent (their text, never pre-checked, never required), their hidden fields and the
- * page. It is a DEMO: action="#contact", and the button is type="button" until
- * contact-sheet.init.ts takes over (the form has several text fields, so Enter never submits it
- * either): nothing is sent, with or without JS. A valid request shows the band's success state
- * with the step rail (01 done, 02 next) and the concept note. All CSS is first-screen
+ * page. action="#contact", and the button is type="button" until contact-sheet.init.ts takes
+ * over (the form has several text fields, so Enter never submits it either): without JS nothing
+ * is sent; with it the request goes to /api/lead (Zoho CRM). A sent request shows the band's
+ * success state with the step rail (01 done, 02 next). All CSS is first-screen
  * (contact-sheet.css); the gradient bar along the top edge draws in with the first frame.
  */
 import Cover from '../cover/Cover.astro';
 import Route from './Route.astro';
 import { href } from '../../data/routes';
+import { company } from '../../data/site';
 import { escapeHtml, textHtml } from '../../data/holds';
 import type { ContactSheetProps } from './sheet';
 import './contact-sheet.css';
@@ -152,13 +153,17 @@ const roof = ['M1 11 L7 7 L13 11', 'M1 8 L7 4 L13 8', 'M1 5 L7 1 L13 5'];
         </label>
         {hidden.map((h) => <input type="hidden" name={h.name} value={h.value} />)}
         <div class="cs-form__actions">
-          {/* type="button" until contact-sheet.init.ts takes over: without JS this demo sends nothing */}
+          {/* type="button" until contact-sheet.init.ts takes over: without JS nothing is sent */}
           <button class="btn btn--accent cs-form__submit" type="button" data-magnetic data-cs-submit>
             <span class="btn__label" data-cs-submit-label>Send request</span>
             <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             <span class="cs-form__progress" aria-hidden="true"></span>
           </button>
         </div>
+        {/* shown only when the request could not be sent (contact-sheet.init.ts) */}
+        <p class="cs-form__fail" data-cs-fail hidden>
+          We couldn’t send your request. Please try again, or call us at <a class="tnum" href={company.phoneHref}>{company.phone}</a>.
+        </p>
         <p class="sr-only" role="status" data-cs-status></p>
       </form>
 
@@ -186,7 +191,6 @@ const roof = ['M1 11 L7 7 L13 11', 'M1 8 L7 4 L13 8', 'M1 5 L7 1 L13 5'];
           ))}
         </ol>
         <p class="cs-rail__text">{steps[1].text}</p>
-        <p class="cs-done__note">Concept preview: this form doesn’t send anything yet.</p>
         <button class="btn btn--ghost btn--sm cs-done__again" type="button" data-cs-again>
           <span class="btn__label">Start over</span>
         </button>

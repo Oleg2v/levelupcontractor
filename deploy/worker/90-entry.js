@@ -7,6 +7,7 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       const path = url.pathname.replace(/\/+$/, '');
       try {
+        if (path === '/api/lead') return await leadApi(req, env);
         if (PANEL.test(path)) return await adminApi(req, env, url, path, req.method);
         return await reviewApi(req, env, url);
       } catch (err) {

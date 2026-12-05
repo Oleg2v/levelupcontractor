@@ -273,6 +273,8 @@ html.js .cs-copy.is-done { box-shadow: inset 0 0 0 1px var(--c-brand); color: va
 }
 
 .cs-form__actions { margin-top: 1.75rem; }
+.cs-form__fail { margin-top: 1rem; font-size: 0.875rem; line-height: 1.45; color: var(--c-brand); }
+.cs-form__fail a { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
 .cs-form__submit { width: 100%; min-height: 3.5rem; }
 .cs-form__progress {
   position: absolute;
@@ -338,7 +340,6 @@ html.js .cs-copy.is-done { box-shadow: inset 0 0 0 1px var(--c-brand); color: va
 .cs-rail__roof path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-reveal) var(--ease); transition-delay: calc(0.7s + var(--k) * 0.12s); }
 .cs-done.is-in .cs-rail__roof path { stroke-dashoffset: 0; }
 .cs-rail__text { margin-top: 0.85rem; max-width: 44ch; font-size: 0.9375rem; line-height: 1.5; color: var(--c-on-dark-2); }
-.cs-done__note { margin-top: 1.25rem; font-size: 0.8125rem; line-height: 1.45; color: var(--c-on-dark-2); }
 .cs-done__again { margin-top: 1.5rem; }
 /* the words arrive a beat after the check */
 .cs-done > :not(svg) { opacity: 0; transform: translateY(14px); transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease); }

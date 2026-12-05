@@ -5,9 +5,11 @@
  * - The open-door photo opens sideways (clip-path inset from the right edge to zero, the
  *   image settling from 1.15 → 1), once, on the site curve. It starts loading two screens
  *   early and the wipe waits for the decoded image, so it never opens onto an empty frame.
- * - The request form is a DEMO: it validates, then shows a thank-you. Nothing is sent,
- *   stored or logged. Errors are tied to fields with aria-describedby + aria-invalid; on
- *   submit the first problem gets focus. The phone formats itself as (818) 555-0123.
+ * - The request form validates, then sends the lead (scripts/lead.ts → /api/lead → Zoho CRM)
+ *   and shows the thank-you only once the server took it; otherwise the status line asks them
+ *   to try again or call, and what they typed stays. Errors are tied to fields with
+ *   aria-describedby + aria-invalid; on submit the first problem gets focus. The phone formats
+ *   itself as (818) 555-0123.
  * - The thank-you (design spec 1.10): the heading takes focus and the status line reads it; the
  *   rail of their five steps draws in (CSS, .ct-done.is-in).
  *
@@ -18,6 +20,7 @@
 import { gsap, ScrollTrigger, EASE, DUR, START, ready, reducedMotion, seen } from '../../scripts/motion';
 import { whenNear } from '../../scripts/lazy';
 import { scrollToTarget } from '../../scripts/smooth';
+import { sendLead, LEAD_FAILED } from '../../scripts/lead';
 
 type FieldKey = 'name' | 'phone' | 'zip';
 
@@ -74,6 +77,7 @@ export function initContact(root: HTMLElement) {
   const submit = form.querySelector<HTMLButtonElement>('[data-ct-submit]');
   const submitLabel = form.querySelector<HTMLElement>('[data-ct-submit-label]');
   const status = root.querySelector<HTMLElement>('[data-ct-status]');
+  const fail = form.querySelector<HTMLElement>('[data-ct-fail]');
   const doneTitle = done.querySelector<HTMLElement>('#ct-done-title');
   const errOf = (el: Element) => document.getElementById(`${el.id}-err`);
   const typesErr = document.getElementById('ct-types-err');
@@ -163,8 +167,8 @@ export function initContact(root: HTMLElement) {
     refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 400);
   };
 
-  // — Submit (demo: never leaves the page) —
-  form.addEventListener('submit', (e) => {
+  // — Submit —
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy) return;
     attempted = true;
@@ -185,17 +189,39 @@ export function initContact(root: HTMLElement) {
       return;
     }
 
-    // GTM lead event (their tags load only on levelupcontractor.com)
-    (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'contact_form' });
-    (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Lead');
-    // valid → a short "sending" beat, then the thank-you
     busy = true;
+    if (fail) fail.hidden = true;
     if (submit) submit.style.minWidth = `${submit.offsetWidth}px`; // the label changes, the pill doesn't
     submit?.classList.add('is-busy');
     if (submitLabel) submitLabel.textContent = 'Sending…';
     if (status) status.textContent = 'Sending your request…';
-    window.setTimeout(showDone, reducedMotion() ? 50 : 950);
+    const sent = await sendLead({
+      form: 'Contact band',
+      name: fields.name.value,
+      phone: fields.phone.value,
+      zip: fields.zip.value,
+      project: chips.filter((c) => c.checked).map((c) => c.value).join(', '),
+      message: message?.value,
+    });
+    if (!sent) {
+      resetSubmit();
+      if (status) status.textContent = LEAD_FAILED;
+      if (fail) fail.hidden = false;
+      return;
+    }
+    // GTM lead event (their tags load only on levelupcontractor.com)
+    (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: 'generate_lead', lead_source: 'contact_form' });
+    (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'Lead');
+    showDone();
   });
+
+  /** The submit button back to its resting state. */
+  const resetSubmit = () => {
+    busy = false;
+    submit?.classList.remove('is-busy');
+    if (submit) submit.style.minWidth = '';
+    if (submitLabel) submitLabel.textContent = 'Send request';
+  };
 
   /** Swap one view of the form area for the other, easing the height in between
    *  (whatever sits below glides instead of jumping) and keeping its top in view. */
@@ -245,10 +271,7 @@ export function initContact(root: HTMLElement) {
       // the heading takes focus; the status line reads the thank-you
       (doneTitle ?? done).focus({ preventScroll: true });
       if (status) status.textContent = [doneTitle?.textContent, done.querySelector('.ct-done__text')?.textContent].filter(Boolean).join(' ');
-      busy = false;
-      submit?.classList.remove('is-busy');
-      if (submit) submit.style.minWidth = '';
-      if (submitLabel) submitLabel.textContent = 'Send request';
+      resetSubmit();
     });
   };
 

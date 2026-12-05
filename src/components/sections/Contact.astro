@@ -9,8 +9,7 @@
  * into one of their finished homes (homepage "General Remodeling" card), a compact request
  * form with the orange primary button, and the ways to reach the office.
  *
- * The form is a DEMO: nothing is ever sent. A valid request shows an elegant thank-you
- * that says so. Labels, autocomplete, inputmode and errors tied with aria-describedby.
+ * A valid request goes to /api/lead (Zoho CRM, scripts/lead.ts) and then shows the thank-you. Labels, autocomplete, inputmode and errors tied with aria-describedby.
  *
  * Phones: head → photo → form → details, everything one thumb-column wide.
  * Desktop: head (cols 1–8) beside the photo (cols 10–12); form (cols 1–7) beside the
@@ -24,7 +23,7 @@
  *   shows, so the frame is capped at cropW ÷ 2 from 900 px and ÷ 3 below, spec 1.14) and its
  *   series word; default the open door and "General remodeling". Off the homepage the photo
  *   opens without the parallax and the zoom (spec 1.14: parallax only on cover plates);
- * - page: the page's path, a hidden field (attribution; nothing is sent on the concept).
+ * - page: the page's path, a hidden field (attribution; the request also carries it).
  * Success (homepage too): after the thank-you, a rail of their five published steps
  * (content.ts process): 01 Consultation done (its segment fills, a roof draws over "01"),
  * 02 Design & Planning next, with its text; 03–05 as titles. Focus goes to the thank-you heading.
@@ -217,13 +216,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
         </div>
 
         <div class="ct-form__actions">
-          {/* type="button" until contact.ts takes over: without JS this demo can't submit anything */}
+          {/* type="button" until contact.ts takes over: without JS the form can't submit (call or email instead) */}
           <button class="btn btn--accent ct-form__submit" type="button" data-magnetic data-ct-submit>
             <span class="btn__label" data-ct-submit-label>Send request</span>
             <svg class="icon btn__icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             <span class="ct-form__progress" aria-hidden="true"></span>
           </button>
         </div>
+        {/* shown only when the request could not be sent (contact.ts) */}
+        <p class="ct-form__fail" data-ct-fail hidden>
+          We couldn’t send your request. Please try again, or call us at <a class="tnum" href={company.phoneHref}>{company.phone}</a>.
+        </p>
       </form>
       {/* (outside the form: it still speaks once the form has made way for the thank-you) */}
       <p class="sr-only" role="status" data-ct-status></p>
@@ -254,7 +257,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
           ))}
         </ol>
         <p class="ct-done__summary" data-ct-summary></p>
-        <p class="ct-done__note">Concept preview: this form doesn’t send anything yet.</p>
         <button class="btn btn--ghost btn--sm ct-done__again" type="button" data-ct-again>
           <span class="btn__label">Start over</span>
         </button>
@@ -544,6 +546,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .ct-field--msg { margin-top: 0.25rem; }
 
   .ct-form__actions { margin-top: 1.5rem; }
+  .ct-form__fail { margin-top: 1rem; font-size: 0.875rem; line-height: 1.45; color: var(--c-brand); }
+  .ct-form__fail a { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
   .ct-form__submit { width: 100%; min-height: 3.5rem; }
   .ct-form__progress {
     position: absolute;
@@ -608,7 +612,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
     color: var(--c-on-dark);
   }
   .ct-done__summary:empty { display: none; }
-  .ct-done__note { margin-top: 0.5rem; font-size: 0.8125rem; line-height: 1.45; color: var(--c-on-dark-2); }
   .ct-done__again { margin-top: 1.75rem; }
   .ct-done > :not(svg) {
     opacity: 0;

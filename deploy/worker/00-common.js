@@ -10,6 +10,7 @@
 //   PHOTOS       KV "levelup-photos" (project photos: full size and thumbnail)
 //   CODES        secret JSON {"123456": "Name"} (review codes)
 //   TOKEN_SECRET secret string (review tokens; the panel's session key is derived from it)
+//   ZOHO_*       secrets for website leads (see 40-lead.js)
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
