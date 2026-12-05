@@ -1,6 +1,6 @@
 # ADU Studio upgrade
 
-Historical measurements for the pre-review revision. The PR description records the restored Signature design and current measurements.
+The [PR review measurements](review/measurements.json) cover the restored Signature design, paired base comparisons, binary sizes and frame checks. [PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1) contains the matching screenshots and image archive. The earlier upgrade measurements follow below.
 
 The [drag and transition measurements](smoothness/README.md) compare a held-thumb reversal, floor-plan reveals and dusk while resizing.
 
