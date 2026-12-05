@@ -1,5 +1,7 @@
 # ADU Studio upgrade
 
+The [interaction review](interaction/README.md) covers continuous lot resizing, roof and story changes, accessories, floor selection, responsive controls and the latest production measurements.
+
 The [latest motion comparisons](continuity/README.md) follow the same window, bedroom and floor-plan partitions through a resize or layout change. They include real touch-input measurements and before/after frames.
 
 The [follow-up report](polish/README.md) covers the photographic sky, the missing powder-room label and a wall seam discovered by inspecting intermediate resize frames. The original upgrade measurements below are from revision `645d99f`.

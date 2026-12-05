@@ -17,7 +17,7 @@ async function run(browser, touch) {
   const page = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch });
   await page.routeWebSocket(/.*/, () => {});
   if (!hardware) await page.addInitScript({ path: path.join(__dirname, '../fakegpu.js') });
-  const errors = [], rows = [];
+  const errors = [], rows = [], rejected = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.setDefaultTimeout(4000);
@@ -108,6 +108,8 @@ async function run(browser, touch) {
     const state = await page.evaluate(() => [window.__studio.state.stories, window.__studio.state.baths]);
     assert.deepEqual(state, [2, 2], 'a stale one-bath option must preserve the second story');
     assert.ok(await control('baths', 2).isChecked());
+    assert.ok(await stale.isDisabled());
+    rejected.push('One bath for a two-story home');
     await page.evaluate(() => window.resumeAvailability());
     pass('blocked choice during pending validation');
     await choice('stories', 1);
@@ -115,11 +117,13 @@ async function run(browser, touch) {
   async function embed() {
     await page.goto(base + '/?studio-debug', { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForFunction(() => window.__lenis);
-    await page.evaluate(() => {
-      const section = document.querySelector('#design-your-adu');
-      window.__lenis.scrollTo(scrollY + section.getBoundingClientRect().top, { immediate: true, force: true });
-    });
-    await page.waitForFunction(() => window.__aduLite?.stage?.frames > 0, null, {timeout: 45000});
+    // Earlier homepage sections mount as they enter the viewport and can move this canvas.
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#design-your-adu canvas');
+      const top = canvas.getBoundingClientRect().top;
+      if (top < 0 || top > innerHeight / 2) window.__lenis.scrollTo(scrollY + top - 60, { immediate: true, force: true });
+      return window.__aduLite?.stage?.frames > 0;
+    }, null, { polling: 250, timeout: 45000 });
     const kitchen = control('kitchen', 'kitchenette');
     await activate(kitchen.locator('..'));
     await page.evaluate(() => {
@@ -135,6 +139,8 @@ async function run(browser, touch) {
     if (touch) await activate(full.locator('..')); else await full.press('Space');
     assert.equal(await page.evaluate(() => window.__aduLite.state.kitchen), 'kitchenette');
     assert.ok(await kitchen.isChecked());
+    assert.ok(await full.isDisabled());
+    rejected.push('Full kitchen for a JADU');
     await page.evaluate(() => window.resumeEmbedAvailability());
     pass('embed blocked kitchen during pending validation');
     for (const [name, value] of [
@@ -161,8 +167,10 @@ async function run(browser, touch) {
     const before = await page.evaluate(() => JSON.parse(JSON.stringify(window.__aduLite.state)));
     await activate(link);
     await page.waitForURL('**/design-your-adu/**');
-    for (const key of ['roof','kitchen','pkg','beds']) assert.equal(await control(key, before[key]).isChecked(), true, 'restored ' + key);
-    assert.equal(await control('st-mode','dusk').isChecked(),true);
+    // The HTML ships the default design. Wait for the Studio controller to apply its shared URL.
+    await page.waitForFunction(before => ['roof', 'kitchen', 'pkg', 'beds'].every(name =>
+      document.querySelector('input[name="' + name + '"]:checked')?.value === String(before[name])
+    ) && document.querySelector('input[name="st-mode"]:checked')?.value === 'dusk', before);
     pass('reopen embedded design');
   }
   try {
@@ -219,7 +227,7 @@ async function run(browser, touch) {
     console.error('Page at failure:', page.url());
     throw Error(device + ' after ' + rows.length + ' actions; last ' + rows.slice(-4).join(', ') + ': ' + error.message);
   } finally {
-    if (evidence) fs.writeFileSync(path.join(evidence, device + '.json'), JSON.stringify({ viewport, actions: rows, errors }, null, 2));
+    if (evidence) fs.writeFileSync(path.join(evidence, device + '.json'), JSON.stringify({ viewport, actions: rows, rejected, errors }, null, 2));
     await page.close();
   }
 }
