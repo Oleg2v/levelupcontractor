@@ -30,6 +30,7 @@
 .st-plan { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0.75rem 0.75rem calc(var(--cfg-cap) + 4.25rem); background: #5b605e; pointer-events: none; }
 .st-plan[hidden] { display: none; }
 .st-view.has-levels .st-plan { padding-bottom: calc(var(--cfg-cap) + 7.5rem); }
+.st-view:not(.is-live) .cfg-canvas { visibility: hidden; }
 .st-view .cfg-canvas:focus-visible { outline: 2px solid var(--c-brand); outline-offset: -4px; }
 /* A delayed cursor covers labels on the canvas and looks like a second thumb on the size track. */
 body:has([data-st-canvas]:hover, .st .cfg-range:hover) > .cursor { visibility: hidden; }

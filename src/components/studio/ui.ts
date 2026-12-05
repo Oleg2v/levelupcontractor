@@ -167,8 +167,8 @@ export function initStudio(root: HTMLElement) {
       refreshSummary();
     }
     if (view === 'plan') renderPlan(area === null);
-    else if (stage && scene) {
-      if (what === 'finish') stage.setFinish(s);
+    else if (models) {
+      if (what === 'finish' && stage) stage.setFinish(s);
       else build(design, area === null ? undefined : now);
     }
     if (area !== null) {
@@ -182,17 +182,20 @@ export function initStudio(root: HTMLElement) {
     if (!sizing() && !lotSizing()) checkOptions();
   }
   function build(design = s, frameTime?: number) {
-    if (!stage || !models) return;
+    if (!models) return;
     const v = view === 'in' ? 'inside' : 'outside';
     const requestedAt = performance.now();
-    const houseOnly = requested === 0 && !P && v === 'outside';
+    const houseOnly = !stage && !P && v === 'outside';
     requested++;
     const selected = { ...design, opts: { ...design.opts } };
     const covered = shownPlan && !planFade && !planEl.hidden;
     if (covered) pendingPlanExit = true;
     models.request({ design: selected, project: P, solution: sol, view: v, level: P ? mlevel : level || 0,
-      hidePropFallbacks: stage.hasGarden, houseOnly }, (model) => {
-      if (!stage || view === 'plan') return;
+      hidePropFallbacks: stage?.hasGarden ?? false, houseOnly }, (model) => {
+      if (view === 'plan') return;
+      // Acquire the drawing surface only when there is a selected house to put on it.
+      if (!stage) stage = createStage();
+      if (!stage) { no3d(); return; }
       selected.ff = s.ff;
       const posterCoversModel = !stageEl.classList.contains('is-live');
       stage.build(selected, model, { direct: frameTime !== undefined, requestedAt, covered: covered || posterCoversModel, houseOnly });
@@ -765,33 +768,38 @@ export function initStudio(root: HTMLElement) {
     sceneStarted = true;
     void idle(600).then(load3d);
   }
+  function createStage(): Stage | null {
+    if (!scene) return null;
+    const gl = studioContext(canvas);
+    if (!gl) return null;
+    const result = new scene.Stage({
+      canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), ...gl, avoid, insets,
+      posterMatchesDesign: () => view === 'out' && !dusk && JSON.stringify(s) === posterDesign,
+      onSiteReady: () => {
+        const at = requested;
+        if (!P && view === 'out') void idle(180).then(() => {
+          if (requested === at && view === 'out') build();
+        });
+      },
+      onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
+      onReady: () => {
+        stageEl.classList.add('is-live');
+        stageEl.classList.remove('is-context-lost');
+        if (shownPlan && view !== 'plan') refreshViewer();
+      },
+      onInteract: () => {
+        turned = true; avoidCache = null; stageEl.classList.add('is-touched');
+        if (!stageEl.classList.contains('is-live')) build();
+      },
+    });
+    if (link.found && link.view.angle !== undefined) { result.angle = link.view.angle; turned = true; }
+    return result;
+  }
   async function load3d() {
     try {
-      const gl = studioContext(canvas);
-      if (!gl) { no3d(); return; }
+      if (typeof WebGL2RenderingContext === 'undefined') { no3d(); return; }
       scene = await import('./scene/full');
       models = new scene.ModelClient();
-      await yieldToMain();
-      stage = new scene.Stage({
-        canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), ...gl, avoid, insets,
-        posterMatchesDesign: () => view === 'out' && !dusk && JSON.stringify(s) === posterDesign,
-        onSiteReady: () => {
-          if (requested === 1 && !P && view === 'out') void idle(180).then(() => {
-            if (requested === 1 && view === 'out') build();
-          });
-        },
-        onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
-        onReady: () => {
-          stageEl.classList.add('is-live');
-          stageEl.classList.remove('is-context-lost');
-          if (shownPlan && view !== 'plan') refreshViewer();
-        },
-        onInteract: () => {
-          turned = true; avoidCache = null; stageEl.classList.add('is-touched');
-          if (requested === 1 && !stageEl.classList.contains('is-live')) build();
-        },
-      });
-      if (link.found && link.view.angle !== undefined) { stage.angle = link.view.angle; turned = true; }
       await yieldToMain();
       if (view !== 'plan') build();
     } catch (err) {

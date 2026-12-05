@@ -406,8 +406,7 @@ export class Stage {
     const currentOffset: [number, number] = view?.enabled
       ? [view.offsetX * w / this.w, view.offsetY * h / this.h] : [0, 0];
     this.w = w; this.h = h;
-    this.renderer.setPixelRatio(this.pixelRatio());
-    this.renderer.setSize(w, h, false);
+    this.renderer.setDrawingBufferSize(w, h, this.pixelRatio());
     this.camera.aspect = w / h;
     if (this.camera.view) this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
