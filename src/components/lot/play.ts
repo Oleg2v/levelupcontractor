@@ -31,6 +31,7 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
   const sizeInput = el<HTMLInputElement>('size'), angleInput = el<HTMLInputElement>('angle');
   const bedsInput = el<HTMLSelectElement>('beds'), storiesInput = el<HTMLSelectElement>('stories');
   const timeInput = el<HTMLInputElement>('time'), fitAction = el<HTMLButtonElement>('fit-action');
+  const sizeChoice = el<HTMLButtonElement>('size-choice');
   const canvas = stage.renderer.domElement;
   canvas.id = 'lot-adu'; canvas.tabIndex = 0;
   canvas.setAttribute('aria-label','Place your ADU');
@@ -68,6 +69,10 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
   const rear=site.house ? 'behind '+mainName : 'at the rear of the lot';
   const dimData = (verdict = fit) => verdict.dimensions.map(d=>({from:d.from,to:d.to,label:`${d.kind==='house' && !residential(data) ? 'Building' : d.kind[0].toUpperCase()+d.kind.slice(1)} · ${feet(d.feet)}`}));
 
+  function isCurrent(layout:{size:number;pose:Pose|null}|null|undefined) {
+    return !!layout?.pose && hasPlacement && !converted && layout.size===size &&
+      pose.x===layout.pose.x && pose.y===layout.pose.y && pose.rotation===signed(layout.pose.rotation);
+  }
   function refresh() {
     const title=converted ? 'Garage conversion' : 'Detached ADU';
     el('plan-name').textContent=title;
@@ -75,20 +80,24 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     verdict.textContent=!initialized ? 'Placing…' : fit.fits ? 'Fits' : "Doesn’t fit as drawn";
     verdict.dataset.invalid=String(initialized && !fit.fits);
     const note=!initialized ? 'Checking the footprint against your lot lines.' : converted ? RULES.conversion[0] : fit.fits ? format.format(fit.yardLeft)+' sq ft of open yard.' : fit.reason;
+    const tighter=candidate?.tighter;
+    const preferredSelected=isCurrent(candidate), tighterSelected=isCurrent(tighter);
+    const limitingBuilding=tighter && tighter.verdict.clearances.house!==null &&
+      Math.abs(tighter.verdict.clearances.house-tighter.nearestBuilding)<.0001 ? mainName : 'another building';
+    const layoutNote=tighter && tighterSelected
+      ? `The ${tighter.size} sq ft layout leaves ${tighter.nearestBuilding.toFixed(2)} ft to ${limitingBuilding}.`
+      : preferredSelected ? placementNote : '';
     const alternative=!fit.fits && hasPlacement && candidate?.pose && candidate.size<size
-      ? `The largest size that fits ${rear} is ${candidate.size} sq ft.` : '';
-    el('fit-note').textContent=[converted ? '' : placementNote,note,alternative,
+      ? `${candidate.size} sq ft fits ${rear}${tighter ? ' with at least 3 ft to every building' : ''}.` : '';
+    el('fit-note').textContent=[layoutNote,note,alternative,
       initialized && fit.fits && fit.frontYard ? 'Front-yard placement depends on your city’s rules; we check this in the consultation.' : ''].filter(Boolean).join(' ');
     const available=candidate?.pose ? candidate.size : null;
     fitAction.hidden=fit.fits || available===null || !hasPlacement || converted;
     fitAction.textContent=available===size ? 'Find a fitting position' : `Place ${format.format(available ?? 0)} sq ft`;
-    const spaceAction=el<HTMLButtonElement>('roomier');
-    const roomier=candidate?.roomier;
-    const selected=candidate?.pose;
-    spaceAction.hidden=!roomier || !selected || !ready || converted || !fit.fits ||
-      size!==candidate?.size || pose.x!==selected.x || pose.y!==selected.y || pose.rotation!==signed(selected.rotation);
-    if (!spaceAction.hidden && roomier && roomier.verdict.clearances.house!==null) {
-      spaceAction.textContent=`Place ${roomier.size} sq ft · ${roomier.verdict.clearances.house.toFixed(1)} ft from ${mainName}`;
+    sizeChoice.hidden=!tighter || !ready || !fit.fits || !(preferredSelected || tighterSelected);
+    if (!sizeChoice.hidden && tighter && candidate) {
+      sizeChoice.textContent=tighterSelected ? `Return to ${candidate.size} sq ft with more clearance`
+        : `${tighter.size} sq ft fits closer to ${limitingBuilding}`;
     }
     sizeInput.value=String(size); sizeInput.disabled=converted;
     el('size-value').textContent=format.format(size)+' sq ft'; sizeInput.setAttribute('aria-valuetext',size+' square feet');
@@ -161,30 +170,33 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     announce();
     resolvePlaced();
   }
-  function received(id:number,result:Placement,note?:string) {
+  function showLayout(layoutSize:number,layoutPose:Pose) {
+    positionTween=null;
+    size=layoutSize;
+    dims=footprint(size,stories,beds);
+    shape(false);
+    place(layoutPose.x,layoutPose.y,layoutPose.rotation);
+  }
+  function received(id:number,result:Placement) {
     if (signal.aborted || id!==searchId || converted) return;
     candidate=result;nearestSize=result.nearestSize;
+    // Keep the explanation with the returned layout when it is offered after a manual edit.
+    if (result.tighter) placementNote=`You requested ${size} sq ft. The largest layout ${rear} with at least 3 ft to every building is ${result.size} sq ft.`;
+    else if (result.pose && result.size<size) placementNote=`Showing ${result.size} sq ft, the largest size that fits ${rear}. The requested ${size} sq ft does not fit there.`;
+    else placementNote='';
     if (applyCandidate) {
       const first=!initialized;
       const alreadyPlaced=hasPlacement;
-      const requested=size;
       initialized=true;
       choosingPosition=false;
       hasPlacement=result.pose!==null;
       fit=result.verdict;
       if (result.pose) {
-        size=result.size;
-        dims=footprint(size,stories,beds);
-        shape(false);
-        if (note!==undefined) placementNote=note;
-        else if (size<requested) placementNote=`Showing ${size} sq ft, the largest size that fits ${rear}. The requested ${requested} sq ft does not fit there.`;
-        else if (!alreadyPlaced) placementNote='';
-        place(result.pose.x,result.pose.y,result.pose.rotation);
+        showLayout(result.size,result.pose);
         if (first || !alreadyPlaced) stage.framePlan(result.pose,dims);
       } else {
         lastValid=null;
         adu.group.visible=false;
-        placementNote='';
         const reason=result.nearestSize===null
           ? `No detached layout from ${spec.min} to ${size} sq ft fits on this lot.`
           : `No detached footprint of ${spec.min} sq ft or more fits ${rear}.`;
@@ -352,16 +364,15 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
   for (const [input,key] of [[sizeInput,'size'],[angleInput,'rotation'],[timeInput,'time'],[bedsInput,'beds'],[storiesInput,'stories']] as const)
     input.addEventListener('input',()=>set(key,Number(input.value)),{signal});
   fitAction.addEventListener('click',()=>{
-    if (!candidate?.pose) return;
-    applyCandidate=true;received(searchId,candidate);
+    if (!candidate?.pose || fitAction.hidden) return;
+    showLayout(candidate.size,candidate.pose);
+    announce();
   },{signal});
-  el('roomier').addEventListener('click',()=>{
-    const roomier=candidate?.roomier;
-    if (!roomier || roomier.verdict.clearances.house===null) return;
-    const note=`Showing ${roomier.size} sq ft with ${roomier.verdict.clearances.house.toFixed(1)} ft from ${mainName}. The largest rear fit is ${size} sq ft.`;
-    applyCandidate=true;
-    received(searchId,{...roomier,nearestSize:null,alternative:null,roomier:null},note);
-    canvas.focus({preventScroll:true});
+  sizeChoice.addEventListener('click',()=>{
+    if (!candidate?.pose || !candidate.tighter || sizeChoice.hidden) return;
+    const layout=isCurrent(candidate.tighter) ? candidate : candidate.tighter;
+    if (layout.pose) showLayout(layout.size,layout.pose);
+    announce();
   },{signal});
   function manualDrop(x:number,y:number) {
     const next={x,y,rotation:pose.rotation};

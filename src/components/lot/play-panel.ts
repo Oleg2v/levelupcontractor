@@ -6,7 +6,7 @@ export function panelMarkup(hasGarage: boolean) {
   const spec = TYPES.detached;
   return `<section class="lot-design" aria-label="ADU design">
     <div class="lot-design-head"><h2 id="lot-plan-name">Detached ADU</h2><span id="lot-verdict"></span></div>
-    <div class="lot-fit-summary" id="lot-fit-summary"><p id="lot-fit-note"></p><button id="lot-fit-action" class="lot-text-action" type="button" hidden></button><button id="lot-roomier" class="lot-text-action" type="button" hidden></button></div>
+    <div class="lot-fit-summary" id="lot-fit-summary"><p id="lot-fit-note"></p><button id="lot-fit-action" class="lot-text-action" type="button" hidden></button><button id="lot-size-choice" class="lot-text-action" type="button" hidden></button></div>
     <div class="lot-design-data">
       <label class="lot-value" for="lot-size">Floor area <output id="lot-size-value" for="lot-size"></output></label>
       <input id="lot-size" type="range" min="${spec.min}" max="${spec.max}" step="${SQFT_STEP}" value="${spec.def}">

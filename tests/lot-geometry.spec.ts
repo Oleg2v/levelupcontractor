@@ -29,20 +29,23 @@ test('automatic placement agrees with surveyed rear-fit witnesses on all eight l
       continue;
     }
     expect(result.pose, name + ': expected a detached rear placement').not.toBeNull();
-    expect(result.size, name + ': largest supported rear size up to the request').toBe(expected.size);
+    expect(result.size, name + ': largest rear size at least three feet from every recorded building').toBe(expected.size);
     const pose = result.pose!, dim = footprint(result.size), verdict = result.verdict;
     const measured = checks.assertDetached(name, data, pose, dim.width, dim.depth);
     checks.assertComfort(name, data, dim.width, dim.depth, measured);
     expect(verdict.fits).toBe(true);
     expect(verdict.frontYard).toBe(false);
-    if (expected.roomier) {
-      const option = result.roomier;
-      expect(option?.size, name + ' has a smaller rear plan with three feet of separation').toBe(expected.roomier);
-      const dims = footprint(option!.size);
-      const room = checks.assertDetached(name, data, option!.pose, dims.width, dims.depth);
-      expect(room.house).toBeGreaterThanOrEqual(2.999);
-      expect(option!.verdict.fits).toBe(true);
-      expect(option!.verdict.clearances.house).toBeCloseTo(room.house, 3);
+    const larger = result.tighter;
+    if (expected.tighter) {
+      expect(larger?.size, name + ' offers its largest tighter rear plan').toBe(expected.tighter);
+      const dims = footprint(larger!.size);
+      const gap = checks.assertDetached(name, data, larger!.pose, dims.width, dims.depth);
+      expect(gap.nearestBuilding).toBeLessThan(3);
+      expect(larger!.verdict.fits).toBe(true);
+      expect(larger!.nearestBuilding).toBeCloseTo(gap.nearestBuilding, 3);
+      expect(larger!.verdict.clearances.house).toBeCloseTo(gap.house, 3);
+    } else {
+      expect(larger).toBeNull();
     }
     for (const kind of ['side','rear','house'] as const) {
       expect(verdict.clearances[kind]).toBeCloseTo(measured[kind], 3);
@@ -56,8 +59,8 @@ test('automatic placement agrees with surveyed rear-fit witnesses on all eight l
 
 test('the largest rear size is bounded by measured yard depth at every rotation', () => {
   // The minimum projected depth of a rectangle, at any heading, is its shorter
-  // side. A 610 sq ft rectangle fits with overhang, while 620 cannot fit anywhere
-  // behind this house. The front has room for the originally requested 800.
+  // side. This rear strip admits 470 sq ft with three feet to the house.
+  // With just enough clearance for the eaves, 610 fits. The front admits 800.
   const data = fixture('typical');
   const box = (x0:number, y0:number, x1:number, y1:number): [number,number][] =>
     [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
@@ -68,10 +71,25 @@ test('the largest rear size is bounded by measured yard depth at every rotation'
   data.neighbors = [];
   data.buildings = [{ring:box(-44,-34,44,0), onLot:true, ground:0, height:14}];
   const site = prepareSite(data), largest = autoPlace(site);
-  expect(largest.size).toBe(610);
+  expect(footprint(470).depth + 4 + 3).toBeLessThan(rear);
+  expect(footprint(480).depth + 4 + 3).toBeGreaterThan(rear);
+  expect(largest.size).toBe(470);
+  expect(largest.verdict.clearances.house).toBeGreaterThanOrEqual(3 - 1e-6);
+  expect(largest.tighter?.size).toBe(610);
   expect(largest.pose).not.toBeNull();
   expect(largest.verdict.fits).toBe(true);
   expect(largest.verdict.frontYard).toBe(false);
+
+  // A shallower rear strip admits the 410 sq ft slab and roof. Even 400
+  // cannot keep three feet, so the largest physically fitting rear size opens.
+  const shallow = 4 + roofOverhang + (footprint(410).depth + footprint(420).depth) / 2;
+  expect(footprint(400).depth + 4 + 3).toBeGreaterThan(shallow);
+  data.lot.rings = [box(-45,-100,45,shallow)];
+  const only = autoPlace(prepareSite(data));
+  expect(only.size).toBe(410);
+  expect(only.verdict.fits).toBe(true);
+  expect(only.verdict.frontYard).toBe(false);
+  expect(only.tighter).toBeNull();
 
   // Removing the rear strip leaves no detached rear placement and no garage.
   // A front position still fits, but only as an explicit user edit.

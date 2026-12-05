@@ -10,11 +10,11 @@ const fixtures = {
   typical: { size: null, elsewhere: 800, witness: [-47.999256396, -6.966099539, 179.770818], edges: 'rsfs', house: 3 },
   narrow: { size: 800, witness: [43.047258193, -7.161714111, 0], edges: 'rsfs', house: 34 },
   pie: { size: 800, witness: [-24.072924513, -28.383340316, 51.858082], edges: 'fssrrssffff', house: 7 },
-  corner: { size: 800, witness: [-8.993229304, -40.29176094, 179.724542], edges: 'ssrsffffffssss', house: 46 },
-  tight: { size: 600, roomier: 460, witness: [-4.464905278, 36.542569095, 179.775532], edges: 'sssffsr', house: 28 },
+  corner: { size: 740, tighter: 800, witness: [-9.642771293, -39.955488875, 179.724542], edges: 'ssrsffffffssss', house: 46 },
+  tight: { size: 460, tighter: 600, witness: [-6.22855354, 37.815804837, 179.775532], edges: 'sssffsr', house: 28 },
   hillside: { size: 800, witness: [57.300335891, -8.879606295, 45], edges: 'rrsfs', house: 27 },
   large: { size: 800, witness: [-38.326049905, 103.649343463, 90.09832], edges: 'ssfssr', house: 12 },
-  burbank: { size: 590, roomier: 450, witness: [22.861356993, -2.394848487, 21.485443], edges: 'sfsr', house: 51 },
+  burbank: { size: 450, tighter: 590, witness: [24.042532371, -3.307087356, 21.485443], edges: 'sfsr', house: 51 },
 };
 const names = Object.keys(fixtures);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
@@ -143,7 +143,12 @@ function assertDetached(name, lot, pose, width, depth) {
 function assertComfort(name, lot, width, depth, actual) {
   const [x, y, rotation] = fixtures[name].witness;
   const witness = assertDetached(name, lot, { x, y, rotation }, width, depth);
-  if (witness.house >= 3) assert(actual.house >= 2.999, name + ' has a rear position three feet from the house');
+  // Every detached fixture here has a surveyed rear layout with three feet
+  // to *all* buildings at this size. That threshold applies to the first draw
+  // even if the larger footprint offered to the owner would sit closer.
+  assert(witness.nearestBuilding >= 3, name + ' needs a three-foot rear witness');
+  assert(actual.nearestBuilding >= 3 - .00002, name + ': default is only ' +
+    actual.nearestBuilding.toFixed(4) + ' ft from a recorded building');
   assert(actual.nearestBuilding >= witness.nearestBuilding - .25,
     name + ': nearest recorded building is ' + actual.nearestBuilding.toFixed(2) +
     ' ft away; a known rear position achieves ' + witness.nearestBuilding.toFixed(2) + ' ft');
@@ -266,7 +271,7 @@ async function run(browser, size) {
         assert(state.calls > 0 && state.calls < 60, 'Draw calls ' + state.calls);
         assert(state.drawsObserved > 0, 'Camera actually drew this lot');
         assertLabels(state.labels, page.viewportSize());
-        let clearance = null, roofOverlapArea = null, roomier = null;
+        let clearance = null, roofOverlapArea = null, tighter = null;
         const expected = fixtures[name];
         if (state.pose) {
           assert(state.rendered, 'Expected the rendered detached model');
@@ -287,29 +292,41 @@ async function run(browser, size) {
           for (const kind of ['side', 'rear', 'house']) {
             assert(Math.abs(state.fit.clearances[kind] - clearance[kind]) < .02, kind + ' dimension must measure the surveyed geometry');
           }
-          assert.equal(state.size, expected.size, 'Largest supported rear fit up to 800 sq ft');
+          assert.equal(state.size, expected.size, 'Largest rear size up to 800 sq ft with three feet to every building');
           assert.equal(state.slider, state.size, 'Area slider matches rendered floor area');
           assert.equal(state.sizeText, state.size + ' sq ft');
           assert.equal(state.verdict, 'Fits');
           assertComfort(name, lot, state.width, state.depth, clearance);
           if (state.size < 800) {
-            assert.match(state.note, /largest.+(behind|rear)/i);
+            assert.match(state.note, /3 (ft|feet)/i, 'Panel explains the clearance used to size the default');
             assert(state.note.includes(state.size + ' sq ft') && state.note.includes('800 sq ft'), 'Panel explains requested and displayed sizes');
           }
-          if (expected.roomier) {
-            const choice = page.locator('#lot-roomier');
-            assert(await choice.isVisible(), 'Offer the roomier rear arrangement');
-            assert((await choice.textContent()).includes(String(expected.roomier)), 'Roomier button names its actual floor area');
-            await choice.evaluate(el => el.click());
+          const choice = page.locator('#lot-size-choice');
+          if (expected.tighter) {
+            assert(await choice.isVisible(), 'Offer the larger rear arrangement as a secondary action');
+            const label = await choice.innerText();
+            assert(label.includes(expected.tighter + ' sq ft') && /closer/i.test(label), 'Link names the larger size and proximity');
+            await choice.press('Enter');
             const alternative = await readState(page);
-            assert.equal(alternative.slider, expected.roomier);
-            assert.equal(alternative.sizeText, expected.roomier + ' sq ft');
-            assert.equal(alternative.size, expected.roomier);
+            assert.equal(alternative.slider, expected.tighter);
+            assert.equal(alternative.sizeText, expected.tighter + ' sq ft');
+            assert.equal(alternative.size, expected.tighter);
             assert(alternative.pose && alternative.fit.fits && !alternative.fit.frontYard);
-            const room = assertDetached(name, lot, alternative.pose, alternative.width, alternative.depth);
-            roomier = { size: alternative.size, house: room.house };
-            assert(room.house >= 2.999, 'The smaller user-selected option has three feet from the main house');
-            assert(alternative.note.includes(String(state.size)), 'Panel keeps the largest rear size after the roomier choice');
+            const gap = assertDetached(name, lot, alternative.pose, alternative.width, alternative.depth);
+            assert(gap.nearestBuilding < 3 && gap.nearestBuilding > 0,
+              'The larger user-selected plan fits with less than three feet to the closest building');
+            assert.match(label, gap.house > gap.nearestBuilding + .01 ? /another building/i : /house/i,
+              'Identify which recorded building limits the larger layout');
+            assert(alternative.note.includes(gap.nearestBuilding.toFixed(2) + ' ft'),
+              'After choosing the larger design, the panel reports its measured distance');
+            tighter = { size: alternative.size, house: gap.house, nearestBuilding: gap.nearestBuilding };
+            assert((await choice.innerText()).includes(state.size + ' sq ft'), 'Offer a return to the initial size');
+            await choice.press('Enter');
+            const back = await readState(page);
+            assert.equal(back.size, state.size);
+            assert.deepEqual(back.pose, state.pose, 'Return to exactly the original clear placement');
+          } else {
+            assert(await choice.isHidden(), 'No larger alternative to the requested design');
           }
           await keyboard(page, name, lot);
         } else {
@@ -327,7 +344,7 @@ async function run(browser, size) {
           assert.equal((await readState(page)).type, 'conversion');
         }
         report.push({ name, placement: state.pose ? 'rear' : 'unplaced', size: state.pose ? state.size : null,
-          nearestSize: state.nearestSize, clearance, roofOverlapArea, roomier, panel: state.note, calls: state.calls });
+          nearestSize: state.nearestSize, clearance, roofOverlapArea, tighter, panel: state.note, calls: state.calls });
       } catch (err) {
         report.push({ name, error: err.message });
       }

@@ -15,6 +15,8 @@ export interface Verdict {
   clearances: Record<Kind, number | null>; dimensions: Dimension[];
 }
 const RAD = Math.PI/180, EPS = 1e-6, SETBACK = 4;
+// A design preference for the automatic drop, measured from the floor footprint.
+const PREFERRED_BUILDING_GAP = 3;
 export function footprint(sqft: number, stories: 1|2 = 1, beds = 2): Dims {
   const two = stories === 2 && beds > 0;
   const { W, D } = solve({...DEFAULT_STATE, sqft, beds, stories: two ? 2 : 1, baths: two ? 1.5 : 1});
@@ -71,6 +73,7 @@ export function prepareSite(data: LotData) {
     return { ring:b.ring, box:bounds(b.ring), courts, edges:[...segments(b.ring), ...courts.flatMap(c=>c.edges)] };
   });
   const obstacles = context.filter(o => intersectBounds(o.box,box));
+  const nearby = context.filter(o => boxGapSquared(o.box,box)<=PREFERRED_BUILDING_GAP**2);
   const houseShape = obstacles.find(o => o.ring === house?.ring);
   const frontage = edges.filter(e => e.kind === 'front');
   const front = frontage.reduce<Point>((sum,e) => {
@@ -87,7 +90,7 @@ export function prepareSite(data: LotData) {
   const houseDepth=house ? dot(centerOf(house.ring),insideDirection) : null;
   const rearStart=profile.length ? Math.max(houseDepth!,Math.min(...profile.flatMap(([a,b])=>[a[1],b[1]]))) : backWall;
   const supports=edges.filter(e=>ring.every(p=>dot(p,e.inward)>=dot(e.a,e.inward)-EPS));
-  return { data, ring, box, edges, supports, obstacles, context, house, houseShape, garages, insideDirection, lateral, profile, backWall, rearStart, houseDepth,
+  return { data, ring, box, edges, supports, obstacles, nearby, context, house, houseShape, garages, insideDirection, lateral, profile, backWall, rearStart, houseDepth,
     openArea:data.lot.area-own.reduce((area,b) => area+buildingArea(b),0) };
 }
 export type Site = ReturnType<typeof prepareSite>;
@@ -266,11 +269,23 @@ function obstacleGap(sides:[Point,Point][], obstacle:Site['obstacles'][number]) 
   return Math.sqrt(gap);
 }
 
-interface RankedPose { pose:Pose; houseRoom:boolean; gap:number; corner:number }
+// A feasibility search only needs distances up to its target. During ranking,
+// a candidate can be discarded as soon as any wall falls below the incumbent.
+function nearestBuildingGap(site:Site, rect:Point[], sides:[Point,Point][], ceiling=Infinity, rejectBelow=0) {
+  const box=bounds(rect);
+  let gap=ceiling;
+  for (const obstacle of site.context) {
+    if (boxGapSquared(box,obstacle.box)>=gap*gap) continue;
+    gap=Math.min(gap,obstacleGap(sides,obstacle));
+    if (gap<rejectBelow) break;
+  }
+  return gap;
+}
+
+interface RankedPose { pose:Pose; gap:number; corner:number }
 
 function improvement(next:RankedPose, old:RankedPose|null) {
   if (!old) return true;
-  if (next.houseRoom!==old.houseRoom) return next.houseRoom;
   if (next.gap>old.gap+.002) return true;
   if (old.gap>next.gap+.002) return false;
   return next.corner<old.corner-.002;
@@ -289,7 +304,7 @@ function orientations(site:Site) {
     const r=Math.atan2(b[1]-a[1],b[0]-a[0])/RAD;
     add(r);add(r+90);
   }
-  const wallSegments=site.obstacles.flatMap(o=>o.edges).sort(([a,b],[c,d])=>distance(c,d)-distance(a,b));
+  const wallSegments=site.nearby.flatMap(o=>o.edges).sort(([a,b],[c,d])=>distance(c,d)-distance(a,b));
   for (const [a,b] of wallSegments.slice(0,18)) {
     const r=Math.atan2(b[1]-a[1],b[0]-a[0])/RAD;
     add(r);add(r+90);
@@ -299,7 +314,7 @@ function orientations(site:Site) {
 }
 
 /** Edge/corner contact positions preserve thin feasible strips between the buildings and setbacks. */
-function contactLines(site:Site,dims:Dims,c:number,s:number,region:Point[]) {
+function contactLines(site:Site,dims:Dims,c:number,s:number,region:Point[],minGap:number) {
   const xAxis:Point=[c,s], yAxis:Point=[-s,c];
   const lines:Line[]=[], seen=new Set<string>();
   const add=(normal:Point,offset:number)=>{
@@ -325,22 +340,20 @@ function contactLines(site:Site,dims:Dims,c:number,s:number,region:Point[]) {
     add(e.inward,dot(e.inward,e.a)+support(e.inward,c,s,dims)+margin);
     addCorners(e.a,margin);
   }
-  const roof=roofFootprint(dims);
-  for (const o of site.obstacles) {
+  const margin=minGap || .001;
+  const shape=minGap ? dims : roofFootprint(dims);
+  for (const o of site.nearby) {
     for (const [a,b] of o.edges) {
       const len=distance(a,b),n:Point=[(b[1]-a[1])/len,(a[0]-b[0])/len];
-      for (const margin of o===site.houseShape ? [.001,3] : [.001]) {
-        const shape=margin===3 ? dims : roof;
-        const reach=support(n,c,s,shape)+margin;
-        add(n,dot(n,a)+reach);add(n,dot(n,a)-reach);
-        addCorners(a,margin,shape);
-      }
+      const reach=support(n,c,s,shape)+margin;
+      add(n,dot(n,a)+reach);add(n,dot(n,a)-reach);
+      addCorners(a,margin,shape);
     }
   }
   return lines;
 }
 
-function findPlacement(site:Site,dims:Dims,rearOnly:boolean,rank:boolean,minHouseGap=0):Pose|null {
+function findPlacement(site:Site,dims:Dims,rearOnly:boolean,rank:boolean,minGap=0):Pose|null {
   const roofDims=roofFootprint(dims);
   const rearCorners=site.edges.filter(e=>e.kind==='rear').flatMap(e=>[e.a,e.b]);
   let best:RankedPose|null=null;
@@ -351,20 +364,13 @@ function findPlacement(site:Site,dims:Dims,rearOnly:boolean,rank:boolean,minHous
     const roof=rectRing(pose,roofDims);
     if (collides(site,roof,segments(roof),site.context)) return false;
     if (site.edges.some(e=>e.kind!=='front' && gapSquared(sides,e.a,e.b)<(SETBACK-EPS)**2)) return false;
-    const houseGap=site.houseShape && (minHouseGap || rank) ? obstacleGap(sides,site.houseShape) : Infinity;
-    if (houseGap<minHouseGap-EPS) return false;
+    if (!rank && !minGap) return true;
+    const rejectBelow=Math.max(minGap-EPS,best ? best.gap-.002 : 0);
+    const gap=nearestBuildingGap(site,rect,sides,rank ? Infinity : minGap,rejectBelow);
+    if (gap<rejectBelow) return false;
     if (!rank) return true;
-    const houseRoom=houseGap>=3-EPS;
-    if (best?.houseRoom && !houseRoom) return false;
-    const box=bounds(rect);
-    let gap=houseGap;
-    for (const obstacle of site.context) {
-      if (obstacle===site.houseShape || boxGapSquared(box,obstacle.box)>=gap*gap) continue;
-      gap=Math.min(gap,obstacleGap(sides,obstacle));
-      if (best?.houseRoom===houseRoom && gap<best.gap-.002) return false;
-    }
     const corner=Math.min(...rearCorners.map(p=>distance([pose.x,pose.y],p)));
-    const candidate={pose,houseRoom,gap,corner};
+    const candidate={pose,gap,corner};
     if (improvement(candidate,best)) best=candidate;
     return true;
   }
@@ -389,7 +395,7 @@ function findPlacement(site:Site,dims:Dims,rearOnly:boolean,rank:boolean,minHous
     // Avoid a quadratic contact arrangement on a park-sized record. Exact polygon
     // checks still apply to every sampled position and to all pointer edits.
     if (site.edges.length>120) continue;
-    const lines=contactLines(site,dims,c,s,region);
+    const lines=contactLines(site,dims,c,s,region,minGap);
     for (let i=0;i<lines.length;i++) for (let j=0;j<i;j++) {
       const {normal:[a,b],offset:k}=lines[i], {normal:[e,f],offset:l}=lines[j];
       const det=a*f-b*e;
@@ -422,7 +428,7 @@ interface Placement {
   verdict:Verdict;
   nearestSize:number|null;
   alternative:{pose:Pose;size:number;side:PlacementSide}|null;
-  roomier:{pose:Pose;size:number;verdict:Verdict}|null;
+  tighter:{pose:Pose;size:number;verdict:Verdict;nearestBuilding:number}|null;
 }
 
 export function autoPlace(site:Site,sqft=TYPES.detached.def,stories:1|2=1,beds=2):Placement {
@@ -430,19 +436,19 @@ export function autoPlace(site:Site,sqft=TYPES.detached.def,stories:1|2=1,beds=2
   for (let size=sqft;size>=TYPES.detached.min;size-=SQFT_STEP)
     designs.push({size,dims:footprint(size,stories,beds)});
 
-  function largest(rearOnly:boolean,start=0,minHouseGap=0) {
+  function largest(rearOnly:boolean,minGap=0,count=designs.length) {
     function tryDesign(i:number) {
-      const {size,dims}=designs[i], pose=findPlacement(site,dims,rearOnly,false,minHouseGap);
+      const {size,dims}=designs[i], pose=findPlacement(site,dims,rearOnly,false,minGap);
       return pose ? {size,dims,pose} : null;
     }
     // Find the largest fitting Studio step in each run of nested footprints.
     // A different interior layout can change the aspect ratio, starting a new run.
-    let first=start;
-    while (first<designs.length) {
+    let first=0;
+    while (first<count) {
       const requested=tryDesign(first);
       if (requested) return requested;
       let end=first+1;
-      while (end<designs.length && designs[end].dims.width<=designs[end-1].dims.width+EPS &&
+      while (end<count && designs[end].dims.width<=designs[end-1].dims.width+EPS &&
           designs[end].dims.depth<=designs[end-1].dims.depth+EPS) end++;
       if (end>first+1) {
         let fit=tryDesign(end-1);
@@ -459,23 +465,30 @@ export function autoPlace(site:Site,sqft=TYPES.detached.def,stories:1|2=1,beds=2
     }
     return null;
   }
-  const rear=largest(true);
-  if (rear) {
-    const pose=findPlacement(site,rear.dims,true,true) ?? rear.pose;
-    const verdict=evaluateFit(site,pose,rear.dims);
-    let roomier:Placement['roomier']=null;
-    if (verdict.clearances.house!==null && verdict.clearances.house<3-EPS) {
-      const start=designs.findIndex(design=>design.size===rear.size)+1;
-      const smaller=largest(true,start,3);
-      if (smaller) {
-        const roomierPose=findPlacement(site,smaller.dims,true,true,3) ?? smaller.pose;
-        roomier={size:smaller.size,pose:roomierPose,verdict:evaluateFit(site,roomierPose,smaller.dims)};
-      }
-    }
-    return {size:rear.size,pose,verdict,nearestSize:rear.size<sqft ? rear.size : null,alternative:null,roomier};
+  function rank(design:{size:number;dims:Dims;pose:Pose},minGap:number) {
+    const {size,dims}=design;
+    const pose=findPlacement(site,dims,true,true,minGap) ?? design.pose;
+    const rect=rectRing(pose,dims);
+    return {size,pose,verdict:evaluateFit(site,pose,dims),nearestBuilding:nearestBuildingGap(site,rect,segments(rect))};
+  }
+
+  const spacious=largest(true,PREFERRED_BUILDING_GAP);
+  const largerCount=spacious ? designs.findIndex(design=>design.size===spacious.size) : designs.length;
+  const larger=largest(true,0,largerCount);
+  const largerPlan=larger ? rank(larger,0) : null;
+  // Ranking refines the sampled poses. If that reveals a roomy spot at a
+  // larger size, it also qualifies as the default.
+  let selected=largerPlan;
+  if (spacious && (!selected || selected.nearestBuilding<PREFERRED_BUILDING_GAP-EPS)) {
+    selected=rank(spacious,PREFERRED_BUILDING_GAP);
+  }
+  if (selected) {
+    const {pose,size,verdict}=selected;
+    return {pose,size,verdict,nearestSize:size<sqft ? size : null,alternative:null,
+      tighter:largerPlan && largerPlan.size>size ? largerPlan : null};
   }
   const other=largest(false);
-  return {size:sqft,pose:null,roomier:null,nearestSize:other?.size ?? null,
+  return {size:sqft,pose:null,tighter:null,nearestSize:other?.size ?? null,
     alternative:other ? {pose:other.pose,size:other.size,side:placementSide(site,other.pose,other.dims)} : null,
     verdict:{fits:false,reason:'No detached layout of 400 sq ft or more fits in the rear yard.',frontYard:false,
       dimensions:[],clearances:{side:null,rear:null,house:null},yardLeft:Math.max(0,Math.round(site.openArea))}};
