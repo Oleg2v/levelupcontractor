@@ -46,6 +46,11 @@ test('the first selected accessory gets its detailed surface and matching shadow
   expect(clone.version).toBeGreaterThan(version);
   geometry.update(1);
   expect(world.children).not.toContain(panel);
+  const sizeShaders = geometry.rangeMeshes();
+  expect(sizeShaders).toHaveLength(1);
+  expect(sizeShaders[0].material).toBe(clone);
+  expect(sizeShaders[0].customDepthMaterial).toBe(panel?.customDepthMaterial);
+  expect(world.children).not.toContain(sizeShaders[0]);
   let disposals = 0;
   clone.addEventListener('dispose', () => disposals++);
   const revision = geometry.materialRevision;

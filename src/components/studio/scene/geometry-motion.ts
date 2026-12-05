@@ -481,6 +481,23 @@ export class GeometryMotion {
 
   get materialRevision(): number { return this.revision; }
 
+  /** A size drag may split a facade at a new jamb, or add a furnishing as its room grows.
+   * Prepare the material/depth pairs of this design when the visitor reaches for the range.
+   * These representatives share existing buffers and are never mounted or drawn. */
+  rangeMeshes(): Mesh[] {
+    const draws = new Map<Material, Mesh>();
+    for (const batch of this.batches) {
+      if (batch.wipe || !batch.material.visible) continue;
+      if (draws.has(batch.material)) continue;
+      const variant = this.wipeMaterial(batch.material);
+      const mesh = new Mesh(batch.geometry, variant.material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.customDepthMaterial = variant.depth;
+      draws.set(batch.material, mesh);
+    }
+    return [...draws.values()];
+  }
+
   constructor(private world: Group, private getMaterial: (name: string) => Material, private prepareFade?: (fade: Material, base: Material) => void) {}
 
 

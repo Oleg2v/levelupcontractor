@@ -24,39 +24,61 @@ function checkModels() {
 
 async function checkPage(browser, route, viewport) {
   const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  const full = route === '/design-your-adu/';
+  const selector = full ? '[data-st-canvas]' : '#design-your-adu canvas.cfg-canvas';
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' || message.text().startsWith('[studio')) errors.push(message.text());
+  });
   try {
-    const page = await context.newPage();
-    const full = route === '/design-your-adu/';
     await page.addInitScript(full => {
-      const draw = WebGL2RenderingContext.prototype.drawElements;
-      WebGL2RenderingContext.prototype.drawElements = function (...args) {
-        const stage = (full ? window.__studio : window.__aduLite)?.stage;
-        if (stage?.compiling && this.canvas.matches?.('.cfg-canvas')) window.drawDuringPreparation = true;
-        if (!window.firstStudioDraw && stage && this.canvas.matches?.('.cfg-canvas')) {
-          const keys = stage.geometry.states.map(shape => shape.key);
-          window.firstStudioDraw = { time: performance.now(), parts: keys.length,
-            houseOnly: stage.houseOnly, neighbor: keys.some(key => key.includes('neighbor-')) };
-        }
-        return draw.apply(this, args);
-      };
+      const proto = WebGL2RenderingContext.prototype;
+      for (const method of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+        const draw = proto[method];
+        proto[method] = function (...args) {
+          const stage = (full ? window.__studio : window.__aduLite)?.stage;
+          if (stage && this.canvas.matches?.('.cfg-canvas')) {
+            if (stage.compiling) window.drawDuringPreparation = true;
+            if (!window.firstStudioDraw) {
+              const keys = stage.geometry.states.map(shape => shape.key);
+              window.firstStudioDraw = { time: performance.now(), parts: keys.length,
+                houseOnly: stage.houseOnly, neighbor: keys.some(key => key.includes('neighbor-')) };
+            }
+          }
+          return draw.apply(this, args);
+        };
+      }
     }, full);
     await page.goto(base + route + '?studio-debug', { waitUntil: 'load' });
-    const canvas = page.locator(full ? '[data-st-canvas]' : '#design-your-adu canvas.cfg-canvas');
+    const canvas = page.locator(selector);
+    const positionViewer = offset => page.waitForFunction(({ selector, offset }) => {
+      const top = document.querySelector(selector).getBoundingClientRect().top;
+      const target = offset === 'outside' ? innerHeight + 50 : 60;
+      if (Math.abs(top - target) <= 3) return true;
+      const y = top + scrollY - target;
+      if (window.__lenis) {
+        window.__lenis.resize();
+        window.__lenis.scrollTo(y, { immediate: true, force: true });
+      } else window.scrollTo(0, y);
+      return false;
+    }, { selector, offset }, { polling: 100, timeout: 15000 });
     const assets = () => page.evaluate(() => performance.getEntriesByType('resource')
       .filter(entry => /\.glb(?:$|\?)/.test(entry.name)).map(entry => ({ file: entry.name.split('/').pop(), start: entry.startTime })));
     if (!full) {
       // Pause 50 px before the canvas crosses into the viewport. This also exercises the old prefetch margin.
-      await canvas.evaluate(el => {
-        const top = el.getBoundingClientRect().top + scrollY - innerHeight - 50;
-        if (window.__lenis) window.__lenis.scrollTo(top, { immediate: true, force: true });
-        else window.scrollTo(0, top);
-      });
+      await positionViewer('outside');
       await page.waitForTimeout(1400);
       assert.ok(await canvas.evaluate(el => el.getBoundingClientRect().top > innerHeight));
       assert.deepEqual(await assets(), []);
     }
     const gate = await page.evaluate(() => performance.now());
-    if (!full) await canvas.scrollIntoViewIfNeeded();
+    if (!full) await positionViewer('inside');
+    assert.ok(await canvas.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom > 0 && r.width > 0;
+    }), 'Canvas did not enter the viewport');
     await page.waitForFunction(full => {
       const stage = (full ? window.__studio : window.__aduLite)?.stage;
       return stage?.frames && !stage.revealPending && (stage.lookTier === 'low' || ['ready', 'fallback'].includes(stage.lookState));
@@ -71,6 +93,19 @@ async function checkPage(browser, route, viewport) {
     if (stats.lookState === 'ready') assert.ok(data.length, 'Detailed garden should have fetched models');
     if (!full) for (const asset of data) assert.ok(asset.start >= gate, 'Early request for ' + asset.file);
     console.log(route, viewport.width, 'tier', stats.lookTier, 'look', stats.lookState, 'GLBs', data.length);
+  } catch (error) {
+    const state = await page.evaluate(({ full, selector }) => {
+      const stage = (full ? window.__studio : window.__aduLite)?.stage;
+      const canvas = document.querySelector(selector);
+      return {
+        bounds: canvas?.getBoundingClientRect().toJSON(), scrollY, innerHeight,
+        viewer: canvas?.closest('.cfg-view')?.className, stats: stage?.stats(),
+        compiling: stage?.compiling, revealPending: stage?.revealPending,
+        firstDraw: window.firstStudioDraw, drawDuringPreparation: window.drawDuringPreparation,
+      };
+    }, { full, selector }).catch(() => null);
+    console.error(route, viewport, JSON.stringify({ state, errors }));
+    throw error;
   } finally {
     await context.close();
   }
@@ -78,7 +113,9 @@ async function checkPage(browser, route, viewport) {
 
 (async () => {
   checkModels();
-  const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
+  const args = ['--enable-gpu', '--ignore-gpu-blocklist', '--use-gl=angle'];
+  if (process.platform === 'win32') args.push('--use-angle=d3d11');
+  const browser = await chromium.launch({ args });
   try {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       for (const route of ['/', '/design-your-adu/']) await checkPage(browser, route, viewport);

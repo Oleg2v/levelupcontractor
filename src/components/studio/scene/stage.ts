@@ -200,7 +200,10 @@ export class Stage {
   get hasGarden() { return !!this.garden; }
   private warmGeneration = 0;
   private preparedMaterials = 0;
-  private editPreparation: { generation: number; start: number } | null = null;
+  private editPreparation: { generation: number; start: number; requestedAt: number; light: LightMotion | null } | null = null;
+  private rangeMaterials = -1;
+  private rangePreparing: Promise<void> | null = null;
+  private rangeGeneration = 0;
   private warmDirty = false;
   private w = 0;
   private h = 0;
@@ -275,6 +278,7 @@ export class Stage {
     const lost = (e: Event) => {
       e.preventDefault();
       this.contextLost = true;
+      this.rangeGeneration++; this.rangeMaterials = -1; this.rangePreparing = null;
       if (this.lookState === 'measuring') {
         this.clearFrameFence(); this.frameCosts = []; this.lookState = 'waiting';
       }
@@ -1204,18 +1208,44 @@ export class Stage {
     if (!job || job.generation !== this.warmGeneration) return;
     this.warmGeneration++;
     this.compiling = false;
-    if (this.transition) this.transition.start = now;
+    // Linking is part of the wait after a selection. Spend the remaining budget on the
+    // visible transition, keeping at least 350 ms for the actual camera and geometry motion.
+    const duration = (original: number) => Math.min(original, Math.max(350, original - (now - job.requestedAt)));
+    if (this.transition) {
+      this.transition.duration = duration(this.transition.duration);
+      this.transition.start = now;
+    }
     const light = this.lightMotion;
-    if (light) light.start += now - Math.max(job.start, light.start);
+    if (light && light === job.light) { light.duration = duration(light.duration); light.start = now; }
+    else if (light) light.start += now - Math.max(job.start, light.start);
     for (const fade of this.retiring.values()) {
       const delay = now - Math.max(job.start, fade.start);
       fade.start += delay; fade.until += delay;
     }
   }
 
-  private prepareEdit(): void {
+  /** Link the current house's size-morph programs on mouse, keyboard or touch intent.
+   * The existing model can still paint and receive input while the driver links them. */
+  prepareRange(): void {
+    if (!this.frames || this.compiling || this.contextLost || this.disposed || !this.visible
+      || this.rangePreparing || this.rangeMaterials === this.geometry.materialRevision) return;
+    const generation = this.rangeGeneration;
+    const previousRevision = this.geometry.materialRevision;
+    const current = () => generation === this.rangeGeneration && !this.disposed && !this.contextLost;
+    const meshes = this.geometry.rangeMeshes(), revision = this.geometry.materialRevision;
+    this.rangePreparing = prepareScene(this.renderer, this.scene, this.camera, current, meshes).then(() => {
+      if (current()) {
+        this.rangeMaterials = revision;
+        if (this.preparedMaterials === previousRevision) this.preparedMaterials = revision;
+      }
+    }).catch(error => {
+      if (current()) console.warn('[studio] Range shader preparation was unavailable', error);
+    }).finally(() => { if (current()) this.rangePreparing = null; });
+  }
+
+  private prepareEdit(requestedAt: number, light: LightMotion | null): void {
     const revision = this.geometry.materialRevision;
-    const job = this.editPreparation = { generation: ++this.warmGeneration, start: performance.now() };
+    const job = this.editPreparation = { generation: ++this.warmGeneration, start: performance.now(), requestedAt, light };
     this.compiling = true;
     const current = () => job.generation === this.warmGeneration && !this.disposed && !this.contextLost;
     const finish = (error?: unknown) => {
@@ -1225,11 +1255,16 @@ export class Stage {
       this.resumeEdit(performance.now());
       this.request();
     };
-    prepareScene(this.renderer, this.scene, this.camera, current).then(() => finish(), finish);
+    const compile = () => current() ? prepareScene(this.renderer, this.scene, this.camera, current) : undefined;
+    // Clicking a track can begin this discrete move while the pointer-enter job is already
+    // linking its materials. A following native drag can use that same job without restarting it.
+    const preparation = this.rangePreparing ? this.rangePreparing.then(compile) : compile();
+    preparation?.then(() => finish(), finish);
   }
 
-  build(s: State, source: PreparedModel | ((b: Builder) => Framing), options: { direct?: boolean; frameTime?: number; covered?: boolean; houseOnly?: boolean } = {}): void {
+  build(s: State, source: PreparedModel | ((b: Builder) => Framing), options: { direct?: boolean; frameTime?: number; requestedAt?: number; covered?: boolean; houseOnly?: boolean } = {}): void {
     if (this.editPreparation) this.resumeEdit(performance.now());
+    if (options.direct && !this.revealPending && !options.covered) this.prepareRange();
     const completingSite = this.houseOnly && !options.houseOnly && this.revealPending;
     this.houseOnly = !!options.houseOnly;
     const now = performance.now();
@@ -1359,7 +1394,9 @@ export class Stage {
       this.preparedMaterials = this.geometry.materialRevision;
       this.warmFirst();
     } else if (this.transition && !options.direct && !this.compiling && !this.contextLost && this.visible
-      && this.preparedMaterials !== this.geometry.materialRevision) this.prepareEdit();
+      && this.preparedMaterials !== this.geometry.materialRevision) {
+      this.prepareEdit(options.requestedAt ?? now, light === this.lightMotion ? null : this.lightMotion);
+    }
     // The pointer already scheduled a display frame. An idle stage can show it now,
     // without waiting another vsync or painting twice in a frame that already drew.
     if (!first && direct && options.frameTime !== undefined && this.presentedAt !== options.frameTime && !this.raf

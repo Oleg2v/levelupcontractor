@@ -18,12 +18,12 @@ async function finishUploads(renderer: WebGLRenderer, current: () => boolean) {
 
 /** Upload only maps used by this view. Compile the same material/object combinations
  * the next draw will use, giving inputs and paints a turn between batches. */
-export async function prepareScene(renderer: WebGLRenderer, scene: Scene, camera: Camera, current: () => boolean): Promise<void> {
+export async function prepareScene(renderer: WebGLRenderer, scene: Scene, camera: Camera, current: () => boolean, selectedMeshes?: Mesh[]): Promise<void> {
   const textures = new Set<Texture>(), meshes: Mesh[] = [];
   if (scene.environment) textures.add(scene.environment);
   if (scene.background instanceof Texture) textures.add(scene.background);
-  scene.traverseVisible(object => {
-    if (!(object instanceof Mesh) || (object instanceof InstancedMesh && !object.count)) return;
+  const collect = (object: Mesh) => {
+    if (object instanceof InstancedMesh && !object.count) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     if (!materials.some(material => material.visible)) return;
     meshes.push(object);
@@ -33,7 +33,9 @@ export async function prepareScene(renderer: WebGLRenderer, scene: Scene, camera
         if (uniform.value instanceof Texture) textures.add(uniform.value);
       }
     }
-  });
+  };
+  if (selectedMeshes) selectedMeshes.forEach(collect);
+  else scene.traverseVisible(object => { if (object instanceof Mesh) collect(object); });
 
   const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
   let start = performance.now();

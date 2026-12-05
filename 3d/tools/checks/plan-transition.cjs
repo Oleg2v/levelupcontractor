@@ -20,7 +20,7 @@ const path = require('node:path');
           __studio.stage.request = () => {};
           __studio.set('beds', 3);
         });
-        await page.waitForFunction(() => __studio.stage.transition && __studio.stage.tags.some(tag => tag.el.textContent === 'Bedroom 3'));
+        await page.waitForFunction(() => !__studio.stage.compiling && __studio.stage.transition && __studio.stage.tags.some(tag => tag.el.textContent === 'Bedroom 3'));
 
         const samples = await page.evaluate(() => {
           const stage = __studio.stage;

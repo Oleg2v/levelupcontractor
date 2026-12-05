@@ -54,6 +54,10 @@ export function initStudio(root: HTMLElement) {
   const rangeEl = $('[data-st-range="sqft"]');
   const lotRange = $<HTMLInputElement>('#st-lot');
   const lotEl = $('[data-st-range="lot"]');
+  const prepareRange = () => { if (view !== 'plan') stage?.prepareRange(); };
+  for (const el of [rangeEl, lotEl]) {
+    for (const event of ['pointerenter', 'focusin', 'pointerdown']) el.addEventListener(event, prepareRange, { passive: true });
+  }
   const groups = $$('[data-st-group]');
   const fields = new Map($$('[data-st-field]').map((el) => [el.dataset.stField!, el]));
   const inputs = (name: string) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`));
@@ -180,6 +184,7 @@ export function initStudio(root: HTMLElement) {
   function build(design = s, frameTime?: number) {
     if (!stage || !models) return;
     const v = view === 'in' ? 'inside' : 'outside';
+    const requestedAt = performance.now();
     const houseOnly = requested === 0 && !P && v === 'outside';
     requested++;
     const selected = { ...design, opts: { ...design.opts } };
@@ -190,7 +195,7 @@ export function initStudio(root: HTMLElement) {
       if (!stage || view === 'plan') return;
       selected.ff = s.ff;
       const posterCoversModel = !stageEl.classList.contains('is-live');
-      stage.build(selected, model, { direct: frameTime !== undefined, covered: covered || posterCoversModel, houseOnly });
+      stage.build(selected, model, { direct: frameTime !== undefined, requestedAt, covered: covered || posterCoversModel, houseOnly });
       if (pendingPlanExit) { pendingPlanExit = false; refreshViewer(); }
     }, (error) => {
       console.warn('[studio] Model unavailable', error);

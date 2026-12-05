@@ -32,7 +32,7 @@ async function measure(browser, key, touch) {
       window.scrubSamples = [];
       stage.build = (...args) => {
         build(...args);
-        if (args[2]?.direct) window.scrubSamples.push({ time: args[2].frameTime, area: args[0][key] });
+        if (args[2]?.direct) window.scrubSamples.push({ time: performance.now(), area: args[0][key] });
       };
     }, key);
     if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
