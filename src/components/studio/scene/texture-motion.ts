@@ -14,6 +14,7 @@ interface Track {
   material: Textured;
   from: Uniform<Texture>;
   mix: Uniform<number>;
+  fromProgress: number;
   owned: Texture | null;
   originalCompile: Material['onBeforeCompile'];
   originalKey: Material['customProgramCacheKey'];
@@ -99,7 +100,7 @@ export class TextureMotion {
     }
     const originalCompile = material.onBeforeCompile, originalKey = material.customProgramCacheKey;
     const key = originalKey.call(material);
-    const item: Track = { material, from: { value: material.map }, mix: { value: 1 }, owned: null, originalCompile, originalKey };
+    const item: Track = { material, from: { value: material.map }, mix: { value: 1 }, fromProgress: 0, owned: null, originalCompile, originalKey };
     this.tracks.set(material, item);
     material.onBeforeCompile = (shader, renderer) => {
       originalCompile.call(material, shader, renderer);
@@ -127,7 +128,7 @@ export class TextureMotion {
   }
 
   /** Call after applying finishes. Returns whether a texture transition needs frames. */
-  retarget(before: Map<Material, Texture | null>, restartActive = false): boolean {
+  retarget(before: Map<Material, Texture | null>, restartActive = false, fromProgress = 0): boolean {
     for (const [material, item] of this.tracks) {
       const previousTarget = before.get(material), next = item.material.map;
       if (!previousTarget || !next) continue;
@@ -157,6 +158,7 @@ export class TextureMotion {
       const freshlyBaked = displayed !== previousTarget && displayed !== item.from.value;
       item.owned = freshlyBaked ? displayed : (item.owned === displayed ? item.owned : null);
       item.from.value = displayed;
+      item.fromProgress = fromProgress;
       item.mix.value = displayed === next ? 1 : 0;
     }
     return this.active;
@@ -167,7 +169,8 @@ export class TextureMotion {
   update(progress: number): void {
     const t = Math.max(0, Math.min(1, progress));
     for (const item of this.tracks.values()) if (item.mix.value < 1) {
-      item.mix.value = t;
+      // A changed map may have joined an existing light transition mid-flight.
+      item.mix.value = Math.max(0, (t - item.fromProgress) / (1 - item.fromProgress));
       if (t >= 1 && item.material.map) {
         item.from.value = item.material.map;
         item.owned?.dispose(); item.owned = null;

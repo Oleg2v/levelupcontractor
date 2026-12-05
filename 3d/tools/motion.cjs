@@ -150,28 +150,33 @@ const SCENARIOS = [
       await sleep(type === 'detached' ? 800 : 205);
     }
   }],
-  ['lot', 'drag the SB 9 lot boundary out and back, release between legal increments', async p => {
-    const box = await p.locator('[data-st-range="lot"]').boundingBox();
-    const thumb = await p.locator('[data-st-range="lot"] .cfg-range__thumb').boundingBox();
-    const x = thumb.x + thumb.width / 2, y = thumb.y + thumb.height / 2;
-    const touch = VW < 600 ? await p.context().newCDPSession(p) : null;
-    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    else { await p.mouse.move(x, y); await p.mouse.down(); }
-    const move = async fraction => {
-      const pt = { x: x + box.width * fraction, y };
-      if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt] });
-      else await p.mouse.move(pt.x, pt.y);
-      await sleep(25);
-    };
-    for (let i = 1; i <= 16; i++) await move(i / 74);
-    const peak = await S(p, 'window.__studio.state.lot');
-    for (let i = 15; i >= 4; i--) await move(i / 74);
-    if (touch) { await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await touch.detach(); }
-    else await p.mouse.up();
-    const end = await S(p, 'window.__studio.state.lot');
-    if (peak < 11000 || peak - end < 750 || end % 250) throw new Error('Lot drag did not travel in both directions and settle');
-  }],
+  ['lot', 'drag the SB 9 lot boundary out and back, release between legal increments', p => dragLot(p, false)],
+  ['lot-dusk', 'drag while dusk develops, hold the thumb still and reverse without lifting', p => dragLot(p, true)],
 ];
+
+async function dragLot(p, changeLight) {
+  const box = await p.locator('[data-st-range="lot"]').boundingBox();
+  const thumb = await p.locator('[data-st-range="lot"] .cfg-range__thumb').boundingBox();
+  const x = thumb.x + thumb.width / 2, y = thumb.y + thumb.height / 2;
+  const touch = VW < 600 ? await p.context().newCDPSession(p) : null;
+  if (changeLight) await p.locator('input[name="st-mode"][value="dusk"]').evaluate(input => input.click());
+  if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  else { await p.mouse.move(x, y); await p.mouse.down(); }
+  const move = async fraction => {
+    const pt = { x: x + box.width * fraction, y };
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt] });
+    else await p.mouse.move(pt.x, pt.y);
+    await sleep(25);
+  };
+  for (let i = 1; i <= 16; i++) await move(i / 74);
+  const peak = await S(p, 'window.__studio.state.lot');
+  if (changeLight) await sleep(410);
+  for (let i = changeLight ? 10 : 15; i >= 4; i--) await move(i / 74);
+  if (touch) { await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await touch.detach(); }
+  else await p.mouse.up();
+  const end = await S(p, 'window.__studio.state.lot');
+  if (peak < 11000 || peak - end < 750 || end % 250) throw new Error('Lot drag did not travel in both directions and settle');
+}
 
 const gray = (buf, box) => sharp(buf).extract(box).resize(96, 60, { fit: 'fill' }).grayscale().raw().toBuffer();
 const mad = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); return d / a.length; };
@@ -230,7 +235,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     // entire sticky canvas; comparing fixed screen coordinates across that scroll
     // would classify the page moving as a cut in the 3D transition.
     if (name === 'sqft') { await p.locator('#st-sqft').scrollIntoViewIfNeeded(); await sleep(300); }
-    if (name === 'lot') {
+    if (name === 'lot' || name === 'lot-dusk') {
       await S(p, "window.__studio.set('type','sb9'); window.__studio.set('lot',10000); window.__studio.setView('out')");
       await p.locator('#st-lot').evaluate(el => {
         const y = scrollY + el.getBoundingClientRect().top - innerHeight * .75;
@@ -260,7 +265,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     // Size drag and orbit are direct interactions; other scenarios sample the stage's active
     // transition flags. Keep the sample count so a result with no active frames is not mistaken
     // for a performance measurement. These are browser rAF intervals, not GPU timings.
-    const sampled = intervals.filter((d) => name === 'sqft' || name === 'orbit' || name === 'lot'
+    const sampled = intervals.filter((d) => ['sqft', 'orbit', 'lot', 'lot-dusk'].includes(name)
       ? d.t >= actionStart && d.t <= actionEnd : d.active).map((d) => d.ms).sort((a, b) => a - b);
     const medianMs = sampled.length ? sampled[Math.floor(sampled.length / 2)] : null;
 

@@ -27,7 +27,7 @@ import { detailLines, extraLabel, finishLine, specLine } from './details';
 import { decode, encode } from './codec';
 import { fieldLabels, fieldShown, fitLine, sectionShown, sectionTitles, type FieldId, type SectionId } from './panel';
 import { esc, planSVG, sitePlanSVG, type Fit } from './plan';
-import { morphPlan } from './plan-motion';
+import { morphPlan, planTiming } from './plan-motion';
 import type { Stage } from './scene/stage';
 
 type Scene = typeof import('./scene/full');
@@ -380,9 +380,7 @@ export function initStudio(root: HTMLElement) {
       }
       if (!reduced) paper.style.removeProperty('opacity');
       const frames = reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
-      const a = planDrawingFade = paper.animate(frames, {
-        duration: reduced ? 120 : 500, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards',
-      });
+      const a = planDrawingFade = paper.animate(frames, planTiming(reduced));
       a.onfinish = () => {
         if (planDrawingFade !== a) return;
         paper.style.opacity = '1'; a.cancel(); planDrawingFade = null;
@@ -426,9 +424,7 @@ export function initStudio(root: HTMLElement) {
       const frames = reduce
         ? [{ opacity: from }, { opacity: wantsPlan ? 1 : 0 }]
         : [{ clipPath: clip }, { clipPath: wantsPlan ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)' }];
-      const a = planFade = planEl.animate(frames, {
-        duration: reduce ? 120 : 500, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards',
-      });
+      const a = planFade = planEl.animate(frames, planTiming(reduce));
       a.onfinish = () => {
         if (planFade !== a) return;
         planEl.style.opacity = wantsPlan ? '1' : '0';

@@ -86,7 +86,11 @@ interface LightLook {
   sunPosition: Vector3; fillIntensity: number; exposure: number; lamps: number[];
   materials: Map<LitMaterial, MaterialLook>; dusk: number;
 }
-interface LightMotion { start: number; duration: number; from: LightLook; to: LightLook }
+interface LightMotion {
+  start: number; duration: number; from: LightLook; to: LightLook;
+  /** Eased progress already painted, and its value when these endpoints were captured. */
+  progress: number; fromProgress: number;
+}
 
 const THETA0 = 0.62, PHI_OUT = 1.16, PHI_IN = 0.62;
 /** Screen-space skies without parallax. The renderer presents the sky and the house together. */
@@ -1068,9 +1072,10 @@ export class Stage {
     const linear = clamp((now - m.start) / m.duration, 0, 1);
     // Ease into both directions. A quick day/dusk reversal must not flash the
     // facade and windows at the full initial speed of an ease-out.
-    const eased = designEase(linear);
+    const eased = Math.max(m.progress, designEase(linear));
+    m.progress = eased;
     this.textures.update(eased);
-    this.paintLight(m.from, m.to, eased);
+    this.paintLight(m.from, m.to, (eased - m.fromProgress) / (1 - m.fromProgress));
     if (eased >= 1) { this.lightMotion = null; return false; }
     return true;
   }
@@ -1107,7 +1112,7 @@ export class Stage {
     this.textures.retarget(maps, true);
     const to = this.captureLight();
     if (!this.built) { this.textures.update(1); return; }
-    this.lightMotion = { start: now, duration: 500, from, to };
+    this.lightMotion = { start: now, duration: 500, from, to, progress: 0, fromProgress: 0 };
     this.paintLight(from, to, 0);
     this.request();
   }
@@ -1179,7 +1184,7 @@ export class Stage {
   build(s: State, compose: (b: Builder) => Framing, options: { direct?: boolean; frameTime?: number; covered?: boolean } = {}): void {
     const now = performance.now();
     const previousLight = this.captureLight();
-    const light = this.lightMotion && { from: previousLight, remaining: Math.max(1, this.lightMotion.start + this.lightMotion.duration - now) };
+    const light = this.lightMotion;
     const first = !this.built;
     const typeChanged = !first && this.designType !== s.type;
     this.designType = s.type;
@@ -1204,7 +1209,7 @@ export class Stage {
     this.garden?.set(b.decorations, b.footprints, first || direct, !first && direct && !!options.direct && !this.o.reducedMotion);
     const maps = this.textures.capture();
     this.mats.apply(s);
-    const mapsChanged = this.textures.retarget(maps, !!light);
+    const mapsChanged = this.textures.retarget(maps, false, light?.progress ?? 0);
     const snapshot = b.snapshot(), parts = b.finish();
     const viewChanged = f.inside !== this.inside;
     this.geometry.set(snapshot, parts, first || direct, reducedChange || options.covered, viewChanged ? (f.inside ? 'inside' : 'outside') : undefined);
@@ -1258,13 +1263,16 @@ export class Stage {
     this.sun.position.setLength(Math.max(110, B * 1.6));
     this.applyMode(this.mode);
     if (light) {
-      const to = this.captureLight();
-      this.lightMotion = { start: now, duration: light.remaining, from: light.from, to };
-      this.paintLight(light.from, to, 0);
+      // New walls may move a lamp or change its finish. Rebase its endpoints on the
+      // last displayed sample, keeping the original light curve and deadline.
+      light.from = previousLight;
+      light.to = this.captureLight();
+      light.fromProgress = light.progress;
+      this.paintLight(light.from, light.to, 0);
     } else if (!first && (!direct || mapsChanged)) {
       const to = this.captureLight();
       if (mapsChanged || this.lightChanged(previousLight, to)) {
-        this.lightMotion = { start: now, duration: this.o.reducedMotion ? 120 : 500, from: previousLight, to };
+        this.lightMotion = { start: now, duration: this.o.reducedMotion ? 120 : 500, from: previousLight, to, progress: 0, fromProgress: 0 };
         this.paintLight(previousLight, to, 0);
       }
     } else if (first) {

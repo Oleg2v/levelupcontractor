@@ -1,5 +1,20 @@
 import { designEase } from './design-motion';
 
+// The compositor moves the paper edge while RAF moves the building and the ink.
+// Sampling their shared curve keeps the two within half a pixel on a 900px sheet.
+const stops = Array.from({ length: 65 }, (_, i) => designEase(i / 64).toFixed(5));
+const timing = `linear(${stops.join(',')})`;
+const planEasing = typeof CSS !== 'undefined' && CSS.supports('animation-timing-function', timing)
+  ? timing : 'cubic-bezier(.32,0,.35,1)';
+
+export function planTiming(reduced: boolean): KeyframeAnimationOptions {
+  return {
+    duration: reduced ? 120 : 500,
+    easing: reduced ? 'cubic-bezier(.333333,1,.666667,1)' : planEasing,
+    fill: 'forwards',
+  };
+}
+
 /** Move corresponding SVG geometry in floor coordinates. The current attributes remain a
  * complete sample, so a new edit can start there without replaying either endpoint. */
 export function morphPlan(from: SVGSVGElement, to: SVGSVGElement): () => void {
