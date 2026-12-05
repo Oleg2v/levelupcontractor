@@ -130,7 +130,10 @@ async function run(browser, size) {
   try {
     await page.clock.install({ time: new Date() });
     await visit(page);
-    await page.waitForTimeout(900);
+    await page.locator('.lot-plate img').evaluate(async image => {
+      await image.decode();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
     await shot('00-arrival');
     const field = page.getByRole('combobox');
     await field.fill('100 Example');
@@ -207,13 +210,22 @@ async function run(browser, size) {
     await shot('02-flight');
     records.release();
     if (streetLayer === 'County parcel and building outlines') await page.clock.resume();
-    await page.waitForFunction(() => document.querySelector('#lot-map')?.dataset.handoffPx);
+    await page.locator('#lot-map[data-handoff-px]').waitFor({ state: 'attached', timeout: 90000 });
     const errorPx = await page.locator('#lot-map').getAttribute('data-handoff-px');
     assert(Number(errorPx) < 2, 'Map handoff ' + errorPx + ' px');
     const confirm = page.getByText('Is this your lot?', { exact: false }).first();
     await confirm.waitFor({timeout:60000});
     await shot('04-choice');
-    await page.getByRole('button', { name: /use this lot|confirm lot|yes,? this|keep this lot/i }).click();
+    const parcelChoice = page.locator('.lot-confirm select');
+    const suggested = await parcelChoice.inputValue();
+    await parcelChoice.press('ArrowDown');
+    assert.notEqual(await parcelChoice.inputValue(), suggested);
+    await shot('04-keyboard-neighbor');
+    await parcelChoice.press('Home');
+    assert.equal(await parcelChoice.inputValue(), suggested);
+    await parcelChoice.press('Tab');
+    await page.keyboard.press('Enter');
+    await confirm.waitFor({ state: 'hidden' });
     await waitForPlacedModel();
     await shot('05-adu');
     await page.evaluate(() => window.__lot.view('top'));

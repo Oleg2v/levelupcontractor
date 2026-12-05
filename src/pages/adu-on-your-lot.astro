@@ -11,6 +11,7 @@ import '../components/lot/map.css';
 import '../components/contact/contact-sheet.css';
 import '../components/lot/consultation.css';
 import poster from '../assets/lot/poster.webp';
+import posterPreview from '../assets/lot/poster-preview.webp?inline';
 ---
 <Base navTone="dark" themeColor="#f6f4ef" title="ADU Lot Planner | Level Up Contractor"
   description="Explore an ADU on your own lot using Los Angeles County public records." image={poster} noindex>
@@ -56,7 +57,7 @@ import poster from '../assets/lot/poster.webp';
           </div>
         </div>
         <figure class="lot-plate">
-          <div class="lot-plate__image">
+          <div class="lot-plate__image" style={'background: center / cover no-repeat url("' + posterPreview + '")'}>
             <Image src={poster} widths={[520, 960, 1440, 1920, 2400]} sizes="(max-width: 899px) and (orientation: portrait) 100vw, (max-height: 520px) and (orientation: landscape) 43vw, 57vw"
               data-crop-w={poster.width} loading="eager" decoding="async" fetchpriority="high" format="webp" alt="A scale model of an example Los Angeles lot with a proposed backyard ADU." />
           </div>
