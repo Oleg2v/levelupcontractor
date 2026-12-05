@@ -31,7 +31,7 @@ function labelGaps() {
 (async () => {
   const browser = await launch();
   try {
-    const lot = readLot('typical');
+    const lot = readLot('narrow');
     lot.buildings.forEach(building => { building.height = null; building.ground = null; });
     const result = [];
     for (const size of ['844x390', '390x844', '1440x900']) {

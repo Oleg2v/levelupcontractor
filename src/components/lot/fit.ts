@@ -1,6 +1,7 @@
 /** A tabletop-scale fit is a polygon test in US feet. Height and permitting are separate questions. */
 import { DEFAULT_STATE, SQFT_STEP, TYPES } from '../studio/data';
 import { solve } from '../studio/layout';
+import { roofFootprint } from './roof';
 import { buildingArea, type LotData, type Point } from './data';
 import { centerOf, classifyEdges, closestPoint, distance, dot, segments } from './edges';
 
@@ -34,20 +35,42 @@ type Bounds = ReturnType<typeof bounds>;
 function intersectBounds(a: Bounds, b: Bounds): boolean {
   return a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1;
 }
+/** The rear wall of an L-shaped house is different along each street-to-rear sightline. */
+function rearProfile(house:Building, lateral:Point, inward:Point):[Point,Point][] {
+  const walls=segments(house.ring.map(p=>[dot(p,lateral),dot(p,inward)]));
+  const stations=[...new Set(walls.map(([p])=>p[0]))].sort((a,b)=>a-b);
+  const profile:[Point,Point][]=[];
+  for (let i=1;i<stations.length;i++) {
+    const lo=stations[i-1], hi=stations[i], mid=(lo+hi)/2;
+    let rear=-Infinity, face:[Point,Point]|null=null;
+    for (const [a,b] of walls) {
+      if (mid<=Math.min(a[0],b[0]) || mid>=Math.max(a[0],b[0])) continue;
+      const depth=lineDepth(a,b,mid);
+      if (depth>rear) {rear=depth;face=[a,b];}
+    }
+    if (face) profile.push([[lo,lineDepth(...face,lo)],[hi,lineDepth(...face,hi)]]);
+  }
+  return profile;
+}
+
+function lineDepth(a:Point,b:Point,t:number) {
+  return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);
+}
+
 export function prepareSite(data: LotData) {
   const ring = data.lot.rings[0], box = bounds(ring), edges = classifyEdges(data);
-  const buildings = data.buildings.filter(b => intersectBounds(bounds(b.ring),box));
-  const own = buildings.filter(b => b.onLot).sort((a,b) => buildingArea(b)-buildingArea(a));
+  const own = data.buildings.filter(b => b.onLot && intersectBounds(bounds(b.ring),box)).sort((a,b) => buildingArea(b)-buildingArea(a));
   const house: Building | null = own[0] ?? null;
   const garages = own.slice(1).filter(b => {
     const area = buildingArea(b);
     // The recorded centroid can be on this lot even when a wall extends onto its neighbor.
     return area >= 200 && area <= 700 && lotContains({data,ring,edges}, b.ring, segments(b.ring));
   });
-  const obstacles = buildings.map(b => {
+  const context = data.buildings.map(b => {
     const courts = (b.holes ?? []).map(ring => ({ring, edges:segments(ring)}));
     return { ring:b.ring, box:bounds(b.ring), courts, edges:[...segments(b.ring), ...courts.flatMap(c=>c.edges)] };
   });
+  const obstacles = context.filter(o => intersectBounds(o.box,box));
   const houseShape = obstacles.find(o => o.ring === house?.ring);
   const frontage = edges.filter(e => e.kind === 'front');
   const front = frontage.reduce<Point>((sum,e) => {
@@ -56,12 +79,15 @@ export function prepareSite(data: LotData) {
   },[0,0]);
   const len = Math.hypot(...front);
   const insideDirection: Point = len ? [front[0]/len,front[1]/len] : [0,1];
-  // If the rear is occupied, center the ADU in the front yard instead of pressing its wall
-  // against the house. Front-yard placement always carries a city-specific advisory.
-  const streetDepth = Math.min(...ring.map(p=>dot(p,insideDirection)));
-  const frontYardCenter = house ? (streetDepth+Math.min(...house.ring.map(p=>dot(p,insideDirection))))/2 : null;
-  return { data, ring, box, edges, obstacles, house, houseShape, garages, insideDirection, frontYardCenter,
-    houseDepth:house ? dot(centerOf(house.ring),insideDirection) : null,
+  const depths = (house?.ring ?? ring).map(p => dot(p,insideDirection));
+  // Without a recorded house, use the back half of the parcel for the initial study.
+  const backWall = house ? Math.max(...depths) : (Math.min(...depths)+Math.max(...depths))/2;
+  const lateral:Point=[-insideDirection[1],insideDirection[0]];
+  const profile=house ? rearProfile(house,lateral,insideDirection) : [];
+  const houseDepth=house ? dot(centerOf(house.ring),insideDirection) : null;
+  const rearStart=profile.length ? Math.max(houseDepth!,Math.min(...profile.flatMap(([a,b])=>[a[1],b[1]]))) : backWall;
+  const supports=edges.filter(e=>ring.every(p=>dot(p,e.inward)>=dot(e.a,e.inward)-EPS));
+  return { data, ring, box, edges, supports, obstacles, context, house, houseShape, garages, insideDirection, lateral, profile, backWall, rearStart, houseDepth,
     openArea:data.lot.area-own.reduce((area,b) => area+buildingArea(b),0) };
 }
 export type Site = ReturnType<typeof prepareSite>;
@@ -119,9 +145,9 @@ function overlapsBuilding(rect:Point[], sides:[Point,Point][], obstacle:Site['ob
     !court.edges.some(([a,b])=>sides.some(([p,q])=>crosses(a,b,p,q))));
 }
 
-function collides(site:Site, rect:Point[], sides:[Point,Point][]) {
+function collides(site:Site, rect:Point[], sides:[Point,Point][], obstacles=site.obstacles) {
   const box = bounds(rect);
-  return site.obstacles.some(o=>intersectBounds(box,o.box) && overlapsBuilding(rect,sides,o));
+  return obstacles.some(o=>intersectBounds(box,o.box) && overlapsBuilding(rect,sides,o));
 }
 
 function measurePlan(site: Site, rect: Point[], sides: [Point,Point][]) {
@@ -153,113 +179,306 @@ export function evaluateFit(site: Site, pose: Pose, dims: Dims): Verdict {
     frontYard:site.houseDepth !== null && dot([pose.x,pose.y],site.insideDirection) < site.houseDepth };
 }
 
-// Contact equations for a translating rectangle. Intersections include flush placements
-// that a sampled XY grid would miss, including very narrow rotated yards.
+export type PlacementSide = 'front' | 'side' | 'rear';
+
+function behindHouse(site:Site, rect:Point[]) {
+  const local:Point[]=rect.map(p=>[dot(p,site.lateral),dot(p,site.insideDirection)]);
+  const start=Math.min(...local.map(p=>p[1]));
+  if (start>=site.backWall-EPS) return true;
+  if (start<site.rearStart-EPS) return false;
+  let behindFacade=false;
+  for (const [p,q] of segments(local)) {
+    for (const [a,b] of site.profile) {
+      const lo=Math.max(Math.min(p[0],q[0]),a[0]), hi=Math.min(Math.max(p[0],q[0]),b[0]);
+      if (hi<lo) continue;
+      if (hi-lo>EPS) behindFacade=true;
+      if (Math.abs(p[0]-q[0])<EPS) {
+        if (Math.min(p[1],q[1])<lineDepth(a,b,lo)-EPS) return false;
+      } else if (lineDepth(p,q,lo)<lineDepth(a,b,lo)-EPS || lineDepth(p,q,hi)<lineDepth(a,b,hi)-EPS) {
+        return false;
+      }
+    }
+  }
+  return behindFacade;
+}
+
+export function placementSide(site:Site, pose:Pose, dims:Dims):PlacementSide {
+  if (behindHouse(site,rectRing(pose,dims))) return 'rear';
+  return site.houseDepth !== null && dot([pose.x,pose.y],site.insideDirection) < site.houseDepth ? 'front' : 'side';
+}
+
 interface Line { normal:Point; offset:number }
-function contactLines(site:Site, dims:Dims, rotation:number) {
-  const c = Math.cos(rotation*RAD), s = Math.sin(rotation*RAD);
-  const xAxis:Point = [c,s], yAxis:Point = [-s,c];
-  const support = (n: Point) => .5*(Math.abs(dot(n,xAxis))*dims.width + Math.abs(dot(n,yAxis))*dims.depth);
-  const lines:Line[] = [], seen = new Set<string>();
-  const add = (normal: Point, offset: number) => {
-    const key = [normal[0],normal[1],offset].map(n=>Math.round(n*1000)).join(',');
-    if (!seen.has(key)) { seen.add(key); lines.push({normal,offset}); }
+
+/** Clip possible centers to a half plane. All four corners must clear a supporting wall. */
+function clip(poly:Point[], normal:Point, offset:number):Point[] {
+  const result:Point[] = [];
+  for (let i=0;i<poly.length;i++) {
+    const a=poly[i], b=poly[(i+1)%poly.length];
+    const u=dot(a,normal)-offset, v=dot(b,normal)-offset;
+    if (u>=-EPS) result.push(a);
+    if ((u>EPS && v < -EPS) || (v>EPS && u < -EPS)) {
+      const t=u/(u-v);
+      result.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+    }
+  }
+  return result;
+}
+
+function support(n:Point, c:number, s:number, dims:Dims) {
+  return (Math.abs(n[0]*c+n[1]*s)*dims.width+Math.abs(n[1]*c-n[0]*s)*dims.depth)/2;
+}
+
+function candidateRegion(site:Site, dims:Dims, c:number, s:number, rearOnly:boolean) {
+  const {x0,x1,y0,y1} = site.box;
+  let region:Point[] = [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  if (rearOnly) region = clip(region,site.insideDirection,site.rearStart+support(site.insideDirection,c,s,dims));
+  for (const edge of site.supports) {
+    if (!region.length) break;
+    const offset=dot(edge.inward,edge.a);
+    region=clip(region,edge.inward,offset+support(edge.inward,c,s,dims));
+  }
+  return region;
+}
+
+function boxGapSquared(a:Bounds,b:Bounds) {
+  const x=Math.max(0,a.x0-b.x1,b.x0-a.x1), y=Math.max(0,a.y0-b.y1,b.y0-a.y1);
+  return x*x+y*y;
+}
+
+function pointSegmentSquared(p:Point,a:Point,b:Point) {
+  const dx=b[0]-a[0], dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy || 1)));
+  return (p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2;
+}
+
+function gapSquared(sides:[Point,Point][], a:Point, b:Point) {
+  let best=Infinity;
+  for (const [p,q] of sides) {
+    if (crosses(p,q,a,b)) return 0;
+    best=Math.min(best,pointSegmentSquared(p,a,b),pointSegmentSquared(a,p,q),pointSegmentSquared(b,p,q));
+  }
+  return best;
+}
+
+function obstacleGap(sides:[Point,Point][], obstacle:Site['obstacles'][number]) {
+  let gap=Infinity;
+  for (const [a,b] of obstacle.edges) gap=Math.min(gap,gapSquared(sides,a,b));
+  return Math.sqrt(gap);
+}
+
+interface RankedPose { pose:Pose; houseRoom:boolean; gap:number; corner:number }
+
+function improvement(next:RankedPose, old:RankedPose|null) {
+  if (!old) return true;
+  if (next.houseRoom!==old.houseRoom) return next.houseRoom;
+  if (next.gap>old.gap+.002) return true;
+  if (old.gap>next.gap+.002) return false;
+  return next.corner<old.corner-.002;
+}
+
+function orientations(site:Site) {
+  const edges=[...site.edges].sort((a,b)=>distance(b.a,b.b)-distance(a.a,a.b));
+  const angles:number[]=[];
+  const add=(angle:number) => {
+    const r=((angle%180)+180)%180;
+    if (!angles.some(a=>Math.min(Math.abs(a-r),180-Math.abs(a-r))<.2)) angles.push(r);
   };
-  const addCorners = (p:Point,margin:number) => {
+  const baseline=Math.atan2(edges[0].b[1]-edges[0].a[1],edges[0].b[0]-edges[0].a[0])/RAD;
+  for (const {a,b} of edges.slice(0,12)) {
+    if (distance(a,b)<6) continue;
+    const r=Math.atan2(b[1]-a[1],b[0]-a[0])/RAD;
+    add(r);add(r+90);
+  }
+  const wallSegments=site.obstacles.flatMap(o=>o.edges).sort(([a,b],[c,d])=>distance(c,d)-distance(a,b));
+  for (const [a,b] of wallSegments.slice(0,18)) {
+    const r=Math.atan2(b[1]-a[1],b[0]-a[0])/RAD;
+    add(r);add(r+90);
+  }
+  for (let r=0;r<180;r+=15) add(baseline+r);
+  return angles;
+}
+
+/** Edge/corner contact positions preserve thin feasible strips between the buildings and setbacks. */
+function contactLines(site:Site,dims:Dims,c:number,s:number,region:Point[]) {
+  const xAxis:Point=[c,s], yAxis:Point=[-s,c];
+  const lines:Line[]=[], seen=new Set<string>();
+  const add=(normal:Point,offset:number)=>{
+    if (!region.some(p=>dot(p,normal)>=offset-EPS) || !region.some(p=>dot(p,normal)<=offset+EPS)) return;
+    const key=[normal[0],normal[1],offset].map(n=>Math.round(n*10000)).join(',');
+    if (!seen.has(key)) {seen.add(key);lines.push({normal,offset});}
+  };
+  const addCorners=(p:Point,margin:number,shape=dims) => {
     for (const axis of [xAxis,yAxis]) {
-      const offset = dot(axis,p), reach = support(axis)+margin;
-      add(axis,offset+reach); add(axis,offset-reach);
+      const offset=dot(axis,p),reach=support(axis,c,s,shape)+margin;
+      add(axis,offset+reach);add(axis,offset-reach);
     }
   };
-  if (site.frontYardCenter !== null) add(site.insideDirection,site.frontYardCenter);
+  const depthReach=support(site.insideDirection,c,s,dims);
+  add(site.insideDirection,site.rearStart+depthReach);
+  add(site.insideDirection,site.backWall+depthReach);
+  const across=support(site.lateral,c,s,dims);
+  for (const [a,b] of site.profile) {
+    add(site.lateral,a[0]-across);add(site.lateral,b[0]+across);
+  }
   for (const e of site.edges) {
-    const margin = e.kind === 'front' ? .015 : SETBACK+.001;
-    add(e.inward,dot(e.inward,e.a)+support(e.inward)+margin);
+    const margin=e.kind==='front' ? 0 : SETBACK;
+    add(e.inward,dot(e.inward,e.a)+support(e.inward,c,s,dims)+margin);
     addCorners(e.a,margin);
   }
-  for (const obstacle of site.obstacles) {
-    for (const [a,b] of obstacle.edges) {
-      const len = distance(a,b), n: Point = [(b[1]-a[1])/len,(a[0]-b[0])/len];
-      // Real footprint vertices are rounded to a tenth of a foot. Keep a small
-      // construction tolerance for tangencies without treating separation as a rule.
-      add(n,dot(n,a)+support(n)+.02); add(n,dot(n,a)-support(n)-.02);
-      addCorners(a,.02);
+  const roof=roofFootprint(dims);
+  for (const o of site.obstacles) {
+    for (const [a,b] of o.edges) {
+      const len=distance(a,b),n:Point=[(b[1]-a[1])/len,(a[0]-b[0])/len];
+      for (const margin of o===site.houseShape ? [.001,3] : [.001]) {
+        const shape=margin===3 ? dims : roof;
+        const reach=support(n,c,s,shape)+margin;
+        add(n,dot(n,a)+reach);add(n,dot(n,a)-reach);
+        addCorners(a,margin,shape);
+      }
     }
   }
   return lines;
 }
 
-function findPlacement(site: Site, dims:Dims): Pose {
-  const baseline = site.edges.reduce((a,b)=>distance(a.a,a.b) >= distance(b.a,b.b) ? a : b);
-  const angles = [baseline, ...site.edges.filter(e=>distance(e.a,e.b)>12)]
-    .map(e=> Math.atan2(e.b[1]-e.a[1],e.b[0]-e.a[0])/RAD);
-  const complexity = site.edges.length + site.obstacles.reduce((sum,o)=>sum+o.edges.length,0);
-  // Some public parcels span an entire park. Bound search time and memory there.
-  // All verdicts, including pointer edits, still use the complete recorded polygons.
-  const largeRecord = complexity > 80;
-  const rotations: number[] = [];
-  for (const angle of angles) for (const r of [angle,angle+90]) {
-    const deg = ((r%180)+180)%180;
-    if (rotations.length < (largeRecord ? 2 : 12) && !rotations.some(v=>Math.min(Math.abs(deg-v),180-Math.abs(deg-v))<2)) rotations.push(deg);
-  }
-  const samples: {pose:Pose; score:number}[] = [];
-  const {x0,x1,y0,y1} = site.box;
-  const maxSpan = Math.max(1,x1-x0,y1-y0);
-  for (const rotation of rotations) {
-    const addSample = (x:number,y:number) => {
-      const depth = dot([x,y],site.insideDirection);
-      const across = Math.abs(-x*site.insideDirection[1]+y*site.insideDirection[0]);
-      // Favor the rear first, then a corner, preserving contiguous open space.
-      const forward = site.houseDepth !== null && depth < site.houseDepth;
-      const longitudinal = forward ? -2-Math.abs(depth-site.frontYardCenter!)/maxSpan : depth/maxSpan;
-      samples.push({pose:{x,y,rotation},score:longitudinal + .18*across/maxSpan});
-    };
-    if (largeRecord) {
-      for (let i=0; i<20; i++) for (let j=0; j<20; j++) {
-        addSample(x0+(i+.5)*(x1-x0)/20,y0+(j+.5)*(y1-y0)/20);
-      }
-      continue;
+function findPlacement(site:Site,dims:Dims,rearOnly:boolean,rank:boolean,minHouseGap=0):Pose|null {
+  const roofDims=roofFootprint(dims);
+  const rearCorners=site.edges.filter(e=>e.kind==='rear').flatMap(e=>[e.a,e.b]);
+  let best:RankedPose|null=null;
+  function inspect(pose:Pose):boolean {
+    const rect=rectRing(pose,dims), sides=segments(rect);
+    if (rearOnly && !behindHouse(site,rect)) return false;
+    if (!lotContains(site,rect,sides)) return false;
+    const roof=rectRing(pose,roofDims);
+    if (collides(site,roof,segments(roof),site.context)) return false;
+    if (site.edges.some(e=>e.kind!=='front' && gapSquared(sides,e.a,e.b)<(SETBACK-EPS)**2)) return false;
+    const houseGap=site.houseShape && (minHouseGap || rank) ? obstacleGap(sides,site.houseShape) : Infinity;
+    if (houseGap<minHouseGap-EPS) return false;
+    if (!rank) return true;
+    const houseRoom=houseGap>=3-EPS;
+    if (best?.houseRoom && !houseRoom) return false;
+    const box=bounds(rect);
+    let gap=houseGap;
+    for (const obstacle of site.context) {
+      if (obstacle===site.houseShape || boxGapSquared(box,obstacle.box)>=gap*gap) continue;
+      gap=Math.min(gap,obstacleGap(sides,obstacle));
+      if (best?.houseRoom===houseRoom && gap<best.gap-.002) return false;
     }
-    const lines = contactLines(site,dims,rotation);
-    const seen = new Set<string>();
-    for (let i=0; i<lines.length; i++) for (let j=0; j<i; j++) {
-      const {normal:[a,b],offset:k} = lines[i], {normal:[e,f],offset:l} = lines[j];
-      const det = a*f-b*e;
-      if (Math.abs(det)<1e-5) continue;
-      const x = (k*f-b*l)/det, y=(a*l-k*e)/det;
-      if (x<x0 || y<y0 || x>x1 || y>y1) continue;
-      const key = Math.round(x*100)+','+Math.round(y*100);
-      if (seen.has(key)) continue;
+    const corner=Math.min(...rearCorners.map(p=>distance([pose.x,pose.y],p)));
+    const candidate={pose,houseRoom,gap,corner};
+    if (improvement(candidate,best)) best=candidate;
+    return true;
+  }
+
+  for (const rotation of orientations(site)) {
+    const c=Math.cos(rotation*RAD),s=Math.sin(rotation*RAD);
+    const region=candidateRegion(site,dims,c,s,rearOnly);
+    if (!region.length) continue;
+    const box=bounds(region), seen=new Set<string>();
+    function tryCenter(x:number,y:number) {
+      if (x<box.x0-EPS || x>box.x1+EPS || y<box.y0-EPS || y>box.y1+EPS) return false;
+      const key=Math.round(x*1000)+','+Math.round(y*1000);
+      if (seen.has(key)) return false;
       seen.add(key);
-      addSample(x,y);
+      return inspect({x,y,rotation}) && !rank;
+    }
+    for (const p of [centerOf(region),...region]) if (tryCenter(...p)) return {x:p[0],y:p[1],rotation};
+    const step=Math.max(3,Math.max(box.x1-box.x0,box.y1-box.y0)/18);
+    for (let y=box.y0;y<=box.y1+EPS;y+=step) {
+      for (let x=box.x0;x<=box.x1+EPS;x+=step) if (tryCenter(x,y)) return {x,y,rotation};
+    }
+    // Avoid a quadratic contact arrangement on a park-sized record. Exact polygon
+    // checks still apply to every sampled position and to all pointer edits.
+    if (site.edges.length>120) continue;
+    const lines=contactLines(site,dims,c,s,region);
+    for (let i=0;i<lines.length;i++) for (let j=0;j<i;j++) {
+      const {normal:[a,b],offset:k}=lines[i], {normal:[e,f],offset:l}=lines[j];
+      const det=a*f-b*e;
+      if (Math.abs(det)<1e-6) continue;
+      const x=(k*f-b*l)/det, y=(a*l-k*e)/det;
+      if (tryCenter(x,y)) return {x,y,rotation};
     }
   }
-  samples.sort((a,b)=>b.score-a.score);
-  let fallback:Pose | null = null;
-  for (const {pose} of samples) {
-    const ring = rectRing(pose,dims), sides = segments(ring);
-    if (!lotContains(site,ring,sides)) continue;
-    if (!fallback) fallback=pose;
-    if (collides(site,ring,sides)) continue;
-    if (site.edges.every(e=>e.kind === 'front' || nearest(sides,e.a,e.b,e.kind).feet >= SETBACK-EPS)) return pose;
+  // Interior maxima (between two buildings) need not touch any surveyed edge.
+  // Refine the strongest seed at progressively finer translation and angle steps.
+  let winner=best as RankedPose|null;
+  if (winner && rank) {
+    for (const step of [2,1,.5,.25,.125,.0625]) {
+      for (let i=0;i<8;i++) {
+        const origin=winner.pose;
+        for (const dx of [-step,0,step]) for (const dy of [-step,0,step]) {
+          for (const turn of [-step,0,step]) inspect({x:origin.x+dx,y:origin.y+dy,rotation:origin.rotation+turn});
+        }
+        winner=best ?? winner;
+        if (winner.pose===origin) break;
+      }
+    }
   }
-  return fallback ?? {x:0,y:0,rotation:rotations[0] ?? 0};
+  return winner?.pose ?? null;
 }
 
-export function autoPlace(site:Site, sqft = TYPES.detached.def, stories:1|2 = 1, beds=2) {
-  const dims = footprint(sqft,stories,beds), pose = findPlacement(site,dims), verdict = evaluateFit(site,pose,dims);
-  let nearestSize:number|null = null;
-  if (!verdict.fits) {
-    // A larger design cannot create more horizontal space. Search the Studio's 10 sq ft steps.
-    let lo = TYPES.detached.min/SQFT_STEP, hi=Math.ceil(sqft/SQFT_STEP)-1;
-    while (lo<=hi) {
-      const mid = Math.floor((lo+hi)/2), size = mid*SQFT_STEP, small = footprint(size,stories,beds);
-      if (evaluateFit(site,findPlacement(site,small),small).fits) {
-        nearestSize=size; lo=mid+1;
-      } else hi=mid-1;
+interface Placement {
+  pose:Pose|null;
+  size:number;
+  verdict:Verdict;
+  nearestSize:number|null;
+  alternative:{pose:Pose;size:number;side:PlacementSide}|null;
+  roomier:{pose:Pose;size:number;verdict:Verdict}|null;
+}
+
+export function autoPlace(site:Site,sqft=TYPES.detached.def,stories:1|2=1,beds=2):Placement {
+  const designs:{size:number;dims:Dims}[]=[];
+  for (let size=sqft;size>=TYPES.detached.min;size-=SQFT_STEP)
+    designs.push({size,dims:footprint(size,stories,beds)});
+
+  function largest(rearOnly:boolean,start=0,minHouseGap=0) {
+    function tryDesign(i:number) {
+      const {size,dims}=designs[i], pose=findPlacement(site,dims,rearOnly,false,minHouseGap);
+      return pose ? {size,dims,pose} : null;
     }
+    // Find the largest fitting Studio step in each run of nested footprints.
+    // A different interior layout can change the aspect ratio, starting a new run.
+    let first=start;
+    while (first<designs.length) {
+      const requested=tryDesign(first);
+      if (requested) return requested;
+      let end=first+1;
+      while (end<designs.length && designs[end].dims.width<=designs[end-1].dims.width+EPS &&
+          designs[end].dims.depth<=designs[end-1].dims.depth+EPS) end++;
+      if (end>first+1) {
+        let fit=tryDesign(end-1);
+        if (fit) {
+          let lo=first,hi=end-1;
+          while (hi-lo>1) {
+            const mid=Math.floor((lo+hi)/2), trial=tryDesign(mid);
+            if (trial) {fit=trial;hi=mid;} else lo=mid;
+          }
+          return fit;
+        }
+      }
+      first=end;
+    }
+    return null;
   }
-  return {pose,verdict,nearestSize};
+  const rear=largest(true);
+  if (rear) {
+    const pose=findPlacement(site,rear.dims,true,true) ?? rear.pose;
+    const verdict=evaluateFit(site,pose,rear.dims);
+    let roomier:Placement['roomier']=null;
+    if (verdict.clearances.house!==null && verdict.clearances.house<3-EPS) {
+      const start=designs.findIndex(design=>design.size===rear.size)+1;
+      const smaller=largest(true,start,3);
+      if (smaller) {
+        const roomierPose=findPlacement(site,smaller.dims,true,true,3) ?? smaller.pose;
+        roomier={size:smaller.size,pose:roomierPose,verdict:evaluateFit(site,roomierPose,smaller.dims)};
+      }
+    }
+    return {size:rear.size,pose,verdict,nearestSize:rear.size<sqft ? rear.size : null,alternative:null,roomier};
+  }
+  const other=largest(false);
+  return {size:sqft,pose:null,roomier:null,nearestSize:other?.size ?? null,
+    alternative:other ? {pose:other.pose,size:other.size,side:placementSide(site,other.pose,other.dims)} : null,
+    verdict:{fits:false,reason:'No detached layout of 400 sq ft or more fits in the rear yard.',frontYard:false,
+      dimensions:[],clearances:{side:null,rear:null,house:null},yardLeft:Math.max(0,Math.round(site.openArea))}};
 }
 
 /** Keep the surveyed walls in place. Oriented extents describe the recorded polygon in the lead. */

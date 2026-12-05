@@ -1,5 +1,5 @@
 /**
- * End-to-end review captures. County responses replay the anonymized typical record through the
+ * End-to-end review captures. County responses replay the anonymized tight parcel through the
  * public address field. LIVE_MAP=1 fetches public basemap tiles only. No homeowner data is sent.
  */
 const fs = require('node:fs');
@@ -14,7 +14,7 @@ const ain = '0000000001';
 const lat = 34.196, lon = -118.548;
 
 async function mockData(page) {
-  const lot = readLot('typical'), house = lot.lot.house;
+  const lot = readLot('tight'), house = lot.lot.house;
   let applicationBytes = 0, release;
   const records = new Promise(resolve => { release = resolve; });
   const features = (route, fs) => reply(route, { features: fs });
@@ -231,6 +231,7 @@ async function run(browser, size) {
     await page.evaluate(() => window.__lot.view('top'));
     await page.waitForTimeout(850);
     await shot('06-play');
+    const chosenSize = await page.evaluate(() => window.__lot.state.size);
     await page.getByRole('button', { name: /get a free consultation/i }).click();
     await page.waitForTimeout(650);
     const dialog = page.locator('dialog[open]');
@@ -240,7 +241,8 @@ async function run(browser, size) {
       return atob(img.src.split(',')[1]).length;
     });
     assert(thumbnailBytes > 0 && thumbnailBytes <= 200 * 1024, 'Bounded PNG plan attachment');
-    assert.match(await dialog.locator('textarea').inputValue(), /800 sq ft/);
+    assert((await dialog.locator('textarea').inputValue()).includes(chosenSize + ' sq ft'));
+    assert.equal(JSON.parse(await dialog.locator('[name=lot_plan]').inputValue()).adu.sqft, chosenSize);
     await shot('08-consultation');
     await dialog.getByRole('button', { name: 'Close consultation' }).click();
     await dialog.waitFor({ state: 'detached' });

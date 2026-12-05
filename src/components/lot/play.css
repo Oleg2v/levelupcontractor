@@ -17,6 +17,7 @@
 .lot-view-actions button,.lot-secondary-action{min-height:44px;border:1px solid var(--c-line-strong);background:transparent;border-radius:3px}
 .lot-view-actions [aria-pressed=true],#lot-conversion[aria-pressed=true]{background:#ece7dc}
 .lot-secondary-action{width:100%;margin:9px 0 0}
+#lot-fit-summary #lot-garage-choice{width:100%;margin-bottom:.7rem}
 .lot-text-action{padding:0;min-height:44px;border:0;background:none;text-decoration:underline}
 .lot-adjust{border-bottom:1px solid var(--c-line)}
 .lot-adjust summary{font-size:14px;min-height:44px;padding:12px 0;cursor:pointer}
@@ -24,6 +25,10 @@
 .lot-scale{font-size:11px;color:var(--c-ink-3);margin:-1px 0 12px}
 .lot-design :focus-visible,[data-lot-rotate]:focus-visible,#lot-adu:focus-visible{outline:2px solid #8e430f;outline-offset:2px}
 .lot-sr{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.lot-placement-target{position:absolute;z-index:2;top:0;left:0;width:44px;height:44px;border:0;background:none;cursor:crosshair}
+.lot-placement-target::before{content:"";position:absolute;inset:10px;border:2px solid #8e430f;outline:2px solid white;border-radius:50%}
+.lot-placement-target::after{content:"";position:absolute;inset:20px;border-radius:50%;background:#8e430f}
+.lot-placement-target:focus-visible{outline:2px solid #8e430f}
 [data-lot-rotate]{z-index:2;position:absolute;left:0;top:0;width:44px;height:44px;border:0;background:transparent;padding:0;touch-action:none;cursor:grab;display:grid;place-items:center}
 [data-lot-rotate] span{display:grid;place-items:center;width:27px;height:27px;border:1px solid #988b7c;border-radius:50%;background:#fff9ed;color:#373a33;font:18px/1 var(--f-heading);box-shadow:0 2px 6px #302a1c19}
 [data-lot-rotate][data-snap=true] span{outline:2px solid #d47632}

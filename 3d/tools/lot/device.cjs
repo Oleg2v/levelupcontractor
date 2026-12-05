@@ -51,7 +51,8 @@ async function testDevice(browser, size, rotated, dpr) {
   });
   try {
     await visit(page);
-    await load(page, readLot('typical'));
+    // This parcel has room for the 800 sq ft detached edit and a recorded garage.
+    await load(page, readLot('large'));
     const sizeInput = page.locator('#lot-size');
     await sizeInput.press('ArrowLeft');
     await page.locator('#lot-stories').selectOption('2');

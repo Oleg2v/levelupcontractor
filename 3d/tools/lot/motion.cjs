@@ -40,13 +40,21 @@ async function sweep(page, selector, fractions) {
 // Project points in the planner's own ground coordinates so pointer tests also work on rotated lots.
 async function drag(page, target, invalid = false) {
   const points = await page.evaluate(target => {
-    const { stage, state: { pose, stories } } = window.__lot;
+    const { stage, state: { pose, stories, width, depth } } = window.__lot;
     const host = stage.host.getBoundingClientRect();
     function client(x, y, z) {
       const p = stage.project(x, y, z);
       return { x: host.x + p.x, y: host.y + p.y };
     }
-    const start = client(pose.x, pose.y, stories * 9);
+    // On a phone the rotation handle can cover the center of a distant roof.
+    // Start on a visible point inside the roof that actually reaches the canvas.
+    const angle = pose.rotation * Math.PI / 180;
+    const points = [[0, 0], [.3, .2], [-.3, .2], [.3, -.2], [-.3, -.2]];
+    const start = points.map(([u, v]) =>
+      client(pose.x + u * width * Math.cos(angle) - v * depth * Math.sin(angle),
+        pose.y + u * width * Math.sin(angle) + v * depth * Math.cos(angle), stories * 9))
+      .find(p => document.elementFromPoint(p.x, p.y) === stage.renderer.domElement);
+    if (!start) throw new Error('No visible roof point was available for the drag');
     const [gx, gy] = stage.unproject(start.x, start.y);
     return [start, client(gx + target[0] - pose.x, gy + target[1] - pose.y, 0)];
   }, target);
@@ -77,7 +85,7 @@ async function drag(page, target, invalid = false) {
 }
 
 const scenarios = {
-  arrival: page => load(page, readLot('typical')),
+  arrival: page => load(page, readLot('tight')),
   'drag-limit': async page => {
     const { x, y } = await page.evaluate(() => window.__lot.state.pose);
     await drag(page, [x - 6, y + 1]);
@@ -86,8 +94,16 @@ const scenarios = {
       'Drag must slide along the four-foot band');
   },
   'invalid-return': async page => {
-    await drag(page, [0, 45], true);
+    await drag(page, [40, 42], true);
     await page.waitForFunction(() => window.__lot.state.fit.fits, null, { timeout: 8000 });
+  },
+  'front-yard-drag': async page => {
+    // The large parcel has clear ground between the recorded house and the street.
+    assert.equal(await page.evaluate(() => window.__lot.state.fit.frontYard), false);
+    await drag(page, [0, -80]);
+    const placed = await page.evaluate(() => window.__lot.state);
+    assert(placed.fit.fits && placed.fit.frontYard, 'A homeowner can move the ADU into the front yard');
+    assert.match(await page.locator('#lot-fit-note').innerText(), /front-yard placement depends on your city/i);
   },
   rotate: page => sweep(page, '#lot-angle', [0.04, 0.08, 0.12, 0.16, 0.2]),
   resize: page => sweep(page, '#lot-size', [0.5, 0.6, 0.7, 0.8, 0.7, 0.6, 0.5]),
@@ -197,7 +213,19 @@ async function run(browser, size) {
       if (only.length && !only.includes(name)) continue;
       // Each action begins in a known state even when selected in isolation.
       if (name !== 'arrival') {
-        await load(page, readLot('typical'));
+        const dragging = name === 'drag-limit' || name === 'invalid-return';
+        await load(page, readLot(dragging ? 'narrow' : 'large'));
+        if (dragging) {
+          // A surveyed side line runs along the top of this plan. Seed the
+          // pointer gesture just inside its setback, independently of auto-placement.
+          await page.evaluate(() => window.__lot.place(40, 6, 0));
+          const start = await page.evaluate(() => window.__lot.state);
+          assert(start.fit.fits && start.fit.clearances.side < 4.5);
+        }
+        if (name === 'front-yard-drag') {
+          await page.evaluate(() => window.__lot.view('top'));
+          await page.waitForFunction(() => window.__lot.stage.controls.getPolarAngle() < .0001);
+        }
         // Begin the sunlight recording at morning so a monotonic sweep cannot
         // look like an afternoon → morning → afternoon reversal to the A–B–A test.
         if (name === 'sun') await sweep(page, '#lot-time', [.2]);

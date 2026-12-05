@@ -44,7 +44,7 @@ async function checkViewport(browser, size, axePath) {
     await page.waitForFunction(() => window.__lot.state?.ready);
     await audit('manual-model');
 
-    await load(page, readLot('typical'));
+    await load(page, readLot('large'));
     await page.getByText('Position and sunlight', { exact: true }).click();
     await page.locator('#lot-time').waitFor();
     await audit('detached-controls');

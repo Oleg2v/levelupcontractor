@@ -21,3 +21,9 @@ test('only Studio design choices enter the destination URL', () => {
   expect(url.href).not.toContain(data.ain);
   expect([...url.searchParams.keys()]).toEqual(expect.arrayContaining(['t','a']));
 });
+test('an unplaced detached design carries the lot study without invented coordinates', () => {
+  const fit={fits:false,clearances:{side:null,rear:null,house:null}};
+  const lead=buildLotLead(data,{...plan,pose:null,fit},png);
+  expect(lead).toMatchObject({snapshot:png,fits:false,clearances:fit.clearances,
+    adu:{type:'detached',sqft:800,position:null,rotation:null}});
+});

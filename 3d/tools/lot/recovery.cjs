@@ -267,11 +267,20 @@ async function run(browser, size) {
 
     lookupActive=false;
     const preFormQueries = countyCalls;
+    // A confirmed parcel without rear space can still carry an explicitly chosen plan.
+    const manualPlacement = page.locator('#lot-manual-place');
+    if (await manualPlacement.isVisible()) {
+      await manualPlacement.click();
+      await page.keyboard.press('Enter');
+      await page.locator('[data-lot-rotate]:visible').waitFor();
+    }
     const sizeControl = page.locator('#lot-size');
+    const originalSize = Number(await sizeControl.inputValue());
     await sizeControl.focus();
-    await page.keyboard.press('ArrowLeft');
+    const step = originalSize > Number(await sizeControl.getAttribute('min')) ? -10 : 10;
+    await page.keyboard.press(step < 0 ? 'ArrowLeft' : 'ArrowRight');
     const requestedSize = Number(await sizeControl.inputValue());
-    assert.equal(requestedSize,790);
+    assert.equal(requestedSize, originalSize + step);
     await page.getByRole('button',{name:'Get a free consultation',exact:true}).click();
     const dialog = page.locator('dialog[open]');
     await dialog.waitFor();

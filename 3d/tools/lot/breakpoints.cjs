@@ -20,7 +20,7 @@ async function checkSizes(browser) {
   const { page, context, errors } = await setup(browser, '1440x900', { reducedMotion: 'reduce' });
   try {
     await visit(page);
-    await load(page, readLot('typical'));
+    await load(page, readLot('large'));
     await page.locator('#lot-size').press('ArrowLeft');
     await page.locator('#lot-stories').selectOption('2');
     await page.locator('#lot-beds').selectOption('3');

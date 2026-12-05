@@ -1,5 +1,6 @@
 /** A scale model in feet. Windows keep their opening sizes as the walls and roof move. */
 import * as T from 'three';
+import { roofOverhang as over, roofSlope as slope, roofThickness } from '../roof';
 import { defaultState } from '../../studio/data';
 import { solve } from '../../studio/layout';
 import { openingsFor, type Opening } from '../../studio/openings';
@@ -75,7 +76,7 @@ export function createAdu() {
   }
   function shape(w: number, d: number, h: number) {
     index = 0;
-    const slab = 0.42, over = 0.42, slope = 0.21;
+    const slab = 0.42;
     block(w, slab, d, 0, slab / 2, 0, '#aa9f8e');
     block(w - .04, h, d - .04, 0, slab + h / 2, 0, cedar[1]);
     // Timber courses keep the same spacing and use a fixed palette across all sizes.
@@ -98,7 +99,7 @@ export function createAdu() {
     const half = d / 2 + over, length = half / Math.cos(pitch);
     for (const sign of [-1, 1]) {
       const y = ridge - half * slope / 2 + 0.08;
-      block(w + over * 2, 0.28, length, 0, y, sign * half / 2, graphite, sign * pitch);
+      block(w + over * 2, roofThickness, length, 0, y, sign * half / 2, graphite, sign * pitch);
       for (let x = -w / 2 + 1; x < w / 2; x += 2) {
         block(.08, .08, length, x, y + .175, sign * half / 2, '#62675f', sign * pitch);
       }

@@ -5,7 +5,7 @@ import { encode } from '../studio/codec';
 
 interface Plan {
   type: 'detached' | 'conversion'; size: number; width: number; depth: number;
-  stories: 1 | 2; beds: number; pose: { x: number; y: number; rotation: number };
+  stories: 1 | 2; beds: number; pose: { x: number; y: number; rotation: number } | null;
   fit: { fits: boolean; clearances: { side: number | null; rear: number | null; house: number | null } };
 }
 
@@ -18,7 +18,7 @@ export function buildLotLead(data: LotData, plan: Plan, snapshot: string) {
     address: data.address ?? null, ain: data.ain ?? null, jurisdiction: data.lot.jurisdiction || null,
     source: data.source, lotArea: data.lot.area,
     adu: { type: plan.type, sqft: plan.size, width: plan.width, depth: plan.depth, stories: plan.stories,
-      beds: plan.beds, position: { x: plan.pose.x, y: plan.pose.y }, rotation: plan.pose.rotation },
+      beds: plan.beds, position: plan.pose ? { x: plan.pose.x, y: plan.pose.y } : null, rotation: plan.pose?.rotation ?? null },
     fits: plan.fit.fits, clearances: { ...plan.fit.clearances }, snapshot,
   };
 }

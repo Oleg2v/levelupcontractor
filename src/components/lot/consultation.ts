@@ -84,10 +84,12 @@ export function connectLead(data: LotData, stage: LotStage, play: ReturnType<typ
     init(card);
     const label = data.address || (data.manual ? 'Typical lot' : 'Lot study');
     const description = plan.type === 'conversion' ? 'garage conversion' : 'detached ADU';
-    const caption = label + ' · ' + plan.size + ' sq ft ' + description;
+    const caption = label + ' · ' + (plan.pose ? plan.size + ' sq ft ' + description : 'Parcel study · no detached ADU placed');
     dialog.querySelector('img')!.src = lead.snapshot;
     dialog.querySelector('figcaption')!.textContent = caption;
-    dialog.querySelector('textarea')!.defaultValue = 'I’d like to discuss this plan for ' + label + ': a ' + plan.size + ' sq ft ' + description + '.';
+    dialog.querySelector('textarea')!.defaultValue = plan.pose
+      ? 'I’d like to discuss this plan for ' + label + ': a ' + plan.size + ' sq ft ' + description + '.'
+      : 'I’d like to discuss ADU options for ' + label + '. My lot study shows the existing buildings and no detached ADU placement.';
     const attachment = document.createElement('input');
     attachment.type = 'hidden'; attachment.name = 'lot_plan'; attachment.value = JSON.stringify(lead);
     dialog.querySelector('form')!.append(attachment);

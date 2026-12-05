@@ -4,31 +4,85 @@ import { autoPlace, conversionPlan, evaluateFit, footprint, prepareSite } from '
 import { ringArea } from '../src/components/lot/edges';
 import type { LotData } from '../src/components/lot/data';
 import { daylightSun } from '../src/components/lot/sun';
+import checks from '../3d/tools/lot/check.cjs';
 
 const fixture = (name:string): LotData => JSON.parse(fs.readFileSync(new URL('../3d/lot/fixtures/'+name+'.json',import.meta.url),'utf8'));
 
-test('fit table on the eight County lots', () => {
+test('automatic placement agrees with surveyed rear-fit witnesses on all eight lots', () => {
   const table = [];
-  for (const name of ['typical','narrow','pie','corner','tight','hillside','large','burbank']) {
-    const site = prepareSite(fixture(name)), result=autoPlace(site);
-    const {verdict,pose,nearestSize} = result;
-    expect(site.edges.some(e=>e.kind==='front')).toBeTruthy();
-    expect(site.edges.some(e=>e.kind==='rear')).toBeTruthy();
-    expect(verdict).toEqual(evaluateFit(site,pose,footprint(800)));
-    if (verdict.fits) {
-      expect(verdict.clearances.side).toBeGreaterThanOrEqual(3.99999);
-      expect(verdict.clearances.rear).toBeGreaterThanOrEqual(3.99999);
-      expect(verdict.clearances.house).toBeGreaterThan(0);
-    } else {
-      expect(verdict.reason.length).toBeGreaterThan(0);
-      if (nearestSize !== null) expect(autoPlace(site,nearestSize).verdict.fits).toBe(true);
+  for (const name of Object.keys(checks.fixtures)) {
+    const data = fixture(name), site = prepareSite(data), result = autoPlace(site);
+    const expected = checks.fixtures[name];
+    expect(site.edges.some(e => e.kind === 'front')).toBeTruthy();
+    expect(site.edges.some(e => e.kind === 'rear')).toBeTruthy();
+    if (expected.size === null) {
+      expect(result.pose, name + ': rear cannot fit a 400 sq ft detached plan').toBeNull();
+      expect(result.verdict.fits).toBe(false);
+      expect(result.nearestSize).toBe(expected.elsewhere);
+      expect(site.garages).not.toHaveLength(0);
+      const [x, y, rotation] = expected.witness;
+      const dim = footprint(result.nearestSize!);
+      const manual = evaluateFit(site, {x, y, rotation}, dim);
+      expect(manual.fits).toBe(true);
+      expect(manual.frontYard).toBe(true);
+      table.push({name, placement: 'unplaced', garage: true, manual: result.nearestSize});
+      continue;
     }
-    expect(evaluateFit(site,{...pose,x:5000},footprint(800)).fits).toBe(false);
-    table.push({name,lot:site.data.lot.area,fits:verdict.fits,nearestSize,frontYard:verdict.frontYard,
-      side:verdict.clearances.side?.toFixed(1),rear:verdict.clearances.rear?.toFixed(1),
-      house:verdict.clearances.house?.toFixed(1),yard:verdict.yardLeft});
+    expect(result.pose, name + ': expected a detached rear placement').not.toBeNull();
+    expect(result.size, name + ': largest supported rear size up to the request').toBe(expected.size);
+    const pose = result.pose!, dim = footprint(result.size), verdict = result.verdict;
+    const measured = checks.assertDetached(name, data, pose, dim.width, dim.depth);
+    checks.assertComfort(name, data, dim.width, dim.depth, measured);
+    expect(verdict.fits).toBe(true);
+    expect(verdict.frontYard).toBe(false);
+    if (expected.roomier) {
+      const option = result.roomier;
+      expect(option?.size, name + ' has a smaller rear plan with three feet of separation').toBe(expected.roomier);
+      const dims = footprint(option!.size);
+      const room = checks.assertDetached(name, data, option!.pose, dims.width, dims.depth);
+      expect(room.house).toBeGreaterThanOrEqual(2.999);
+      expect(option!.verdict.fits).toBe(true);
+      expect(option!.verdict.clearances.house).toBeCloseTo(room.house, 3);
+    }
+    for (const kind of ['side','rear','house'] as const) {
+      expect(verdict.clearances[kind]).toBeCloseTo(measured[kind], 3);
+    }
+    expect(evaluateFit(site, {...pose, x:5000}, dim).fits).toBe(false);
+    table.push({name, placement:'rear', size:result.size, side:measured.side.toFixed(2),
+      rear:measured.rear.toFixed(2), house:measured.house.toFixed(2), nearestBuilding:measured.nearestBuilding.toFixed(2)});
   }
   console.table(table);
+});
+
+test('the largest rear size is bounded by measured yard depth at every rotation', () => {
+  // The minimum projected depth of a rectangle, at any heading, is its shorter
+  // side. A 610 sq ft rectangle fits with overhang, while 620 cannot fit anywhere
+  // behind this house. The front has room for the originally requested 800.
+  const data = fixture('typical');
+  const box = (x0:number, y0:number, x1:number, y1:number): [number,number][] =>
+    [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  const roofOverhang = .42 + .14 * Math.sin(Math.atan(.21));
+  const rear = 4 + roofOverhang + (footprint(610).depth + footprint(620).depth) / 2;
+  data.lot.rings = [box(-45,-100,45,rear)];
+  data.lot.area = 90 * (100 + rear);
+  data.neighbors = [];
+  data.buildings = [{ring:box(-44,-34,44,0), onLot:true, ground:0, height:14}];
+  const site = prepareSite(data), largest = autoPlace(site);
+  expect(largest.size).toBe(610);
+  expect(largest.pose).not.toBeNull();
+  expect(largest.verdict.fits).toBe(true);
+  expect(largest.verdict.frontYard).toBe(false);
+
+  // Removing the rear strip leaves no detached rear placement and no garage.
+  // A front position still fits, but only as an explicit user edit.
+  data.lot.rings = [box(-45,-100,45,8)];
+  const blocked = prepareSite(data), none = autoPlace(blocked);
+  expect(blocked.garages).toHaveLength(0);
+  expect(none.pose).toBeNull();
+  expect(none.verdict.fits).toBe(false);
+  expect(none.nearestSize).toBe(800);
+  const front = evaluateFit(blocked, {x:0, y:-69, rotation:0}, footprint(800));
+  expect(front.fits && front.frontYard).toBe(true);
 });
 
 test('corner, curved and rotated street frontages follow their recorded boundaries', () => {
@@ -107,7 +161,9 @@ test('a recorded courtyard remains open, with distance measured to its inner wal
     expect(crossing.fits).toBe(false);
     expect(crossing.clearances.house).toBe(0);
   }
-  expect(autoPlace(site).verdict.fits).toBe(true);
+  // The courtyard is a valid explicit placement but lies inside the main
+  // building’s frontage silhouette. The rear strip is only 16 feet deep.
+  expect(autoPlace(site).pose).toBeNull();
 });
 
 test('garage qualification and size use only the roofed footprint', () => {
