@@ -10,6 +10,14 @@ const mean = async (buf) => { const s = await sharp(buf).stats(); return s.chann
 const diff = async (a, b) => { const A = await sharp(a).raw().toBuffer(), B = await sharp(b).raw().toBuffer(); let d = 0; for (let i = 0; i < A.length; i += 3) d += Math.abs(A[i] - B[i]); return d / (A.length / 3); };
 const scrollTo = (p, sel, dy = 0) => p.evaluate(([sel, dy]) => { const e = document.querySelector(sel); const y = e.getBoundingClientRect().top + scrollY + dy; window.__lenis ? window.__lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); }, [sel, dy]);
 
+// Measure mode and roof changes after the independent first-load material handoff.
+// The architectural materials briefly cover the canvas while their shaders warm up.
+const readyForEdit = (p, hook) => p.waitForFunction(hook => {
+  const g = window[hook]?.stage;
+  return g?.frames && !g.compiling && !g.revealPending && !g.reducedPending && !g.reducedFade &&
+    (g.lookTier === 'low' || g.lookState === 'ready' || g.lookState === 'fallback');
+}, hook, { timeout: 60000 });
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], proxy: PROXY });
   const gpu = async (opts) => { const c = await browser.newContext(opts); await c.addInitScript({ path: FAKE }); return c; };
@@ -18,8 +26,8 @@ const scrollTo = (p, sel, dy = 0) => p.evaluate(([sel, dy]) => { const e = docum
   for (const path of ['/', '/adu-contractor-los-angeles/', '/garage-conversion-los-angeles/']) {
     const c = await gpu({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
     await p.goto(`${BASE}${path}?studio-debug#design-your-adu`, { waitUntil: 'load' });
-    await p.waitForFunction(() => window.__aduLite?.stage?.built, null, { timeout: 30000 }).catch(() => {});
-    await p.waitForTimeout(1500);
+    await scrollTo(p, '#design-your-adu canvas.cfg-canvas', -60);
+    await readyForEdit(p, '__aduLite');
     const view = await p.locator('#design-your-adu canvas.cfg-canvas').boundingBox();
     const soft = await p.evaluate(() => window.__aduLite.stage.o.soft);
     const a = await p.screenshot({ clip: view });
@@ -41,8 +49,7 @@ const scrollTo = (p, sel, dy = 0) => p.evaluate(([sel, dy]) => { const e = docum
   {
     const c = await gpu({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
     await p.goto(`${BASE}/design-your-adu/?studio-debug`, { waitUntil: 'load' });
-    await p.waitForFunction(() => window.__studio?.stage?.built, null, { timeout: 30000 }).catch(() => {});
-    await p.waitForTimeout(1500);
+    await readyForEdit(p, '__studio');
     const view = await p.locator('.st-view canvas.cfg-canvas').boundingBox();
     for (const [name, sel] of [['flat roof', 'input[name="roof"][value="flat"]'], ['dusk', 'input[name="mode"][value="dusk"], .st-mode input[value="dusk"]']]) {
       const before = await p.screenshot({ clip: view });
