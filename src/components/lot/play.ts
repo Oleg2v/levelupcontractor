@@ -3,7 +3,7 @@ import { TYPES, SQFT_STEP } from '../studio/data';
 import { RULES } from '../studio/rules';
 import { residential, type LotData } from './data';
 import { ringArea } from './edges';
-import { prepareSite, evaluateFit, footprint, autoPlace, conversionPlan, type Pose, type Verdict } from './fit';
+import { prepareSite, evaluateFit, footprint, rectRing, autoPlace, conversionPlan, type Pose, type Verdict } from './fit';
 import { daylightSun } from './sun';
 import type { LotStage } from './scene/stage';
 import { createAdu } from './scene/adu';
@@ -281,6 +281,13 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
       stage.renderer.shadowMap.needsUpdate=true;
       if(t>=1) shapeTween=null; else stage.invalidate();
     }
+    if(converted && garage) stage.reserveModel(garage.ring,0,garage.height??14);
+    else if(adu.group.visible) {
+      const feet=adu.body.position.y;
+      const shown={x:adu.group.position.x,y:-adu.group.position.z,rotation:adu.group.rotation.y/rad};
+      const ring=rectRing(shown,{width:draw.width+1,depth:draw.depth+1});
+      stage.reserveModel(ring,feet,feet+draw.height+draw.depth*.105+.8);
+    } else stage.reserveModel([],0,0);
     handle.hidden=!ready || converted;
     if (!handle.hidden) {
       const angle=adu.group.rotation.y;

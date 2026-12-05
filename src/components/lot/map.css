@@ -13,7 +13,4 @@
    final footprint so the selected parcel stays registered as the drawer is revealed. */
 .lot-workbench {position:relative;isolation:isolate;}
 [data-mode='flight'] .lot-drawing {overflow:visible;z-index:1;}
-[data-mode='flight'] #lot-map {right:calc(0px - clamp(285px,24vw,385px));background:#e9e5da;}
-@media(max-width:760px) {
-  [data-mode='flight'] #lot-map {right:0;bottom:calc(-100% * 47 / 53);}
-}
+[data-mode='flight'] #lot-map { right:var(--flight-right); bottom:var(--flight-bottom); background:#e9e5da; }

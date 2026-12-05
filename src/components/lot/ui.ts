@@ -15,9 +15,11 @@ export function initLookup(root: HTMLElement) {
   const input = get<HTMLInputElement>('#lot-address');
   const search = get<HTMLFormElement>('#lot-search');
   const list = get<HTMLUListElement>('#lot-options');
+  const nav = document.querySelector<HTMLElement>('.nav');
   const status = get('#lot-status');
   const manual = get<HTMLFormElement>('#lot-manual');
   const flightManual = get<HTMLButtonElement>('#lot-flight-status button');
+  const flightStatus = get('#lot-flight-status span');
   // Global chrome normally points at an in-page contact band. The planner's
   // consultation includes the plan when available, and uses the site contact page on entry.
   document.querySelectorAll<HTMLAnchorElement>('.nav__cta, .menu__cta, .sticky-cta a[href="#contact"]').forEach(link => {
@@ -76,18 +78,27 @@ export function initLookup(root: HTMLElement) {
     root.dataset.mode = value;
     manual.hidden = value !== 'manual';
   }
-  function failure(message: string) {
+  function failure(message: string, consultation = false) {
     cancel();
     document.dispatchEvent(new Event('lot:reset'));
     mode('arrival');
     status.textContent = message;
+    if (consultation) {
+      const contact = document.createElement('a');
+      contact.href = '/contact-us/#contact';
+      contact.textContent = 'Get a free consultation';
+      status.append(' ', contact);
+      contact.focus({preventScroll:true});
+    }
   }
   function pending(text: string) {
     search.setAttribute('aria-busy', 'true');
     status.textContent = text;
+    flightStatus.textContent = 'Locating your block…';
     clearTimeout(slow);
     slow = window.setTimeout(() => {
       status.textContent = 'The County is taking longer to respond. You can keep waiting or enter your dimensions.';
+      flightStatus.textContent = 'County records are taking longer to arrive.';
       flightManual.hidden = false;
     }, 6000);
   }
@@ -100,14 +111,25 @@ export function initLookup(root: HTMLElement) {
   // Fit above the keyboard, including when iOS pans its visual viewport.
   function fitList() {
     if (list.hidden) return;
-    const bounds = input.getBoundingClientRect();
+    const bounds = list.parentElement!.getBoundingClientRect();
     const vv = window.visualViewport;
-    const below = (vv?.offsetTop ?? 0) + (vv?.height ?? window.innerHeight) - bounds.bottom - 15;
-    const above = bounds.top - (vv?.offsetTop ?? 0) - 15;
+    const top = vv?.offsetTop ?? 0;
+    const bottom = top + (vv?.height ?? window.innerHeight);
+    // The suggestions float from the input border. Keep the first match below
+    // the fixed navigation even when the list opens upward in landscape.
+    const below = bottom - bounds.bottom - 8;
+    const above = bounds.top - Math.max(top, nav?.getBoundingClientRect().bottom ?? 0) - 8;
     const up = below < 110 && above > below;
     list.toggleAttribute('data-above', up);
     list.style.setProperty('--list-room', Math.max(44, up ? above : below) + 'px');
   }
+  // WebKit may send visualViewport.resize before a media-query layout settles.
+  // Reposition again when the entry changes size around a focused address.
+  new ResizeObserver(fitList).observe(get('.lot-entry'));
+  window.addEventListener('resize', () => {
+    if (!list.hidden) requestAnimationFrame(fitList);
+  });
+  window.addEventListener('scroll', fitList, { passive: true });
   window.visualViewport?.addEventListener('resize', fitList);
   window.visualViewport?.addEventListener('scroll', fitList);
   function show(matches: Suggestion[]) {
@@ -171,7 +193,7 @@ export function initLookup(root: HTMLElement) {
       input.blur();
       get('#lot-title').textContent = match.label;
       const lot = fetchLot(match, signal);
-      document.dispatchEvent(new CustomEvent('lot:flight', { detail: { match, lot } }));
+      document.dispatchEvent(new CustomEvent('lot:flight', { detail: { match, lot, signal } }));
       const data = await lot;
       if (signal.aborted) return;
       if (!data) { failure(NO_MATCH); return; }
@@ -216,10 +238,18 @@ export function initLookup(root: HTMLElement) {
     get('#lot-record-note').textContent = note.join(' ');
     mode('model');
   }
-  document.addEventListener('lot:flight', () => mode('flight'));
+  document.addEventListener('lot:flight', () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Keep the poster, address field and manual entry visible until records arrive.
+      if (flightManual.hidden) status.textContent = 'Reading your lot and building records…';
+    } else mode('flight');
+  });
   document.addEventListener('lot:load', e => openModel((e as CustomEvent<LotData>).detail));
   document.addEventListener('lot:ready', e => openModel((e as CustomEvent<LotData>).detail));
-  document.addEventListener('lot:error', e => failure((e as CustomEvent).detail?.message || UNAVAILABLE));
+  document.addEventListener('lot:error', e => {
+    const detail = (e as CustomEvent).detail;
+    failure(detail?.message || UNAVAILABLE, detail?.consultation);
+  });
 
   function showManual() {
     cancel();

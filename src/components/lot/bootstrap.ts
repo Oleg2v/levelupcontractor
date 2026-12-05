@@ -4,7 +4,7 @@ import type { LotStage } from './scene/stage';
 
 type Play = ReturnType<typeof import('./play')['initPlay']>;
 type Flight = ReturnType<typeof import('./map')['fly']>;
-type FlightDetail = { match: import('./county').Match; lot: Promise<LotData | null> };
+type FlightDetail = { match: import('./county').Match; lot: Promise<LotData | null>; signal?: AbortSignal };
 
 export function mountPlanner(root: HTMLElement) {
   const host = root.querySelector<HTMLElement>('#lot-stage')!;
@@ -23,12 +23,18 @@ export function mountPlanner(root: HTMLElement) {
     mapHost.replaceChildren();
     root.querySelector('.lot-confirm')?.remove();
   }
-  const error = (message: string) => document.dispatchEvent(new CustomEvent('lot:error', {detail:{message}}));
+  const error = (message: string, consultation = false) =>
+    document.dispatchEvent(new CustomEvent('lot:error', {detail:{message,consultation}}));
   async function show(next: LotData, signal: AbortSignal, flight?: Flight) {
     const {createStage} = await import('./scene/stage');
     if (signal.aborted) return;
     root.dataset.mode = flight ? 'flight' : 'model';
-    stage = createStage(host, next);
+    try { stage = createStage(host, next); } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'NotSupportedError')) throw err;
+      flight?.dispose();
+      error('The 3D lot model needs WebGL 2, which is unavailable in this browser.', true);
+      return;
+    }
     if (signal.aborted) return;
     data = next;
     if (flight && data.location) await flight.match(stage, data);
@@ -116,8 +122,12 @@ export function mountPlanner(root: HTMLElement) {
   document.addEventListener('lot:reset', reset);
   document.addEventListener('lot:flight', async event => {
     reset();
-    const signal = life.signal;
+    const operation = life;
+    const signal = operation.signal;
     const detail = (event as CustomEvent<FlightDetail>).detail;
+    // Reduced-motion visitors can edit the address while the prior block is loading.
+    // That lookup must never reveal its lot or erase the newer address with an error.
+    detail.signal?.addEventListener('abort', () => operation.abort(), {once:true, signal});
     const records = detail.lot.catch(() => null);
     let flight: Flight = null;
     try {

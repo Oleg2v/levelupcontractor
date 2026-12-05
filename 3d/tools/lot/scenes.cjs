@@ -77,9 +77,18 @@ async function run(browser, size) {
   const { page, context, errors } = await setup(browser, size);
   const dir = path.join(cache, size, 'scenes');
   fs.mkdirSync(dir, { recursive: true });
-  const shot = name => screenshot(page, path.join(dir, name + '.png'));
+  const layouts = [];
+  async function shot(name) {
+    await screenshot(page, path.join(dir, name + '.png'));
+    const layout = await page.evaluate(() => {
+      const root = document.documentElement;
+      return { width: root.clientWidth, scrollWidth: root.scrollWidth, scrollY: Math.round(scrollY) };
+    });
+    layouts.push({ name, ...layout });
+  }
   const records = await mockData(page);
   try {
+    await page.clock.install({ time: new Date() });
     await visit(page);
     await page.waitForTimeout(900);
     await shot('00-arrival');
@@ -89,14 +98,41 @@ async function run(browser, size) {
     await option.waitFor();
     await field.press('ArrowDown');
     await shot('01-address');
-    await field.press('Enter');
-    await page.locator('#lot-map canvas').waitFor({ timeout: 20000 });
-    await page.locator('#lot-map .lot-map-print').waitFor();
+    // Photograph the real initial camera frame before flyTo advances. A full-size
+    // software compositor can otherwise spend the entire flight on a single capture.
+    await page.clock.pauseAt(await page.evaluate(() => new Date(Date.now() + 1000)));
+    await page.keyboard.press('Enter');
+    const print = page.locator('#lot-map .lot-map-print');
+    const deadline = Date.now() + 30000;
+    while (!(await print.count()) && Date.now() < deadline) {
+      await page.clock.runFor(16);
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    assert.equal(await print.count(), 1, 'Expected the georeferenced valley print');
+    await print.evaluate(img => img.decode());
+    await page.clock.runFor(16);
     await shot('02-valley');
+    await page.clock.resume();
     if (process.env.LIVE_MAP === '1') {
-      await page.waitForFunction(() => document.querySelector('#lot-map canvas')?.style.opacity === '1',
-        null, { timeout: 25000 });
-      await page.waitForTimeout(550);
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector('#lot-map canvas');
+        return canvas?.style.opacity === '1' && Number(getComputedStyle(canvas).opacity) >= .999;
+      }, null, { timeout: 25000 });
+      // The availability of valley tiles can precede completion of flyTo. Wait until
+      // the registered print has stopped moving before capturing the street.
+      await page.evaluate(() => new Promise(resolve => {
+        const print = document.querySelector('#lot-map .lot-map-print');
+        let transform = print.style.transform, stillSince = performance.now();
+        function frame(now) {
+          if (print.style.transform !== transform) {
+            transform = print.style.transform;
+            stillSince = now;
+          }
+          if (now - stillSince >= 600) resolve();
+          else requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }));
     }
     await shot('02-flight');
     records.release();
@@ -140,10 +176,14 @@ async function run(browser, size) {
     await page.waitForFunction(() => window.__lot?.state?.ready);
     await page.waitForTimeout(750);
     await shot('07-manual-lot');
-    const report = { size, liveBasemap: process.env.LIVE_MAP === '1', handoffPx: Number(errorPx), mockResponseBytes: records.bytes(), thumbnailBytes, errors };
+    const report = { size, liveBasemap: process.env.LIVE_MAP === '1', handoffPx: Number(errorPx), mockResponseBytes: records.bytes(), thumbnailBytes, layouts, errors };
     fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
     assert.deepEqual(errors, []);
+    for (const frame of layouts) {
+      assert(frame.scrollWidth <= frame.width + 1, frame.name + ' overflows the viewport by ' +
+        (frame.scrollWidth - frame.width) + ' CSS px');
+    }
   } finally { await context.close(); }
 }
 (async () => {

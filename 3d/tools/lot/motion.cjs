@@ -34,13 +34,30 @@ async function drag(page, target, invalid = false) {
     const [gx, gy] = stage.unproject(start.x, start.y);
     return [start, client(gx + target[0] - pose.x, gy + target[1] - pose.y, 0)];
   }, target);
-  await page.mouse.move(points[0].x, points[0].y);
-  await page.mouse.down();
-  assert(await page.evaluate(() => !window.__lot.stage.controls.enabled), 'Drag must hit the ADU');
-  await page.mouse.move(points[1].x, points[1].y, { steps: 14 });
-  await pause(260);
-  if (invalid) assert(!(await page.evaluate(() => window.__lot.state.fit.fits)), 'Drag reached an invalid position');
-  await page.mouse.up();
+  const [from, to] = points;
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  const gesture = touch ? await page.context().newCDPSession(page) : null;
+  try {
+    if (gesture) await gesture.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+    }
+    assert(await page.evaluate(() => !window.__lot.stage.controls.enabled), 'Drag must hit the ADU');
+    if (gesture) {
+      for (let i = 1; i <= 14; i++) {
+        const p = { x: from.x + (to.x - from.x) * i / 14, y: from.y + (to.y - from.y) * i / 14 };
+        await gesture.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
+      }
+    } else await page.mouse.move(to.x, to.y, { steps: 14 });
+    await pause(260);
+    if (invalid) assert(!(await page.evaluate(() => window.__lot.state.fit.fits)), 'Drag reached an invalid position');
+  } finally {
+    if (gesture) {
+      await gesture.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await gesture.detach();
+    } else await page.mouse.up();
+  }
 }
 
 const scenarios = {
@@ -189,7 +206,11 @@ async function run(browser, size) {
       report.push({ name, ...row });
       console.log(size, name, JSON.stringify(row));
     }
-    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ size, realGpu, report, errors }, null, 2));
+    const input = await page.evaluate(() => navigator.maxTouchPoints > 0 ? 'touch' : 'mouse');
+    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({
+      size, realGpu, input, viewport, capture: { width: screencast.maxWidth, height: screencast.maxHeight },
+      modelBounds: await page.locator('#lot-adu').boundingBox(), report, errors,
+    }, null, 2));
     assert.deepEqual(errors, []);
     for (const row of report) {
       assert(row.frames >= 3 && !row.flicker.length && !row.blank.length, row.name);

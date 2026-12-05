@@ -57,7 +57,7 @@ import poster from '../assets/lot/poster.webp';
         </div>
         <figure class="lot-plate">
           <div class="lot-plate__image">
-            <Image src={poster} widths={[520, 960, 1440, 1920, 2400]} sizes="(max-width: 760px) 100vw, 57vw"
+            <Image src={poster} widths={[520, 960, 1440, 1920, 2400]} sizes="(max-width: 899px) and (orientation: portrait) 100vw, (max-height: 520px) and (orientation: landscape) 43vw, 57vw"
               data-crop-w={poster.width} loading="eager" decoding="async" fetchpriority="high" format="webp" alt="A scale model of an example Los Angeles lot with a proposed backyard ADU." />
           </div>
           <figcaption><span>Example site model</span><span class="lot-key"><i></i>Proposed ADU</span></figcaption>
@@ -71,8 +71,8 @@ import poster from '../assets/lot/poster.webp';
         </header>
         <div class="lot-workbench">
           <div class="lot-drawing">
-            <div id="lot-stage" aria-label="Interactive scale model"></div>
-            <div id="lot-map" aria-label="Street map"></div>
+            <div id="lot-stage" role="group" aria-label="Interactive scale model"></div>
+            <div id="lot-map"></div>
             <div id="lot-flight-status" role="status"><span>Locating your block…</span><button class="lot-text-button" type="button" data-lot-manual hidden>Enter dimensions</button></div>
           </div>
           <aside id="lot-panel" data-lenis-prevent aria-label="Site information and plan controls">

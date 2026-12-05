@@ -126,8 +126,13 @@ export function fly(host: HTMLElement, match: Match, signal: AbortSignal) {
       if (flight) map.flyTo({...target, curve: 1.25, essential: false});
       else map.easeTo(target);
     });
-  // Give the overview a composited frame before moving the camera.
-  const arrived = new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  // Paint the local map print before the first flyTo frame. A slow or missing image
+  // yields to the live basemap; parcel requests are already running independently.
+  const firstPaint = Promise.race([
+    print.decode().catch(() => {}),
+    new Promise<void>(resolve => window.setTimeout(resolve, 180)),
+  ]).then(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const arrived = firstPaint
     .then(() => travel({center: [match.lon, match.lat], zoom: 16.3, duration: 1950}, true));
   host.addEventListener('pointerdown', () => map.stop(), {once:true, signal});
   return { arrived, dispose, records(data: LotData) {

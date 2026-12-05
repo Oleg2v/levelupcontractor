@@ -19,7 +19,13 @@ export type LotStage=ReturnType<typeof createStage>;
 
 export function createStage(host:HTMLElement,data:LotData) {
   const reduced=reducedMotion(), high=glTier()==='gpu';
-  const renderer=new T.WebGLRenderer({antialias:high,powerPreference:'high-performance',alpha:false});
+  const canvas=document.createElement('canvas');
+  // Ask for the actual drawing context once. Pass it to Three so an unavailable
+  // driver can take the accessible consultation path without a renderer exception.
+  const context=canvas.getContext('webgl2',{antialias:high,powerPreference:'high-performance',alpha:false})
+    ?? canvas.getContext('webgl2',{alpha:false});
+  if(!context) throw new DOMException('WebGL 2 is unavailable.','NotSupportedError');
+  const renderer=new T.WebGLRenderer({canvas,context,antialias:high,alpha:false});
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.16;
@@ -27,7 +33,6 @@ export function createStage(host:HTMLElement,data:LotData) {
   renderer.shadowMap.type=T.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,high?1.75:1));
-  const canvas=renderer.domElement;
   canvas.className='lp-model-canvas';
   canvas.setAttribute('aria-label','Site model. Drag to orbit, or use the view controls.');
   host.classList.add('lp-model-host');
@@ -282,7 +287,7 @@ export function createStage(host:HTMLElement,data:LotData) {
     sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();
   }
   return {host,scene,root,camera,renderer,controls,ready,dispose,project,unproject,pickLot,matchMap,focusParcel,pulseParcel,
-    view,interrupt,invalidate,setSun,framePlan,
+    view,interrupt,invalidate,setSun,framePlan,reserveModel:labels.reserveModel,
     setDimensions(d:Dimension[]){labels.setDimensions(d);invalidate();},
     selectBuilding(index:number|null,immediate=false){
       block.selectBuilding(index);if(immediate) block.updateTint(performance.now()+300);invalidate();

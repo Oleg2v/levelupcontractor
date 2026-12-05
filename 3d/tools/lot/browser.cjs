@@ -3,11 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const cache = path.resolve(__dirname, '../../.cache/lot');
+const cache = process.env.LOT_CACHE_DIR || path.resolve(__dirname, '../../.cache/lot');
 const fixtures = path.resolve(__dirname, '../../lot/fixtures');
 const base = process.env.BASE || 'http://127.0.0.1:4399';
 const realGpu = process.env.REAL_GPU === '1';
-const viewports = process.env.VP ? [process.env.VP] : ['1440x900', '390x844'];
+// VP=matrix runs every screen. A comma-separated VP list selects an individual cohort.
+const touchViewports = new Set(['320x568', '360x800', '390x844', '430x932', '667x375', '844x390', '768x1024', '1024x768']);
+const matrix = [...touchViewports, '1280x720', '1440x900', '1920x1080', '2560x1440'];
+const viewports = process.env.VP === 'matrix' ? matrix : process.env.VP?.split(',') || ['1440x900', '390x844'];
 const readLot = name => JSON.parse(fs.readFileSync(path.join(fixtures, name + '.json'), 'utf8'));
 
 async function launch() {
@@ -15,10 +18,11 @@ async function launch() {
     ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 }
 
-async function setup(browser, size) {
+async function setup(browser, size, contextOptions = {}) {
   const [width, height] = size.split('x').map(Number);
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600,
-    isMobile: width < 600, deviceScaleFactor: 1 });
+  const touch = touchViewports.has(size) || width < 600;
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch,
+    isMobile: touch, deviceScaleFactor: 1, ...contextOptions });
   if (!realGpu) await context.addInitScript({ path: path.join(__dirname, '../fakegpu.js') });
   // Keep a fixture session alive when a designer saves an Astro file during a dev run.
   await context.routeWebSocket('**/*', socket => {
