@@ -1,7 +1,7 @@
 /** Grass Ground covers 2.5 m per scan. The builder's ground UVs cover 11 ft per tile. */
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, MeshLambertMaterial,
-  Object3D, type Material, type Texture,
+  Object3D, Sphere, Vector3, type Material, type Texture,
 } from 'three';
 
 import { yieldToMain } from '../../../scripts/lazy';
@@ -68,6 +68,8 @@ export async function lawnBlades(): Promise<InstancedMesh> {
     dummy.rotation.y = random() * 2 * Math.PI; dummy.scale.setScalar(.70 + random() * .58); dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix); color.setScalar(.84 + random() * .25); mesh.setColorAt(i, color);
   }
+  // An exact scatter rectangle plus blade overhang bounds all 9,500 instances.
+  mesh.boundingSphere = new Sphere(new Vector3(26.5, .08, 22), Math.hypot(61.5, 61) + .35);
   mesh.receiveShadow = true;
   return mesh;
 }

@@ -25,12 +25,12 @@ import { CHOICES, ICONS, LEVEL_CHIPS, SPECS } from '../studio/options';
 import { LEGAL_NOTES, RULES, RULES_FINE, TYPE_BADGE } from '../studio/rules';
 import { collectFitEstimates, minArea, solve } from '../studio/layout';
 import { levelsFor } from '../studio/openings';
-import { change, normalize } from '../studio/state';
+import { blocked, change, LAYOUT_KEYS, normalize, SITE_KEYS } from '../studio/state';
 import { sb9Rules } from '../studio/sb9';
 import { maxHomeArea, projectSB9 } from '../studio/site';
 import { timeline, typeTitle } from '../studio/summary';
 import { detailLines, extraLabel, finishLine, specLine } from '../studio/details';
-import { fieldLabels, fieldShown, fitLine, sectionTitles } from '../studio/panel';
+import { fieldLabels, fieldShown, fitLine, sectionTitles, type FieldId } from '../studio/panel';
 import { href } from '../../data/routes';
 
 const s = normalize(defaultState());
@@ -43,6 +43,18 @@ const { result: { sol, floor }, estimates } = collectFitEstimates(() => {
   maxHomeArea(sb9);
   return initial;
 }, true);
+// The first form always represents this exact default. Cache its unavailable choices
+// in the HTML so loading a poster does not also start a speculative solver worker.
+const unavailable: Record<string, string> = {};
+const initialFields = fieldShown(s);
+for (const [name, choices] of Object.entries({ ...CHOICES, primary: [{ v: true }] })) {
+  const key = name === 'bathsJadu' ? 'baths' : name;
+  if (!(LAYOUT_KEYS.has(key) || SITE_KEYS.has(key)) || !initialFields[name as FieldId]) continue;
+  for (const { v } of choices) {
+    const reason = blocked(key, v, s, sb9Rules);
+    if (reason) unavailable[key + '=' + v] = reason;
+  }
+}
 const levels = levelsFor(s, sol);
 const t = TYPES[s.type];
 const num = (n: number) => n.toLocaleString('en-US');
@@ -73,6 +85,7 @@ const cam: [string, string, string][] = [
   data-hide-sticky
   data-init="studio"
   data-st-fit={JSON.stringify(estimates)}
+  data-st-unavailable={JSON.stringify(unavailable)}
   data-st-view="out"
   aria-labelledby="st-title"
 >

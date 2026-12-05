@@ -22,7 +22,11 @@ const { chromium } = require('playwright');
       for (const area of [830, 950]) {
         slider.value = String(area);
         slider.dispatchEvent(new Event('input', { bubbles: true }));
-        await new Promise(requestAnimationFrame);
+        const deadline = performance.now() + 3000;
+        do {
+          await new Promise(requestAnimationFrame);
+          if (performance.now() > deadline) throw Error('Range geometry did not arrive from the model worker');
+        } while (app.modelPending);
       }
       stage.build = build;
       if (poses.length < 2) throw Error('Range did not produce both geometries');

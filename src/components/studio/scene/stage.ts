@@ -17,6 +17,7 @@ import type { LookTier } from './look-assets';
 import type { PreparedModel } from './model-client';
 import type { Framing } from './build';
 import { Materials } from './materials';
+import { prepareScene } from './prepare-scene';
 import { GeometryMotion } from './geometry-motion';
 import { TextureMotion } from './texture-motion';
 
@@ -25,6 +26,8 @@ export interface StageOpts {
   canvas: HTMLCanvasElement;
   context: WebGL2RenderingContext;
   poster: HTMLElement;
+  /** The shipped camera image can recover this exact default without a GPU readback. */
+  posterMatchesDesign: () => boolean;
   labels: HTMLElement;
   state: State;
   mode?: Mode;
@@ -33,8 +36,8 @@ export interface StageOpts {
   soft?: boolean;
   /** Called after the first visible frame, including the first frame after context restoration. */
   onReady?: () => void;
-  /** The first house reached the framebuffer. Site preparation can now start. */
-  onFirstDraw?: () => void;
+  /** The first house has drawn and the garden detail tier is known. */
+  onSiteReady?: () => void;
   /** The canvas can no longer present the design. Show the fallback until the next onReady. */
   onContextLost?: () => void;
   /** Called the first time the visitor moves the camera. */
@@ -193,8 +196,11 @@ export class Stage {
   private directWasFading = false;
   private disposed = false;
   private houseOnly = false;
+  private siteRequested = false;
   get hasGarden() { return !!this.garden; }
   private warmGeneration = 0;
+  private preparedMaterials = 0;
+  private editPreparation: { generation: number; start: number } | null = null;
   private warmDirty = false;
   private w = 0;
   private h = 0;
@@ -212,6 +218,9 @@ export class Stage {
 
   constructor(private o: StageOpts) {
     const r = this.renderer = new WebGLRenderer({ canvas: o.canvas, context: o.context, antialias: !o.soft, alpha: true, powerPreference: 'high-performance' });
+    // Reading shader logs on a linked program synchronously stalls the driver.
+    // Keep detailed shader diagnostics for authoring builds.
+    r.debug.checkShaderErrors = import.meta.env.DEV;
     // Variance shadows need a floating-point render target. On unsupported devices omit shadows
     // instead of showing unfiltered, stippled transition shadows.
     r.shadowMap.enabled = r.extensions.has('EXT_color_buffer_float');
@@ -507,7 +516,7 @@ export class Stage {
   }
   private frame = (now: number): void => {
     this.raf = 0;
-    if (!this.visible || !this.w) { this.dirty = true; return; }
+    if (!this.visible || !this.w || this.compiling || this.contextLost) { this.dirty = true; return; }
     if (this.warmWhenVisible) { this.warmWhenVisible = false; this.warmFirst(); return; }
     const c = this.cur, g = this.goal;
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
@@ -540,6 +549,10 @@ export class Stage {
   private scheduleRecoveryStill(): void {
     clearTimeout(this.recoveryTimer);
     if (this.revealPending) return;
+    if (!this.touched && this.o.posterMatchesDesign()) {
+      this.recoveryStill?.remove(); this.recoveryStill = null;
+      return;
+    }
     const frame = this.frames;
     const capture = () => {
       if (frame !== this.frames || this.raf || this.dirty || !this.visible || document.hidden
@@ -581,13 +594,13 @@ export class Stage {
     this.placeCamera();
     this.garden?.orient(this.camera, this.duskAmount);
     this.paintSky();
-    const measure = reveal && !this.houseOnly && this.lookState === 'waiting' && this.lookTier !== 'low';
+    const measure = reveal && this.lookState === 'waiting' && this.lookTier !== 'low';
     const start = measure ? performance.now() : 0;
     this.renderer.render(this.scene, this.camera);
     if (measure) this.measureBaseFrame(start);
     this.placeLabels();
     this.frames++;
-    if (this.frames === 1) this.o.onFirstDraw?.();
+    if (this.lookTier === 'low') this.requestSite();
     if (reveal && !this.houseOnly && this.revealPending && (this.lookTier === 'low' || this.lookState === 'ready' || this.lookState === 'fallback' || this.revealBase)) {
       this.revealPending = false;
       this.o.onReady?.();
@@ -595,12 +608,18 @@ export class Stage {
     if (reveal && this.reducedPending) this.revealReduced();
   }
 
+  private requestSite(): boolean {
+    if (!this.houseOnly) return false;
+    if (!this.siteRequested) { this.siteRequested = true; this.o.onSiteReady?.(); }
+    return true;
+  }
+
   private beginLook(): void {
     const tier = this.lookTier;
     if (tier === 'low') return;
     this.lookState = 'loading';
     this.revealTimer = window.setTimeout(() => {
-      this.lookState = 'fallback'; this.lookAbort.abort(); this.request();
+      this.lookState = 'fallback'; this.lookAbort.abort(); if (!this.requestSite()) this.request();
     }, 6500);
     void this.enrich(tier);
   }
@@ -652,7 +671,7 @@ export class Stage {
       const shadow = this.sun.shadow;
       shadow.map?.depthTexture?.dispose(); shadow.dispose(); shadow.map = null; shadow.mapPass = null;
       shadow.mapSize.set(256, 256); this.renderer.shadowMap.needsUpdate = true;
-      this.request();
+      if (!this.requestSite()) this.request();
     };
     this.fenceTimer = window.setTimeout(poll, 8);
   }
@@ -686,12 +705,15 @@ export class Stage {
       this.geometry.syncMaterials();
       this.lookState = 'ready';
       this.renderer.shadowMap.needsUpdate = true;
-      if (!this.contextLost) this.warmFirst();
+      // The unedited starting house is already covered by its matching photograph.
+      // Attach the finished site once with the selected detail, avoiding a full GPU upload
+      // and shadow pass for a disposable version of every neighbor and tree.
+      if (!this.requestSite() && !this.contextLost) this.warmFirst();
     } catch (error) {
       if (this.disposed) return;
       this.lookState = 'fallback';
       if (!this.lookAbort.signal.aborted) console.warn('[studio] Detailed materials and planting were unavailable', error);
-      this.request();
+      if (!this.requestSite()) this.request();
     } finally { window.clearTimeout(this.revealTimer); }
   }
 
@@ -1155,23 +1177,60 @@ export class Stage {
     if (!this.visible || document.hidden) { this.warmWhenVisible = true; this.request(); return; }
     const generation = ++this.warmGeneration;
     this.compiling = true;
+    // fit/applyMode may have queued a frame while assembling the replacement. It must
+    // not draw half-prepared materials at the first yield in prepareScene.
+    cancelAnimationFrame(this.raf); this.raf = 0;
     this.placeCamera();
+    this.garden?.orient(this.camera, this.duskAmount);
     const finish = (error?: unknown) => {
       if (generation !== this.warmGeneration || this.disposed || this.contextLost) return;
       this.compiling = false;
       if (error) console.warn('[studio] Shader warmup was unavailable', error);
+      if (!this.visible || document.hidden) { this.warmWhenVisible = true; this.request(); return; }
       if (this.warmDirty) { this.warmDirty = false; this.warmFirst(); return; }
       this.renderer.shadowMap.needsUpdate = true;
       this.request();
     };
-    if (this.renderer.extensions.has('KHR_parallel_shader_compile')) {
-      this.renderer.compileAsync(this.scene, this.camera).then(() => finish(), finish);
-    } else {
-      finish();
+    this.paintSky();
+    const current = () => generation === this.warmGeneration && !this.disposed && !this.contextLost && this.visible && !document.hidden;
+    prepareScene(this.renderer, this.scene, this.camera, current).then(() => finish(), finish);
+  }
+
+  /** Hold the last painted pose until the GPU can draw the selected edit. Move the label and
+   * lighting clocks past this pause, including a light change made while shaders were linking. */
+  private resumeEdit(now: number): void {
+    const job = this.editPreparation;
+    this.editPreparation = null;
+    if (!job || job.generation !== this.warmGeneration) return;
+    this.warmGeneration++;
+    this.compiling = false;
+    if (this.transition) this.transition.start = now;
+    const light = this.lightMotion;
+    if (light) light.start += now - Math.max(job.start, light.start);
+    for (const fade of this.retiring.values()) {
+      const delay = now - Math.max(job.start, fade.start);
+      fade.start += delay; fade.until += delay;
     }
   }
 
+  private prepareEdit(): void {
+    const revision = this.geometry.materialRevision;
+    const job = this.editPreparation = { generation: ++this.warmGeneration, start: performance.now() };
+    this.compiling = true;
+    const current = () => job.generation === this.warmGeneration && !this.disposed && !this.contextLost;
+    const finish = (error?: unknown) => {
+      if (!current()) return;
+      if (error) console.warn('[studio] Edit shader preparation was unavailable', error);
+      else this.preparedMaterials = revision;
+      this.resumeEdit(performance.now());
+      this.request();
+    };
+    prepareScene(this.renderer, this.scene, this.camera, current).then(() => finish(), finish);
+  }
+
   build(s: State, source: PreparedModel | ((b: Builder) => Framing), options: { direct?: boolean; frameTime?: number; covered?: boolean; houseOnly?: boolean } = {}): void {
+    if (this.editPreparation) this.resumeEdit(performance.now());
+    const completingSite = this.houseOnly && !options.houseOnly && this.revealPending;
     this.houseOnly = !!options.houseOnly;
     const now = performance.now();
     const previousLight = this.captureLight();
@@ -1183,7 +1242,7 @@ export class Stage {
     // camera and all matched parts directly to their destinations would jump on first input.
     const remaining = options.direct && this.transition ? Math.max(0, this.transition.start + this.transition.duration - now) : 0;
     const direct = !!options.covered || (!!options.direct && !remaining) || !!this.o.reducedMotion || (!first && !this.frames);
-    if (!first && !this.frames && this.compiling) this.warmDirty = true;
+    if (!first && this.compiling) this.warmDirty = true;
     const priorReveal = new Map((this.transition?.tracks || []).map(({ tag }) => [tag, Number.parseFloat(tag.el.style.opacity) || 0]));
     for (const tag of this.retiring.keys()) priorReveal.set(tag, Number(tag.el.style.opacity));
     if (direct) for (const tag of priorReveal.keys()) tag.el.style.removeProperty('transition');
@@ -1295,10 +1354,12 @@ export class Stage {
       this.geometry.update(1); this.garden?.update(1);
     }
 
-    if (first) {
+    if (first || completingSite) {
       this.built = true;
+      this.preparedMaterials = this.geometry.materialRevision;
       this.warmFirst();
-    }
+    } else if (this.transition && !options.direct && !this.compiling && !this.contextLost && this.visible
+      && this.preparedMaterials !== this.geometry.materialRevision) this.prepareEdit();
     // The pointer already scheduled a display frame. An idle stage can show it now,
     // without waiting another vsync or painting twice in a frame that already drew.
     if (!first && direct && options.frameTime !== undefined && this.presentedAt !== options.frameTime && !this.raf

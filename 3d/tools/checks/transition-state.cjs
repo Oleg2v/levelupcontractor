@@ -27,6 +27,9 @@ async function checkContext(page, name, stageHook, viewSelector, posterSelector,
       const sample = document.createElement('canvas');
       sample.width = 48; sample.height = 32;
       const ctx = sample.getContext('2d', { willReadFrequently: true });
+      // Copy all four channels. Alpha-to-coverage foliage can have fractional alpha
+      // after MSAA resolve, and source-over would accumulate the previous sample.
+      ctx.globalCompositeOperation = 'copy';
       const pixels = (canvas) => {
         ctx.drawImage(canvas, 0, 0, sample.width, sample.height);
         return ctx.getImageData(0, 0, sample.width, sample.height).data;

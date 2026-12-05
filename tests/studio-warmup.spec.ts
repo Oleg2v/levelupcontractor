@@ -46,7 +46,17 @@ test('the first selected accessory gets its detailed surface and matching shadow
   expect(clone.version).toBeGreaterThan(version);
   geometry.update(1);
   expect(world.children).not.toContain(panel);
+  let disposals = 0;
+  clone.addEventListener('dispose', () => disposals++);
+  const revision = geometry.materialRevision;
+  select(false);
+  geometry.update(1);
+  select(true);
+  expect(clones).toHaveLength(1);
+  expect(geometry.materialRevision).toBe(revision);
+  expect(disposals).toBe(0);
   geometry.dispose();
+  expect(disposals).toBe(1);
   surface.map.dispose();
   normalMap.dispose();
   surface.dispose();

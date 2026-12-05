@@ -119,7 +119,9 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
         <div class="st-tags" data-cfg-tags aria-hidden="true"></div>
 
         <div class="cfg-poster" data-cfg-poster aria-hidden="true">
-          <StudioPoster variant={start === 'conversion' ? 'conversion' : 'lite'} class="cfg-poster__image" />
+          <noscript data-cfg-poster-source>
+            <StudioPoster variant={start === 'conversion' ? 'conversion' : 'lite'} class="cfg-poster__image" />
+          </noscript>
           <p class="cfg-poster__status" data-cfg-status><span class="cfg-poster__dot"></span><span data-cfg-status-text>Preparing the 3D studio</span></p>
         </div>
 

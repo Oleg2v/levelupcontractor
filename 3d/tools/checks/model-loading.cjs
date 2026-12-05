@@ -26,8 +26,21 @@ async function checkPage(browser, route, viewport) {
   const context = await browser.newContext({ viewport });
   try {
     const page = await context.newPage();
-    await page.goto(base + route + '?studio-debug', { waitUntil: 'load' });
     const full = route === '/design-your-adu/';
+    await page.addInitScript(full => {
+      const draw = WebGL2RenderingContext.prototype.drawElements;
+      WebGL2RenderingContext.prototype.drawElements = function (...args) {
+        const stage = (full ? window.__studio : window.__aduLite)?.stage;
+        if (stage?.compiling && this.canvas.matches?.('.cfg-canvas')) window.drawDuringPreparation = true;
+        if (!window.firstStudioDraw && stage && this.canvas.matches?.('.cfg-canvas')) {
+          const keys = stage.geometry.states.map(shape => shape.key);
+          window.firstStudioDraw = { time: performance.now(), parts: keys.length,
+            houseOnly: stage.houseOnly, neighbor: keys.some(key => key.includes('neighbor-')) };
+        }
+        return draw.apply(this, args);
+      };
+    }, full);
+    await page.goto(base + route + '?studio-debug', { waitUntil: 'load' });
     const canvas = page.locator(full ? '[data-st-canvas]' : '#design-your-adu canvas.cfg-canvas');
     const assets = () => page.evaluate(() => performance.getEntriesByType('resource')
       .filter(entry => /\.glb(?:$|\?)/.test(entry.name)).map(entry => ({ file: entry.name.split('/').pop(), start: entry.startTime })));
@@ -50,6 +63,11 @@ async function checkPage(browser, route, viewport) {
     }, full, { timeout: 90000 });
     const data = await assets();
     const stats = await page.evaluate(full => (full ? window.__studio : window.__aduLite).stage.stats(), full);
+    const first = await page.evaluate(() => window.firstStudioDraw);
+    assert.ok(first?.parts, 'Missing first Studio draw');
+    assert.ok(!await page.evaluate(() => window.drawDuringPreparation), 'Studio drew during GPU preparation');
+    if (full) assert.ok(first.houseOnly && !first.neighbor, 'First Studio frame should contain the house without neighbors');
+    for (const asset of data) assert.ok(asset.start >= first.time, 'GLB before first house draw: ' + asset.file);
     if (stats.lookState === 'ready') assert.ok(data.length, 'Detailed garden should have fetched models');
     if (!full) for (const asset of data) assert.ok(asset.start >= gate, 'Early request for ' + asset.file);
     console.log(route, viewport.width, 'tier', stats.lookTier, 'look', stats.lookState, 'GLBs', data.length);

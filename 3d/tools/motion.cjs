@@ -14,7 +14,8 @@
 //   cut      one frame carries most of a transition's change: it jumped instead of moving.
 //            Only meaningful with REAL_GPU=1 (SwiftShader draws few frames per second).
 //   long     frames slower than 50 ms (in-page requestAnimationFrame probe). REAL_GPU=1 only.
-// Frames are saved to 3d/.cache/motion/<scenario>/ so they can be looked at one by one.
+// Frames are saved to 3d/.cache/motion/<scenario>/, or MOTION_OUT/<scenario>/ when
+// keeping separate desktop, phone and renderer captures.
 // Exit code 1 on flicker, blank or invalid captures; hardware runs also fail on cuts,
 // long frames after the first scenario, or a measured active median below 58 fps.
 const { chromium } = require('playwright');
@@ -25,7 +26,7 @@ const path = require('path');
 const BASE = process.env.BASE || 'http://127.0.0.1:4399';
 const [VW, VH] = (process.env.VP || '1440x900').split('x').map(Number);
 const REAL = !!process.env.REAL_GPU;
-const OUT = path.join(__dirname, '..', '.cache', 'motion');
+const OUT = path.resolve(process.env.MOTION_OUT || path.join(__dirname, '..', '.cache', 'motion'));
 const FAKE = path.join(__dirname, 'fakegpu.js');
 const only = process.argv.slice(2);
 
@@ -221,7 +222,8 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
       const planMoving = !plan.hidden && (svgPainted || plan.getAnimations().some(a => a.playState === 'running') ||
         plan.lastElementChild?.getAnimations().some(a => a.playState === 'running'));
       svgPainted = false;
-      window.__raf.push({ t, active: !!(window.__studio?.modelPending || stage?.transition || stage?.lightMotion || stage?.directWasFading || planMoving) });
+      window.__raf.push({ t, modelPending: !!window.__studio?.modelPending,
+        active: !!(stage?.transition || stage?.lightMotion || stage?.directWasFading || planMoving) });
       requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);

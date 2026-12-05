@@ -64,6 +64,7 @@ export function initStudio(root: HTMLElement) {
   if (root.dataset.stFit) reuseFitEstimates(JSON.parse(root.dataset.stFit));
   const link = decode(location.search);
   const s: State = link.found ? link.state : defaultState();
+  const posterDesign = JSON.stringify(defaultState());
   let view: View = link.found && link.view.view ? link.view.view : 'out';
   let dusk = !!(link.found && link.view.dusk);
   let level: number | null = null, mlevel = 0;
@@ -275,7 +276,7 @@ export function initStudio(root: HTMLElement) {
   });
   window.addEventListener('pageshow', (event) => { if (event.persisted) checkOptions(); });
   /** The selected design is validated synchronously by change(). Predict all other choices off-thread. */
-  function checkOptions() {
+  function checkOptions(initial?: Record<string, string>) {
     const run = ++checkRun;
     const shown = fieldShown(s);
     const groups: { name: string; controls: HTMLInputElement[]; start: number }[] = [];
@@ -291,7 +292,7 @@ export function initStudio(root: HTMLElement) {
         choices.push({ key, value, checked: inp.checked });
       }
     }
-    optionChecker.check(s, choices, (reasons) => {
+    const apply = (reasons: string[]) => {
       if (run !== checkRun) return;
       validatedRun = run;
       for (const { name, controls, start } of groups) {
@@ -304,7 +305,9 @@ export function initStudio(root: HTMLElement) {
         });
         note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : offNote(name, offs));
       }
-    });
+    };
+    if (initial) apply(choices.map(choice => initial[choice.key + '=' + choice.value] || ''));
+    else optionChecker.check(s, choices, apply);
   }
 
   // ---- summary ----
@@ -766,7 +769,8 @@ export function initStudio(root: HTMLElement) {
       await yieldToMain();
       stage = new scene.Stage({
         canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), ...gl, avoid, insets,
-        onFirstDraw: () => {
+        posterMatchesDesign: () => view === 'out' && !dusk && JSON.stringify(s) === posterDesign,
+        onSiteReady: () => {
           if (requested === 1 && !P && view === 'out') void idle(180).then(() => {
             if (requested === 1 && view === 'out') build();
           });
@@ -777,7 +781,10 @@ export function initStudio(root: HTMLElement) {
           stageEl.classList.remove('is-context-lost');
           if (shownPlan && view !== 'plan') refreshViewer();
         },
-        onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },
+        onInteract: () => {
+          turned = true; avoidCache = null; stageEl.classList.add('is-touched');
+          if (requested === 1 && !stageEl.classList.contains('is-live')) build();
+        },
       });
       if (link.found && link.view.angle !== undefined) { stage.angle = link.view.angle; turned = true; }
       await yieldToMain();
@@ -795,12 +802,12 @@ export function initStudio(root: HTMLElement) {
   refreshPanel(false);
   refreshSummary();
   if (firstNote) { note('sqft', firstNote); firstNote = ''; }
-  setMode(dusk, false);
+  if (dusk) setMode(true, false);
   for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === view;
   if (view === 'plan') renderPlan();
   refreshViewer();
   placeIndicators(groups, true);
-  checkOptions();
+  checkOptions(!link.found && root.dataset.stUnavailable ? JSON.parse(root.dataset.stUnavailable) : undefined);
   whenNear(stageEl, () => { reachedStage = true; activateScene(); }, '0px');
   replayEarly();
 

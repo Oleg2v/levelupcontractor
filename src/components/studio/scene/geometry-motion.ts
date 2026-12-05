@@ -475,6 +475,11 @@ export class GeometryMotion {
   private tweens: Tween[] = [];
   private batches: Batch[] = [];
   private complete = true;
+  private baseMaterials = new Set<Material>();
+  private wipeMaterials = new Map<Material, { material: Material; depth: MeshDepthMaterial; sourceShader: Material['onBeforeCompile'] }>();
+  private revision = 0;
+
+  get materialRevision(): number { return this.revision; }
 
   constructor(private world: Group, private getMaterial: (name: string) => Material, private prepareFade?: (fade: Material, base: Material) => void) {}
 
@@ -797,10 +802,36 @@ export class GeometryMotion {
   private clearBatches(): void {
     for (const b of this.batches) {
       this.world.remove(b.mesh); b.geometry.dispose();
-      if (b.wipe) b.material.dispose();
-      b.depth?.dispose();
     }
     this.batches = [];
+  }
+
+  private baseMaterial(name: string): Material {
+    const base = this.getMaterial(name);
+    if (!this.baseMaterials.has(base)) { this.baseMaterials.add(base); this.revision++; }
+    return base;
+  }
+
+  /** Retain the selected fade and its shadow shader after the transition. Disposing the
+   * last user of a shader would force the driver to link it again on the very next edit. */
+  private wipeMaterial(base: Material) {
+    let entry = this.wipeMaterials.get(base);
+    if (!entry || entry.sourceShader !== base.onBeforeCompile) {
+      entry?.material.dispose();
+      const material = base.clone();
+      material.onBeforeCompile = base.onBeforeCompile;
+      material.customProgramCacheKey = base.customProgramCacheKey.bind(base);
+      this.prepareFade?.(material, base);
+      installRoofWipe(material);
+      entry = { material, depth: entry?.depth || roofWipeDepth(), sourceShader: base.onBeforeCompile };
+      this.wipeMaterials.set(base, entry);
+      this.revision++;
+    } else {
+      const version = entry.material.version;
+      syncSurface(entry.material, base);
+      if (entry.material.version !== version) this.revision++;
+    }
+    return entry;
   }
 
   private mountFinished(parts: Part[]): void {
@@ -814,7 +845,7 @@ export class GeometryMotion {
     });
     for (const { mat, cast, geometry } of parts) {
       const key = mat + (cast ? '|1' : '|0');
-      const material = this.getMaterial(mat), mesh = new Mesh(geometry, material);
+      const material = this.baseMaterial(mat), mesh = new Mesh(geometry, material);
       mesh.castShadow = cast; mesh.receiveShadow = true;
       mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
       this.world.add(mesh);
@@ -883,21 +914,14 @@ export class GeometryMotion {
         geometry.setAttribute('roofWipeCoverage', new BufferAttribute(wipeCoverage, 1));
       }
       geometry.setIndex(new BufferAttribute(group.vertices > 65535 ? new Uint32Array(group.indices) : new Uint16Array(group.indices), 1));
-      const base = this.getMaterial(group.key.slice(0, -2));
-      const material = group.wipe ? base.clone() : base;
-      if (group.wipe) {
-        this.prepareFade?.(material, base);
-        installRoofWipe(material);
-      }
+      const base = this.baseMaterial(group.key.slice(0, -2));
+      const wipe = group.wipe ? this.wipeMaterial(base) : null;
+      const material = wipe?.material || base;
       const mesh = new Mesh(geometry, material);
       mesh.castShadow = group.key.endsWith('1'); mesh.receiveShadow = true;
-      let depth: MeshDepthMaterial | null = null;
-      if (group.wipe) {
-        // VSM also draws shadow receivers into its depth pass, including skylight
-        // glass that does not cast a conventional shadow.
-        depth = roofWipeDepth();
-        mesh.customDepthMaterial = depth;
-      }
+      // VSM also draws receivers, including skylight glass, into the shadow pass.
+      const depth = wipe?.depth || null;
+      if (depth) mesh.customDepthMaterial = depth;
       mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
       this.world.add(mesh);
       this.batches.push({ key: group.key, mesh, geometry, material, depth, wipe: group.wipe, pos, nor, uv, wipeCoord, wipeCoverage, pieces: group.pieces });
@@ -906,6 +930,8 @@ export class GeometryMotion {
 
   dispose(): void {
     this.clearBatches();
+    for (const { material, depth } of this.wipeMaterials.values()) { material.dispose(); depth.dispose(); }
+    this.wipeMaterials.clear(); this.baseMaterials.clear();
     this.states = []; this.tweens = [];
   }
 }

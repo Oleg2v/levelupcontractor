@@ -51,6 +51,14 @@ export function initLite(root: HTMLElement) {
   const form = $<HTMLFormElement>('[data-cfg-form]');
   const view = $('[data-cfg-view]');
   const canvas = $<HTMLCanvasElement>('[data-cfg-canvas]');
+  const showPoster = whenNear(canvas, () => {
+    // The same responsive picture renders natively without JavaScript. With JS,
+    // keep it outside the preload scanner until this particular viewer is near.
+    const source = $('[data-cfg-poster-source]');
+    const template = document.createElement('template');
+    template.innerHTML = source.textContent || '';
+    source.replaceWith(template.content);
+  }, '200px 0px');
   const tagsEl = $('[data-cfg-tags]');
   const rangeEl = $('[data-cfg-range]');
   const slider = $<HTMLInputElement>('input[name="sqft"]');
@@ -64,6 +72,7 @@ export function initLite(root: HTMLElement) {
 
   // ---- the design ----
   const s: State = startState(root.dataset.cfgType === 'conversion' ? 'conversion' : 'detached');
+  const posterDesign = JSON.stringify(s);
   let dusk = false, turned = false;
   let scene: Scene | null = null, stage: Stage | null = null;
   let shownSqft = s.sqft;
@@ -375,6 +384,7 @@ export function initLite(root: HTMLElement) {
   whenNear(
     canvas,
     async () => {
+      showPoster();
       // never compete with the page's own loading
       if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
       const gl = studioContext(canvas);
@@ -384,6 +394,7 @@ export function initLite(root: HTMLElement) {
         await yieldToMain();
         stage = new scene.Stage({
           canvas, poster: $('.cfg-poster__image'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: rm, ...gl, avoid,
+          posterMatchesDesign: () => !dusk && JSON.stringify(s) === posterDesign,
           onContextLost: () => { view.classList.add('is-context-lost'); view.classList.remove('is-live'); },
           onReady: () => { view.classList.add('is-live'); view.classList.remove('is-context-lost'); armHint(); },
           onInteract: () => { turned = true; touched(); },

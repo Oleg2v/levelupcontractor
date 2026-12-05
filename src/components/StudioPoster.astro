@@ -28,15 +28,27 @@ const sources = cameras.map(rule => {
   const [w, h] = rule.viewport;
   const split = w >= 900 || (w >= 640 && h <= 540);
   const ratio = src.width / src.height;
+  const vh = Math.floor(ratio * (split ? 100 : 54) * 100) / 100;
+  // The preload scanner knows vh before layout. Using svh here makes landscape
+  // phones fetch the largest file, then fetch the correct candidate again.
   const sizes = split
-    ? `max(${w >= 900 ? 60 : 50}vw, ${+(ratio * 100).toFixed(2)}svh)`
-    : `max(100vw, ${+(ratio * 54).toFixed(2)}svh, ${Math.ceil(ratio * 320)}px)`;
+    ? `max(${w >= 900 ? 60 : 50}vw, ${vh}vh)`
+    : `max(100vw, ${vh}vh, ${Math.ceil(ratio * 320)}px)`;
   return { media: rule.media, src, webp, sizes };
 });
 const fallback = sources.at(-1)!;
+const choices: typeof sources = [];
+for (const source of sources.slice(0, -1)) {
+  const previous = choices.at(-1);
+  if (previous && previous.src === source.src && previous.sizes === source.sizes) {
+    previous.media += ', ' + source.media;
+  } else {
+    choices.push(source);
+  }
+}
 ---
 <picture class={className} data-st-poster={variant === 'studio'}>
-  {sources.filter(source => source.media).map(({ media, src, webp, sizes }) =>
+  {choices.map(({ media, src, webp, sizes }) =>
     <source media={media} srcset={webp.srcSet.attribute} sizes={sizes} data-crop-w={src.width} data-crop-h={src.height} type="image/webp" />
   )}
   <img src={fallback.webp.src} srcset={fallback.webp.srcSet.attribute} sizes={fallback.sizes}
