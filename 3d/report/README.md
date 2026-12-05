@@ -1,5 +1,7 @@
 # ADU Studio upgrade
 
+The [drag and transition measurements](smoothness/README.md) compare a held-thumb reversal, floor-plan reveals and dusk while resizing.
+
 The [interaction review](interaction/README.md) covers continuous lot resizing, roof and story changes, accessories, floor selection, responsive controls and the latest production measurements.
 
 The [latest motion comparisons](continuity/README.md) follow the same window, bedroom and floor-plan partitions through a resize or layout change. They include real touch-input measurements and before/after frames.
