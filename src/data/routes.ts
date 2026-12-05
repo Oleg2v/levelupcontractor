@@ -157,6 +157,9 @@ const entries: Entry[] = [
     description: 'Contact our Los Angeles remodeling experts for free 24-hour consultations. Call (855) 665-0708, email info@levelupcontractor.com or fill out the form — get your fixed-price estimate today!' },
   // New with this site (not a page of the live WordPress site): Ray's ADU Studio, full size. The
   // "Design your ADU" section on the homepage and the ADU and garage pages opens it.
+  { path: '/adu-on-your-lot/', label: 'ADU lot planner', parent: '/', template: 'studio', confirmed: true,
+    title: 'See an ADU on Your Own Lot | Level Up Contractor',
+    description: 'Explore an ADU on your lot using Los Angeles County parcel and building records.' },
   { path: '/design-your-adu/', label: 'Design your ADU', parent: '/', template: 'studio', confirmed: true,
     title: 'Design Your ADU in 3D | Level Up Contractor',
     description: 'Design an ADU for your Los Angeles property: pick a type, from a garage conversion to an SB 9 lot split, lay out the rooms, choose finishes, and see it in 3D and on a floor plan.' },
