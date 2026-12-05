@@ -187,6 +187,7 @@ async function checkContext(page, name, stageHook, viewSelector, posterSelector,
       if (window.__lenis) window.__lenis.scrollTo(top, { immediate: true, force: true });
       else scrollTo(0, top);
     });
+    await page.getByRole('button', { name: 'View in 3D', exact: true }).click();
     await page.waitForSelector('[data-cfg-view].is-live', { timeout: 60000 });
     await checkContext(page, 'Homepage', '__aduLite', '[data-cfg-view]', '[data-cfg-poster]', false);
     await checkContext(page, 'Homepage', '__aduLite', '[data-cfg-view]', '[data-cfg-poster]');

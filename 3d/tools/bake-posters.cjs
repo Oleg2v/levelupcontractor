@@ -16,6 +16,10 @@ async function capture(browser, base, target, family, camera, filename) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(new URL(routes[family] + '?studio-debug', base).href);
+    if (family !== 'studio') {
+      await page.locator('#design-your-adu [data-cfg-view]').scrollIntoViewIfNeeded();
+      await page.getByRole('button', { name: 'View in 3D', exact: true }).click();
+    }
     await page.waitForFunction(family => {
       if (family !== 'studio') {
         const canvas = document.querySelector('#design-your-adu canvas');

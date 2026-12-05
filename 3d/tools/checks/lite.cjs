@@ -46,6 +46,7 @@ async function scrollTo(page, selector, center = false) {
       }
       await scrollTo(page, '#design-your-adu');
       await page.waitForFunction(() => window.__aduLite, null, { timeout: 15000 });
+      await page.getByRole('button', { name: 'View in 3D', exact: true }).click();
       const live = await page.waitForSelector('#design-your-adu .cfg-view.is-live', { timeout: 40000 }).then(() => true, () => false);
       ok(live, '3D view goes live');
       const st = await page.evaluate(() => ({ type: window.__aduLite.state.type, beds: window.__aduLite.state.beds, sqft: window.__aduLite.state.sqft, link: window.__aduLite.link }));

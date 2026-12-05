@@ -116,7 +116,10 @@ async function run(browser, touch) {
   }
   async function embed() {
     await page.goto(base + '/?studio-debug', { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.mouse.wheel(0, 1);
     await page.waitForFunction(() => window.__lenis);
+    await page.locator('#design-your-adu [data-cfg-view]').scrollIntoViewIfNeeded();
+    await activate(page.getByRole('button', { name: 'View in 3D', exact: true }));
     // Earlier homepage sections mount as they enter the viewport and can move this canvas.
     await page.waitForFunction(() => {
       const canvas = document.querySelector('#design-your-adu canvas');
