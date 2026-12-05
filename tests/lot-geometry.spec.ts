@@ -1,0 +1,66 @@
+import fs from 'node:fs';
+import { test, expect } from 'playwright/test';
+import { autoPlace, conversionPlan, evaluateFit, footprint, prepareSite } from '../src/components/lot/fit';
+import { ringArea } from '../src/components/lot/edges';
+import type { LotData } from '../src/components/lot/data';
+import { daylightSun } from '../src/components/lot/sun';
+
+const fixture = (name:string): LotData => JSON.parse(fs.readFileSync(new URL('../3d/lot/fixtures/'+name+'.json',import.meta.url),'utf8'));
+
+test('fit table on the eight County lots', () => {
+  const table = [];
+  for (const name of ['typical','narrow','pie','corner','tight','hillside','large','burbank']) {
+    const site = prepareSite(fixture(name)), result=autoPlace(site);
+    const {verdict,pose,nearestSize} = result;
+    expect(site.edges.some(e=>e.kind==='front')).toBeTruthy();
+    expect(site.edges.some(e=>e.kind==='rear')).toBeTruthy();
+    expect(verdict).toEqual(evaluateFit(site,pose,footprint(800)));
+    if (verdict.fits) {
+      expect(verdict.clearances.side).toBeGreaterThanOrEqual(3.99999);
+      expect(verdict.clearances.rear).toBeGreaterThanOrEqual(3.99999);
+      expect(verdict.clearances.house).toBeGreaterThan(0);
+    } else {
+      expect(verdict.reason.length).toBeGreaterThan(0);
+      if (nearestSize !== null) expect(autoPlace(site,nearestSize).verdict.fits).toBe(true);
+    }
+    expect(evaluateFit(site,{...pose,x:5000},footprint(800)).fits).toBe(false);
+    table.push({name,lot:site.data.lot.area,fits:verdict.fits,nearestSize,frontYard:verdict.frontYard,
+      side:verdict.clearances.side?.toFixed(1),rear:verdict.clearances.rear?.toFixed(1),
+      house:verdict.clearances.house?.toFixed(1),yard:verdict.yardLeft});
+  }
+  console.table(table);
+});
+
+test('corner, curved and rotated street frontages follow their recorded boundaries', () => {
+  const corner = prepareSite(fixture('corner'));
+  expect(corner.insideDirection[1]).toBeLessThan(-.8);
+  expect(corner.edges.some(e=>e.street && e.kind === 'side')).toBe(true);
+  const pie = prepareSite(fixture('pie'));
+  expect(pie.insideDirection[1]).toBeLessThan(-.6);
+  const burbank = prepareSite(fixture('burbank'));
+  expect(burbank.insideDirection[0]).toBeGreaterThan(.8);
+  expect(burbank.insideDirection[1]).toBeGreaterThan(.2);
+});
+
+test('a conversion retains the accessory polygon and open yard', () => {
+  const site=prepareSite(fixture('typical'));
+  expect(site.garages).toHaveLength(1);
+  const plan=conversionPlan(site);
+  expect(plan.verdict.yardLeft).toBe(Math.round(site.openArea));
+  expect(plan.verdict.fits).toBe(true);
+  expect(plan.width*plan.depth).toBeGreaterThanOrEqual(ringArea(site.garages[0].ring)-.01);
+});
+
+test('solar noon and the summer solstice at the address, including local date across UTC midnight', () => {
+  const day = new Date('2026-06-22T02:00:00Z');
+  const at = (t:number) => daylightSun(day,34.18,-118.47,t);
+  const morning=at(0), noon=at(.5), evening=at(1);
+  expect(morning.east).toBeGreaterThan(.7);
+  expect(evening.east).toBeLessThan(-.7);
+  expect(noon.east).toBeCloseTo(0);
+  expect(noon.up).toBeCloseTo(.983,2);
+  expect(noon.north).toBeLessThan(0);
+  expect(noon.instant.getUTCDate()).toBe(21);
+  expect(noon.instant.getUTCHours()).toBe(19);
+  expect((evening.instant.getTime()-morning.instant.getTime())/3600000).toBeCloseTo(14.44,1);
+});
