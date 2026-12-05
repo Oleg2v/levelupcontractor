@@ -16,7 +16,7 @@ interface Spec { c: string; t?: TexName | null; r?: number; m?: number; e?: stri
 type Tx = [string, TexName | null];
 
 const EXT: Record<Level, { wall: Tx; accent: Tx | null; trim: string; roof: Tx; door: [string, TexName | null, DoorStyle]; garage: Tx }> = {
-  essential: { wall: ['#c6cbd0', 'stucco'], accent: null, trim: '#f2f1ec', roof: ['#8a9097', 'shingle'], door: ['#353b41', null, 'panel'], garage: ['#f1f0ec', 'garage'] },
+  essential: { wall: ['#cbd2db', 'stucco'], accent: null, trim: '#f2f1ec', roof: ['#7d848d', 'shingle'], door: ['#353b41', null, 'panel'], garage: ['#f1f0ec', 'garage'] },
   signature: { wall: ['#f0eee9', 'smooth'], accent: ['#f3f1ec', 'batten'], trim: '#1d1d1d', roof: ['#2d2f32', 'shingle'], door: ['#1f1f1f', null, 'glass'], garage: ['#3a3c3f', 'garage'] },
   luxe: { wall: ['#ebe6dc', 'smooth'], accent: ['#ffffff', 'cedar'], trim: '#4a3a2b', roof: ['#3b3631', 'seam'], door: ['#ffffff', 'cedar', 'wood'], garage: ['#ffffff', 'cedar'] },
 };
@@ -174,13 +174,17 @@ export class Materials {
     m.color.set(fixed && scannedColors[name] || sp.c);
     if (fixed && name === 'patio') m.color.multiplyScalar(1.48);
     m.map = colorMap || texture(sp.t);
+    if (name === 'grass' && this.look?.lawnShader && m.onBeforeCompile !== this.look.lawnShader) {
+      m.onBeforeCompile = this.look.lawnShader;
+      m.needsUpdate = true;
+    }
     m.visible = !this.look || !PROXIES.has(name);
     if (m instanceof MeshStandardMaterial) {
       // Stable site normals do not alter the finish-transition shader or its UV transform.
       const normal = surface && this.look?.normals[surface] || null;
       if (!!m.normalMap !== !!normal) m.needsUpdate = true;
       m.normalMap = normal;
-      m.normalScale.setScalar(name === 'grass' ? .46 : name === 'fence' ? .62 : .28);
+      m.normalScale.setScalar(name === 'grass' ? .46 : name === 'fence' ? .62 : surface === 'concrete' ? .16 : .28);
       if (name === 'glass' || name === 'windowScreen') m.envMapIntensity = 1.35;
     }
     if (m instanceof MeshStandardMaterial) { m.roughness = sp.r ?? 0.85; m.metalness = sp.m ?? 0; }

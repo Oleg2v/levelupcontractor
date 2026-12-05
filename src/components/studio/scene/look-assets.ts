@@ -9,6 +9,8 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { ownModelBitmaps } from './model-bitmaps';
+import { lawnShader, lawnRepeat } from './lawn';
 
 export { PhotoSky } from './photo-sky';
 
@@ -21,6 +23,7 @@ export interface LookAssets {
   colors: Partial<Record<Surface, Texture>>;
   normals: Partial<Record<Surface, Texture>>;
   finishes: Partial<Record<Surface, Texture>>;
+  lawnShader?: Material['onBeforeCompile'];
   models: Map<string, Group>;
   trees: Map<string, Texture>;
   dispose(): void;
@@ -56,9 +59,13 @@ async function daylight(signal: AbortSignal): Promise<CompressedCubeTexture> {
   return texture;
 }
 
-function tiled(texture: Texture): Texture {
+function tiled(texture: Texture, surface?: Surface): Texture {
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.anisotropy = 4;
+  if (surface === 'lawn') {
+    texture.repeat.setScalar(lawnRepeat);
+    texture.flipY = false;
+  }
   return texture;
 }
 
@@ -79,18 +86,28 @@ export async function loadLook(tier: LookTier, renderer: WebGLRenderer, signal: 
   const abort = () => { manager.abort(); };
   signal.addEventListener('abort', abort, { once: true });
   const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
+  const closeBitmaps = ownModelBitmaps(loader);
   const images = new TextureLoader(manager), models = new Map<string, Group>(), trees = new Map<string, Texture>();
   const colors: LookAssets['colors'] = {}, normals: LookAssets['normals'] = {}, finishes: LookAssets['finishes'] = {};
   const resources = new Set<Texture | BufferGeometry | Material>();
-  const dispose = () => { for (const resource of resources) resource.dispose(); resources.clear(); };
+  const dispose = () => {
+    for (const resource of resources) resource.dispose();
+    resources.clear();
+    closeBitmaps();
+  };
   let environment!: Texture;
   let clouds: Texture | undefined;
+  let wear: Texture | undefined;
+  const setWear = (image: Texture) => {
+    image.colorSpace = SRGBColorSpace; image.flipY = false;
+    resources.add(image); wear = tiled(image);
+  };
   const jobs: Promise<void>[] = [daylight(signal).then((probe) => { environment = probe; resources.add(probe); })];
+  if (tier === 'mid') jobs.push(images.loadAsync(url('lawn-wear.webp')).then(setWear).catch(() => { /* Keep the base grass scan. */ }));
   jobs.push(images.loadAsync(url('clouds.webp')).then((image) => {
     image.wrapS = RepeatWrapping; resources.add(image); clouds = image;
   }).catch(() => { /* Keep the base sky if only the photograph is unavailable. */ }));
-  const meshNames = ['shrub', 'shrub-round', 'periwinkle', 'entry-pot', 'patio-set'];
-  if (tier === 'high') meshNames.push('island-tree');
+  const meshNames = ['shrub', 'shrub-round', 'periwinkle', 'entry-pot', 'patio-set', 'island-tree'];
   for (const name of meshNames) jobs.push(loader.loadAsync(url(name + '.glb')).then(({ scene }) => {
     scene.updateMatrixWorld(true);
     scene.traverse((object) => {
@@ -103,7 +120,7 @@ export async function loadLook(tier: LookTier, renderer: WebGLRenderer, signal: 
     });
     models.set(name, scene);
   }));
-  for (const name of tier === 'high' ? ['jacaranda'] : ['jacaranda', 'tree-lod-0', 'tree-lod-1']) {
+  for (const name of tier === 'high' ? ['jacaranda'] : ['jacaranda', 'tree-lod-1']) {
     jobs.push(images.loadAsync(url(name + '.webp')).then((image) => {
       image.colorSpace = SRGBColorSpace; resources.add(image); trees.set(name, image);
     }));
@@ -113,7 +130,7 @@ export async function loadLook(tier: LookTier, renderer: WebGLRenderer, signal: 
     if (tier === 'high' && !selectable) continue;
     jobs.push(images.loadAsync(url(name + '.webp')).then((image) => {
       resources.add(image); image.colorSpace = SRGBColorSpace;
-      if (tier === 'mid') colors[name] = tiled(image);
+      if (tier === 'mid') colors[name] = tiled(image, name);
       if (selectable) { const tile = finish(image); resources.add(tile); finishes[name] = tile; }
     }));
   }
@@ -128,10 +145,12 @@ export async function loadLook(tier: LookTier, renderer: WebGLRenderer, signal: 
     manager.setURLModifier((location) => location.endsWith('basis_transcoder.js') ? js : location.endsWith('basis_transcoder.wasm') ? wasm : location);
     const ktx = new KTX2Loader(manager).setTranscoderPath('./').setWorkerLimit(2).detectSupport(renderer);
     try {
-      const settled = await Promise.allSettled(surfaces.flatMap((name) => [false, true].map(async (normal) => {
+      const tiles = surfaces.flatMap((name) => [false, true].map(async (normal) => {
         const tile = await ktx.loadAsync(url(name + (normal ? '-normal' : '') + '.ktx2'));
-        resources.add(tile); (normal ? normals : colors)[name] = tiled(tile);
-      })));
+        resources.add(tile); (normal ? normals : colors)[name] = tiled(tile, name);
+      }));
+      tiles.push(ktx.loadAsync(url('lawn-wear.ktx2')).then(setWear).catch(() => { /* Keep the base grass scan. */ }));
+      const settled = await Promise.allSettled(tiles);
       for (const entry of settled) if (entry.status === 'rejected') throw entry.reason;
     } finally { ktx.dispose(); }
   })());
@@ -140,9 +159,10 @@ export async function loadLook(tier: LookTier, renderer: WebGLRenderer, signal: 
     signal.throwIfAborted();
   } catch (error) {
     manager.abort();
+    closeBitmaps();
     // Decoders and image elements already running may finish after the failed request.
     void Promise.allSettled(jobs).then(dispose);
     throw error;
   } finally { signal.removeEventListener('abort', abort); }
-  return { tier, environment, clouds, colors, normals, finishes, models, trees, dispose };
+  return { tier, environment, clouds, colors, normals, finishes, models, trees, lawnShader: wear && lawnShader(wear), dispose };
 }

@@ -1,12 +1,18 @@
 """One look render of the default detached ADU, styled after Level Up's real built ADUs
 (light-gray smooth stucco, white vinyl sliders, low gray shingle roof, dark door with frosted
 strips, concrete yard, orange tree). Dimensions and openings from the live studio scene (feet ->
-meters, three Y-up -> Blender Z-up). Usage: python -I 3d/blender/render_look.py ASSETS OUTPNG MODE(preview|final)"""
+meters, three Y-up -> Blender Z-up). Usage with bpy: python -I render_look.py ASSETS OUTPNG MODE.
+With desktop Blender: blender -b -P render_look.py -- ASSETS OUTPNG MODE (preview|final|portfolio).
+Portfolio renders a 1920 x 1200 still without saving an authoring file beside the image."""
 import bpy, bmesh, math, random, os, sys, glob, time
 import numpy as np
 from mathutils import Vector, Matrix
 
-ASSETS, OUT, MODE = sys.argv[1], sys.argv[2], sys.argv[3]
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+ASSETS, OUT, MODE = args
+ASSETS, OUT = os.path.abspath(ASSETS), os.path.abspath(OUT)
+if MODE not in ('preview', 'final', 'portfolio'):
+    raise ValueError('Expected preview, final or portfolio')
 T0 = time.time()
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -105,7 +111,7 @@ def cmu(name):
     br.inputs['Scale'].default_value = 1; br.inputs['Brick Width'].default_value = 0.406; br.inputs['Row Height'].default_value = 0.203
     br.inputs['Mortar Size'].default_value = 0.008
     br.inputs['Color1'].default_value = (0.40, 0.385, 0.35, 1); br.inputs['Color2'].default_value = (0.46, 0.44, 0.40, 1)
-    br.inputs['Mortar'].default_value = (0.52, 0.51, 0.48, 1)
+    br.inputs['Mortar'].default_value = (0.33, 0.323, 0.30, 1)
     nt.links.new(cb.outputs['Vector'], br.inputs['Vector'])
     no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 80
     nt.links.new(tc.outputs['Object'], no.inputs['Vector'])
@@ -151,6 +157,29 @@ M['concrete'] = textured('concrete', 'brushed_concrete_03', 0.5, tint=(1.3, 1.3,
 M['slab'] = textured('slab', 'smooth_concrete_floor', 0.5, tint=(1.1, 1.1, 1.08))
 M['mulch'] = textured('mulch', 'wood_chip_path', 1.0, tint=(0.8, 0.75, 0.7))
 M['ground'] = textured('ground', 'grass_ground', 0.35, tint=(0.55, 0.85, 0.38))
+M['lawnBase'] = textured('lawnBase', 'grass_ground', 0.35, tint=(0.22, 0.43, 0.17))
+if MODE == 'portfolio':
+    # A photographed 2 m patch supplies small exposed roots; a separate yard-scale mask
+    # controls where turf actually thins, so the worn pattern never reads as a grid.
+    nt = M['lawnBase'].node_tree
+    base = nt.nodes['Principled BSDF'].inputs['Base Color']
+    green = base.links[0].from_socket
+    coord = nt.nodes.new('ShaderNodeTexCoord').outputs['Object']
+    mapping = nt.nodes.new('ShaderNodeVectorMath'); mapping.operation = 'SCALE'
+    mapping.inputs['Scale'].default_value = 0.5
+    nt.links.new(coord, mapping.inputs[0])
+    sparse = boxtex(nt, img(os.path.join(ASSETS, 'tex', 'sparse_grass', 'diff.jpg')), 0.5, mapping.outputs[0])
+    wear = nt.nodes.new('ShaderNodeTexNoise'); wear.inputs['Scale'].default_value = 0.31
+    wear.inputs['Detail'].default_value = 2
+    nt.links.new(coord, wear.inputs['Vector'])
+    areas = nt.nodes.new('ShaderNodeMapRange')
+    areas.inputs['From Min'].default_value = 0.41; areas.inputs['From Max'].default_value = 0.75
+    areas.inputs['To Max'].default_value = 0.25
+    nt.links.new(wear.outputs['Fac'], areas.inputs['Value'])
+    mix = nt.nodes.new('ShaderNodeMixRGB')
+    nt.links.new(areas.outputs['Result'], mix.inputs['Fac'])
+    nt.links.new(green, mix.inputs[1]); nt.links.new(sparse.outputs['Color'], mix.inputs[2])
+    nt.links.new(mix.outputs[0], base)
 M['shingle'] = shingles('shingle', (0.115, 0.118, 0.122), (0.16, 0.163, 0.168))
 M['shingleDark'] = shingles('shingleDark', (0.07, 0.065, 0.06), (0.10, 0.095, 0.085))
 M['shingleBrown'] = shingles('shingleBrown', (0.12, 0.09, 0.07), (0.16, 0.12, 0.09))
@@ -197,6 +226,10 @@ def finalize():
     for mat, bm in B.items():
         me = bpy.data.meshes.new(mat); bm.to_mesh(me); bm.free()
         ob = bpy.data.objects.new(mat, me); ob.data.materials.append(M[mat]); col.objects.link(ob)
+        if MODE == 'portfolio' and mat in ('concrete', 'vinyl', 'trim', 'door', 'steel'):
+            bevel = ob.modifiers.new('Edge highlights', 'BEVEL')
+            bevel.width = 0.003 if mat == 'concrete' else 0.0015
+            bevel.segments = 2
     B.clear()
 
 def mesh_obj(name, bm, mats):
@@ -431,8 +464,16 @@ for k in range(12):
 finalize()
 
 # ---------------------------------------------------------------- ground + lawn with real blades
-gb = bmesh.new(); bmesh.ops.create_grid(gb, x_segments=1, y_segments=1, size=150)
-ground = mesh_obj('ground', gb, ['ground']); ground.location.z = -0.01
+# The turf continues under the pavers and the clipped edge of the blade emitter.
+# Give the whole property the same base material to avoid a pale outline at those edges.
+gb = bmesh.new()
+grid = [[gb.verts.new((x, y, -0.01)) for x in (-150, -20.65, 10.91, 150)]
+        for y in (-150, -14.5, 8.40, 150)]
+for j in range(3):
+    for i in range(3):
+        face = gb.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+        face.material_index = int(i == 1 and j == 1)
+ground = mesh_obj('ground', gb, ['ground', 'lawnBase'])
 EX = [(-6.3, 6.3, -6.95, 4.7), (-7.05, 6.25, 6.2, 7.4), (-19.1, -10.5, -16, -6.4), (-11.4, -7.5, -26, -6.4), (10.85, 12, -15, 9), (-21, -20.5, -15, 9)]
 EX += [((-0.884 if round(yy * 100) % 2 else -0.701) - 0.47, (-0.884 if round(yy * 100) % 2 else -0.701) + 0.47, yy - 0.29, yy + 0.29) for yy in (-7.25, -8.05, -8.84, -9.63, -10.42)]
 lb = bmesh.new(); step = 0.25
@@ -459,18 +500,18 @@ nt.links.new(dk.outputs['Color'], p.inputs['Base Color'])
 p.inputs['Roughness'].default_value = 0.5
 p.inputs['Subsurface Weight'].default_value = 0.2
 M['blade2'] = mb
-lawn = mesh_obj('lawn', lb, ['ground', 'blade2'])
+lawn = mesh_obj('lawn', lb, ['lawnBase', 'blade2'])
 lawn.location.z = -0.005
 psm = lawn.modifiers.new('grass', 'PARTICLE_SYSTEM'); st = lawn.particle_systems[0].settings
 st.type = 'HAIR'; st.use_advanced_hair = False
-st.count = 70000 if MODE == 'final' else 40000
+st.count = 70000 if MODE == 'final' else 24000
 st.hair_length = 0.075; st.emit_from = 'FACE'; st.distribution = 'RAND'; st.use_emit_random = True
 pass
-st.child_type = 'INTERPOLATED'; st.rendered_child_count = 22 if MODE == 'final' else 10; st.child_percent = 1
+st.child_type = 'INTERPOLATED'; st.rendered_child_count = 22 if MODE == 'final' else 5; st.child_percent = 1
 st.child_length = 1.0; st.child_length_threshold = 0.25
 st.roughness_1 = 0.02; st.roughness_endpoint = 0.02; st.roughness_2 = 0.015
 st.root_radius = 1.0; st.tip_radius = 0.0; st.radius_scale = 0.0045
-st.material = 2; st.display_step = 2; st.render_step = 3
+st.material = 2; st.display_step = 2; st.render_step = 3 if MODE == 'final' else 1
 sc.cycles_curves.shape = 'RIBBONS'; sc.cycles_curves.subdivisions = 2
 
 # ---------------------------------------------------------------- CC0 plants and props (Poly Haven)
@@ -488,9 +529,34 @@ def place(tmpl, loc, rz=0.0, s=1.0):
     o.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Scale(s, 4) @ base
     col.objects.link(o); return o
 
-isl = load('island_tree_01', ['island_tree_01_LOD0'])['island_tree_01_LOD0']
-jac = load('jacaranda_tree', ['jacaranda_tree_LOD0', 'jacaranda_tree_trunk_LOD0'])
-tsm = load('tree_small_02', ['tree_small_02_LOD0', 'tree_small_02_trunk'])
+def tree_source(model, parts):
+    """Keep photographed branch and leaf meshes instanced, including across neighboring lots."""
+    grove = bpy.data.collections.new(model)
+    for ob in load(model, parts).values():
+        ob.location = (0, 0, 0)
+        ob.hide_render = False
+        for modifier in ob.modifiers:
+            if modifier.type != 'NODES': continue
+            graph = modifier.node_group
+            for output in (node for node in graph.nodes if node.type == 'GROUP_OUTPUT'):
+                socket = output.inputs.get('Geometry')
+                if socket is None or not socket.is_linked: continue
+                source = socket.links[0].from_node
+                if source.bl_idname == 'GeometryNodeRealizeInstances':
+                    graph.links.new(source.inputs['Geometry'].links[0].from_socket, socket)
+        grove.objects.link(ob)
+    return grove
+
+def place_tree(grove, loc, rz, scale):
+    tree = bpy.data.objects.new(grove.name, None)
+    tree.instance_type = 'COLLECTION'; tree.instance_collection = grove
+    tree.location = loc; tree.rotation_euler.z = rz; tree.scale = (scale,) * 3
+    col.objects.link(tree)
+    return tree
+
+isl = tree_source('island_tree_01', ['island_tree_01_geometry_nodes'])
+jac = tree_source('jacaranda_tree', ['jacaranda_tree_geometry_nodes'])
+tsm = tree_source('tree_small_02', ['tree_small_02_LOD1', 'tree_small_02_trunk'])
 shr2 = load('shrub_02', ['shrub_02_%s_LOD0' % k for k in 'abcd'])
 shr4 = load('shrub_04', ['shrub_04_%s_LOD0' % k for k in 'abcd'])
 peri = load('periwinkle_plant', ['periwinkle_plant_0%d_LOD0' % k for k in range(1, 7)])
@@ -498,22 +564,21 @@ pot = load('potted_plant_02', ['potted_plant_02_pot', 'potted_plant_02_leaves', 
 seat = load('outdoor_table_chair_set_01', ['outdoor_table_chair_set_01_table', 'outdoor_table_chair_set_01_chair_01', 'outdoor_table_chair_set_01_chair_02'])
 
 def tree_jac(loc, rz, s):
-    for o in jac.values(): place(o, loc, rz, s)
+    place_tree(jac, loc, rz, s)
 def tree_small(loc, rz, s):
-    for o in tsm.values(): place(o, loc, rz, s)
+    place_tree(tsm, loc, rz, s)
 
 # orange tree (left of the ADU, in the lawn) with fruit
-otree = place(isl, (-8.2, -2.6, 0), 0.6, 1.05)
-vs = [v.co for v in isl.data.vertices]
-pick = [vs[i] for i in random.sample(range(len(vs)), min(len(vs), 60000))]
-zmax = max(v.z for v in pick) if pick else 4
-cand = [v for v in pick if v.z > 0.45 * zmax]
+otree = place_tree(isl, (-8.2, -2.6, 0), 0.6, 1.05)
+bpy.context.view_layer.update()
+# Branch tips in this source are shared instances. Anchor each fruit to one actual leaf cluster.
+cand = [inst.matrix_world.translation.copy() for inst in bpy.context.evaluated_depsgraph_get().object_instances
+        if inst.is_instance and 'island_tree_01_leaves' in inst.object.name and inst.matrix_world.translation.z > 2.1]
 ob_ = bmesh.new()
-for v in random.sample(cand, min(260, len(cand))):
-    w = otree.matrix_world @ v
-    d = Vector((w.x - otree.location.x, w.y - otree.location.y, 0))
-    if d.length > 0: w = w + d.normalized() * 0.04
-    bmesh.ops.create_uvsphere(ob_, u_segments=10, v_segments=6, radius=0.045, matrix=Matrix.Translation(w))
+for leaf in random.sample(cand, min(195, len(cand))):
+    radius = random.uniform(0.036, 0.049)
+    center = leaf - Vector((0, 0, radius))
+    bmesh.ops.create_uvsphere(ob_, u_segments=10, v_segments=6, radius=radius, matrix=Matrix.Translation(center))
 mesh_obj('oranges', ob_, ['orange'])
 tree_small((8.6, 6.2, 0), 1.2, 1.0)
 tree_jac((-2.5, 11.6, 0), 2.1, 0.42)
@@ -523,7 +588,7 @@ BG = [(-12, 12.5, 'i'), (5, 13, 's'), (-24, 15, 'j'), (11, 15, 'i'), (-20, 10.5,
       (42, 30, 'i'), (-8, 55, 'j'), (30, 52, 'i'), (13, 2.5, 'i'), (-28, -8, 's')]
 for (x, y, k) in BG:
     r = random.uniform(0, 6.28); s = random.uniform(0.85, 1.3)
-    if k == 'i': place(isl, (x, y, 0), r, s * 1.25)
+    if k == 'i': place_tree(isl, (x, y, 0), r, s * 1.25)
     elif k == 's': tree_small((x, y, 0), r, s * 1.2)
     else: tree_jac((x, y, 0), r, s * 0.38)
 # back bed: shrub_02 row; right bed: periwinkle + shrub_04
@@ -578,10 +643,12 @@ cam.data.clip_end = 500
 # ---------------------------------------------------------------- render
 r = sc.render; r.engine = 'CYCLES'
 sc.cycles.device = 'CPU'
-if MODE == 'final': r.resolution_x, r.resolution_y, sc.cycles.samples = 1600, 1000, 128
+if MODE == 'portfolio': r.resolution_x, r.resolution_y, sc.cycles.samples = 1920, 1200, 48
+elif MODE == 'final': r.resolution_x, r.resolution_y, sc.cycles.samples = 1600, 1000, 128
 else: r.resolution_x, r.resolution_y, sc.cycles.samples = 800, 500, 24
 r.resolution_percentage = 100
 sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02
+sc.cycles.debug_use_compact_bvh = True
 sc.cycles.use_denoising = True
 try: sc.cycles.denoiser = 'OPENIMAGEDENOISE'
 except Exception as e: print('denoiser', e)

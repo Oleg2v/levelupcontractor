@@ -3,12 +3,14 @@
  * shares one instanced draw across the site. Size drags update transforms, never model buffers.
  */
 import {
-  BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Group,
-  InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Vector3,
+  type BufferGeometry, Camera, DoubleSide, DynamicDrawUsage, Group,
+  InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Vector3,
   type Material,
 } from 'three';
 import type { Decoration, DecorationKind, Footprint } from './batch';
 import type { LookAssets } from './look-assets';
+import { lawnBlades } from './lawn';
+import { contactShade, FOOTPRINT_MARGIN } from './contact-shade';
 
 type Pose = Omit<Decoration, 'key' | 'kind'>;
 interface ScaleFade { start: number; from: number; to: number }
@@ -22,45 +24,6 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const hash = (name: string) => Array.from(name).reduce((v, c) => Math.imul(v ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
 const scaleOf = (kind: DecorationKind) => kind === 'shrub' ? .68 : kind === 'round-shrub' ? 2.3 : kind === 'periwinkle' ? 1.72 : 1;
 
-function contactMaterial(): MeshBasicMaterial {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext('2d')!, pixels = ctx.createImageData(128, 128);
-  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
-    const edge = Math.min(x, y, 127 - x, 127 - y);
-    pixels.data[4 * (y * 128 + x) + 3] = Math.round(255 * (1 - Math.exp(-edge * edge / 25)));
-  }
-  ctx.putImageData(pixels, 0, 0);
-  const material = new MeshBasicMaterial({ map: new CanvasTexture(canvas), color: 0x281e12, transparent: true, opacity: .28, depthWrite: false });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'attribute float contactAlpha; varying float vContactAlpha;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvContactAlpha = contactAlpha;');
-    shader.fragmentShader = 'varying float vContactAlpha;\n' + shader.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= vContactAlpha;');
-  };
-  return material;
-}
-
-/** Small clumps share one three-blade mesh. At this height the patio and beds cover the lawn. */
-function blades(): InstancedMesh {
-  const vertices: number[] = [];
-  for (let i = 0; i < 3; i++) {
-    const a = i * 2.4, x = Math.sin(a) * .10, z = Math.cos(a) * .10;
-    vertices.push(x - .023, .003, z, x + .023, .003, z, x * 1.55, .083 + i * .012, z * 1.35);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(vertices), 3)); geometry.computeVertexNormals();
-  const material = new MeshLambertMaterial({ color: 0x59713c, side: DoubleSide });
-  const mesh = new InstancedMesh(geometry, material, 9500), dummy = new Object3D(), color = new Color();
-  let seed = 7631;
-  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  for (let i = 0; i < mesh.count; i++) {
-    dummy.position.set(-35 + random() * 123, 0, -39 + random() * 122);
-    dummy.rotation.y = random() * 6.28; dummy.scale.setScalar(.65 + random() * .75); dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix); color.setScalar(.60 + random() * .40); mesh.setColorAt(i, color);
-  }
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
 export class Garden {
   readonly root = new Group();
   private templates = new Map<string, Atlas>();
@@ -72,7 +35,7 @@ export class Garden {
   private billboardMaterials: MeshBasicMaterial[] = [];
   private ground: InstancedMesh | null = null;
   private lawn: InstancedMesh | null = null;
-  private owned: (Material | BufferGeometry | CanvasTexture)[] = [];
+  private owned: (Material | BufferGeometry)[] = [];
   private dirty = true;
   private lastX = Infinity;
   private lastZ = Infinity;
@@ -85,6 +48,7 @@ export class Garden {
         if (!(source instanceof Mesh)) return;
         const mat = source.material;
         const fruit = !Array.isArray(mat) && mat.name.toLowerCase().includes('citrus fruit');
+        if (!Array.isArray(mat) && mat.name === 'canopy') mat.alphaToCoverage = true;
         const mesh = new InstancedMesh(source.geometry, mat, 192);
         mesh.count = 0; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -105,12 +69,10 @@ export class Garden {
       this.templates.set(name, { draws: [{ mesh, local, fruit: false }], board: true });
     }
     if (assets.tier === 'high') {
-      const geometry = new PlaneGeometry(1, 1); geometry.rotateX(-Math.PI / 2);
-      geometry.setAttribute('contactAlpha', new InstancedBufferAttribute(new Float32Array(16), 1).setUsage(DynamicDrawUsage));
-      const material = contactMaterial();
-      this.owned.push(geometry, material, material.map as CanvasTexture);
-      this.ground = new InstancedMesh(geometry, material, 16); this.ground.count = 0; this.ground.frustumCulled = false;
-      this.lawn = blades(); this.owned.push(this.lawn.geometry, this.lawn.material as Material);
+      const shade = contactShade(64);
+      this.ground = shade;
+      this.owned.push(shade.geometry, shade.material);
+      this.lawn = lawnBlades(); this.owned.push(this.lawn.geometry, this.lawn.material as Material);
       this.root.add(this.ground, this.lawn);
     }
   }
@@ -158,17 +120,11 @@ export class Garden {
       if (t === 1 && !b.scale && !item.directScale) this.states.delete(key);
     }
     if (this.ground) {
-      const alpha = this.ground.geometry.getAttribute('contactAlpha');
-      let i = 0;
       for (const [key, { a, b, current: c }] of this.contacts) {
         c.x = mix(a.x, b.x, t); c.z = mix(a.z, b.z, t);
         c.w = mix(a.w, b.w, t); c.d = mix(a.d, b.d, t); c.alpha = mix(a.alpha, b.alpha, t);
         if (t === 1 && !b.alpha) this.contacts.delete(key);
-        if (c.alpha <= 0 || i >= this.ground.instanceMatrix.count) continue;
-        this.matrix.makeScale(c.w + 3.2, 1, c.d + 3.2).setPosition(c.x + c.w / 2, .136, c.z + c.d / 2);
-        this.ground.setMatrixAt(i, this.matrix); alpha.setX(i++, c.alpha);
       }
-      this.ground.count = i; this.ground.instanceMatrix.needsUpdate = true; alpha.needsUpdate = true;
     }
     this.dirty = true;
   }
@@ -191,10 +147,32 @@ export class Garden {
   }
 
   private assetName(kind: DecorationKind): string {
-    if (kind === 'citrus' || kind === 'tree') return this.assets.tier === 'high' ? 'island-tree' : kind === 'citrus' ? 'tree-lod-0' : 'tree-lod-1';
+    if (kind === 'citrus') return 'island-tree';
+    if (kind === 'tree') return this.assets.tier === 'high' ? 'island-tree' : 'tree-lod-1';
     if (kind === 'round-shrub') return 'shrub-round';
     if (kind === 'pot') return 'entry-pot';
     return kind;
+  }
+
+  private placeContactShade(): void {
+    const ground = this.ground;
+    if (!ground) return;
+    const contact = ground.geometry.getAttribute('contact');
+    let i = 0;
+    for (const { current: c } of this.contacts.values()) {
+      if (c.alpha <= 0 || i >= ground.instanceMatrix.count) continue;
+      this.matrix.makeScale(c.w + 2 * FOOTPRINT_MARGIN, 1, c.d + 2 * FOOTPRINT_MARGIN)
+        .setPosition(c.x + c.w / 2, .136, c.z + c.d / 2);
+      ground.setMatrixAt(i, this.matrix); contact.setXY(i++, c.alpha, 0);
+    }
+    for (const { kind, current: c } of this.states.values()) {
+      if (kind !== 'tree' && kind !== 'citrus' && kind !== 'jacaranda') continue;
+      if (c.scale < .001 || i >= ground.instanceMatrix.count) continue;
+      const diameter = 4.8 * c.scale;
+      this.matrix.makeScale(diameter, 1, diameter).setPosition(c.x, c.y + .012, c.z);
+      ground.setMatrixAt(i, this.matrix); contact.setXY(i++, Math.min(1, c.scale), 1);
+    }
+    ground.count = i; ground.instanceMatrix.needsUpdate = true; contact.needsUpdate = true;
   }
 
   /** Billboards turn with the orbit, while the mesh instances retain their planting rotations. */
@@ -208,6 +186,7 @@ export class Garden {
     const { x, z } = this.cameraPosition;
     const moved = Math.abs(x - this.lastX) + Math.abs(z - this.lastZ) > .01;
     if (!this.dirty && !moved) return;
+    if (this.dirty) this.placeContactShade();
     this.lastX = x; this.lastZ = z;
     for (const template of this.templates.values()) if (this.dirty || template.board) for (const draw of template.draws) draw.mesh.count = 0;
     for (const item of this.states.values()) {
