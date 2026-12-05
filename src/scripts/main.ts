@@ -77,28 +77,30 @@ for (const [file, load] of Object.entries(import.meta.glob<{ init: Init }>('../c
   modules.set(name, load);
 }
 
-/** Service area: MapLibre (and its CSS) load only when the section approaches. */
+/** Keep the static contour map until the visitor opens the interactive view. */
 function initArea(section: HTMLElement) {
-  whenNear(
-    section,
-    async () => {
-      await ready;
-      try {
-        const { mountArea } = await import('../components/area/area');
-        mountArea(section);
-      } catch {
-        // offline / blocked chunk: the drawn placeholder and the list stay; drop the runway
-        // unless the stage is already pinned (collapsing below it moves nothing on screen)
-        section.classList.add('is-fallback');
-        const track = section.querySelector('.area__track');
-        if (track && track.getBoundingClientRect().top >= 0) {
-          section.classList.add('is-still');
-          ScrollTrigger.refresh();
-        }
-      }
-    },
-    '150% 0px',
-  );
+  const button = section.querySelector<HTMLButtonElement>('[data-area-activate]');
+  if (!button) return;
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    if (button.getAttribute('aria-busy') === 'true') return;
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = 'Loading map…';
+    try {
+      const { mountArea } = await import('../components/area/area');
+      if (button === document.activeElement) section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+      button.hidden = true;
+      section.classList.remove('is-still');
+      mountArea(section);
+      ScrollTrigger.refresh();
+    } catch {
+      section.classList.add('is-still');
+      button.hidden = false;
+      button.textContent = 'Retry service area map';
+    } finally {
+      button.removeAttribute('aria-busy');
+    }
+  });
 }
 
 /**

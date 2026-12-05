@@ -1,6 +1,7 @@
 /** Address lookup is independent of the drawing engine. Each edit cancels the preceding
  * lookup so late County responses cannot replace a newer site or a manual model. */
 import { permitAuthority, residential, type LotData } from './data';
+import { takeLotAddress } from './entry-address';
 import type { Suggestion } from './county';
 
 const NO_MATCH = 'This address wasn’t found in Los Angeles County records. For Ventura County or an unlisted address, enter your dimensions.';
@@ -162,23 +163,35 @@ export function initLookup(root: HTMLElement) {
     input.setAttribute('aria-expanded', 'true');
     fitList();
   }
-  function lookup() {
+  function lookup(submitted = false) {
     cancel();
     intent();
     const term = input.value.trim();
     status.textContent = '';
-    if (term.length < 3) return;
+    if (term.length < 3) {
+      if (submitted) {
+        status.textContent = 'Enter your street number and street name.';
+        input.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (isVentura(term)) { status.textContent = NO_MATCH; return; }
     const signal = (request = new AbortController()).signal;
     waitingForSuggestions = true;
     timeout = window.setTimeout(async () => {
       pending('Looking for matching addresses…');
       try {
-        const { suggest } = await import('./county');
+        const { suggest, exactSuggestion } = await import('./county');
         const matches = await suggest(term, signal);
         if (signal.aborted) return;
         settled();
+        const match = submitted && exactSuggestion(term, matches);
+        if (match) { void choose(match); return; }
         show(matches);
+        if (submitted && matches.length) {
+          status.textContent = 'Choose your address from the matches.';
+          input.focus({ preventScroll: true });
+        }
       } catch {
         if (!signal.aborted) { settled(); status.textContent = UNAVAILABLE; }
       }
@@ -212,7 +225,7 @@ export function initLookup(root: HTMLElement) {
     }
   }
   search.addEventListener('submit', e => { e.preventDefault(); void choose(options[active]); });
-  input.addEventListener('input', lookup);
+  input.addEventListener('input', () => lookup());
   input.addEventListener('keydown', e => {
     if (e.key === 'Escape') { cancel(); status.textContent = ''; return; }
     if (e.key === 'Tab') { dismissSuggestions(); return; }
@@ -306,9 +319,14 @@ export function initLookup(root: HTMLElement) {
   root.dispatchEvent(new Event('lot:armed'));
   const pendingAction = root.dataset.pending;
   delete root.dataset.pending;
+  const address = takeLotAddress();
   if (pendingAction === 'search') search.requestSubmit();
   else if (pendingAction === 'sample') void loadSample();
   else if (pendingAction === 'manual') showManual();
   else if (input.value.trim()) lookup();
+  else if (address && !pendingAction) {
+    input.value = address;
+    lookup(true);
+  }
   else if (document.activeElement === input) intent();
 }

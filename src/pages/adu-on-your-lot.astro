@@ -118,6 +118,9 @@ import posterPreview from '../assets/lot/poster-preview.webp?inline';
       window.addEventListener('submit', event => {
         if (event.target.id === 'lot-search') keep(event, 'search');
       }, own);
+      root.addEventListener('input', event => {
+        if (event.target.id === 'lot-address') root.dataset.pending = 'edit';
+      }, own);
       root.addEventListener('lot:armed', () => life.abort(), {once: true});
     })();
   </script>

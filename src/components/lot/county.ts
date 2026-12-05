@@ -7,7 +7,7 @@ const parcels = arc + '/LA_County_Parcels_(Public)/FeatureServer/0';
 const buildings = arc + '/Countywide_Building_Outlines_(2020)/FeatureServer/0';
 const roads = arc + '/eGIS_Addressing_ROAD_LINES/FeatureServer/0';
 export const PARCEL_FIELDS = 'AIN,SitusFullAddress,UseType,UseDescription,TaxRateCity,SQFTmain1,YearBuilt1,Units1,Bedrooms1,Bathrooms1,CENTER_LAT,CENTER_LON,CENTER_X,CENTER_Y';
-export interface Suggestion { text: string; magicKey?: string }
+export interface Suggestion { text: string; magicKey?: string; street?: string }
 const rank = { PointAddress: 0, Parcel: 1, Subaddress: 2, StreetAddress: 3 };
 type MatchType = keyof typeof rank;
 interface Candidate {
@@ -34,13 +34,30 @@ function addressKey(value: string) {
   const suffix: Record<string, string> = { STREET:'ST', AVENUE:'AVE', BOULEVARD:'BLVD', PLACE:'PL', DRIVE:'DR', ROAD:'RD', COURT:'CT', LANE:'LN' };
   return value.toUpperCase().replace(/[,.]/g, ' ').trim().replace(/\s+/g, ' ').replace(/\b[A-Z]+\b/g, word => suffix[word] ?? word);
 }
+
+/** Only navigate automatically when the submitted number and street match one complete
+ * recorded address. Prefix matches and addresses shared by multiple parcels stay selectable. */
+export function exactSuggestion(text: string, options: Suggestion[]): Suggestion | undefined {
+  const key = addressKey(text);
+  if (!/^\d+[A-Z]?\s+\S/.test(key)) return;
+  const matches = options.filter(option => {
+    const full = addressKey(option.text);
+    const street = addressKey(option.street || option.text.split(',')[0]);
+    if (key === full || key === street) return true;
+    // The entry may include the city but omit the County label's state, ZIP or country.
+    return full.startsWith(key + ' ') &&
+      /^(?:(?:CA|CALIFORNIA)\s*)?(?:\d{5}(?:-\d{4})?\s*)?(?:US|USA)?$/.test(full.slice(key.length + 1));
+  });
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 async function assessorSuggestions(text: string, signal?: AbortSignal) {
   const tokens = text.trim().match(/^(\d{1,7})\s+(?:(?:N|S|E|W|NE|NW|SE|SW)\s+)?([A-Za-z0-9]{3,})/i);
   if (!tokens) return [];
   // SitusAddress has an index; searching its leading characters avoids scanning the assessor roll.
   const prefix = addressKey(tokens[0]);
   const where = "SitusAddress LIKE '" + prefix + "%'";
-  const rows = await read<{ features: Feature[] }>(parcels + '/query', { where, outFields: 'AIN,SitusFullAddress,CENTER_LAT,CENTER_LON,CENTER_X,CENTER_Y',
+  const rows = await read<{ features: Feature[] }>(parcels + '/query', { where, outFields: 'AIN,SitusAddress,SitusFullAddress,CENTER_LAT,CENTER_LON,CENTER_X,CENTER_Y',
     returnGeometry: 'false', resultRecordCount: '12' }, signal);
   return rows.features.flatMap(f => {
     const a = f.attributes, ain = String(a.AIN), label = String(a.SitusFullAddress ?? '').trim();
@@ -48,7 +65,7 @@ async function assessorSuggestions(text: string, signal?: AbortSignal) {
     const magicKey = 'assessor/' + ain;
     parcelMatches.set(magicKey, { label, ain, type: 'Parcel', x: Number(a.CENTER_X), y: Number(a.CENTER_Y),
       lat: Number(a.CENTER_LAT), lon: Number(a.CENTER_LON) });
-    return [{ text: label, magicKey }];
+    return [{ text: label, magicKey, street: String(a.SitusAddress ?? '') }];
   });
 }
 export async function suggest(text: string, signal?: AbortSignal): Promise<Suggestion[]> {
