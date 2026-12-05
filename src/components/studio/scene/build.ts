@@ -24,7 +24,7 @@ export interface InsideKit {
   level(c: Ctx, lv: Level, s: State): void;
   garage(c: Ctx, W: number, D: number, y: number): void;
   /** Room labels of a cut floor; (ox, oz) is the building's corner. */
-  labels(c: Ctx, lv: Level, ox: number, oz: number): void;
+  labels(c: Ctx, lv: Level, ox: number, oz: number, home?: string): void;
 }
 export interface Ctx { b: Builder; door: DoorStyle; bathUnit: number; kit: InsideKit | null }
 /**
@@ -240,12 +240,36 @@ export interface RoofOpts { skylights?: FloorLayout | null; solar?: boolean; hou
 export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, style: State['roof'], { skylights = null, solar = false, house = false }: RoofOpts = {}): number {
   const { b } = c, o = 1.25, W = x1 - x0, mid = (x0 + x1) / 2;
   const roofMat = house ? 'houseRoof' : 'roof', endMat = house ? 'house' : 'accent';
+  // Keep the front and rear spans on all three roof shapes. Their planes meet at
+  // the same ridge line as the pitch changes; a material change can follow the plane.
+  const skin = (sign: number, width: number, length: number, thickness: number, z: number, m: string | string[]) => {
+    for (let face = 0; face < 6; face++) {
+      if (face === (sign === 1 ? 5 : 4)) continue;
+      b.part(`panel-${sign}-${face}`, 'deform', () => b.box(-width / 2, -thickness / 2, z - length / 2, width, thickness, length, typeof m === 'string' ? m : m[face], { faces: 1 << face }));
+    }
+  };
+  const infill = (back: number, center: number, front: number) => {
+    const zs = [-T / 2, D / 2, D + T / 2], heights = [back, center, front];
+    for (const [i, x] of [x0 - T / 2, x1 - T / 2].entries()) for (let side = 0; side < 2; side++) {
+      b.part(`infill-end-${i}-${side}`, 'deform', () => b.prismX([[zs[side], yTop], [zs[side + 1], yTop],
+        [zs[side + 1], yTop + heights[side + 1]], [zs[side], yTop + heights[side]]], x, T, endMat));
+    }
+    for (const [i, [z, h]] of [[-T / 2, back], [D - T / 2, front]].entries()) {
+      b.part(`infill-eave-${i}`, 'deform', () => b.box(x0 - T / 2, yTop, z, W + T, h, T, endMat));
+      const cap = style === 'flat' ? .2 : .015, lip = style === 'flat' ? .1 : 0;
+      b.part(`infill-cap-${i}`, 'deform', () => b.box(x0 - T / 2 - lip, yTop + h, z - lip, W + T + 2 * lip, cap, T + 2 * lip, 'trim'));
+    }
+  };
   /** skylights: [x, z, y] of each one's center, in the current frame */
   const addSky = (list: [number, number, number][]) => {
-    for (const [i, [lx, lz, ly]] of list.entries()) b.part(`skylight-${i}`, 'deform', () => {
-      b.box(lx - 1.35, ly, lz - 1.95, 2.7, 0.35, 3.9, 'trim', { cast: false });
-      b.box(lx - 1.15, ly + 0.2, lz - 1.75, 2.3, 0.2, 3.5, 'glass', { cast: false });
-    });
+    for (const [i, [lx, lz, ly]] of list.entries()) {
+      b.push(lx, ly, lz);
+      b.part(`skylight-${i}`, 'rigid', () => {
+        b.box(-1.35, 0, -1.95, 2.7, 0.35, 3.9, 'trim', { cast: false });
+        b.box(-1.15, .2, -1.75, 2.3, 0.2, 3.5, 'glass', { cast: false });
+      });
+      b.pop();
+    }
   };
   const skyXs = (lay: FloorLayout) => {
     const n = clamp(Math.round(lay.Wpub / 8), 1, 3);
@@ -257,7 +281,9 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
       const x = -cols * 3.5 / 2 + i * 3.5 + 0.1;
       const z = rows === 2 ? (j ? 0.2 : -5.6) : -2.7;
-      b.part(`solar-${i}-${j}`, 'deform', () => b.box(x, y, z, 3.3, 0.18, 5.4, 'solar'));
+      b.push(x + 1.65, y + .09, z + 2.7);
+      b.part(`solar-${i}-${j}`, 'rigid', () => b.box(-1.65, -.09, -2.7, 3.3, .18, 5.4, 'solar'));
+      b.pop();
     }
   };
   if (style === 'gable') {
@@ -268,7 +294,7 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
     const deckMats = [trim, trim, roofMat, 'soffit', trim, trim];
     for (const sign of [1, -1]) {
       b.push(mid, ridgeY - pitch * run / 2 - th / 2, half + sign * run / 2, 0, sign * Math.atan(pitch));
-      b.part(`slope-${sign}`, 'deform', () => b.box(-width / 2, -th / 2, -len / 2, width, th, len, deckMats));
+      skin(sign, width, len, th, 0, deckMats);
       if (sign > 0 && skylights) addSky(skyXs(skylights).map((x) => [x - mid, 0, th / 2]));
       if (sign < 0 && solar) solarOn(width - 3, len, th / 2);
       b.pop();
@@ -287,7 +313,6 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
     b.part('ridge', 'deform', () => b.box(x0 - rake, ridgeY - 0.075, half - 0.20, width, 0.175, 0.40, house ? roofMat : 'ridge'));
     for (const [i, xe] of [x0 - T / 2, x1 - T / 2].entries()) {
       b.part(`gable-${i}`, 'deform', () => {
-        b.prismX([[-T / 2, yTop], [D + T / 2, yTop], [half, ridgeY - th + 0.03]], xe, T, endMat);
         // Barge boards on the ends conceal the roof decking and continue the fascia.
         const edge = i ? x1 + rake - 0.13 : x0 - rake;
         for (const sign of [-1, 1]) {
@@ -301,32 +326,28 @@ export function roof(c: Ctx, x0: number, x1: number, D: number, yTop: number, st
         }
       });
     }
+    infill(.015, ridgeY - yTop - th + .03, .015);
     return ridgeY + 0.1;
   }
   if (style === 'shed') {
     const rise = Math.max(3, D * 0.2), p = rise / D, hr = D + 2 * o, len = Math.hypot(hr, p * hr), th = 0.45, ang = Math.atan(p);
     b.push(mid, yTop + rise / 2 + th / 2 + 0.1, D / 2, 0, ang);
-    b.part('slope', 'deform', () => b.box(-(W + 2 * o) / 2, -th / 2, -len / 2, W + 2 * o, th, len, roofMat));
+    for (const sign of [-1, 1]) skin(sign, W + 2 * o, len / 2, th, sign * len / 4, roofMat);
     if (skylights) addSky(skyXs(skylights).map((x) => [x - mid, len * 0.1, th / 2]));
     if (solar) solarOn(W + 2 * o - 3, len * 0.8, th / 2);
     b.pop();
-    for (const xe of [x0 - T / 2, x1 - T / 2]) b.prismX([[-T / 2, yTop], [D + T / 2, yTop], [D + T / 2, yTop + 0.1], [-T / 2, yTop + rise + 0.1]], xe, T, endMat);
-    // clerestory band on the tall back wall
-    b.box(x0 - T / 2, yTop, -T / 2, W + T, rise, T, endMat);
+    infill(rise + .1, rise / 2 + .1, .1);
     for (let x = x0 + 2, i = 0; x < x1 - 4; x += 6, i++) {
       b.part(`clerestory-${i}`, 'deform', () => b.box(x, yTop + 0.6, -T / 2 - 0.06, 4, Math.max(1.2, rise - 1.6), 0.08, 'glass', { cast: false }));
     }
     return yTop + rise + th;
   }
   // flat roof with parapet
-  b.box(x0 - T / 2, yTop, -T / 2, W + T, 0.7, D + T, 'membrane');
   const ph = 1.8;
-  b.box(x0 - T / 2, yTop, -T / 2, W + T, ph, T, endMat);
-  b.box(x0 - T / 2, yTop, D - T / 2, W + T, ph, T, endMat);
-  b.box(x0 - T / 2, yTop, -T / 2, T, ph, D + T, endMat);
-  b.box(x1 - T / 2, yTop, -T / 2, T, ph, D + T, endMat);
-  b.box(x0 - T / 2 - 0.1, yTop + ph, -T / 2 - 0.1, W + T + 0.2, 0.2, T + 0.2, 'trim');
-  b.box(x0 - T / 2 - 0.1, yTop + ph, D - T / 2 - 0.1, W + T + 0.2, 0.2, T + 0.2, 'trim');
+  b.push(mid, yTop + .35, D / 2);
+  for (const sign of [-1, 1]) skin(sign, W + T, (D + T) / 2, .7, sign * (D + T) / 4, 'membrane');
+  b.pop();
+  infill(ph, ph, ph);
   if (skylights) addSky(skyXs(skylights).map((x) => [x0 + x, D * 0.42, yTop + 0.7]));
   if (solar) {
     const cols = Math.max(1, Math.floor((W - 4) / 3.6)), rows = Math.max(1, Math.floor((D - 6) / 6.5));
@@ -453,6 +474,8 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
     }
     b.box(-walk, 0, -walk, W + 2 * walk, 0.13, walk - T / 2, 'patio', { cast: false, unit: 6 });
     b.box(-walk, 0, -T / 2, walk - T / 2, 0.13, D + T, 'patio', { cast: false, unit: 6 });
+  });
+  b.part('east-path', 'deform', () => {
     if (s.opts.landscape) {
       b.box(W + walk - 0.43, 0, -T / 2, 0.43, 0.13, D + T, 'patio', { cast: false });
       for (const zz of [-T / 2, D - 1.25]) b.box(W + T / 2, 0, zz, walk - T / 2 - 0.43, 0.13, 1.25 + T / 2, 'patio', { cast: false });
@@ -490,23 +513,23 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
 
   // porch / deck / balcony
   const deckOn = s.opts.deck;
-  b.part('entry-features', 'deform', () => {
   if (entryLv && entryLv.entry === 'front' && ent) {
     const ex = ent.at;
-    if (deckOn) {
+    if (deckOn) b.part('front-deck', 'deform', () => {
       const dw = Math.max(10, Math.min(lay.Wpub + 1, W));
       b.box(-0.2, 0, D + T / 2, dw, 0.9, 9, 'deck');
       b.box(ex - 2.5, 0, D + T / 2 + 9, 5, 0.45, 1.3, 'deck');
-    } else if (s.opts.porch) b.box(ex - 4, 0, D + T / 2, 8, 0.45, 5.5, 'slab');
-    if (s.opts.porch && !inside) {
+    });
+    else if (s.opts.porch) b.part('porch-landing', 'deform', () => b.box(ex - 4, 0, D + T / 2, 8, 0.45, 5.5, 'slab'));
+    if (s.opts.porch && !inside) b.part('porch-canopy', 'deform', () => {
       const px0 = Math.max(-0.6, ex - 4.4), px1 = Math.min(W + 0.6, ex + 4.4);
       b.box(px0, 8.6, D, px1 - px0, 0.45, 6.2, 'trim');
       b.box(px0 + 0.2, 0, D + 5.6, 0.45, 8.6, 0.45, 'trim');
       b.box(px1 - 0.65, 0, D + 5.6, 0.45, 8.6, 0.45, 'trim');
-    }
+    });
   } else if (entryLv && entryLv.entry === 'west') {
-    if (s.opts.porch && !inside) b.box(-5.3, entryLv.y + 7.9, D - 6.6, 5.5, 0.4, 6.2, 'trim');
-    if (deckOn && (!inside || cutAt >= 1)) {
+    if (s.opts.porch && !inside) b.part('porch-canopy', 'deform', () => b.box(-5.3, entryLv.y + 7.9, D - 6.6, 5.5, 0.4, 6.2, 'trim'));
+    if (deckOn && (!inside || cutAt >= 1)) b.part('west-balcony', 'deform', () => {
       const y = entryLv.y, bw = Math.min(lay.Wpub + 0.5, 16);
       b.box(0, y - 0.6, D + T / 2, bw, 0.6, 5, 'deck');
       b.box(0, y, D + 5, bw, 3.4, 0.08, 'showerGlass', { cast: false });
@@ -514,18 +537,17 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
       b.box(bw - 0.1, y, D + T / 2, 0.08, 3.4, 4.8, 'showerGlass', { cast: false });
       b.box(bw - 0.2, y + 3.4, D + T / 2, 0.25, 0.18, 4.8, 'rail');
       if (s.type === 'garage') for (const x of [0.2, bw - 0.6]) b.box(x, 0, D + 4.4, 0.4, y - 0.6, 0.4, 'rail');
-    }
+    });
   }
   if (s.type === 'detached' && L.length === 2 && deckOn && !inside) {
     // second-floor balcony over the deck
     const y = L[1].y, bw = Math.min(L[1].lay!.Wpub, 12);
-    if (bw >= 5) {
+    if (bw >= 5) b.part('upper-balcony', 'deform', () => {
       b.box(0, y - 0.6, D + T / 2, bw, 0.6, 4.5, 'deck');
       b.box(0, y, D + 4.6, bw, 3.4, 0.08, 'showerGlass', { cast: false });
       b.box(0, y + 3.4, D + 4.5, bw, 0.18, 0.25, 'rail');
-    }
+    });
   }
-  });
 
   // mini-split condenser
   if (s.opts.ac) b.part('ac', 'deform', () => {

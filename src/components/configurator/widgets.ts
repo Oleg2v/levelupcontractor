@@ -132,7 +132,8 @@ export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: 
     if (e.pointerType === 'mouse' || getComputedStyle(slider).pointerEvents !== 'none') return;
     const off = e.clientX - thumbX();
     // Grabbing the thumb keeps it under the finger; anywhere else it comes to the finger.
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, thumb: Math.abs(off) <= THUMB, grab: Math.abs(off) < 30 ? off : 0 };
+    const thumb = Math.abs(off) <= THUMB;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, thumb, grab: thumb ? off : 0 };
   });
   range.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -147,11 +148,13 @@ export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: 
   });
   range.addEventListener('pointerup', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const tap = !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8;
+    const tap = !drag.thumb && !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8;
     end();
     if (tap) set(valueAt(e.clientX), true);
   });
   range.addEventListener('pointercancel', end); // the browser took the gesture: it is a scroll
+  range.addEventListener('lostpointercapture', end);
+  window.addEventListener('blur', end);
 }
 
 /** A track click chooses a destination; only moving the thumb drives the footprint directly. */
@@ -171,14 +174,17 @@ export function sizeGesture(range: HTMLElement, slider: HTMLInputElement, settle
     if (Math.abs(e.clientX - pointer.startX) >= 3) pointer.dragging = true;
     if (pointer.dragging) range.classList.add('is-dragging');
   }, { capture: true, passive: true });
-  const end = (e: PointerEvent) => {
-    if (e.pointerId !== pointer?.id) return;
+  const release = () => {
+    if (!pointer) return;
     pointer = null;
     range.classList.remove('is-dragging');
     slider.step = step;
     settle();
   };
+  const end = (e: PointerEvent) => { if (e.pointerId === pointer?.id) release(); };
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
+  range.addEventListener('lostpointercapture', end);
+  window.addEventListener('blur', release);
   return () => pointer?.dragging ?? false;
 }

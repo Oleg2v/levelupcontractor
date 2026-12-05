@@ -144,10 +144,10 @@ export function initLite(root: HTMLElement) {
 
   /**
    * Which options still fit, after the model is on screen. An option that does not fit is
-   * switched off with the reason; one picked before the check gets there is safe: `change`
-   * adjusts the design.
+   * switched off with the reason. An activation during the check validates that choice below.
    */
   let checkRun = 0;
+  let validatedRun = -1;
   async function checkOptions() {
     const run = ++checkRun;
     await yieldToMain();
@@ -170,6 +170,7 @@ export function initLite(root: HTMLElement) {
     const why = laundry.checked ? '' : blocked('laundry', 'closet', s);
     laundry.disabled = !!why;
     laundry.closest('label')!.title = why;
+    validatedRun = run;
   }
 
   // ---- one change: the words at once, the model in the next frame ----
@@ -177,7 +178,7 @@ export function initLite(root: HTMLElement) {
   function update(from: 'slider' | 'other' = 'other') {
     if (from !== 'slider') scrub.clear();
     paint({ from });
-    if (from !== 'slider') check = true;
+    if (from !== 'slider') { checkRun++; check = true; }
     if (!raf) raf = requestAnimationFrame(flush);
   }
   function flush(now: number) {
@@ -209,6 +210,21 @@ export function initLite(root: HTMLElement) {
     const t = e.target as HTMLInputElement;
     const name = t.name;
     if (!name || name === 'sqft') return;
+    if (validatedRun !== checkRun && (CHECKED.some(group => group === name) || (name === 'laundry' && t.checked))) {
+      const key = KEY[name] || name;
+      const value = name === 'laundry' ? 'closet' : name === 'kitchen' ? (t.value === 'full' ? 'l' : 'kitchenette') : Number(t.value);
+      const why = blocked(key, value, s);
+      if (why) {
+        const current = name === 'kitchen' ? kitchenValue(s) : String((s as unknown as Record<string, unknown>)[key]);
+        for (const input of inputs(name)) input.checked = name === 'laundry' ? s.laundry !== 'none' : input.value === current;
+        const message = offLine(name, [name === 'kitchen' ? t.value : value], why);
+        t.disabled = true;
+        t.closest('label')!.title = message;
+        note(key, message);
+        announce(message);
+        return;
+      }
+    }
     if (name === 'porch' || name === 'skylights') {
       s.opts[name] = t.checked;
       update();

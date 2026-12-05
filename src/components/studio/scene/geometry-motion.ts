@@ -26,6 +26,7 @@ interface Shape {
   opacity: number;
   directFade?: { from: number; to: number; start: number };
   section?: Section;
+  storyFloor?: number;
   band?: { lo: number; hi: number };
 }
 interface Tween {
@@ -239,7 +240,7 @@ function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame, e?: Elevation
   const isRoof = roof(shape.key);
   const projectY = (y: number) => {
     if (!a.eave || !b.eave) return y;
-    if (isRoof) return y + b.eave - a.eave;
+    if (isRoof || /\/floor-[1-9]/.test(shape.key)) return y + b.eave - a.eave;
     return a.eave > b.eave ? Math.min(y, b.eave) : y;
   };
   const mapped = copyShape(shape);
@@ -248,7 +249,7 @@ function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame, e?: Elevation
     // Move the jamb's anchor with the facade. Scaling its vertices with the footprint
     // changes the width of the glazing, especially on the way to a two-home lot.
     const dx = projectX(origin[12]) - origin[12], dz = projectZ(origin[14]) - origin[14];
-    const dy = /\/floor-[1-9]/.test(shape.key) ? b.eave - a.eave : 0;
+    const dy = isRoof || /\/floor-[1-9]/.test(shape.key) ? b.eave - a.eave : 0;
     mapped.matrix.elements[12] += dx; mapped.matrix.elements[13] += dy; mapped.matrix.elements[14] += dz;
     for (const r of mapped.ranges) for (let i = 0; i < r.pos.length; i += 3) {
       r.pos[i] += dx; r.pos[i + 1] += dy; r.pos[i + 2] += dz;
@@ -323,11 +324,72 @@ function readShapes(snapshot: GeometrySnapshot, parts: Part[]): Shape[] {
   };
   const shapes: Shape[] = [];
   for (const p of snapshot.parts.values()) if (p.ranges.length) {
-    const shape: Shape = { key: p.key, kind: p.kind, signature: p.signature, matrix: new Matrix4().fromArray(p.matrix), ranges: p.ranges.map(read), opacity: 1 };
+    const key = p.key.replace(/\/roof-(?:gable|shed|flat)\/(panel-|infill-)/, '/roof-shell/$1');
+    const shape: Shape = { key, kind: p.kind, signature: p.signature, matrix: new Matrix4().fromArray(p.matrix), ranges: p.ranges.map(read), opacity: 1 };
     shapes.push(shape);
   }
   for (const p of parts) p.geometry.dispose();
   return shapes;
+}
+
+/** Sample both roof pitches from the displayed decks, including a half-finished edit.
+ * Accessories keep contact with those surfaces when the next roof has a different pitch. */
+function roofProfiles(shapes: Shape[]) {
+  const profiles = new Map<string, { back?: (z: number) => number; front?: (z: number) => number; ridge: number }>();
+  for (const s of shapes) {
+    const side = /^(.*)\/roof-shell\/panel-(-?1)-2$/.exec(s.key);
+    if (!side) continue;
+    const p = s.ranges[0].pos;
+    let lo = 0, hi = 0;
+    for (let i = 3; i < p.length; i += 3) {
+      if (p[i + 2] < p[lo + 2]) lo = i;
+      if (p[i + 2] > p[hi + 2]) hi = i;
+    }
+    const z0 = p[lo + 2], z1 = p[hi + 2], y0 = p[lo + 1], slope = (p[hi + 1] - y0) / Math.max(.001, z1 - z0);
+    let profile = profiles.get(side[1]);
+    if (!profile) profiles.set(side[1], profile = { ridge: z0 });
+    const plane = (z: number) => y0 + (z - z0) * slope;
+    if (side[2] === '1') { profile.front = plane; profile.ridge = z0; }
+    else profile.back = plane;
+  }
+  return profiles;
+}
+
+function followRoof(shape: Shape, from: ReturnType<typeof roofProfiles>, to: ReturnType<typeof roofProfiles>, eave?: number): Shape {
+  const key = /^(.*)\/roof-(?:gable|shed|flat)(?:\/|$)/.exec(shape.key)?.[1];
+  const a = key && from.get(key), b = key && to.get(key);
+  if (!a || !b || !a.front || !a.back || !b.front || !b.back || !eave) return shape;
+  const delta = (z: number) => (z < b.ridge ? b.back! : b.front!)(z) - (z < a.ridge ? a.back! : a.front!)(z);
+  if ([a.ridge, a.ridge - 10, a.ridge + 10].every((z) => Math.abs(delta(z)) < .001)) return shape;
+  const mapped = copyShape(shape);
+  if (shape.kind === 'rigid') {
+    const center = new Vector3().setFromMatrixPosition(shape.matrix), z = center.z;
+    const before = z < a.ridge ? a.back : a.front, after = z < b.ridge ? b.back : b.front;
+    const angle = Math.atan(before(z + 1) - before(z)) - Math.atan(after(z + 1) - after(z));
+    const transform = new Matrix4().makeTranslation(center.x, center.y + delta(z), z)
+      .multiply(new Matrix4().makeRotationX(angle)).multiply(new Matrix4().makeTranslation(-center.x, -center.y, -z));
+    mapped.matrix.premultiply(transform);
+    const point = new Vector3();
+    for (const r of mapped.ranges) for (let i = 0; i < r.pos.length; i += 3) {
+      point.fromArray(r.pos, i).applyMatrix4(transform).toArray(r.pos, i);
+      point.fromArray(r.nor, i).transformDirection(transform).toArray(r.nor, i);
+    }
+    return mapped;
+  }
+  // Downspout feet remain on the ground. The upper fitting follows its eave.
+  for (const r of mapped.ranges) for (let i = 0; i < r.pos.length; i += 3) {
+    r.pos[i + 1] += delta(r.pos[i + 2]) * clamp(r.pos[i + 1] / eave);
+  }
+  return mapped;
+}
+
+/** Membrane and shingle batches retain their own material while their physical
+ * deck faces follow exactly the same interpolated vertices. */
+function followPanel(shape: Shape, peer?: Shape): Shape {
+  if (!peer || !shape.key.includes('/roof-shell/panel-')) return shape;
+  const mapped = copyShape(shape);
+  mapped.ranges.forEach((r, i) => { const p = peer.ranges[i]; r.pos.set(p.pos); r.nor.set(p.nor); r.uv.set(p.uv); });
+  return mapped;
 }
 
 function compatible(a: Shape, b: Shape): boolean {
@@ -570,6 +632,8 @@ export class GeometryMotion {
     const outgoing = { ...bounds, reverse: !incoming.reverse };
     const units = wholeUnitSections(old, target);
     const oldFrames = floorFrames(old), newFrames = floorFrames(target);
+    const previousRoof = roofProfiles(old), nextRoof = roofProfiles(target);
+    const panels = new Map(target.filter(s => s.key.includes('/roof-shell/panel-')).map(s => [s.key, s]));
     const facades = getElevations();
     const floorY = new Map<string, number>();
     const fixtureTop = new Map<string, number>();
@@ -590,11 +654,12 @@ export class GeometryMotion {
       return atInteriorFloor(s, y, (fixtureTop.get(key) ?? y) - y + .06);
     };
     // Surrounding street and landscaping can change with a view, but lie outside its envelope.
-    const sectioned = (shape: Shape) => roof(shape.key) || (!!cutaway && (shape.key.startsWith('home/') || shape.key.startsWith('unit-') || shape.key === 'site/entry-features'));
+    const sectioned = (shape: Shape) => roof(shape.key) || (!!cutaway && (shape.key.startsWith('home/') || shape.key.startsWith('unit-') || shape.key === 'site/porch-canopy'));
     const sectionFor = (shape: Shape, frame: FloorFrame | undefined, leaving: boolean) => {
       const unit = units.get(siteComponent(shape.key) || '');
       if (unit) return unit;
       if (cutaway && sectioned(shape)) return leaving ? outgoing : incoming;
+      if (/\/(skylight|solar)-[^/]+$/.test(shape.key)) return { ...sectionBounds([shape], true), reverse: leaving };
       if (frame) return floorSection(frame, leaving);
       return { ...sectionBounds([shape], true), reverse: leaving };
     };
@@ -616,16 +681,19 @@ export class GeometryMotion {
         const e = elevationFor(next, facades.next);
         const peer = e && facades.oldByFace.get(e.face);
         const swapping = !cutaway && peer && e && frame && oldFrame;
-        const extruded = next.kind !== 'rigid' && !cutaway && changesStory(next, frame, oldFrame);
+        const extruded = !cutaway && changesStory(next, frame, oldFrame);
         if (swapping) sectionCoords(next, elevationSection(e!, frame!, false));
         else if (!enclosed && !extruded && !interior) {
           sectionCoords(next, sectionFor(next, frame, false));
         }
         let start = followFloor(next, frame, oldFrame, e, peer);
+        if (frame?.eave === oldFrame?.eave) start = followRoof(start, nextRoof, previousRoof, frame?.eave);
+        start = followPanel(start, byKey.get(next.key)?.[0]);
         if (interior && !enclosed && !extruded) start = lower(start);
         if (swapping) sectionCoords(start, elevationSection(e!, oldFrame!, false));
         start.opacity = enclosed || extruded || interior ? 1 : 0;
         const tw = prepare(start, next, false);
+        if (extruded) tw.current.storyFloor = oldFrame!.eave;
         if (swapping) tw.sectionAtEnd = next.section;
         tweens.push(tw);
       }
@@ -637,15 +705,18 @@ export class GeometryMotion {
       const e = elevationFor(previous, facades.previous);
       const peer = e && facades.newByFace.get(e.face);
       const swapping = !cutaway && peer && e && frame && newFrame;
-      const extruded = previous.kind !== 'rigid' && !cutaway && changesStory(previous, frame, newFrame);
+      const extruded = !cutaway && changesStory(previous, frame, newFrame);
       if (swapping && !previous.section) sectionCoords(previous, elevationSection(e!, frame!, true));
       else if (!enclosed && !extruded && !previous.section && !interior) {
         sectionCoords(previous, sectionFor(previous, frame, true));
       }
       let end = followFloor(previous, frame, newFrame, e, peer);
+      if (frame?.eave === newFrame?.eave) end = followRoof(end, previousRoof, nextRoof, frame?.eave);
+      end = followPanel(end, panels.get(previous.key));
       if (interior && !enclosed && !extruded) end = lower(end);
       end.opacity = enclosed || extruded || interior ? 1 : 0;
       const tw = prepare(previous, end, true);
+      if (extruded) tw.current.storyFloor = newFrame!.eave;
       if (swapping && previous.section?.axis) tw.sectionAtEnd = elevationSection(e!, newFrame!, previous.section.reverse);
       tweens.push(tw);
     }
@@ -717,7 +788,7 @@ export class GeometryMotion {
     if (t >= 1) {
       this.states = this.tweens.filter((tw) => !tw.leaving).map((tw) => tw.current);
       for (const state of this.states) {
-        state.section = undefined;
+        state.section = undefined; state.storyFloor = undefined;
         for (const r of state.ranges) r.wipe = undefined;
       }
       this.complete = true;
@@ -749,7 +820,13 @@ export class GeometryMotion {
         const s = piece.tween.current, r = s.ranges[piece.range], v0 = piece.vertex;
         batch.pos.set(r.pos, v0 * 3); batch.nor.set(r.nor, v0 * 3); batch.uv.set(r.uv, v0 * 2);
 
-        if (r.wipe && batch.wipeCoord && batch.wipeCoverage) {
+        if (s.storyFloor !== undefined && batch.wipeCoord && batch.wipeCoverage) {
+          // Both sashes and the wall around each opening clear the same fixed eave.
+          // Use feet relative to the eave as the varying so the cut also holds inside a triangle.
+          const count = r.pos.length / 3;
+          for (let i = 0; i < count; i++) batch.wipeCoord[v0 + i] = r.pos[i * 3 + 1] - s.storyFloor;
+          batch.wipeCoverage.fill(1000, v0, v0 + count);
+        } else if (r.wipe && batch.wipeCoord && batch.wipeCoverage) {
           if (s.band) {
             const { lo, hi } = s.band, reverse = s.section?.reverse;
             for (let i = 0; i < r.wipe.length; i++) batch.wipeCoord[v0 + i] = (reverse ? 1 - r.wipe[i] : r.wipe[i]) - lo;
@@ -814,7 +891,7 @@ export class GeometryMotion {
     }
     const groups = new Map<string, { key: string; wipe: boolean; pieces: Batch['pieces']; vertices: number; indices: number[] }>();
     for (const tw of this.tweens) tw.current.ranges.forEach((r, range) => {
-      const wipe = tw.from.opacity < 0.999 || tw.to.opacity < 0.999;
+      const wipe = tw.current.storyFloor !== undefined || tw.from.opacity < 0.999 || tw.to.opacity < 0.999;
       const id = `${r.bucket}|${wipe ? 'wipe' : 'solid'}`;
       let group = groups.get(id);
       if (!group) groups.set(id, (group = { key: r.bucket, wipe, pieces: [], vertices: 0, indices: [] }));
@@ -847,8 +924,9 @@ export class GeometryMotion {
       const mesh = new Mesh(geometry, material);
       mesh.castShadow = group.key.endsWith('1'); mesh.receiveShadow = true;
       let depth: MeshDepthMaterial | null = null;
-      if (group.wipe && mesh.castShadow) {
-        // Clip the cast shadow at exactly the same edge as the visible facade.
+      if (group.wipe) {
+        // VSM also draws shadow receivers into its depth pass, including skylight
+        // glass that does not cast a conventional shadow.
         depth = roofWipeDepth();
         mesh.customDepthMaterial = depth;
       }

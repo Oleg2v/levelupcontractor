@@ -105,6 +105,16 @@ const SCENARIOS = [
       await sleep(1200);
     }
   }],
+  ['equipment', 'interrupt skylights, solar and patio-door edits, then remove mechanical and garden extras', async p => {
+    const changeExtra = (name, enabled) => p.locator('input[name="opt-' + name + '"]').evaluate((el, value) => {
+      if (el.checked !== value) el.click();
+      if (window.__studio.state.opts[el.value] !== value) throw new Error('Extra did not change: ' + el.value);
+    }, enabled);
+    for (const name of ['skylights','solar','slider','ac','landscape']) {
+      await changeExtra(name, name !== 'landscape'); await sleep(180);
+      await changeExtra(name, name === 'landscape'); await sleep(700);
+    }
+  }],
   ['stories', 'one -> two -> one story', async (p) => {
     await S(p, `window.__studio.set('type', 'detached'); window.__studio.set('baths', 1.5)`); await sleep(1200);
     for (const n of [2, 1]) { await S(p, `window.__studio.set('stories', ${n})`); await checkState(p, 'stories', n); await sleep(1400); }
@@ -140,6 +150,27 @@ const SCENARIOS = [
       await sleep(type === 'detached' ? 800 : 205);
     }
   }],
+  ['lot', 'drag the SB 9 lot boundary out and back, release between legal increments', async p => {
+    const box = await p.locator('[data-st-range="lot"]').boundingBox();
+    const thumb = await p.locator('[data-st-range="lot"] .cfg-range__thumb').boundingBox();
+    const x = thumb.x + thumb.width / 2, y = thumb.y + thumb.height / 2;
+    const touch = VW < 600 ? await p.context().newCDPSession(p) : null;
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    else { await p.mouse.move(x, y); await p.mouse.down(); }
+    const move = async fraction => {
+      const pt = { x: x + box.width * fraction, y };
+      if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt] });
+      else await p.mouse.move(pt.x, pt.y);
+      await sleep(25);
+    };
+    for (let i = 1; i <= 16; i++) await move(i / 74);
+    const peak = await S(p, 'window.__studio.state.lot');
+    for (let i = 15; i >= 4; i--) await move(i / 74);
+    if (touch) { await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await touch.detach(); }
+    else await p.mouse.up();
+    const end = await S(p, 'window.__studio.state.lot');
+    if (peak < 11000 || peak - end < 750 || end % 250) throw new Error('Lot drag did not travel in both directions and settle');
+  }],
 ];
 
 const gray = (buf, box) => sharp(buf).extract(box).resize(96, 60, { fit: 'fill' }).grayscale().raw().toBuffer();
@@ -173,7 +204,23 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
     if (recording) frames.push({ t: f.metadata.timestamp, arrival: frames.length, data: Buffer.from(f.data, 'base64'), w: f.metadata.deviceWidth, h: f.metadata.deviceHeight });
   });
-  await S(p, `(() => { window.__raf = []; const f = (t) => { const stage = window.__studio?.stage; window.__raf.push({ t, active: !!(stage?.transition || stage?.lightMotion || stage?.directWasFading) }); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
+  await p.evaluate(() => {
+    const plan = document.querySelector('[data-st-plan]');
+    let svgPainted = false;
+    new MutationObserver(() => { svgPainted = true; }).observe(plan, {
+      attributes: true, subtree: true, attributeFilter: ['viewBox', 'transform', 'd', 'x', 'opacity'],
+    });
+    window.__raf = [];
+    const sample = t => {
+      const stage = window.__studio?.stage;
+      const planMoving = !plan.hidden && (svgPainted || plan.getAnimations().some(a => a.playState === 'running') ||
+        plan.lastElementChild?.getAnimations().some(a => a.playState === 'running'));
+      svgPainted = false;
+      window.__raf.push({ t, active: !!(stage?.transition || stage?.lightMotion || stage?.directWasFading || planMoving) });
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
 
   const report = [];
   let bad = 0;
@@ -183,6 +230,15 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     // entire sticky canvas; comparing fixed screen coordinates across that scroll
     // would classify the page moving as a cut in the 3D transition.
     if (name === 'sqft') { await p.locator('#st-sqft').scrollIntoViewIfNeeded(); await sleep(300); }
+    if (name === 'lot') {
+      await S(p, "window.__studio.set('type','sb9'); window.__studio.set('lot',10000); window.__studio.setView('out')");
+      await p.locator('#st-lot').evaluate(el => {
+        const y = scrollY + el.getBoundingClientRect().top - innerHeight * .75;
+        if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true, force: true });
+        else window.scrollTo(0, y);
+      });
+      await sleep(1400);
+    }
     frames = []; recording = true;
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: VW, maxHeight: VH, everyNthFrame: 1 });
     await S(p, 'window.__raf.length = 0');
@@ -204,7 +260,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
     // Size drag and orbit are direct interactions; other scenarios sample the stage's active
     // transition flags. Keep the sample count so a result with no active frames is not mistaken
     // for a performance measurement. These are browser rAF intervals, not GPU timings.
-    const sampled = intervals.filter((d) => name === 'sqft' || name === 'orbit'
+    const sampled = intervals.filter((d) => name === 'sqft' || name === 'orbit' || name === 'lot'
       ? d.t >= actionStart && d.t <= actionEnd : d.active).map((d) => d.ms).sort((a, b) => a - b);
     const medianMs = sampled.length ? sampled[Math.floor(sampled.length / 2)] : null;
 

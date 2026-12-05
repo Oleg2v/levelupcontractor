@@ -1174,7 +1174,7 @@ export class Stage {
   }
 
   /** Replace the model. `compose` writes it into the Builder and says how to frame it. */
-  build(s: State, compose: (b: Builder) => Framing, options: { direct?: boolean; frameTime?: number } = {}): void {
+  build(s: State, compose: (b: Builder) => Framing, options: { direct?: boolean; frameTime?: number; covered?: boolean } = {}): void {
     const now = performance.now();
     const previousLight = this.captureLight();
     const light = this.lightMotion && { from: previousLight, remaining: Math.max(1, this.lightMotion.start + this.lightMotion.duration - now) };
@@ -1184,12 +1184,12 @@ export class Stage {
     // If a pointer catches an in-flight change, keep its remaining time. Resetting the
     // camera and all matched parts directly to their destinations would jump on first input.
     const remaining = options.direct && this.transition ? Math.max(0, this.transition.start + this.transition.duration - now) : 0;
-    const direct = (!!options.direct && !remaining) || !!this.o.reducedMotion || (!first && !this.frames);
+    const direct = !!options.covered || (!!options.direct && !remaining) || !!this.o.reducedMotion || (!first && !this.frames);
     if (!first && !this.frames && this.compiling) this.warmDirty = true;
     const priorReveal = new Map((this.transition?.tracks || []).map(({ tag }) => [tag, Number.parseFloat(tag.el.style.opacity) || 0]));
     for (const tag of this.retiring.keys()) priorReveal.set(tag, Number(tag.el.style.opacity));
     if (direct) for (const tag of priorReveal.keys()) tag.el.style.removeProperty('transition');
-    const reducedChange = !!this.o.reducedMotion && !options.direct && this.visible && !document.hidden && !this.contextLost && !!this.frames;
+    const reducedChange = !!this.o.reducedMotion && !options.direct && !options.covered && this.visible && !document.hidden && !this.contextLost && !!this.frames;
     if (!first && reducedChange) { this.captureReduced(); this.captureReducedLabels(); }
     const fromCamera = { ...this.cur };
     const fromWorld = this.world.position.clone();
@@ -1205,7 +1205,7 @@ export class Stage {
     const mapsChanged = this.textures.retarget(maps, !!light);
     const snapshot = b.snapshot(), parts = b.finish();
     const viewChanged = f.inside !== this.inside;
-    this.geometry.set(snapshot, parts, first || direct, reducedChange, viewChanged ? (f.inside ? 'inside' : 'outside') : undefined);
+    this.geometry.set(snapshot, parts, first || direct, reducedChange || options.covered, viewChanged ? (f.inside ? 'inside' : 'outside') : undefined);
     // (the camera turns about the middle of what it frames)
     const fb = f.box && this.o.insets && f.box.x0 <= f.box.x1 ? f.box : null;
     const cx = fb ? (fb.x0 + fb.x1) / 2 : f.cx, cz = fb ? (fb.z0 + fb.z1) / 2 : f.cz;
@@ -1223,6 +1223,7 @@ export class Stage {
       l.userData.on = !!p;
     });
     this.setLabels(b.labels, f.inside, !first && !direct);
+    if (options.covered) for (const tag of this.retiring.keys()) this.recycleLabel(tag);
     const enteringInside = !first && !this.inside && f.inside && !direct;
     const reveal = this.tags.flatMap((tag) => {
       const from = priorReveal.get(tag);

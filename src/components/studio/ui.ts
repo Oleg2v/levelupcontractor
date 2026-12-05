@@ -20,7 +20,7 @@ import { kitchenOf, minArea, reuseFitEstimates, solve, type Solution } from './l
 import { levelsFor, type Level } from './openings';
 import { projectFor, type Project } from './site';
 import { SizeScrub } from './design-motion';
-import { LAYOUT_KEYS, SITE_KEYS, change, offLine, offNote, resize } from './state';
+import { LAYOUT_KEYS, SITE_KEYS, blocked, change, offLine, offNote, resize } from './state';
 import { maxHome, sb9Rules } from './sb9';
 import { roomLine, timeline, typeTitle } from './summary';
 import { detailLines, extraLabel, finishLine, specLine } from './details';
@@ -66,19 +66,30 @@ export function initStudio(root: HTMLElement) {
   const s: State = link.found ? link.state : defaultState();
   let view: View = link.found && link.view.view ? link.view.view : 'out';
   let dusk = !!(link.found && link.view.dusk);
-  let level: number | null = null, mlevel = 0, ptab = 0;
+  let level: number | null = null, mlevel = 0;
+  let planChoice: { unit: string; floor: number } | null = null;
   let sol: Solution | null = null, levels: Level[] = [], P: Project | null = null;
   let scene: Scene | null = null, stage: Stage | null = null;
-  // The controls keep their ten-square-foot state, while the scene can follow a pointer
-  // between those steps. A cancelled gesture goes back to the committed value.
+  // Keep shareable values on each input's legal step and draw the in-between sizes on RAF.
   const scrub = new SizeScrub();
+  let scrubKey: 'sqft' | 'lot' = 'sqft';
+  let lotOrigin: State | null = null;
   let is3d = true, turned = false;
   // (a link may carry rooms that no longer fit: settle it the way a change would)
   let firstNote = link.found ? change(s, 'sqft', s.sqft, sb9Rules) : '';
 
   function compute(design = s) {
     P = projectFor(design);
-    if (P) { sol = null; levels = []; return; }
+    if (P) {
+      sol = null;
+      levels = [];
+      if (planChoice) {
+        const unit = P.units.find(u => u.key === planChoice!.unit);
+        planChoice = unit ? { unit: unit.key, floor: Math.min(planChoice.floor, unit.levels.length - 1) } : null;
+      }
+      mlevel = Math.min(mlevel, Math.max(0, ...P.units.map(u => u.levels.length - 1)));
+      return;
+    }
     sol = solve(design);
     levels = levelsFor(design, sol);
     if (level === null || !levels[level]) level = levels.findIndex((l) => l.kind === 'adu');
@@ -114,7 +125,7 @@ export function initStudio(root: HTMLElement) {
   function set(key: string, v: unknown) {
     const type = s.type;
     const msg = change(s, key, v, sb9Rules);
-    if (s.type !== type) { level = null; mlevel = 0; ptab = 0; }
+    if (s.type !== type) { level = null; mlevel = 0; planChoice = null; }
     note('sqft', msg);
     update(key === 'ff' ? 'finish' : 'all');
     announce(msg || (key === 'type' || key === 'beds' || key === 'baths' ? `${typeTitle(s)}, ${specLine(s, P)}` : key === 'pkg' ? `${PACKAGES[s.fx].label} finishes` : ''));
@@ -124,6 +135,7 @@ export function initStudio(root: HTMLElement) {
   function update(what: 'finish' | 'all' = 'all', lightPanel = false) {
     if (scrub.target !== null) what = 'all';
     scrub.clear();
+    lotOrigin = null;
     checkRun++;
     compute();
     refreshPanel(lightPanel);
@@ -138,11 +150,12 @@ export function initStudio(root: HTMLElement) {
     const what = need;
     need = 'none';
     const area = scrub.sample(now, reducedMotion());
-    let design = area === null || area === s.sqft ? s : { ...s, sqft: area };
+    let design = area === null || area === s[scrubKey] ? s : { ...s, [scrubKey]: area };
     if (area !== null) {
       compute(design);
       if (design !== s && s.type === 'sb9' && P && !P.ok) { design = s; compute(s); }
-      refreshRange();
+      if (scrubKey === 'lot') refreshLot();
+      else refreshRange();
       refreshSummary();
     }
     if (view === 'plan') renderPlan(area === null);
@@ -152,18 +165,22 @@ export function initStudio(root: HTMLElement) {
     }
     if (area !== null) {
       if (area !== scrub.target) { raf = requestAnimationFrame(flush); return; }
-      if (sizing()) return;
+      if (scrubKey === 'lot' ? lotSizing() : sizing()) return;
       scrub.clear();
+      if (scrubKey === 'lot') refreshPanel(false);
     }
     refreshViewer();
     placeIndicators(groups);
-    if (!sizing()) checkOptions();
+    if (!sizing() && !lotSizing()) checkOptions();
   }
   function build(design = s, frameTime?: number) {
     if (!stage || !scene) return;
     const v = view === 'in' ? 'inside' : 'outside';
     const { buildMulti, buildSingle, insideKit } = scene;
-    const motion = { direct: frameTime !== undefined, frameTime };
+    // A settled paper covers every pixel. Prepare the selected model and its frame
+    // before lifting it, even if the owner changed type or floor while reading it.
+    const covered = shownPlan && !planFade && !planEl.hidden;
+    const motion = { direct: frameTime !== undefined, frameTime, covered };
     if (P) { const project = P; stage.build(design, (b) => buildMulti(b, design, project, v, mlevel, insideKit), motion); }
     else { const so = sol!, lv = level || 0; stage.build(design, (b) => buildSingle(b, design, so, v, lv, insideKit), motion); }
   }
@@ -203,20 +220,25 @@ export function initStudio(root: HTMLElement) {
     text('[data-st-rules-title]', `What the rules allow: ${TYPES[s.type].short}`);
     const rules = $('[data-st-rules-list]');
     if (rules.dataset.type !== s.type) { rules.innerHTML = RULES[s.type].map((r) => `<li>${esc(r)}</li>`).join(''); rules.dataset.type = s.type; }
-    // lot (SB 9)
-    lotRange.value = String(s.lot);
-    lotEl.style.setProperty('--cfg-p', ((s.lot - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
+    refreshLot();
+  }
+  function refreshLot() {
+    const thumb = scrubKey === 'lot' ? scrub.target ?? s.lot : s.lot;
+    lotRange.value = String(thumb);
+    lotRange.setAttribute('aria-valuetext', `${fmt(s.lot)} square feet`);
+    lotEl.style.setProperty('--cfg-p', String((thumb - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)));
     text('[data-st-lot-out]', fmt(s.lot));
     text('[data-st-lot-line]', P && P.lots ? `A sample lot, about ${Math.round(P.lot.W)}′ × ${Math.round(P.lot.D)}′. Lot 1: ${fmt(P.lots[0].area)} sq ft · Lot 2: ${fmt(P.lots[1].area)} sq ft. ${P.count} homes in total.` : '');
   }
 
   function refreshRange() {
     const t = TYPES[s.type];
-    range.min = String(t.min); range.max = String(t.max); range.value = String(scrub.target ?? s.sqft);
+    const thumb = scrubKey === 'sqft' ? scrub.target ?? s.sqft : s.sqft;
+    range.min = String(t.min); range.max = String(t.max); range.value = String(thumb);
     const m = minArea(s) || t.min;
     const mx = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
     const span = t.max - t.min;
-    rangeEl.style.setProperty('--cfg-p', (((scrub.target ?? s.sqft) - t.min) / span).toFixed(4));
+    rangeEl.style.setProperty('--cfg-p', ((thumb - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--cfg-f', ((m - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--st-c', ((mx - t.min) / span).toFixed(4));
     rangeEl.toggleAttribute('data-floor', m > t.min);
@@ -234,6 +256,7 @@ export function initStudio(root: HTMLElement) {
   }
 
   const optionChecker = new OptionChecker();
+  let validatedRun = -1;
   window.addEventListener('pagehide', () => { checkRun++; optionChecker.dispose(); });
   window.addEventListener('pageshow', (event) => { if (event.persisted) checkOptions(); });
   /** The selected design is validated synchronously by change(). Predict all other choices off-thread. */
@@ -255,6 +278,7 @@ export function initStudio(root: HTMLElement) {
     }
     optionChecker.check(s, choices, (reasons) => {
       if (run !== checkRun) return;
+      validatedRun = run;
       for (const { name, controls, start } of groups) {
         const offs: [unknown, string][] = [];
         controls.forEach((inp, i) => {
@@ -280,14 +304,15 @@ export function initStudio(root: HTMLElement) {
   const extrasLine = () => [finishLine(s), ...CHOICES.extras.filter((o) => s.opts[o.v as Extra]).map((o) => extraLabel(o.v as Extra, s))].join(' · ');
 
   // ---- the view: outside, inside, floor plan ----
-  const planUnits = () => (P ? P.units.flatMap((u) => u.levels.map((lv) => ({ name: lv.name, lv, st: u.st }))) : []);
+  const planUnits = () => (P ? P.units.flatMap((u) => u.levels.map((lv) => ({ unit: u.key, name: lv.name, lv, st: u.st }))) : []);
   function tabs(): string[] {
     if (!P) return levels.length > 1 && view !== 'out' ? levels.map((l) => l.name) : [];
     if (view === 'plan') return ['Site plan', ...planUnits().map((x) => x.name)];
     if (view === 'in' && P.units.some((u) => u.levels.length > 1)) return ['Ground floor', 'Upper floor'];
     return [];
   }
-  const tabIndex = () => (!P ? level || 0 : view === 'plan' ? ptab : mlevel);
+  const tabIndex = () => (!P ? level || 0 : view === 'plan'
+    ? 1 + planUnits().findIndex(p => p.unit === planChoice?.unit && p.lv.i === planChoice.floor) : mlevel);
 
   // The drawing's box (px), from the last time it was on screen: the plan sets its font sizes
   // for it. The box does not depend on the drawing, so a plan drawn for a new box is drawn once
@@ -305,10 +330,9 @@ export function initStudio(root: HTMLElement) {
     const draw = () => {
       let svg = '', foot = '';
       if (P) {
-        const list = planUnits();
-        if (ptab > list.length) ptab = 0;
-        if (ptab === 0) { svg = sitePlanSVG(P, planFit); foot = `${typeTitle(s)} · ${specLine(s, P)}`; }
-        else { const pu = list[ptab - 1]; svg = planSVG(pu.lv, pu.st, planFit); foot = `${pu.name} · ${roomLine(pu.st)}`; }
+        const pu = planUnits().find(p => p.unit === planChoice?.unit && p.lv.i === planChoice.floor);
+        if (!pu) { svg = sitePlanSVG(P, planFit); foot = `${typeTitle(s)} · ${specLine(s, P)}`; }
+        else { svg = planSVG(pu.lv, pu.st, planFit); foot = `${pu.name} · ${roomLine(pu.st)}`; }
       } else {
         const lv = levels[level || 0] || levels[0];
         svg = planSVG(lv, s, planFit);
@@ -332,7 +356,7 @@ export function initStudio(root: HTMLElement) {
     }
     const paper = document.createElement('div');
     paper.className = 'st-plan__paper';
-    paper.dataset.drawing = [s.type, ptab, level || 0].join('-');
+    paper.dataset.drawing = [s.type, planChoice?.unit || 'site', planChoice?.floor ?? level ?? 0].join('-');
     paper.innerHTML = content;
     const blend = animate && !!previous && !planEl.hidden;
     if (blend) paper.style.opacity = '0';
@@ -382,7 +406,7 @@ export function initStudio(root: HTMLElement) {
   levelsEl.addEventListener('scroll', levelEdges, { passive: true });
   function refreshViewer() {
     root.dataset.stView = view;
-    const wantsPlan = view === 'plan';
+    const wantsPlan = view === 'plan' || (shownPlan && !stageEl.classList.contains('is-live'));
     if (!viewerReady || !is3d) {
       planFade?.cancel(); planFade = null;
       viewerReady = true; shownPlan = wantsPlan;
@@ -439,7 +463,9 @@ export function initStudio(root: HTMLElement) {
     avoidCache = null;
   }
   function setView(v: View) {
-    if (scrub.target !== null) { scrub.clear(); compute(); }
+    if (scrub.target !== null) {
+      scrub.clear(); lotOrigin = null; compute(); refreshPanel(false);
+    }
     if (v !== 'plan' && !is3d) v = 'plan';
     view = v;
     root.dataset.stView = v;
@@ -495,6 +521,22 @@ export function initStudio(root: HTMLElement) {
     const t = e.target as HTMLInputElement;
     const name = t.name;
     if (name === 'sqft' || name === 'lot' || !name) return;
+    const key = KEY[name] || name;
+    const value = name === 'primary' ? t.checked : NUM.has(key) ? Number(t.value) : t.value;
+    // Rapid input can reach an enabled control while availability still describes the previous design.
+    if (validatedRun !== checkRun && (LAYOUT_KEYS.has(key) || SITE_KEYS.has(key)) && value !== false) {
+      const reason = blocked(key, value, s, sb9Rules);
+      if (reason) {
+        const current = key === 'kitchen' ? kitchenOf(s) : (s as unknown as Record<string, unknown>)[key];
+        for (const input of inputs(name)) input.checked = input.type === 'checkbox' ? Boolean(current) : input.value === String(current);
+        const message = offLine(name, [value], reason);
+        t.disabled = true;
+        t.closest('label')!.title = message;
+        note(name, message);
+        announce(message);
+        return;
+      }
+    }
     const row = t.closest('label') || t;
     anchor = name === 'type' ? null : { el: row, y: row.getBoundingClientRect().top, until: performance.now() + 1500 };
     if (name.startsWith('opt-')) {
@@ -510,6 +552,7 @@ export function initStudio(root: HTMLElement) {
   // Size: every move updates the numbers at once; the model follows once per frame.
   let rangeT = 0;
   const onSize = (raw: number) => {
+    if (scrubKey !== 'sqft') { scrub.clear(); lotOrigin = null; scrubKey = 'sqft'; }
     const previousSqft = s.sqft;
     note('sqft', resize(s, raw, s.type === 'sb9' ? maxHome(s) : null, sb9Rules));
     if (sizing()) {
@@ -528,7 +571,7 @@ export function initStudio(root: HTMLElement) {
     rangeT = window.setTimeout(() => { announce(`${s.sqft} square feet`); checkOptions(); }, 500);
   };
   const sizing = sizeGesture(rangeEl, range, () => {
-    if (scrub.target === null) return;
+    if (scrubKey !== 'sqft' || scrub.target === null) return;
     scrub.aim(s.sqft, s.sqft);
     if (!raf) raf = requestAnimationFrame(flush);
     window.clearTimeout(urlT);
@@ -536,17 +579,36 @@ export function initStudio(root: HTMLElement) {
   });
   range.addEventListener('input', () => onSize(Number(range.value)));
   touchRange(rangeEl, range, (v) => onSize(v));
-  // Lot: the readout follows the thumb; the lot is laid out again when it rests.
-  let lotT = 0;
-  const onLot = (v: number) => {
+  // Fit each legal increment against the design the user grabbed. Dragging into a
+  // tight lot and back out restores its homes without making the order of events matter.
+  const lotSizing = sizeGesture(lotEl, lotRange, () => {
+    lotOrigin = null;
+    if (scrubKey !== 'lot' || scrub.target === null) return;
+    scrub.aim(s.lot, s.lot);
+    if (!raf) raf = requestAnimationFrame(flush);
+    window.clearTimeout(urlT);
+    urlT = window.setTimeout(syncUrl, 400);
+    announce(`${fmt(s.lot)} square foot lot`);
+  });
+  const onLot = (raw: number) => {
+    if (s.type !== 'sb9') return;
+    if (!lotSizing()) { set('lot', raw); return; }
+    if (scrubKey !== 'lot') { scrub.clear(); scrubKey = 'lot'; }
+    const previous = s.lot;
+    lotOrigin ??= { ...s };
+    const stepped = Math.round(raw / LOT_RANGE.step) * LOT_RANGE.step;
+    if (stepped !== previous) {
+      const fitted = { ...lotOrigin, lot: stepped };
+      const msg = sb9Rules.ok(fitted) ? '' : change(fitted, 'lot', stepped, sb9Rules);
+      Object.assign(s, fitted);
+      note('sqft', msg);
+    }
+    scrub.aim(raw, previous);
+    lotRange.value = String(raw);
+    lotEl.style.setProperty('--cfg-p', String((raw - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)));
     checkRun++;
-    s.lot = v;
-    lotRange.value = String(v);
-    lotRange.setAttribute('aria-valuetext', `${fmt(v)} square feet`);
-    text('[data-st-lot-out]', fmt(v));
-    lotEl.style.setProperty('--cfg-p', ((v - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
-    window.clearTimeout(lotT);
-    lotT = window.setTimeout(() => set('lot', s.lot), 120);
+    need = 'all';
+    if (!raf) raf = requestAnimationFrame(flush);
   };
   lotRange.addEventListener('input', () => onLot(Number(lotRange.value)));
   touchRange(lotEl, lotRange, (v) => onLot(v));
@@ -564,7 +626,17 @@ export function initStudio(root: HTMLElement) {
     if (!b) return;
     if (b.dataset.stTab) {
       const i = Number(b.dataset.stTab);
-      if (!P) level = i; else if (view === 'plan') ptab = i; else mlevel = i;
+      if (!P) level = i;
+      else if (view === 'plan') {
+        const selected = planUnits()[i - 1];
+        planChoice = selected ? { unit: selected.unit, floor: selected.lv.i } : null;
+        if (selected) mlevel = selected.lv.i;
+      } else {
+        mlevel = i;
+        const unit = P.units.find(u => u.key === planChoice?.unit && u.levels[i])
+          || P.units.find(u => (u.home || u.key === 'adu1') && u.levels[i]);
+        if (unit) planChoice = { unit: unit.key, floor: i };
+      }
       need = 'all';
       if (!raf) raf = requestAnimationFrame(flush);
     }
@@ -673,7 +745,11 @@ export function initStudio(root: HTMLElement) {
       stage = new scene.Stage({
         canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid, insets,
         onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
-        onReady: () => { stageEl.classList.add('is-live'); stageEl.classList.remove('is-context-lost'); },
+        onReady: () => {
+          stageEl.classList.add('is-live');
+          stageEl.classList.remove('is-context-lost');
+          if (shownPlan && view !== 'plan') refreshViewer();
+        },
         onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },
       });
       if (link.found && link.view.angle !== undefined) { stage.angle = link.view.angle; turned = true; }

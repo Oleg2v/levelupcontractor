@@ -93,7 +93,7 @@ export function buildMulti(b: Builder, s: State, P: Project, view: 'outside' | '
     b.pop();
     if (inside) {
       const lv = L[cutAt];
-      kit.labels(c, lv, u.x, u.z);
+      kit.labels(c, lv, u.x, u.z, u.key === 'adu1' || u.home ? 'home' : u.key);
       b.label(u.name, u.x + u.W / 2, lv.y + 6, u.z - 4, 'adu');
     } else b.label(u.name, u.x + u.W / 2, top + 3, u.z + u.D / 2, 'adu');
   }

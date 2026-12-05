@@ -50,12 +50,13 @@ export const insideKit: InsideKit = {
     for (const it of furnishGarage(W, D)) c.b.box(it.x, y + it.y, it.z, it.w, it.h, it.d, it.m);
     for (const o of openingsGarage(W, D)) openingCut(c, o, W, D, y);
   },
-  labels(c: Ctx, lv: Level, ox: number, oz: number): void {
+  labels(c: Ctx, lv: Level, ox: number, oz: number, home = 'home'): void {
     const lay = lv.lay!;
+    const floor = `${home}/floor-${lv.i}/`;
     for (const r of lay.rooms) {
       if (r.kind === 'hall' || ((r.kind === 'closet' || r.kind === 'wic') && r.w * r.d < 30)) continue;
-      c.b.label(r.name, ox + r.x + r.w / 2, lv.y + 4.6, oz + r.z + r.d / 2, r.kind === 'bed' ? 'room' : 'small', roomKey(r.name, r.kind));
+      c.b.label(r.name, ox + r.x + r.w / 2, lv.y + 4.6, oz + r.z + r.d / 2, r.kind === 'bed' ? 'room' : 'small', floor + roomKey(r.name, r.kind));
     }
-    for (const z of zoneLabels(lay)) c.b.label(z.name, ox + z.x, lv.y + 4.6, oz + z.z, 'room');
+    for (const z of zoneLabels(lay)) c.b.label(z.name, ox + z.x, lv.y + 4.6, oz + z.z, 'room', floor + z.name);
   },
 };
