@@ -15,6 +15,21 @@ export function warmOverview() {
 }
 const FOOT = 1200 / 3937;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const valleyCenter: [number, number] = [-118.47, 34.205];
+const printNW: [number, number] = [-118.98, 34.51];
+const printSE: [number, number] = [-118.00, 33.94];
+
+function overviewZoom(width: number, height: number, focusX: number, focusY: number) {
+  // MapLibre keeps the center in the unpadded drawing area. The atlas must
+  // also cover the part of the map behind the inspector on the right or below.
+  const center = MercatorCoordinate.fromLngLat(valleyCenter);
+  const nw = MercatorCoordinate.fromLngLat(printNW), se = MercatorCoordinate.fromLngLat(printSE);
+  const worldPixels = Math.max(
+    (focusX + 2) / (center.x - nw.x), (width - focusX + 2) / (se.x - center.x),
+    (focusY + 2) / (center.y - nw.y), (height - focusY + 2) / (se.y - center.y),
+  );
+  return Math.max(10.2, Math.log2(worldPixels / 512));
+}
 
 /** The local grid's meridian convergence is small, but visible on narrow side yards. */
 function mapPoint(point: Pt, anchor: MercatorCoordinate, scale: number, gamma: number) {
@@ -81,22 +96,28 @@ export function fly(host: HTMLElement, match: Match, signal: AbortSignal) {
   print.className = 'lot-map-print'; print.alt = ''; print.src = overview;
   host.append(print);
   const map = new ValleyMap({
-    container: host, style: dayStyle, center: [-118.47, 34.205], zoom: 10.2,
+    container: host, style: dayStyle, center: valleyCenter, zoom: 10.2,
     pitch: 0, bearing: 0, interactive: false, attributionControl: {compact: true},
     canvasContextAttributes: {antialias: true},
   });
+  let atOverview = true;
   const alignViewport = () => {
     const drawing = host.parentElement!;
     const right = Math.max(0, host.clientWidth - drawing.clientWidth);
     const bottom = Math.max(0, host.clientHeight - drawing.clientHeight);
-    map.setPadding({left:0,top:0,right,bottom});
+    const padding = {left:0,top:0,right,bottom};
+    if (atOverview) {
+      const zoom = overviewZoom(host.clientWidth, host.clientHeight,
+        (host.clientWidth-right)/2, (host.clientHeight-bottom)/2);
+      map.jumpTo({center: valleyCenter, zoom, padding});
+    } else map.setPadding(padding);
   };
   alignViewport();
   map.on('resize',alignViewport);
   const canvas = map.getCanvas();
   canvas.style.opacity = '0';
   const positionPrint = () => {
-    const nw = map.project([-118.98,34.51]), se = map.project([-118.00,33.94]);
+    const nw = map.project(printNW), se = map.project(printSE);
     print.style.width = (se.x - nw.x) + 'px'; print.style.height = (se.y - nw.y) + 'px';
     print.style.transform = 'translate3d(' + nw.x + 'px,' + nw.y + 'px,0)';
   };
@@ -132,8 +153,10 @@ export function fly(host: HTMLElement, match: Match, signal: AbortSignal) {
     print.decode().catch(() => {}),
     new Promise<void>(resolve => window.setTimeout(resolve, 180)),
   ]).then(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  const arrived = firstPaint
-    .then(() => travel({center: [match.lon, match.lat], zoom: 16.3, duration: 1950}, true));
+  const arrived = firstPaint.then(() => {
+    atOverview = false;
+    return travel({center: [match.lon, match.lat], zoom: 16.3, duration: 1950}, true);
+  });
   host.addEventListener('pointerdown', () => map.stop(), {once:true, signal});
   return { arrived, dispose, records(data: LotData) {
     if (!disposed && data.location) { erase?.(); erase = blockInk(data,map,host); }

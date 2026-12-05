@@ -34,6 +34,7 @@ export function createStage(host:HTMLElement,data:LotData) {
   renderer.shadowMap.autoUpdate=false;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,high?1.75:1));
   canvas.className='lp-model-canvas';
+  canvas.style.visibility='hidden';
   canvas.setAttribute('aria-label','Site model. Drag to orbit, or use the view controls.');
   host.classList.add('lp-model-host');
   host.append(canvas);
@@ -268,6 +269,11 @@ export function createStage(host:HTMLElement,data:LotData) {
   const day=daylightSun(new Date(),data.location?.lat??34.20,data.location?.lon??-118.49,.58);
   setSun(Math.atan2(day.east,day.north)/RAD,Math.asin(day.up)/RAD);
   root.updateMatrixWorld(true);
+  // A fresh opaque WebGL buffer is black. Submit the prepared scene before the
+  // compositor can expose it, including when one selected parcel replaces another.
+  cancelAnimationFrame(frameId);
+  render(performance.now());
+  canvas.style.removeProperty('visibility');
   if(reduced) canvas.animate([{opacity:0},{opacity:1}],{duration:150});
   function dispose() {
     if(disposed) return;
