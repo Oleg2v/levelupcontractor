@@ -1,0 +1,4 @@
+.lot-confirm { position:absolute; z-index:3; left:1rem; top:1rem; max-width:calc(100% - 2rem); padding:12px 16px; border:1px solid #c8c3b9; border-radius:6px; background:#faf9f4f5; color:#302f29; box-shadow:0 4px 16px #38342412; }
+.lot-confirm p {font-weight:600;}
+.lot-confirm span {font-size:.85rem;}
+.lot-confirm button {display:block; min-height:44px; text-decoration:underline; text-underline-offset:3px;}

@@ -1,5 +1,5 @@
 /** Read-only, direct County requests. Address labels and parcel IDs stay in memory. */
-import { bounds, normalizeLot, type Feature, type LotData } from './data';
+import { bounds, mapAnchor, normalizeLot, type Feature, type LotData } from './data';
 
 const arc = 'https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services';
 const locator = 'https://geocode.gis.lacounty.gov/geocode/rest/services/CAMS_Locator/GeocodeServer';
@@ -25,14 +25,48 @@ async function read<T>(url: string, params: Record<string, string>, signal?: Abo
   return data;
 }
 const suggestions = new Map<string, Suggestion[]>();
-export async function suggest(text: string, signal?: AbortSignal) {
+const parcelMatches = new Map<string, Match>();
+let locatorRetryAt = 0;
+
+/** A CAMS outage need not hide a working assessor index. Require a number and street,
+ * return site-address records for explicit selection, and never fuzzy-match a nearby home. */
+function addressKey(value: string) {
+  const suffix: Record<string, string> = { STREET:'ST', AVENUE:'AVE', BOULEVARD:'BLVD', PLACE:'PL', DRIVE:'DR', ROAD:'RD', COURT:'CT', LANE:'LN' };
+  return value.toUpperCase().replace(/[,.]/g, ' ').trim().replace(/\s+/g, ' ').replace(/\b[A-Z]+\b/g, word => suffix[word] ?? word);
+}
+async function assessorSuggestions(text: string, signal?: AbortSignal) {
+  const tokens = text.trim().match(/^(\d{1,7})\s+(?:(?:N|S|E|W|NE|NW|SE|SW)\s+)?([A-Za-z0-9]{3,})/i);
+  if (!tokens) return [];
+  const where = "SitusHouseNo='" + tokens[1] + "' AND SitusStreet LIKE '" + tokens[2].toUpperCase() + "%'";
+  const rows = await read<{ features: Feature[] }>(parcels + '/query', { where, outFields: 'AIN,SitusFullAddress,CENTER_LAT,CENTER_LON,CENTER_X,CENTER_Y',
+    returnGeometry: 'false', resultRecordCount: '12' }, signal);
+  return rows.features.flatMap(f => {
+    const a = f.attributes, ain = String(a.AIN), label = String(a.SitusFullAddress ?? '').trim();
+    if (!/^\d{10}$/.test(ain) || !addressKey(label).startsWith(addressKey(text)) || !a.CENTER_LAT || !a.CENTER_LON) return [];
+    const magicKey = 'assessor/' + ain;
+    parcelMatches.set(magicKey, { label, ain, type: 'Parcel', x: Number(a.CENTER_X), y: Number(a.CENTER_Y),
+      lat: Number(a.CENTER_LAT), lon: Number(a.CENTER_LON) });
+    return [{ text: label, magicKey }];
+  });
+}
+export async function suggest(text: string, signal?: AbortSignal): Promise<Suggestion[]> {
   const key = text.trim().toLowerCase();
   if (!key) return [];
   const cached = suggestions.get(key);
   if (cached) return cached;
-  const result = await read<{ suggestions: (Suggestion & { isCollection?: boolean })[] }>(locator + '/suggest', { text: text.trim(), maxSuggestions: '6' }, signal);
-  const items = result.suggestions.filter(s => !s.isCollection);
-  suggestions.set(key, items);
+  if (Date.now() >= locatorRetryAt) {
+    try {
+      const result = await read<{ suggestions: (Suggestion & { isCollection?: boolean })[] }>(locator + '/suggest', { text: text.trim(), maxSuggestions: '6' }, signal);
+      const items = result.suggestions.filter(s => !s.isCollection);
+      suggestions.set(key, items);
+      return items;
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      locatorRetryAt = Date.now() + 60000;
+    }
+  }
+  const items = await assessorSuggestions(text, signal);
+  if (items.length) suggestions.set(key, items);
   return items;
 }
 
@@ -62,10 +96,23 @@ export function rankMatch(candidates: Candidate[]): Match | null {
     ain: type === 'Parcel' ? c.address.match(/^\d{10}\b/)?.[0] : undefined };
 }
 export async function geocode(text: string, magicKey?: string, signal?: AbortSignal) {
-  const result = await read<{ candidates: Candidate[] }>(locator + '/findAddressCandidates', {
-    SingleLine: text, ...(magicKey ? { magicKey } : {}), outSR: '4326', outFields: 'Addr_type,City', maxLocations: '6',
-  }, signal);
-  return rankMatch(result.candidates);
+  if (magicKey && parcelMatches.has(magicKey)) return parcelMatches.get(magicKey)!;
+  if (Date.now() >= locatorRetryAt) {
+    try {
+      const result = await read<{ candidates: Candidate[] }>(locator + '/findAddressCandidates', {
+        SingleLine: text, ...(magicKey ? { magicKey } : {}), outSR: '4326', outFields: 'Addr_type,City', maxLocations: '6',
+      }, signal);
+      return rankMatch(result.candidates);
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      locatorRetryAt = Date.now() + 60000;
+    }
+  }
+  const records = await assessorSuggestions(text, signal);
+  const key = addressKey(text);
+  const matches = records.filter(r => addressKey(r.text) === key || addressKey(r.text).startsWith(key + ' '));
+  return matches.length === 1 && /\b(?:st|ave|blvd|dr|rd|way|ln|ct|pl|cir|ter)\b/i.test(key)
+    ? parcelMatches.get(matches[0].magicKey)! : null;
 }
 
 async function query(layer: string, params: Record<string, string>, signal?: AbortSignal) {
@@ -110,11 +157,17 @@ async function context(parcel: Feature, signal?: AbortSignal) {
   const b = bounds(parcel.geometry.rings!);
   const env = { geometry: [b.west - 220, b.south - 220, b.east + 220, b.north + 220].join(','),
     geometryType: 'esriGeometryEnvelope', spatialRel: 'esriSpatialRelIntersects', inSR: '2229' };
-  const [lots, structures, streets, date] = await Promise.all([
+  const [lots, structures, streets, date, geographic] = await Promise.all([
     query(parcels, { ...env, outFields: 'AIN' }, signal), query(buildings, { ...env, outFields: 'HEIGHT,ELEV' }, signal),
     query(roads, { ...env, outFields: 'Type' }, signal), sourceDate(signal),
+    query(parcels, { where: "AIN='" + ain.replace(/\D/g, '') + "'", outFields: 'AIN', outSR: '4326', geometryPrecision: '9' }, signal).catch(err => {
+      if (signal?.aborted) throw err;
+      return [];
+    }),
   ]);
   const data = normalizeLot(parcel, lots, structures, streets, date);
+  const ring = geographic[0]?.geometry.rings;
+  if (ring && data.location) data.location = mapAnchor(data.lot.rings, ring, data.location);
   lotCache.set(ain, data);
   return data;
 }

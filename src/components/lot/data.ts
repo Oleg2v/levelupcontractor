@@ -29,6 +29,24 @@ export interface Feature {
   attributes: Record<string, unknown>;
   geometry: { rings?: Ring[]; paths?: Ring[] };
 }
+/** County center attributes can use a different datum transformation than its WGS84 map
+ * service. Fit a translation to corresponding outline vertices, retaining the survey grid's
+ * scale and convergence. MapLibre's ground unit uses the mean Earth radius (6,371,008.8 m). */
+export function mapAnchor(rings: Ring[], geographic: Ring[], center: { lat: number; lon: number }) {
+  const grid = rings.flat(), geo = geographic.flat();
+  if (!geo.length || grid.length !== geo.length) return center;
+  const rad = Math.PI / 180, ftRad = (1200 / 3937) / 6371008.8;
+  const angle = (center.lon + 118) * 0.570 * rad;
+  const cs = Math.cos(angle), sn = Math.sin(angle);
+  let lat = 0, lon = 0;
+  for (let i = 0; i < grid.length; i++) {
+    const [x, y] = grid[i];
+    const east = x * cs + y * sn, north = y * cs - x * sn;
+    lon += geo[i][0] - east * ftRad / (rad * Math.cos(center.lat * rad));
+    lat += geo[i][1] - north * ftRad / rad;
+  }
+  return { lat: lat / grid.length, lon: lon / grid.length };
+}
 export const TERMS = 'https://egis-lacounty.hub.arcgis.com/pages/terms-of-use';
 export const PERMIT_GUIDE = '/essential-los-angeles-remodeling-permits-every-homeowner-needs-and-how-contractors-handle-them/#who-issues-the-permit-for-my-address';
 
@@ -71,12 +89,17 @@ export function normalizeLot(parcel: Feature, lots: Feature[], structures: Featu
   const x = cx ?? (b.west + b.east) / 2, y = cy ?? (b.south + b.north) / 2;
   const local = (ring: Ring): Ring => ring.map(([px, py]) => [tenth(px - x), tenth(py - y)]);
   const outline = rings.map(local);
-  const masses = structures.flatMap(f => (f.geometry.rings ?? []).filter(r => r.length >= 3).map(r => {
-    const height = record(f.attributes.HEIGHT), elev = num(f.attributes.ELEV), ring = local(r);
-    const center = ring.reduce<Point>((s, p) => [s[0] + p[0] / ring.length, s[1] + p[1] / ring.length], [0, 0]);
-    return { ring, height, ground: height == null || elev == null ? null : elev - height,
-      onLot: outline.reduce((within, boundary) => contains(center, boundary) !== within, false) };
-  }));
+  const masses = structures.flatMap(f => {
+    const rings = (f.geometry.rings ?? []).map(local);
+    const winding = Math.sign(signedArea(rings[0] ?? []));
+    // ArcGIS orders island exteriors and holes with opposite winding.
+    return rings.filter(r => r.length >= 3 && Math.sign(signedArea(r)) === winding).map(ring => {
+      const height = record(f.attributes.HEIGHT), elev = num(f.attributes.ELEV);
+      const center = ring.reduce<Point>((s, p) => [s[0] + p[0] / ring.length, s[1] + p[1] / ring.length], [0, 0]);
+      return { ring, height, ground: height == null || elev == null ? null : elev - height,
+        onLot: outline.reduce((within, boundary) => contains(center, boundary) !== within, false) };
+    });
+  });
   const known = masses.filter(m => m.ground != null);
   const main = known.filter(m => m.onLot).sort((p, q) => Math.abs(signedArea(q.ring)) - Math.abs(signedArea(p.ring)))[0];
   const base = main?.ground ?? (known.length ? Math.min(...known.map(m => m.ground!)) : 0);
