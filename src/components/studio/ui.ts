@@ -30,6 +30,7 @@ import { esc, planSVG, sitePlanSVG, type Fit } from './plan';
 import { morphPlan, planTiming } from './plan-motion';
 import type { Stage } from './scene/stage';
 import { bindCameraInput, type CameraControls } from './camera-input';
+import { sendDesignLead } from '../../scripts/lead';
 
 type Scene = typeof import('./scene/full');
 type View = 'out' | 'in' | 'plan';
@@ -741,10 +742,9 @@ export function initStudio(root: HTMLElement) {
   });
 
   // ---- lead form ----
-  // DEMO: nothing is sent (see ../configurator/form.ts): `deliver` is where the lead will go, and
-  // until it is connected it answers true without sending anything. A delivered lead is handed
-  // to the page as an `adu:lead` event.
-  let deliver = (_lead: Record<string, unknown>): Promise<boolean> => Promise.resolve(true);
+// The lead goes to /api/lead (../../scripts/lead.ts: Zoho CRM). `deliver` stays swappable for
+  // the checks; a delivered lead is handed to the page as an `adu:lead` event.
+  let deliver = (lead: Record<string, unknown>): Promise<boolean> => sendDesignLead('ADU studio', lead);
   const bar = $('[data-st-bar]');
   let leadOpen = false;
   const lead = initLeadForm(document.querySelector<HTMLElement>('[data-cfg-lead]')!, {

@@ -4,12 +4,13 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { cache, launch, load, readLot, setup, viewports, visit } = require('./browser.cjs');
+const { answerLead, cache, launch, load, readLot, setup, viewports, visit } = require('./browser.cjs');
 
 const output = process.env.OUT || path.join(cache, 'accessibility');
 
 async function checkViewport(browser, size, axePath) {
   const { page, context, errors } = await setup(browser, size);
+  await answerLead(page);
   const results = [];
   async function audit(scene) {
     const result = await page.evaluate(async () => {

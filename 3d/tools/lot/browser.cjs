@@ -67,4 +67,14 @@ async function screenshot(page, file) {
   const { data } = await captureSessions.get(page).send('Page.captureScreenshot', { format: 'png', fromSurface: true });
   fs.writeFileSync(file, Buffer.from(data, 'base64'));
 }
-module.exports = { screenshot, base, cache, fixtures, readLot, realGpu, viewports, launch, setup, visit, load };
+/** The static preview has no worker: answer /api/lead as the worker does, and keep what was sent. */
+async function answerLead(page) {
+  const sent = [];
+  await page.route('**/api/lead', (route) => {
+    sent.push(JSON.parse(route.request().postData()));
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+  });
+  return sent;
+}
+
+module.exports = { screenshot, base, cache, fixtures, readLot, realGpu, viewports, launch, setup, visit, load, answerLead };

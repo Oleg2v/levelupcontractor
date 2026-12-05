@@ -218,7 +218,6 @@ html.scroll-locked { overflow: clip; }
   color: var(--c-terracotta);
 }
 .cfg-lead__done-lead { margin-top: 0.75rem; max-width: 24rem; color: var(--c-ink-2); }
-.cfg-lead__done-note { margin-top: 0.75rem; max-width: 24rem; font-size: 0.8125rem; line-height: 1.45; color: var(--c-ink-2); }
 .cfg-lead__done > :not(svg) { opacity: 0; transform: translateY(14px); transition: opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease); }
 .cfg-lead__done.is-in > :not(svg) { opacity: 1; transform: none; }
 .cfg-lead__done.is-in > :nth-child(2) { transition-delay: 0.3s; }

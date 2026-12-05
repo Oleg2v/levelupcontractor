@@ -3,9 +3,8 @@
  * sheet on phones, side panel on desktop) with focus management, validation and a
  * success state. No prices: Ray prices the exact design at the free consultation.
  *
- * DEMO: nothing is sent anywhere, like every form on the preview, until the Zoho connection.
- * It is ready for it: the caller's onSubmit delivers the lead and resolves true or false, and the
- * thank-you view only shows on true.
+ * The caller's onSubmit delivers the lead (to /api/lead, Zoho CRM) and resolves true or false;
+ * the thank-you view only shows on true, otherwise the sheet says to call.
  */
 import { lockScroll } from '../../scripts/smooth';
 import { reducedMotion } from '../../scripts/motion';
@@ -253,8 +252,7 @@ export function initLeadForm(root: HTMLElement, opts: LeadFormOptions = {}) {
       invalid[0].focus();
       return;
     }
-    // DEMO: no network request here. The caller's onSubmit is where the lead will be delivered
-    // (the Zoho connection); the thank-you view only follows a confirmed delivery.
+    // the caller's onSubmit delivers the lead; the thank-you view only follows a confirmed delivery
     sending = true;
     busy(true);
     if (errorEl) errorEl.hidden = true;

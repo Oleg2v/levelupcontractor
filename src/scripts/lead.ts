@@ -31,6 +31,24 @@ export const LEAD_FAILED = `We couldn’t send your request. Please try again, o
 
 const TIMEOUT_MS = 15000;
 
+/** Sends an ADU design request (the studio's and the "Design your ADU" section's lead form): the
+ *  contact fields as typed, the design as a summary and a link that reopens it. */
+export function sendDesignLead(form: string, d: Record<string, unknown>): Promise<boolean> {
+  const text = (k: string) => (d[k] == null ? '' : String(d[k]));
+  return sendLead({
+    form,
+    name: text('name'),
+    phone: text('phone'),
+    email: text('email'),
+    zip: text('zip'),
+    project: text('project_type'),
+    message: text('message'),
+    design: text('design_summary'),
+    link: text('design_link'),
+    sms_consent: text('sms_consent'),
+  });
+}
+
 export async function sendLead(lead: Lead): Promise<boolean> {
   const abort = new AbortController();
   const timer = window.setTimeout(() => abort.abort(), TIMEOUT_MS);

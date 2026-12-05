@@ -26,6 +26,7 @@ import { bathLabel, bedLabel, roomLine, sectionExtras, shortTitle, timeline, typ
 import { detailLines, finishLine } from './details';
 import { encode } from './codec';
 import type { Stage } from './scene/stage';
+import { sendDesignLead } from '../../scripts/lead';
 
 type Scene = typeof import('./scene/core');
 type Rect = { x: number; y: number; w: number; h: number };
@@ -341,10 +342,9 @@ export function initLite(root: HTMLElement) {
   }
 
   // ---- the lead form: "Get a price for this design" ----
-  // DEMO: nothing is sent (see ../configurator/form.ts): `deliver` is where the lead will go, and
-  // until it is connected it answers true without sending anything. A delivered lead is handed
-  // to the page as an `adu:lead` event, as the full studio does.
-  let deliver = (_lead: Record<string, unknown>): Promise<boolean> => Promise.resolve(true);
+// The lead goes to /api/lead (../../scripts/lead.ts: Zoho CRM). `deliver` stays swappable for
+  // the checks; a delivered lead is handed to the page as an `adu:lead` event.
+  let deliver = (lead: Record<string, unknown>): Promise<boolean> => sendDesignLead('Design your ADU', lead);
   const leadEl = root.querySelector<HTMLElement>('[data-cfg-lead]');
   const send = $<HTMLAnchorElement>('[data-cfg-send]');
   if (leadEl) {

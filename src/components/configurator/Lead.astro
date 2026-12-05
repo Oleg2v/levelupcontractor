@@ -4,17 +4,12 @@
  * contact fields and a thank-you view. Used by the "Design your ADU" section and by the ADU
  * Studio page; behaviour in ./form.ts (which moves it to <body> on init), styles in ./lead.css.
  *
- * DEMO: nothing is sent anywhere (see form.ts); it stays so until the Zoho connection. Until
- * then the thank-you does not say the design reached Ray: it says what will happen once the
- * site is live (PREVIEW), with the note the site's other forms carry.
+ * The request goes to /api/lead (Zoho CRM); the thank-you shows only once it arrived.
  */
 import { company } from '../../data/site';
 import { href } from '../../data/routes';
 import { textHtml } from '../../data/holds';
 import contact from '../../content/pages/contact-us.json';
-
-/** DEMO: true until the lead goes somewhere (the Zoho connection); then doneLead is shown. */
-const PREVIEW = true;
 
 // The SMS consent of their Zoho form, word for word (as /contact-us/ shows it: ContactSheet.astro).
 // Never pre-checked, never required; the links work once the legal pages are built.
@@ -128,8 +123,7 @@ const {
         <path pathLength="1" d="M0 176L104 96L208 176" />
       </svg>
       <h3 class="script cfg-lead__thanks" id="cfg-lead-done-title">Thank you<span data-cfg-lead-first></span>.</h3>
-      <p class="lead cfg-lead__done-lead">{PREVIEW ? 'Once the site is live, your design goes straight to Ray, who goes over pricing for it with you at your free consultation.' : doneLead}</p>
-      {PREVIEW && <p class="cfg-lead__done-note">Concept preview: this form doesn’t send anything yet.</p>}
+      <p class="lead cfg-lead__done-lead">{doneLead}</p>
       <div class="cfg-lead__design cfg-lead__design--done">
         <div class="cfg-lead__design-text">
           <p class="cfg-lead__type" data-cfg-lead-type>{summary.title}</p>

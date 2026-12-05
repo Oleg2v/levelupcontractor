@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { launch, setup, visit, load, readLot, cache } = require('./browser.cjs');
+const { launch, setup, visit, load, readLot, cache, answerLead } = require('./browser.cjs');
 
 async function turnHandle(page, context) {
   const handle = page.getByRole('button', { name: 'Turn the ADU' });
@@ -49,6 +49,7 @@ async function testDevice(browser, size, rotated, dpr) {
   const { page, context, errors } = await setup(browser, size, {
     deviceScaleFactor: dpr, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
   });
+  const sent = await answerLead(page);
   try {
     await visit(page);
     // This parcel has room for the 800 sq ft detached edit and a recorded garage.
@@ -109,11 +110,14 @@ async function testDevice(browser, size, rotated, dpr) {
     await dialog.locator('[name=email]').fill('example@example.invalid');
     await submit.tap();
     await dialog.getByRole('heading', { name: /Thank you, Example/ }).waitFor();
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].form, 'ADU lot planner');
+    assert.match(sent[0].design, new RegExp('Plan: ' + conversion.size + ' sq ft garage conversion'));
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
     assert.match(await page.locator(':focus').innerText(), /Get a free consultation/);
     assert.deepEqual(errors, []);
-    return { size, rotated, dpr, pngBytes, consultation: 'local receipt', errors };
+    return { size, rotated, dpr, pngBytes, consultation: 'sent to /api/lead', errors };
   } finally {
     await context.close();
   }

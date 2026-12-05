@@ -26,6 +26,32 @@ const MSG = {
 } as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/;
 
+/** The lot planner's consultation carries its plan as JSON in a hidden lot_plan field
+ *  (lot/consultation.ts): as text for the CRM, one fact per line. The plan's picture stays
+ *  out (a lead is text). '' when there is no plan. */
+function lotPlan(form: HTMLFormElement): string {
+  const raw = form.querySelector<HTMLInputElement>('input[name="lot_plan"]')?.value;
+  if (!raw) return '';
+  try {
+    const p = JSON.parse(raw);
+    const ft = (v: unknown) => (typeof v === 'number' ? `${v.toFixed(1)} ft` : 'n/a');
+    const adu = p.adu ?? {};
+    return [
+      `Address: ${p.address ?? 'not given'}`,
+      p.ain && `AIN: ${p.ain}`,
+      p.jurisdiction && `Jurisdiction: ${p.jurisdiction}`,
+      p.lotArea && `Lot area: ${Math.round(p.lotArea)} sq ft`,
+      adu.position
+        ? `Plan: ${adu.sqft} sq ft ${adu.type === 'conversion' ? 'garage conversion' : 'detached ADU'}, ${adu.stories} story, ${adu.beds} bed`
+        : 'Plan: no detached ADU placed',
+      adu.position && `Fits as drawn: ${p.fits ? 'yes' : 'no'}`,
+      adu.position && `Clearances: house ${ft(p.clearances?.house)}, side ${ft(p.clearances?.side)}, rear ${ft(p.clearances?.rear)}`,
+    ].filter(Boolean).join('\n');
+  } catch {
+    return '';
+  }
+}
+
 export function init(root: HTMLElement) {
   if (root.dataset.csReady) return;
   const form = root.querySelector<HTMLFormElement>('[data-cs-form]');
@@ -125,8 +151,10 @@ export function init(root: HTMLElement) {
     submit?.classList.add('is-busy');
     if (submitLabel) submitLabel.textContent = 'Sending…';
     if (status) status.textContent = 'Sending…';
+    const plan = lotPlan(form);
     const sent = await sendLead({
-      form: 'Contact page',
+      form: plan ? 'ADU lot planner' : 'Contact page',
+      design: plan,
       first_name: first.value,
       last_name: last.value,
       phone: phone.value,

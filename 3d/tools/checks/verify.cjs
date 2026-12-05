@@ -120,9 +120,13 @@ const readyForEdit = (p, hook) => p.waitForFunction(hook => {
     ok('studio focus returns after Esc', f !== 'body' && /st-bar__cta|data-st-send/.test(f + (f.includes('st-bar') ? ' st-bar__cta' : '')), f);
     await p.locator('[data-st-bar] [data-st-send]').click(); await p.waitForTimeout(600);
     await p.fill('#cfg-lead-name', 'Test Person'); await p.fill('#cfg-lead-phone', '3105550123'); await p.fill('#cfg-lead-zip', '90001');
+    // (the static preview has no worker: answer /api/lead here, and keep what was sent)
+    let sent = null;
+    await p.route('**/api/lead', (r) => { sent = JSON.parse(r.request().postData()); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await p.locator('.cfg-lead__submit').click(); await p.waitForTimeout(1200);
     const done = await p.evaluate(() => document.querySelector('[data-cfg-lead-done]').innerText);
-    ok('thank-you says nothing was sent', /doesn’t send anything yet/.test(done) && !/is with Ray/.test(done), JSON.stringify(done.slice(0, 160)));
+    ok('lead reaches /api/lead with the design', !!sent && sent.form === 'ADU studio' && sent.name === 'Test Person' && /sq ft/.test(sent.design) && /design-your-adu/.test(sent.link), JSON.stringify(sent).slice(0, 200));
+    ok('thank-you says the design is with Ray', /is with Ray/.test(done), JSON.stringify(done.slice(0, 160)));
     await c.close();
   }
 
