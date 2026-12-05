@@ -7,7 +7,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { promisify } = require('node:util');
 const { execFile } = require('node:child_process');
-const { screenshot, cache, readLot, viewports, launch, setup, visit, load } = require('./browser.cjs');
+const { screenshot, cache, readLot, viewports, launch, setup, visit } = require('./browser.cjs');
 const exec = promisify(execFile);
 const label = '100 Example Avenue, Los Angeles';
 const ain = '0000000001';
@@ -51,6 +51,18 @@ async function mockData(page) {
     return features(route, lot.roads.map(r => ({ attributes: { Type: r.type }, geometry: { paths: r.paths } })));
   });
   const live = process.env.LIVE_MAP === '1';
+  const basemap = { cached: 0, downloaded: 0, unavailable: [], console: [] };
+  const diagnostics = [];
+  page.on('console', message => {
+    if (message.type() !== 'error' || !basemap.unavailable.length) return;
+    diagnostics.push((async () => {
+      const args = await Promise.all(message.args().map(arg =>
+        arg.evaluate(value => String(value?.url || value?.message || '')).catch(() => '')));
+      const failed = basemap.unavailable.find(({url}) => message.location().url === url ||
+        [message.text(), ...args].some(text => text.includes(url)));
+      if (failed) basemap.console.push({text:message.text(), url:failed.url, status:failed.status});
+    })());
+  });
   const tileDir = path.join(cache, 'basemap');
   fs.mkdirSync(tileDir, { recursive: true });
   // Cache only OpenFreeMap tile data under the ignored cache. curl honors the Cloud HTTP proxy.
@@ -62,19 +74,37 @@ async function mockData(page) {
       return route.fulfill({ status: 204, body: '' });
     }
     const file = path.join(tileDir, key);
-    if (!fs.existsSync(file)) {
-      const { stdout } = await exec('curl', ['--compressed', '-fsSL', '--retry', '1', '--max-time', '20', url.href],
-        { encoding: 'buffer', maxBuffer: 10_000_000 });
-      fs.writeFileSync(file, stdout);
+    if (fs.existsSync(file)) {
+      basemap.cached++;
+    } else {
+      // Return the actual upstream status. An unavailable tile is a network outcome,
+      // not a zero-length successful tile and not an unhandled error in the test harness.
+      let stdout;
+      try {
+        ({ stdout } = await exec('curl', ['--compressed', '-sSL', '--max-time', '20',
+          '--write-out', '%{http_code}', url.href], { encoding: 'buffer', maxBuffer: 10_000_000 }));
+      } catch (error) {
+        basemap.unavailable.push({url: url.href, status: null, transport: String(error.code)});
+        return route.abort('failed');
+      }
+      const status = Number(stdout.subarray(-3).toString());
+      const body = stdout.subarray(0, -3);
+      if (status !== 200) {
+        basemap.unavailable.push({url: url.href, status});
+        return route.fulfill({status, headers: {'access-control-allow-origin':'*'}, body});
+      }
+      basemap.downloaded++;
+      fs.writeFileSync(file, body);
     }
     return route.fulfill({ headers: { 'access-control-allow-origin': '*' },
       contentType: url.pathname.endsWith('.pbf') ? 'application/x-protobuf' : 'application/json', body: fs.readFileSync(file) });
   });
-  return { bytes: () => applicationBytes, release };
+  return { bytes: () => applicationBytes, release, basemap, diagnostics };
 }
 
 async function run(browser, size) {
-  const { page, context, errors } = await setup(browser, size);
+  const primary = await setup(browser, size);
+  let page = primary.page, manual;
   const dir = path.join(cache, size, 'scenes');
   fs.mkdirSync(dir, { recursive: true });
   const layouts = [];
@@ -85,6 +115,16 @@ async function run(browser, size) {
       return { width: root.clientWidth, scrollWidth: root.scrollWidth, scrollY: Math.round(scrollY) };
     });
     layouts.push({ name, ...layout });
+  }
+  // The capture clock deliberately stops and restarts RAF. Poll from the driver
+  // so a saturated software compositor cannot strand a wait on a virtual frame.
+  async function waitForPlacedModel() {
+    const deadline = Date.now() + 90000;
+    do {
+      if (await page.evaluate(() => window.__lot?.state?.ready)) return;
+      await new Promise(resolve => setTimeout(resolve, 120));
+    } while (Date.now() < deadline);
+    throw new Error('Timed out waiting for the placed model');
   }
   const records = await mockData(page);
   try {
@@ -110,46 +150,72 @@ async function run(browser, size) {
     }
     assert.equal(await print.count(), 1, 'Expected the georeferenced valley print');
     await print.evaluate(img => img.decode());
+    const atlas = await print.evaluate(img => {
+      const image = img.getBoundingClientRect();
+      const host = img.closest('#lot-map').getBoundingClientRect();
+      const drawing = img.closest('.lot-drawing').getBoundingClientRect();
+      const mercatorY = lat => -Math.log(Math.tan(Math.PI/4 + lat*Math.PI/360)) / (2*Math.PI);
+      const dy = mercatorY(33.94) - mercatorY(34.51);
+      const centerX = image.left + image.width * (-118.47 + 118.98) / .98;
+      const centerY = image.top + image.height * (mercatorY(34.205) - mercatorY(34.51)) / dy;
+      return {
+        uncovered:Math.max(image.left-host.left, host.right-image.right, image.top-host.top, host.bottom-image.bottom),
+        centerError:Math.hypot(centerX-drawing.left-drawing.width/2, centerY-drawing.top-drawing.height/2),
+        aspectError:Math.abs(image.width - image.height * (.98/360) / dy),
+      };
+    });
+    assert(atlas.uncovered <= 1, 'The opening atlas must cover all edges before vector tiles arrive: ' + JSON.stringify(atlas));
+    assert(atlas.centerError < 2 && atlas.aspectError < 2, 'The Valley center and Mercator scale must stay registered: ' + JSON.stringify(atlas));
     await page.clock.runFor(16);
     await shot('02-valley');
     await page.clock.resume();
+    let streetLayer = 'georeferenced print';
     if (process.env.LIVE_MAP === '1') {
-      await page.waitForFunction(() => {
-        const canvas = document.querySelector('#lot-map canvas');
-        return canvas?.style.opacity === '1' && Number(getComputedStyle(canvas).opacity) >= .999;
-      }, null, { timeout: 25000 });
-      // The availability of valley tiles can precede completion of flyTo. Wait until
-      // the registered print has stopped moving before capturing the street.
-      await page.evaluate(() => new Promise(resolve => {
-        const print = document.querySelector('#lot-map .lot-map-print');
-        let transform = print.style.transform, stillSince = performance.now();
-        function frame(now) {
-          if (print.style.transform !== transform) {
-            transform = print.style.transform;
-            stillSince = now;
-          }
-          if (now - stillSince >= 600) resolve();
-          else requestAnimationFrame(frame);
+      // At zoom 16.3 the original 0.98-degree print spans over 100,000 CSS px.
+      // Check the street camera independently from the availability of remote tiles.
+      await page.waitForFunction(() => parseFloat(document.querySelector('.lot-map-print')?.style.width) > 100000,
+        null, {timeout: 60000});
+      const started = Date.now();
+      let painted = false;
+      do {
+        painted = await page.evaluate(() => {
+          const canvas = document.querySelector('#lot-map .maplibregl-canvas');
+          return canvas?.style.opacity === '1' && Number(getComputedStyle(canvas).opacity) >= .999;
+        });
+        if (painted) break;
+        await page.waitForTimeout(100);
+      } while (Date.now() - started < (records.basemap.unavailable.length ? 700 : 25000));
+      if (painted) {
+        streetLayer = 'public vector tiles';
+      } else {
+        assert(records.basemap.unavailable.length, 'Public street tiles never appeared');
+        // The real page receives the records while flying. Freeze at the destination so
+        // the compositor can capture its registered County linework before the handoff.
+        await page.clock.pauseAt(await page.evaluate(() => new Date(Date.now() + 1000)));
+        records.release();
+        const ink = page.locator('.lot-map-ink');
+        const deadline = Date.now() + 30000;
+        while (!(await ink.count()) && Date.now() < deadline) {
+          await page.clock.runFor(16);
+          await new Promise(resolve => setTimeout(resolve, 40));
         }
-        requestAnimationFrame(frame);
-      }));
+        assert.equal(await ink.count(), 1, 'Recorded street outlines missing during the tile outage');
+        await page.clock.runFor(16);
+        streetLayer = 'County parcel and building outlines';
+      }
     }
     await shot('02-flight');
     records.release();
+    if (streetLayer === 'County parcel and building outlines') await page.clock.resume();
     await page.waitForFunction(() => document.querySelector('#lot-map')?.dataset.handoffPx);
     const errorPx = await page.locator('#lot-map').getAttribute('data-handoff-px');
     assert(Number(errorPx) < 2, 'Map handoff ' + errorPx + ' px');
     const confirm = page.getByText('Is this your lot?', { exact: false }).first();
-    await confirm.waitFor();
+    await confirm.waitFor({timeout:60000});
     await shot('04-choice');
     await page.getByRole('button', { name: /use this lot|confirm lot|yes,? this|keep this lot/i }).click();
-    await page.waitForFunction(() => window.__lot?.state?.ready);
+    await waitForPlacedModel();
     await shot('05-adu');
-    // A new fixture rebuild also exercises replacement of an existing scene.
-    await page.evaluate(d => { void window.__lot.load(d) }, readLot('hillside'));
-    await page.waitForTimeout(520);
-    await shot('03-block');
-    await load(page, readLot('typical'));
     await page.evaluate(() => window.__lot.view('top'));
     await page.waitForTimeout(850);
     await shot('06-play');
@@ -167,24 +233,48 @@ async function run(browser, size) {
     await dialog.getByRole('button', { name: 'Close consultation' }).click();
     await dialog.waitFor({ state: 'detached' });
     assert.match(await page.evaluate(() => document.activeElement.textContent), /Get a free consultation/);
+    // Photograph the wall rise at the same animation time on hardware and software GL.
+    await page.clock.pauseAt(await page.evaluate(() => new Date(Date.now() + 1000)));
+    await page.evaluate(d => window.__lot.load(d), readLot('hillside'));
+    const frameAtMount = await page.evaluate(() => window.__lot.stage.renderer.info.render.frame);
+    await page.clock.fastForward(800);
+    await page.clock.runFor(32);
+    const frameAtCapture = await page.evaluate(() => window.__lot.stage.renderer.info.render.frame);
+    assert(frameAtCapture > frameAtMount, 'Construction did not render at the capture time');
+    await shot('03-block');
+    await page.clock.resume();
+    // Manual entry is an independent public entry path. It does not need the
+    // animation clock used to capture the flight and block construction.
+    await primary.context.close();
+    manual = await setup(browser, size);
+    page = manual.page;
     await visit(page);
     await page.getByRole('button', { name: /enter dimensions/i }).first().click();
     await page.locator('#lot-width').waitFor();
     await page.waitForTimeout(450);
     await shot('07-manual-input');
     await page.getByRole('button', { name: /draw my lot/i }).click();
-    await page.waitForFunction(() => window.__lot?.state?.ready);
+    await waitForPlacedModel();
     await page.waitForTimeout(750);
     await shot('07-manual-lot');
-    const report = { size, liveBasemap: process.env.LIVE_MAP === '1', handoffPx: Number(errorPx), mockResponseBytes: records.bytes(), thumbnailBytes, layouts, errors };
+    await Promise.all(records.diagnostics);
+    const unexpected = [...primary.errors, ...manual.errors];
+    for (const message of records.basemap.console) {
+      const index = unexpected.indexOf(message.text);
+      if (index !== -1) unexpected.splice(index, 1);
+    }
+    const report = { size, streetLayer, basemap: records.basemap, liveBasemap: process.env.LIVE_MAP === '1', atlas, handoffPx: Number(errorPx), mockResponseBytes: records.bytes(), thumbnailBytes, layouts, errors: unexpected };
     fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
-    assert.deepEqual(errors, []);
+    assert.deepEqual(unexpected, []);
     for (const frame of layouts) {
       assert(frame.scrollWidth <= frame.width + 1, frame.name + ' overflows the viewport by ' +
         (frame.scrollWidth - frame.width) + ' CSS px');
     }
-  } finally { await context.close(); }
+  } finally {
+    if (manual) await manual.context.close();
+    if (!primary.page.isClosed()) await primary.context.close();
+  }
 }
 (async () => {
   const browser = await launch();

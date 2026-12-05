@@ -63,6 +63,12 @@ async function surface(browser, size) {
     await page.route('**/suggest?**', route => route.fulfill({ json:{ suggestions:
       Array.from({length:6}, (_,i) => ({ text:(100 + i) + ' Example Street', magicKey:'sample-' + i })) } }));
     await visit(page);
+    // The eager poster uses async decoding. Capture the painted image even
+    // when the compositor is busy generating the larger desktop surfaces.
+    await page.locator('.lot-plate img').evaluate(async image => {
+      await image.decode();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
     const field = await target(page, '#lot-address'), poster = await page.locator('.lot-plate').boundingBox();
     assert(field.usable && field.y + field.height <= height, 'Address field must fit on first screen');
     assert(poster.y < height && poster.width > width * .38, 'Poster must be visible on arrival');
@@ -112,6 +118,9 @@ async function surface(browser, size) {
     const lead = '#lot-lead button';
     const controls = await page.evaluateHandle(() => {
       const panel = document.querySelector('#lot-panel');
+      // Closed details may retain layout boxes for their links and inputs even
+      // though hit testing excludes them. Exercise the fully expanded inspector.
+      for (const disclosure of panel.querySelectorAll('details')) disclosure.open = true;
       const pending = new Set([...panel.querySelectorAll('summary, a, button, input[type=range], select')]
         .filter(el => el.getClientRects().length && !el.disabled));
       const inspect = () => {

@@ -9,6 +9,22 @@ const sharp = require('sharp');
 const { screenshot, cache, readLot, realGpu, viewports, launch, setup, visit, load } = require('./browser.cjs');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function startLeg(page, cdp, config, waitForBaseline) {
+  // The first screencast frame can arrive after the input on a slow compositor.
+  const baseline = waitForBaseline && new Promise(resolve => cdp.once('Page.screencastFrame', resolve));
+  await cdp.send('Page.startScreencast', config);
+  if (baseline) {
+    await page.evaluate(() => window.__lot.stage.invalidate());
+    let timeout;
+    try {
+      await Promise.race([baseline, new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('The initial surface was never composited')), 10000);
+      })]);
+    } finally { clearTimeout(timeout); }
+  }
+  await page.evaluate(() => { window.__frameTimes.length = 0; });
+}
+
 async function sweep(page, selector, fractions) {
   const input = page.locator(selector);
   const values = await input.evaluate((el, f) => f.map(t => Number(el.min) + t * (el.max - el.min)), fractions);
@@ -75,16 +91,25 @@ const scenarios = {
   },
   rotate: page => sweep(page, '#lot-angle', [0.04, 0.08, 0.12, 0.16, 0.2]),
   resize: page => sweep(page, '#lot-size', [0.5, 0.6, 0.7, 0.8, 0.7, 0.6, 0.5]),
-  garage: async page => {
+  garage: async (page, checkpoint) => {
     await page.evaluate(() => window.__lot.set('conversion', true));
     await pause(850);
     assert.equal(await page.evaluate(() => window.__lot.state.type), 'conversion');
+    await checkpoint('toGarage', 'toDetached');
     await page.evaluate(() => window.__lot.set('conversion', false));
+    assert.equal(await page.evaluate(() => window.__lot.state.type), 'detached');
   },
-  view: async page => {
-    await page.evaluate(() => window.__lot.view('top'));
-    await pause(850);
-    await page.evaluate(() => window.__lot.view('orbit'));
+  view: async (page, checkpoint) => {
+    const orbitAngle = await page.evaluate(() => window.__lot.stage.controls.getPolarAngle());
+    assert(orbitAngle > 0.1, 'Camera begins in orbit');
+    async function reach(name, angle) {
+      await page.evaluate(name => window.__lot.view(name), name);
+      await page.waitForFunction(angle =>
+        Math.abs(window.__lot.stage.controls.getPolarAngle() - angle) < 0.0001, angle);
+    }
+    await reach('top', 0);
+    await checkpoint('toTop', 'toOrbit');
+    await reach('orbit', orbitAngle);
   },
   sun: page => sweep(page, '#lot-time', [0.2, 0.32, 0.45, 0.6, 0.77, 0.9]),
 };
@@ -120,14 +145,19 @@ async function analyze(frames, canvas, viewport, dir) {
       .resize(128, 80, { fit: 'fill' }).grayscale().raw().toBuffer());
   }
   const delta = gray.slice(1).map((img, i) => difference(gray[i], img));
-  const flicker = [], blank = [], cuts = [];
+  const flicker = [], blank = [], black = [], cuts = [];
+  let maximumDarkCoverage = 0;
   gray.forEach((img, i) => {
-    if (Math.max(...img) - Math.min(...img) < 6) blank.push(i);
+    // A few light DOM labels can sit over an otherwise black, unpainted WebGL surface.
+    const darkCoverage = img.reduce((count, luminance) => count + Number(luminance < 19), 0) / img.length;
+    maximumDarkCoverage = Math.max(maximumDarkCoverage, darkCoverage);
+    if (darkCoverage >= .95) black.push(i);
+    if (darkCoverage >= .95 || Math.max(...img) - Math.min(...img) < 6) blank.push(i);
     if (i && delta[i - 1] > 25) cuts.push(i);
     if (i && i + 1 < gray.length && delta[i - 1] > 6 && delta[i] > 6 &&
       difference(gray[i - 1], gray[i + 1]) < 0.35 * Math.min(delta[i - 1], delta[i])) flicker.push(i);
   });
-  return { frames: gray.length, flicker, blank, cuts: realGpu ? cuts : null };
+  return { frames: gray.length, flicker, blank, black, maximumDarkCoverage, cuts: realGpu ? cuts : null };
 }
 
 async function run(browser, size) {
@@ -176,32 +206,45 @@ async function run(browser, size) {
         await screenshot(page, path.join(settled, name + '.png'));
       }
       capture = [];
-      await cdp.send('Page.startScreencast', screencast);
-      await page.evaluate(() => { window.__frameTimes.length = 0; });
-      await action(page);
-      const inputFrames = realGpu ? await page.evaluate(() => window.__frameTimes.slice()) : [];
-      await pause(1000);
-      // Wait for the GPU command queue before reading the final composited frame.
-      await page.evaluate(() => {
-        window.__lot.stage.renderer.getContext().finish();
-        window.__lot.stage.invalidate();
-        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      });
-      await pause(350);
-      await cdp.send('Page.stopScreencast');
+      await startLeg(page, cdp, screencast, name === 'view' || name === 'garage');
+      const timings = [];
+      const readInputTimings = async () => {
+        if (!realGpu) return;
+        timings.push(...await page.evaluate(() => window.__frameTimes.slice(1).map((t, i) => t - window.__frameTimes[i])));
+      };
       const frames = capture;
-      capture = null;
-      // Screencast backpressure can drop the last presentation on software GL.
-      // Read that final surface directly, so rollback and other settled states are measured.
-      const last = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85, fromSurface: true });
-      frames.push(Buffer.from(last.data, 'base64'));
+      async function finishLeg() {
+        await page.evaluate(async () => {
+          const stage = window.__lot.stage;
+          stage.invalidate();
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          stage.renderer.getContext().finish();
+        });
+        await pause(350);
+        await cdp.send('Page.stopScreencast');
+        capture = null;
+        // Backpressure can drop a settled presentation. Read the actual final surface.
+        const last = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85, fromSurface: true });
+        frames.push(Buffer.from(last.data, 'base64'));
+      }
+      let legs;
+      await action(page, async (outbound, inbound) => {
+        await readInputTimings();
+        await finishLeg();
+        legs = { outbound, inbound, firstCount: frames.length };
+        capture = frames;
+        await startLeg(page, cdp, screencast, true);
+      });
+      await readInputTimings();
+      await pause(1000);
+      await finishLeg();
       const canvas = await page.locator('#lot-adu').boundingBox();
       const row = await analyze(frames, canvas, viewport, path.join(out, name));
+      if (legs) row.legs = { [legs.outbound]: legs.firstCount, [legs.inbound]: frames.length - legs.firstCount };
       if (realGpu) {
-        const timing = inputFrames.slice(1).map((t, i) => t - inputFrames[i]);
-        timing.sort((a, b) => a - b);
-        row.long = timing.filter(ms => ms > 50).length;
-        row.medianFps = 1000 / timing[Math.floor(timing.length / 2)];
+        timings.sort((a, b) => a - b);
+        row.long = timings.filter(ms => ms > 50).length;
+        row.medianFps = 1000 / timings[Math.floor(timings.length / 2)];
       }
       report.push({ name, ...row });
       console.log(size, name, JSON.stringify(row));
@@ -214,6 +257,7 @@ async function run(browser, size) {
     assert.deepEqual(errors, []);
     for (const row of report) {
       assert(row.frames >= 3 && !row.flicker.length && !row.blank.length, row.name);
+      if (row.legs) assert(Object.values(row.legs).every(count => count >= 3), row.name + ' must sample each direction');
       if (realGpu) {
         assert(!row.cuts.length && (row.name === 'arrival' || !row.long), row.name);
         if (['orbit', 'drag-limit'].includes(row.name)) assert(row.medianFps >= 58, row.name + ' median fps below target');
