@@ -1,8 +1,8 @@
 /** A tabletop-scale fit is a polygon test in US feet. Height and permitting are separate questions. */
 import { DEFAULT_STATE, SQFT_STEP, TYPES } from '../studio/data';
 import { solve } from '../studio/layout';
-import type { LotData, Point } from './data';
-import { centerOf, classifyEdges, closestPoint, distance, dot, ringArea, segments } from './edges';
+import { buildingArea, type LotData, type Point } from './data';
+import { centerOf, classifyEdges, closestPoint, distance, dot, segments } from './edges';
 
 export interface Pose { x: number; y: number; rotation: number }
 export interface Dims { width: number; depth: number }
@@ -37,10 +37,18 @@ function intersectBounds(a: Bounds, b: Bounds): boolean {
 export function prepareSite(data: LotData) {
   const ring = data.lot.rings[0], box = bounds(ring), edges = classifyEdges(data);
   const buildings = data.buildings.filter(b => intersectBounds(bounds(b.ring),box));
-  const own = buildings.filter(b => b.onLot).sort((a,b) => ringArea(b.ring)-ringArea(a.ring));
+  const own = buildings.filter(b => b.onLot).sort((a,b) => buildingArea(b)-buildingArea(a));
   const house: Building | null = own[0] ?? null;
-  const garages = own.slice(1).filter(b => ringArea(b.ring) >= 200 && ringArea(b.ring) <= 700);
-  const obstacles = buildings.map(b => ({ ring:b.ring, box:bounds(b.ring), edges:segments(b.ring) }));
+  const garages = own.slice(1).filter(b => {
+    const area = buildingArea(b);
+    // The recorded centroid can be on this lot even when a wall extends onto its neighbor.
+    return area >= 200 && area <= 700 && lotContains({data,ring,edges}, b.ring, segments(b.ring));
+  });
+  const obstacles = buildings.map(b => {
+    const courts = (b.holes ?? []).map(ring => ({ring, edges:segments(ring)}));
+    return { ring:b.ring, box:bounds(b.ring), courts, edges:[...segments(b.ring), ...courts.flatMap(c=>c.edges)] };
+  });
+  const houseShape = obstacles.find(o => o.ring === house?.ring);
   const frontage = edges.filter(e => e.kind === 'front');
   const front = frontage.reduce<Point>((sum,e) => {
     const length = distance(e.a,e.b);
@@ -52,9 +60,9 @@ export function prepareSite(data: LotData) {
   // against the house. Front-yard placement always carries a city-specific advisory.
   const streetDepth = Math.min(...ring.map(p=>dot(p,insideDirection)));
   const frontYardCenter = house ? (streetDepth+Math.min(...house.ring.map(p=>dot(p,insideDirection))))/2 : null;
-  return { data, ring, box, edges, obstacles, house, garages, insideDirection, frontYardCenter,
+  return { data, ring, box, edges, obstacles, house, houseShape, garages, insideDirection, frontYardCenter,
     houseDepth:house ? dot(centerOf(house.ring),insideDirection) : null,
-    openArea:data.lot.area-own.reduce((area,b) => area+ringArea(b.ring),0) };
+    openArea:data.lot.area-own.reduce((area,b) => area+buildingArea(b),0) };
 }
 export type Site = ReturnType<typeof prepareSite>;
 
@@ -97,16 +105,23 @@ function nearest(sides:[Point,Point][], a: Point, b: Point, kind:Kind): Dimensio
   return {kind,feet,from,to};
 }
 
-function lotContains(site:Site, rect:Point[], sides:[Point,Point][]) {
+function lotContains(site:{data:LotData;ring:Point[];edges:ReturnType<typeof classifyEdges>}, rect:Point[], sides:[Point,Point][]) {
   if (!rect.every(p => inside(p,site.ring) || site.edges.some(e => distance(p,closestPoint(p,e.a,e.b)) < EPS))) return false;
   if (site.edges.some(e=>sides.some(([a,b])=>crosses(a,b,e.a,e.b)))) return false;
   // Treat interior rings conservatively as unavailable space.
   return site.data.lot.rings.slice(1).every(ring => !overlaps(rect,sides,ring,segments(ring)));
 }
 
+function overlapsBuilding(rect:Point[], sides:[Point,Point][], obstacle:Site['obstacles'][number]) {
+  if (!overlaps(rect,sides,obstacle.ring,obstacle.edges)) return false;
+  return !obstacle.courts.some(court =>
+    rect.every(p => inside(p,court.ring) || court.edges.some(([a,b])=>distance(p,closestPoint(p,a,b))<EPS)) &&
+    !court.edges.some(([a,b])=>sides.some(([p,q])=>crosses(a,b,p,q))));
+}
+
 function collides(site:Site, rect:Point[], sides:[Point,Point][]) {
   const box = bounds(rect);
-  return site.obstacles.some(o=>intersectBounds(box,o.box) && overlaps(rect,sides,o.ring,o.edges));
+  return site.obstacles.some(o=>intersectBounds(box,o.box) && overlapsBuilding(rect,sides,o));
 }
 
 function measurePlan(site: Site, rect: Point[], sides: [Point,Point][]) {
@@ -116,9 +131,9 @@ function measurePlan(site: Site, rect: Point[], sides: [Point,Point][]) {
     if (!measurements[kind] || d.feet < measurements[kind]!.feet) measurements[kind] = d;
   }
   for (const e of site.edges) if (e.kind !== 'front') measure(e.kind,e.a,e.b);
-  if (site.house) {
-    for (const [a,b] of segments(site.house.ring)) measure('house',a,b);
-    if (measurements.house && overlaps(rect,sides,site.house.ring,segments(site.house.ring))) {
+  if (site.houseShape) {
+    for (const [a,b] of site.houseShape.edges) measure('house',a,b);
+    if (measurements.house && overlapsBuilding(rect,sides,site.houseShape)) {
       measurements.house.feet = 0;
       measurements.house.to = measurements.house.from;
     }
@@ -262,5 +277,5 @@ export function conversionPlan(site: Site, building = site.garages[0]) {
   }
   const verdict:Verdict = {fits:true, reason:'', frontYard:false, yardLeft:Math.max(0,Math.round(site.openArea)),
     ...measurePlan(site,building.ring,sides)};
-  return {pose,width,depth,verdict};
+  return {pose,width,depth,area:buildingArea(building),verdict};
 }

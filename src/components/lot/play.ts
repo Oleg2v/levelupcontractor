@@ -2,7 +2,6 @@
 import { TYPES, SQFT_STEP } from '../studio/data';
 import { RULES } from '../studio/rules';
 import { residential, type LotData } from './data';
-import { ringArea } from './edges';
 import { prepareSite, evaluateFit, footprint, rectRing, autoPlace, conversionPlan, type Pose, type Verdict } from './fit';
 import { daylightSun } from './sun';
 import type { LotStage } from './scene/stage';
@@ -12,7 +11,11 @@ import { panelMarkup } from './play-panel';
 
 const rad = Math.PI/180;
 const clamp = (v:number,min:number,max:number) => Math.max(min,Math.min(max,v));
-const signed = (v:number) => ((v + 180) % 360 + 360) % 360 - 180;
+const signed = (v:number) => {
+  const angle = ((v + 180) % 360 + 360) % 360 - 180;
+  // Preserve the upper endpoint when a native range input reaches +180°.
+  return angle === -180 && v > 0 ? 180 : angle;
+};
 const ease = (t:number) => t >= 1 ? 1 : 1-Math.pow(2,-10*t);
 const fmtTime = new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'});
 const format = new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
@@ -161,7 +164,7 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     if (enable) {
       detached={pose:{...pose},size,stories,beds};
       const p=conversionPlan(site,garage);
-      pose=p.pose;dims={width:p.width,depth:p.depth};size=Math.round(ringArea(garage.ring));stories=1;fit=p.verdict;
+      pose=p.pose;dims={width:p.width,depth:p.depth};size=Math.round(p.area);stories=1;fit=p.verdict;
       stage.selectBuilding(data.buildings.indexOf(garage));
     } else if (detached) {
       ({size,stories,beds}=detached);dims=footprint(size,stories,beds);pose=detached.pose;
@@ -180,7 +183,18 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
       if (key==='beds' || key==='bedrooms') {beds=clamp(Math.round(n),0,3);refresh();}
       return;
     }
-    if (key==='rotation') {positionTween=null;place(pose.x,pose.y,n);announce();return;}
+    if (key==='rotation') {
+      positionTween=null;
+      place(pose.x,pose.y,n);
+      if (initialized) {
+        // An explicit turn supersedes a pending move, but the panel can still
+        // offer a fitting position for the current footprint.
+        applyCandidate=false;
+        if (!fit.fits && !candidate) search(false,180);
+      }
+      announce();
+      return;
+    }
     if (key==='size' || key==='sqft') size=clamp(Math.round(n/SQFT_STEP)*SQFT_STEP,spec.min,spec.max);
     else if (key==='stories') {stories=n>=2 ? 2 : 1;if(stories===2 && beds===0) beds=1;}
     else if (key==='beds' || key==='bedrooms') {beds=clamp(Math.round(n),0,3);if(!beds) stories=1;}

@@ -161,16 +161,20 @@ async function context(parcel: Feature, signal?: AbortSignal) {
     geometryType: 'esriGeometryEnvelope', spatialRel: 'esriSpatialRelIntersects', inSR: '2229' };
   const [lots, structures, streets, date, geographic] = await Promise.all([
     query(parcels, { ...env, outFields: 'AIN' }, signal), query(buildings, { ...env, outFields: 'HEIGHT,ELEV' }, signal),
-    query(roads, { ...env, outFields: 'Type' }, signal), sourceDate(signal),
+    query(roads, { ...env, outFields: 'Type' }, signal).catch(err => {
+      if (signal?.aborted) throw err;
+      return null;
+    }), sourceDate(signal),
     query(parcels, { where: "AIN='" + ain.replace(/\D/g, '') + "'", outFields: 'AIN', outSR: '4326', geometryPrecision: '9' }, signal).catch(err => {
       if (signal?.aborted) throw err;
       return [];
     }),
   ]);
-  const data = normalizeLot(parcel, lots, structures, streets, date);
+  const data = normalizeLot(parcel, lots, structures, streets ?? [], date);
   const ring = geographic[0]?.geometry.rings;
   if (ring && data.location) data.location = mapAnchor(data.lot.rings, ring, data.location);
-  lotCache.set(ain, data);
+  // Missing street linework need not hide the survey. Retry that layer on the next lookup.
+  if (streets !== null) lotCache.set(ain, data);
   return data;
 }
 export async function fetchLotByAin(ain: string, signal?: AbortSignal): Promise<LotData | null> {
@@ -203,7 +207,11 @@ export async function fetchLot(match: Match, signal?: AbortSignal): Promise<LotD
     }
   }
   const [under] = await query(parcels, at, signal);
-  const parcel = under ?? closest(await query(parcels, { ...near, distance: '60' }, signal), match);
+  // Only a street interpolation can offer a nearby parcel for homeowner confirmation.
+  // If a known address point falls in a map gap, its neighbor is not that address.
+  const parcel = under ?? (match.type === 'StreetAddress'
+    ? closest(await query(parcels, { ...near, distance: '60' }, signal), match)
+    : undefined);
   if (!parcel) return null;
   return { ...(await context(parcel, signal)), exact: match.type !== 'StreetAddress' };
 }

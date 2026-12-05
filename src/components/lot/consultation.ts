@@ -33,13 +33,52 @@ export function connectLead(data: LotData, stage: LotStage, play: ReturnType<typ
   void play.whenPlaced.then(() => {
     if (host.contains(consult)) consult.disabled = !play.state.ready;
   });
-  let dialog: HTMLDialogElement | undefined;
+  const canvas = stage.renderer.domElement;
+  const unavailable = document.createElement('p'), withoutPlan = document.createElement('a');
+  unavailable.setAttribute('role', 'status');
+  withoutPlan.href = '/contact-us/#contact';
+  withoutPlan.textContent = 'Request a consultation without a plan image';
+  const lost = () => stage.renderer.getContext().isContextLost();
+  function pauseCapture() {
+    if (!host.contains(consult)) return;
+    const focused = document.activeElement === consult;
+    consult.replaceWith(unavailable, withoutPlan);
+    unavailable.textContent = 'The 3D view was interrupted. Your plan will be available again when the view reconnects.';
+    if (focused) withoutPlan.focus({preventScroll:true});
+  }
+  function resumeCapture() {
+    requestAnimationFrame(() => {
+      if (!host.contains(unavailable) || lost()) return;
+      // Three has re-created its GPU resources. Draw this plan before advertising its picture.
+      stage.renderer.render(stage.scene, stage.camera);
+      if (lost()) return;
+      const focused = document.activeElement === withoutPlan;
+      unavailable.replaceWith(consult);
+      withoutPlan.remove();
+      consult.disabled = !play.state.ready;
+      if (focused) consult.focus({preventScroll:true});
+    });
+  }
+  canvas.addEventListener('webglcontextlost', pauseCapture);
+  canvas.addEventListener('webglcontextrestored', resumeCapture);
+  if (lost()) pauseCapture();
+  let activeDialog: HTMLDialogElement | undefined;
   consult.addEventListener('click', () => {
+    if (activeDialog?.open) return;
+    if (lost()) { pauseCapture(); return; }
+    // Native close events are queued. A fast reopen can precede the previous close handler.
+    activeDialog?.remove();
     play.settleForCapture();
     const plan = play.state;
-    const lead = buildLotLead(data, plan, snapshot(stage));
+    const preview = snapshot(stage);
+    if (lost()) { pauseCapture(); return; }
+    const lead = buildLotLead(data, plan, preview);
+    const trigger = document.activeElement;
+    const returnFocus = trigger instanceof HTMLElement &&
+      trigger.matches('.nav__cta, .menu__cta, .sticky-cta a, [data-menu-toggle]') ? trigger : consult;
     const template = document.querySelector<HTMLTemplateElement>('#lot-consultation')!;
-    dialog = template.content.querySelector('dialog')!.cloneNode(true) as HTMLDialogElement;
+    const dialog = template.content.querySelector('dialog')!.cloneNode(true) as HTMLDialogElement;
+    activeDialog = dialog;
     document.body.append(dialog);
     const card = dialog.querySelector<HTMLElement>('.cs-card')!;
     init(card);
@@ -48,13 +87,23 @@ export function connectLead(data: LotData, stage: LotStage, play: ReturnType<typ
     const caption = label + ' · ' + plan.size + ' sq ft ' + description;
     dialog.querySelector('img')!.src = lead.snapshot;
     dialog.querySelector('figcaption')!.textContent = caption;
-    dialog.querySelector('textarea')!.value = 'I’d like to discuss this plan for ' + label + ': a ' + plan.size + ' sq ft ' + description + '.';
+    dialog.querySelector('textarea')!.defaultValue = 'I’d like to discuss this plan for ' + label + ': a ' + plan.size + ' sq ft ' + description + '.';
     const attachment = document.createElement('input');
     attachment.type = 'hidden'; attachment.name = 'lot_plan'; attachment.value = JSON.stringify(lead);
     dialog.querySelector('form')!.append(attachment);
-    dialog.querySelector('.lot-close')!.addEventListener('click', () => dialog?.close());
-    dialog.addEventListener('close', () => { dialog?.remove(); dialog = undefined; consult.focus(); }, {once:true});
+    dialog.querySelector('.lot-close')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (activeDialog === dialog) {
+        activeDialog = undefined;
+        returnFocus.focus({preventScroll:true});
+      }
+    }, {once:true});
     dialog.showModal();
   });
-  return () => { dialog?.remove(); host.replaceChildren(); };
+  return () => {
+    canvas.removeEventListener('webglcontextlost', pauseCapture);
+    canvas.removeEventListener('webglcontextrestored', resumeCapture);
+    activeDialog?.remove(); activeDialog = undefined; host.replaceChildren();
+  };
 }

@@ -26,6 +26,8 @@ async function run(browser, size) {
   const shot = async name => { await screenshot(page, path.join(directory, name + '.png')); report.screens.push(name); };
   const f = readLot('typical'), field = page.getByRole('combobox');
   const heldAddress = deferred(), heldBuildings = deferred(), replacedBuildings = deferred(), flightBuildings = deferred();
+  const dismissedSuggestions = deferred(), staleGeocode = deferred();
+  let nearbyQueries = 0, roadQueries = 0;
   let scenario = '', countyCalls = 0, tileRequests = 0, lookupActive = true;
   const leakedRequests = [], unexpectedWrites = [];
   page.on('request', request => {
@@ -60,10 +62,12 @@ async function run(browser, size) {
     if (u.pathname.endsWith('/suggest')) {
       const term = u.searchParams.get('text');
       if (term === '151 Example Old') await heldAddress.promise;
+      if (scenario === 'dismiss') await dismissedSuggestions.promise;
       return route.fulfill({ json: { suggestions: scenario === 'no-match' ? [] : [{text: term, magicKey:'test'}] } });
     }
+    if (scenario === 'old-geocode') await staleGeocode.promise;
     return route.fulfill({ json: { candidates: scenario === 'no-match' ? [] : [
-      { address: anonAddress, score: 100, location: {x:-118.5,y:34.2}, attributes:{Addr_type:scenario === 'unknown-height' ? 'StreetAddress' : 'PointAddress'} },
+      { address: anonAddress, score: 100, location: {x:-118.5,y:34.2}, attributes:{Addr_type:['unknown-height','street-gap'].includes(scenario) ? 'StreetAddress' : 'PointAddress'} },
     ] } });
   });
   await page.route('https://services.arcgis.com/**', async route => {
@@ -74,6 +78,7 @@ async function run(browser, size) {
     if (!url.pathname.endsWith('/query')) return route.fulfill({json:{editingInfo:{dataLastEditDate:Date.UTC(2026,10,12)}}});
     assert(!q.get('outFields')?.includes('*'));
     if (url.pathname.includes('Building_Outlines')) {
+      if (scenario === 'buildings-down') return route.fulfill({json:{error:{message:'Footprints unavailable'}}});
       if (scenario === 'slow') await heldBuildings.promise;
       if (scenario === 'replace') await replacedBuildings.promise;
       if (scenario === 'flight') await flightBuildings.promise;
@@ -81,9 +86,18 @@ async function run(browser, size) {
         attributes: {HEIGHT:scenario === 'unknown-height' ? null : b.height, ELEV:null}, geometry:{rings:[b.ring]},
       })));
     }
-    if (url.pathname.includes('ROAD_LINES') || q.get('outSR') === '4326' || q.get('where')?.includes('SitusHouseNo')) return features([]);
+    if (url.pathname.includes('ROAD_LINES')) {
+      roadQueries++;
+      if (scenario === 'roads-down') return route.fulfill({json:{error:{message:'Road lines unavailable'}}});
+      return features([]);
+    }
+    if (q.get('outSR') === '4326' || q.get('where')?.includes('SitusHouseNo')) return features([]);
     if (q.get('outFields') === 'AIN') return features(f.neighbors.map((r,i) => ({attributes:{AIN:String(i+1000).padStart(10,'0')},geometry:{rings:[r]}})));
     if (scenario === 'no-parcel') return features([]);
+    if (scenario === 'point-gap' || scenario === 'street-gap') {
+      if (!q.has('distance')) return features([]);
+      nearbyQueries++;
+    }
     return features([{attributes:{ AIN:anonId, SitusFullAddress:anonAddress, TaxRateCity:'LOS ANGELES', SQFTmain1:f.lot.house.sqft, YearBuilt1:f.lot.house.yearBuilt,
       UseDescription:'Single',CENTER_X:0,CENTER_Y:0,CENTER_LAT:34.2,CENTER_LON:-118.5 },geometry:{rings:f.lot.rings}}]);
   });
@@ -122,6 +136,20 @@ async function run(browser, size) {
     await field.press('Escape'); assert.equal(await field.getAttribute('aria-expanded'),'false');
     passed('Aborted older suggestion cannot replace newer results; Escape closes combobox');
 
+    await visit('dismiss');
+    for (const method of ['Tab', 'Pointer']) {
+      const term = '450 Example ' + method;
+      const started = page.waitForRequest(req => new URL(req.url()).searchParams.get('text') === term);
+      await field.fill(term); await started;
+      if (method === 'Tab') await field.press('Tab');
+      else await page.getByRole('heading', {level:1}).click();
+      await page.waitForFunction(prefix => window.canceledLotQueries.some(q => q.endsWith('?' + prefix)), term);
+    }
+    dismissedSuggestions.resolve();
+    assert.equal(await field.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#lot-search').getAttribute('aria-busy'), null);
+    passed('Tab and outside click cancel pending suggestions and leave the list dismissed');
+
     await visit('down'); await field.fill('351 Example Down'); await status('unavailable');
     await shot('county-down');
     passed('Unavailable geocoder and assessor expose a recoverable help message');
@@ -129,6 +157,38 @@ async function run(browser, size) {
     await page.waitForFunction(() => document.querySelector('#lot-planner').dataset.mode === 'arrival' && /wasn’t found|unavailable/.test(document.querySelector('#lot-status').textContent));
     await visit('parcel-down'); await lookup(); await status('unavailable');
     passed('Missing parcel and failed parcel service both return to address entry');
+
+    await visit('point-gap'); await lookup(); await status('wasn’t found');
+    assert.equal(nearbyQueries,0);
+    assert(await page.locator('.lot-arrival').isVisible());
+    await visit('street-gap'); await lookup();
+    const confirm = page.getByRole('button',{name:'Yes, use this lot'});
+    await confirm.waitFor();
+    assert.equal(await page.locator('#lot-lead button:enabled').count(),0);
+    await confirm.click(); await ready();
+    assert.equal(nearbyQueries,1);
+    passed('An address point in a parcel gap never borrows the neighbor; a street interpolation requires confirmation');
+
+    await visit('roads-down'); await lookup(); await ready();
+    assert.equal(await page.locator('#lot-area').textContent(),'6,500');
+    const partialCount = roadQueries;
+    await page.getByRole('button',{name:'Change lot',exact:true}).click();
+    scenario = 'restored-roads';
+    await lookup(); await ready();
+    assert.equal(roadQueries,partialCount+1);
+    await visit('buildings-down'); await lookup(); await status('unavailable');
+    assert(await page.locator('.lot-arrival').isVisible());
+    passed('A road-layer outage preserves the surveyed model and retries on the next lookup; missing footprint data still offers manual entry');
+
+    await visit('old-geocode');
+    const geocoding = page.waitForRequest(r => r.url().includes('/findAddressCandidates'));
+    await lookup(); await geocoding;
+    await page.getByRole('button',{name:'Explore a sample lot'}).click();
+    await page.waitForFunction(() => window.canceledLotQueries.some(q=>q.includes('/findAddressCandidates')));
+    staleGeocode.resolve(); await ready();
+    assert.equal(await page.locator('#lot-title').textContent(),'Example parcel');
+    assert.equal(await page.locator('#lot-area').textContent(),'7,168');
+    passed('Selecting the sample while an address match is in flight keeps the sample parcel');
 
     await visit('replace');
     const inFlight = page.waitForRequest(r => r.url().includes('Building_Outlines'));
@@ -184,8 +244,7 @@ async function run(browser, size) {
     await shot('no-footprints');
     passed('Empty footprint survey keeps real lot facts, explains the gap, and omits garage conversion');
 
-    await visit('unknown-height'); await lookup(); await ready();
-    await page.getByRole('button',{name:'Yes, use this lot'}).click();
+    await visit('unknown-height'); await lookup(); await confirm.click(); await ready();
     assert.equal(await page.locator('.lot-confirm').count(),0);
     assert.equal(await page.locator('#lot-title').textContent(),anonAddress);
     assert.match(await page.locator('#lot-record-note').textContent(),/14 ft/);
@@ -238,7 +297,7 @@ async function run(browser, size) {
     assert.deepEqual(leakedRequests,[]);assert.deepEqual(unexpectedWrites,[]);assert.deepEqual(errors,[]);
     passed('Local consultation validation and demo success; matching PNG; zero sensitive URLs, analytics/storage traces or external writes');
   } finally {
-    heldAddress.resolve();heldBuildings.resolve();replacedBuildings.resolve();flightBuildings.resolve(); fs.writeFileSync(path.join(directory,'report.json'),JSON.stringify(report,null,2));await context.close();
+    heldAddress.resolve();dismissedSuggestions.resolve();staleGeocode.resolve();heldBuildings.resolve();replacedBuildings.resolve();flightBuildings.resolve(); fs.writeFileSync(path.join(directory,'report.json'),JSON.stringify(report,null,2));await context.close();
   }
 }
 

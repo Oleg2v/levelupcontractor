@@ -74,6 +74,11 @@ function signedArea(r: Ring) {
     return s + x * v - u * y;
   }, 0) / 2;
 }
+/** Courtyards are open ground in the County footprint, including on a converted accessory. */
+export function buildingArea(building: Pick<LotData['buildings'][number], 'ring' | 'holes'>) {
+  const courtyards = building.holes?.reduce((sum, ring) => sum + Math.abs(signedArea(ring)), 0) ?? 0;
+  return Math.abs(signedArea(building.ring)) - courtyards;
+}
 export function contains([x, y]: Point, r: Ring) {
   let inside = false;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
@@ -116,7 +121,7 @@ export function normalizeLot(parcel: Feature, lots: Feature[], structures: Featu
     });
   });
   const known = masses.filter(m => m.ground != null);
-  const main = known.filter(m => m.onLot).sort((p, q) => Math.abs(signedArea(q.ring)) - Math.abs(signedArea(p.ring)))[0];
+  const main = known.filter(m => m.onLot).sort((p, q) => buildingArea(q) - buildingArea(p))[0];
   const base = main?.ground ?? (known.length ? Math.min(...known.map(m => m.ground!)) : 0);
   const neighbors = lots.filter(f => String(f.attributes.AIN) !== String(a.AIN) && f.geometry.rings?.[0]?.length);
   return {

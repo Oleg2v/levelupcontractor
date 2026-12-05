@@ -28,7 +28,9 @@ export function initLookup(root: HTMLElement) {
       const consult = get<HTMLButtonElement>('#lot-lead button');
       if (!consult || root.dataset.mode !== 'model' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (link.closest('#menu')) document.querySelector<HTMLButtonElement>('[data-menu-toggle][aria-expanded="true"]')?.click();
+      const menuToggle = link.closest('#menu') && document.querySelector<HTMLButtonElement>('[data-menu-toggle][aria-expanded="true"]');
+      if (menuToggle) menuToggle.click();
+      (menuToggle || link).focus({preventScroll:true});
       consult.click();
     });
   });
@@ -37,6 +39,7 @@ export function initLookup(root: HTMLElement) {
   let request: AbortController | undefined;
   let timeout: number | undefined;
   let slow: number | undefined;
+  let waitingForSuggestions = false;
   let intentSent = false;
 
   function intent() {
@@ -67,12 +70,16 @@ export function initLookup(root: HTMLElement) {
   }
   function cancel() {
     window.clearTimeout(timeout);
-    window.clearTimeout(slow);
     request?.abort();
     request = undefined;
-    search.removeAttribute('aria-busy');
-    flightManual.hidden = true;
+    settled();
     close();
+  }
+  function dismissSuggestions() {
+    if (waitingForSuggestions) {
+      cancel();
+      status.textContent = '';
+    } else if (!list.hidden) close();
   }
   function mode(value: string) {
     root.dataset.mode = value;
@@ -103,6 +110,7 @@ export function initLookup(root: HTMLElement) {
     }, 6000);
   }
   function settled() {
+    waitingForSuggestions = false;
     clearTimeout(slow);
     search.removeAttribute('aria-busy');
     flightManual.hidden = true;
@@ -162,6 +170,7 @@ export function initLookup(root: HTMLElement) {
     if (term.length < 3) return;
     if (isVentura(term)) { status.textContent = NO_MATCH; return; }
     const signal = (request = new AbortController()).signal;
+    waitingForSuggestions = true;
     timeout = window.setTimeout(async () => {
       pending('Looking for matching addresses…');
       try {
@@ -206,7 +215,7 @@ export function initLookup(root: HTMLElement) {
   input.addEventListener('input', lookup);
   input.addEventListener('keydown', e => {
     if (e.key === 'Escape') { cancel(); status.textContent = ''; return; }
-    if (e.key === 'Tab') { close(); return; }
+    if (e.key === 'Tab') { dismissSuggestions(); return; }
     if (!options.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
     e.preventDefault();
     active = e.key === 'ArrowDown' ? (active + 1) % options.length : active <= 0 ? options.length - 1 : active - 1;
@@ -216,7 +225,7 @@ export function initLookup(root: HTMLElement) {
     list.scrollTop = Math.max(row.offsetTop + row.offsetHeight - list.clientHeight, Math.min(list.scrollTop, row.offsetTop));
   });
   document.addEventListener('pointerdown', e => {
-    if (e.target instanceof Node && !search.contains(e.target) && !list.hidden) close();
+    if (e.target instanceof Node && !search.contains(e.target)) dismissSuggestions();
   });
   function openModel(data: LotData) {
     get('#lot-title').textContent = data.manual ? 'Typical lot, not your records.' : data.address || 'Example parcel';

@@ -2,8 +2,8 @@
  * Building pads sit at ELEV − HEIGHT. Triangulating the land around these pads retains
  * their elevations, including where the surrounding street is many feet lower. */
 import * as T from 'three';
-import { contains, type LotData, type Pt, type Ring } from '../data';
-import { centerOf, classifyEdges, closestPoint, distance, ringArea } from '../edges';
+import { buildingArea, contains, type LotData, type Pt, type Ring } from '../data';
+import { centerOf, classifyEdges, closestPoint, distance } from '../edges';
 
 const color = (hex: string) => new T.Color(hex);
 const paper = color('#efebe2'), peach = color('#f2cbae');
@@ -59,7 +59,7 @@ function segment(buffer:number[], a:Pt,b:Pt,za:number,zb=za) {
 export function buildBlock(data:LotData, contactShadows:boolean) {
   const root=new T.Group();
   const outline=flat(data.lot.rings[0]);
-  const house=data.buildings.filter(b=>b.onLot).sort((a,b)=>Math.abs(ringArea(b.ring))-Math.abs(ringArea(a.ring)))[0];
+  const house=data.buildings.filter(b=>b.onLot).sort((a,b)=>buildingArea(b)-buildingArea(a))[0];
   const datum=house?.ground??0;
   const buildings=data.buildings.map((b,index)=>({
     ...b,index,ring:flat(b.ring),holes:(b.holes??[]).map(flat).filter(h=>h.length>=3),center:centerOf(b.ring),ground:(b.ground??datum)-datum,

@@ -152,6 +152,20 @@ body:has(#lot-planner) :is(.sticky-cta, .grain) { display: none; }
   .lot-workbench { --inspector-width: clamp(218px,34vw,310px); }
   #lot-panel { padding: .8rem .9rem; }
 }
+/* At high browser zoom a desktop can be both narrow and short. Give the
+   model and the controls a full column and let the document scroll between them. */
+@media (max-width: 520px) and (max-height: 360px) and (orientation: landscape) {
+  .lot-arrival {grid-template-columns: minmax(0,1fr);}
+  .lot-plate {min-height: 12rem;}
+  .lot-workbench {
+    --flight-right: 0px;
+    --flight-bottom: 0px;
+    grid-template: minmax(220px,65svh) auto / minmax(0,1fr);
+    height: auto;
+  }
+  #lot-panel {overflow: visible; border-left: 0; border-top: 1px solid var(--lot-line);}
+  #lot-planner :is(select,input,button,summary,a) {scroll-margin-block: calc(var(--nav-h) + 4px) 4px;}
+}
 @media (max-width: 359px) and (orientation: portrait) {
   .lot-entry h1, .lot-entry h2 { font-size: 2.8rem; }
 }

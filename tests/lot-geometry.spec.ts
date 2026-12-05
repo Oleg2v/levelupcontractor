@@ -89,3 +89,56 @@ test('interior voids and a concave indentation cannot hide between four valid co
   template.lot.rings=[[[-40,-40],[40,-40],[40,40],[3,40],[3,0],[-3,0],[-3,40],[-40,40]]];
   expect(evaluateFit(prepareSite(template),pose,dims).fits).toBe(false);
 });
+
+test('a recorded courtyard remains open, with distance measured to its inner walls', () => {
+  const data = fixture('typical');
+  const square = (half: number): [number, number][] => [[-half,-half],[half,-half],[half,half],[-half,half]];
+  data.lot.rings = [square(60)];
+  data.lot.area = 14400;
+  data.neighbors = [];
+  data.buildings = [{ ring:square(40), holes:[square(25).reverse()], onLot:true, height:14, ground:0 }];
+  const site = prepareSite(data);
+  const inside = evaluateFit(site, {x:0,y:0,rotation:0}, {width:24,depth:18});
+  expect(inside.fits).toBe(true);
+  expect(inside.clearances.house).toBeCloseTo(13);
+  expect(inside.yardLeft).toBe(14400 - (6400 - 2500) - 432);
+  for (const x of [18,31]) {
+    const crossing = evaluateFit(site, {x,y:0,rotation:0}, {width:24,depth:18});
+    expect(crossing.fits).toBe(false);
+    expect(crossing.clearances.house).toBe(0);
+  }
+  expect(autoPlace(site).verdict.fits).toBe(true);
+});
+
+test('garage qualification and size use only the roofed footprint', () => {
+  const data = fixture('typical');
+  const box = (x:number,y:number,w:number,h:number): [number, number][] => [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+  data.lot.rings = [box(-60,-60,120,120)];
+  data.lot.area = 14400;
+  data.neighbors = [];
+  const building = (ring:[number,number][], holes:[number,number][][]=[]) => ({
+    ring,holes,onLot:true,ground:0,height:14,
+  });
+  const house = building(box(-55,-55,30,30));
+  const garage = building(box(0,0,30,25),[box(5,5,15,10).reverse()]);
+  const small = building(box(35,0,15,15),[box(40,5,7,7).reverse()]);
+  data.buildings = [house,garage,small];
+  const site = prepareSite(data);
+  expect(site.garages).toEqual([garage]);
+  expect(conversionPlan(site).area).toBe(600);
+  expect(site.openArea).toBe(14400 - 900 - 600 - 176);
+});
+
+test('a footprint extending onto the neighboring parcel cannot be offered for conversion', () => {
+  const data = fixture('typical');
+  const box = (x:number,y:number,w:number,h:number): [number,number][] => [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+  data.lot.rings = [box(-50,-50,100,100)];
+  data.neighbors = [];
+  const house = {ring:box(-30,-35,35,35),onLot:true,height:16,ground:0};
+  const straddling = {ring:box(35,0,20,20),onLot:true,height:12,ground:0};
+  data.buildings = [house,straddling];
+  expect(prepareSite(data).garages).toHaveLength(0);
+  // A recorded wall may already stand directly on a boundary.
+  straddling.ring=box(30,0,20,20);
+  expect(prepareSite(data).garages).toHaveLength(1);
+});
