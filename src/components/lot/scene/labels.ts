@@ -67,6 +67,11 @@ export function annotations(host:HTMLElement, supportsBlur:boolean) {
     }
     marks.setAttribute('d',ink);
     const occupied:number[][]=[[0,height-66,120,height],[0,0,width,38]];
+    const handle=host.querySelector<HTMLElement>('[data-lot-rotate]:not([hidden])');
+    if(handle) {
+      const r=handle.getBoundingClientRect(),stage=host.getBoundingClientRect();
+      occupied.push([r.left-stage.left-3,r.top-stage.top-3,r.right-stage.left+3,r.bottom-stage.top+3]);
+    }
     let lead='';
     for(const r of records) {
       const p=project(...r.anchor.point,r.anchor.height);

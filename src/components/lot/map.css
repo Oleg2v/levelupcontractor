@@ -2,3 +2,8 @@
 .lot-confirm p {font-weight:600;}
 .lot-confirm span {font-size:.85rem;}
 .lot-confirm button {display:block; min-height:44px; text-decoration:underline; text-underline-offset:3px;}
+#lot-map {overflow:hidden;}
+.lot-map-print {position:absolute; left:0; top:0; max-width:none; pointer-events:none; transform-origin:0 0;}
+#lot-map canvas {transition:opacity .38s ease-out;}
+[data-mode='flight'] #lot-facts {visibility:hidden;}
+[data-mode='flight'] #lot-panel::before {content:'Reading the County site record…';font-size:.94rem;color:#54574e;}

@@ -25,7 +25,7 @@ export function mountPlanner(root: HTMLElement) {
     const {createStage} = await import('./scene/stage');
     if (signal.aborted) return;
     root.dataset.mode = flight ? 'flight' : 'model';
-    stage = await createStage(host, next);
+    stage = createStage(host, next);
     if (signal.aborted) return;
     data = next;
     if (flight && data.location) await flight.match(stage, data);
@@ -36,7 +36,6 @@ export function mountPlanner(root: HTMLElement) {
     if (signal.aborted) return;
     play = initPlay(stage, data);
     if (data.exact === false) confirmParcel(data, stage, signal);
-
   }
   async function load(next: LotData) {
     reset();
@@ -46,6 +45,7 @@ export function mountPlanner(root: HTMLElement) {
     }
   }
   function confirmParcel(current: LotData, currentStage: LotStage, signal: AbortSignal) {
+    currentStage.pulseParcel();
     const prompt = document.createElement('div');
     prompt.className = 'lot-confirm';
     prompt.innerHTML = '<p>Is this your lot?</p><span>Tap a neighboring lot to select it.</span><button type="button">Yes, use this lot</button>';
@@ -53,6 +53,7 @@ export function mountPlanner(root: HTMLElement) {
     const local = new AbortController();
     signal.addEventListener('abort', () => local.abort(), {once:true});
     prompt.querySelector('button')!.onclick = () => { local.abort(); prompt.remove(); };
+    let selection = 0;
     let start = [0,0];
     host.addEventListener('pointerdown', e => { start = [e.clientX,e.clientY]; }, {signal:local.signal});
     host.addEventListener('pointerup', async e => {
@@ -60,13 +61,20 @@ export function mountPlanner(root: HTMLElement) {
       const idx = currentStage.pickLot(e.clientX, e.clientY);
       const ain = current.neighborAins?.[idx];
       if (!ain) return;
+      const request = ++selection;
+      currentStage.focusParcel(idx);
       prompt.querySelector('span')!.textContent = 'Reading the selected lot…';
       try {
         const {fetchLotByAin} = await import('./county');
         const lot = await fetchLotByAin(ain, local.signal);
-        if (lot && !local.signal.aborted) await load({...lot,exact:true});
+        if (request !== selection || local.signal.aborted) return;
+        if (!lot) throw new Error('No parcel.');
+        await load({...lot,exact:true});
       } catch {
-        if (!local.signal.aborted) prompt.querySelector('span')!.textContent = 'This record could not be read. Tap to try again.';
+        if (!local.signal.aborted && request === selection) {
+          currentStage.view('orbit');
+          prompt.querySelector('span')!.textContent = 'This record could not be read. Tap to try again.';
+        }
       }
     }, {signal:local.signal});
   }
@@ -100,6 +108,6 @@ export function mountPlanner(root: HTMLElement) {
   if (new URLSearchParams(location.search).has('lot-debug')) {
     Object.assign(window, {__lot: {load, get stage(){return stage;}, get state(){return play?.state ?? {ready:false};},
       get data(){return data;}, place:(x:number,y:number,rotation:number) => play?.place(x,y,rotation),
-      set:(key:string,value:unknown) => play?.set(key,value), view:(v:'orbit'|'top') => stage?.view(v)}});
+      set:(key:string,value:unknown) => play?.set(key,value), view:(v:'orbit'|'top') => play?.view(v)}});
   }
 }

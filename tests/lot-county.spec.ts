@@ -57,3 +57,30 @@ test('manual study holds the entered footprint and omits County identity', () =>
   expect(permitAuthority('UNINCORPORATED')).toBe('Los Angeles County');
   expect(permitAuthority('')).toBe('Confirm on site');
 });
+
+test('when CAMS fails, assessor suggestions preserve the full typed street, city and ZIP', async () => {
+  const { suggest, geocode } = await import('../src/components/lot/county');
+  const original = globalThis.fetch;
+  let queries = 0;
+  globalThis.fetch = async url => {
+    const u = new URL(String(url));
+    if (u.host === 'geocode.gis.lacounty.gov') return new Response(null, { status: 403 });
+    queries++;
+    expect(u.searchParams.get('where')).toContain("SitusHouseNo='100'");
+    expect(u.searchParams.get('returnGeometry')).toBe('false');
+    return Response.json({ features: [{ attributes: { AIN: '1234567890', SitusFullAddress: '100 MODEL AVE BURBANK CA 91502', CENTER_LAT: 34.2, CENTER_LON: -118.4, CENTER_X: 6300000, CENTER_Y: 1800000 } }] });
+  };
+  try {
+    const [option] = await suggest('100 Model Avenue, Burbank');
+    expect(option.text).toEqual('100 MODEL AVE BURBANK CA 91502');
+    expect((await geocode(option.text, option.magicKey))?.ain).toBe('1234567890');
+    await suggest('100 Model Avenue, Burbank');
+    expect(queries).toBe(1);
+    expect(await suggest('100 Model Avenue, Oak Park')).toEqual([]);
+    expect(await geocode('100 Model Avenue Burbank CA 91377')).toBeNull();
+    expect(await geocode('100 Model Avenue Burbank CA 91502')).toMatchObject({ ain: '1234567890', type: 'Parcel' });
+    expect(await geocode('100 Mod')).toBeNull();
+  } finally {
+    globalThis.fetch = original;
+  }
+});

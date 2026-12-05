@@ -3,7 +3,7 @@
  * their elevations, including where the surrounding street is many feet lower. */
 import * as T from 'three';
 import type { LotData, Pt, Ring } from '../data';
-import { centerOf, classifyEdges, ringArea } from '../edges';
+import { centerOf, classifyEdges, closestPoint, distance, ringArea } from '../edges';
 
 const color = (hex: string) => new T.Color(hex);
 const paper = color('#efebe2'), peach = color('#f2cbae');
@@ -64,7 +64,7 @@ function segment(buffer:number[], a:Pt,b:Pt,za:number,zb=za) {
   buffer.push(...vertex(a,za),...vertex(b,zb));
 }
 
-export function buildBlock(data:LotData) {
+export function buildBlock(data:LotData, contactShadows:boolean) {
   const root=new T.Group();
   const outline=flat(data.lot.rings[0]);
   const house=data.buildings.filter(b=>b.onLot).sort((a,b)=>Math.abs(ringArea(b.ring))-Math.abs(ringArea(a.ring)))[0];
@@ -77,6 +77,7 @@ export function buildBlock(data:LotData) {
   const rings=[outline,...data.neighbors.map(flat)];
   const heights=new Map<Pt,number>();
   for (const b of buildings) for (const p of b.ring) heights.set(p,b.ground);
+  const lotEdges=classifyEdges(data);
   function ground(p:Pt) {
     const recorded=heights.get(p);
     if (recorded!==undefined) return recorded;
@@ -87,7 +88,12 @@ export function buildBlock(data:LotData) {
       const w=1/(d2*d2);
       sum+=w*b.ground; weight+=w;
     }
-    return sum/(weight||1);
+    // The selected pad is level right up to its boundary. Transition the interpolated
+    // hillside back into the shared plate edges, keeping the street mesh below the pad.
+    let boundaryDistance=Infinity;
+    for(const e of lotEdges) boundaryDistance=Math.min(boundaryDistance,distance(p,closestPoint(p,e.a,e.b)));
+    const blend=shown((boundaryDistance-12)/36);
+    return sum/(weight||1)*blend*blend*(3-2*blend);
   }
   const pads=new Faces(), focusPad=new Faces(), masses=new Faces();
   const neighborhoodInk:number[]=[], orangeInk:number[]=[], hatching:number[]=[];
@@ -113,6 +119,7 @@ export function buildBlock(data:LotData) {
   const initialColors=new Float32Array(selectedColors.array);
   const warmRatio=new T.Color(peach.r/paper.r,peach.g/paper.g,peach.b/paper.b);
   const buildingsInfo:{start:number;end:number;base:number;delay:number;index:number}[]=[];
+  const contactPositions:number[]=[],contactColors:number[]=[];
   const roofEdge:number[]=[], lineInfo:{start:number;end:number;base:number;delay:number}[]=[];
   for (const b of buildings) {
     const start=masses.positions.length/3, ls=roofEdge.length;
@@ -124,6 +131,19 @@ export function buildBlock(data:LotData) {
       masses.wall(a,c,z-.02,z-.02,roof,roof,color(wallInk));
       segment(roofEdge,a,c,roof+.025);
     }
+    // A small occlusion gradient at the foot of each wall seats the white paper
+    // mass on its plate even where it faces away from the sun.
+    if(contactShadows) {
+      const ccw=b.ring.reduce((sum,a,i)=>{const c=b.ring[(i+1)%b.ring.length];return sum+a[0]*c[1]-c[0]*a[1];},0)>0;
+      for(let i=0;i<b.ring.length;i++) {
+        const a=b.ring[i],c=b.ring[(i+1)%b.ring.length];
+        const dx=c[0]-a[0],dy=c[1]-a[1],scale=(ccw?1:-1)*1.35/(Math.hypot(dx,dy)||1);
+        const ao:Pt=[a[0]+dy*scale,a[1]-dx*scale],co:Pt=[c[0]+dy*scale,c[1]-dx*scale];
+        for(const [p,alpha] of [[a,.20],[ao,0],[co,0],[a,.20],[co,0],[c,.20]] as [Pt,number][]) {
+          contactPositions.push(...vertex(p,z+.025));contactColors.push(.055,.043,.035,alpha);
+        }
+      }
+    }
     const delay=Math.min(.48, Math.hypot(...b.center)*.002);
     buildingsInfo.push({start,end:masses.positions.length/3,base:z,delay,index:b.index});
     lineInfo.push({start:ls/3,end:roofEdge.length/3,base:z,delay});
@@ -133,7 +153,7 @@ export function buildBlock(data:LotData) {
   const roofLines=lineSegments(roofEdge,'#5e5649',.19);
   const outlines=lineSegments(neighborhoodInk,'#5e5749',.48);
   const selection=lineSegments(orangeInk,'#d2560b',1);
-  const edges=classifyEdges(data);
+  const edges=lotEdges;
   for (const e of edges) {
     if (e.kind==='front') continue;
     const [dx,dy]=[e.b[0]-e.a[0],e.b[1]-e.a[1]],length=Math.hypot(dx,dy);
@@ -146,6 +166,24 @@ export function buildBlock(data:LotData) {
       if(inside(...end,outline)) segment(hatching,point(s,0),end,.05);
     }
   }
+  if(contactShadows && contactPositions.length) {
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(contactPositions,3));
+    geometry.setAttribute('color',new T.Float32BufferAttribute(contactColors,4));
+    root.add(new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false})));
+  }
+  // A real-width strip survives WebGL's one-device-pixel line width on Retina phones.
+  const rimFaces=new Faces();
+  for(const edge of edges) {
+    const a=vertex(edge.a,.07),b=vertex(edge.b,.07),width=.33;
+    const c:XYZ=[b[0]+edge.inward[0]*width,.07,b[2]-edge.inward[1]*width];
+    const d:XYZ=[a[0]+edge.inward[0]*width,.07,a[2]-edge.inward[1]*width];
+    rimFaces.triangle(a,b,c,paper);rimFaces.triangle(a,c,d,paper);
+  }
+  const rimGeometry=new T.BufferGeometry();
+  rimGeometry.setAttribute('position',new T.Float32BufferAttribute(rimFaces.positions,3));
+  const rim=new T.Mesh(rimGeometry,new T.MeshBasicMaterial({color:'#de610c',side:T.DoubleSide,toneMapped:false}));
+  root.add(rim);
   const hatch=lineSegments(hatching,'#a4673a',.55);
   root.add(buildingsMesh, roofLines,outlines,selection,hatch);
   // A continuous street surface beneath the plates extends into the scene fog.
@@ -155,10 +193,10 @@ export function buildBlock(data:LotData) {
   const steep=Math.max(...buildings.map(b=>Math.abs(b.ground)),0)>14;
   for(let i=0;i<terrainPos.count;i++) {
     const p:Pt=[terrainPos.getX(i),-terrainPos.getZ(i)];
-    terrainPos.setY(i,ground(p)-(steep?9:2)-DECK);
+    terrainPos.setY(i,ground(p)-(steep?9:.12)-DECK);
   }
   terrain.computeVertexNormals();
-  const street=new T.Mesh(terrain,new T.MeshStandardMaterial({color:'#c7c2b8',roughness:1}));
+  const street=new T.Mesh(terrain,new T.MeshStandardMaterial({color:'#d4d0c8',roughness:1}));
   street.receiveShadow=true;root.add(street);
   const position=buildingsMesh.geometry.getAttribute('position'), roofPosition=roofLines.geometry.getAttribute('position');
   const source=new Float32Array(position.array), rawColors=new Float32Array(buildingsMesh.geometry.getAttribute('color').array);
@@ -176,6 +214,7 @@ export function buildBlock(data:LotData) {
     position.needsUpdate=roofPosition.needsUpdate=true;
     const draw=(line:T.LineSegments,progress:number)=>line.geometry.setDrawRange(0,2*Math.floor(line.geometry.getAttribute('position').count/2*shown(progress)));
     draw(outlines,time/.78);draw(selection,(time-.62)/.44);draw(hatch,(time-.94)/.48);
+    rimGeometry.setDrawRange(0,6*Math.floor(edges.length*shown((time-.62)/.44)));
     const warmth=shown((time-.7)/.55);
     for(let i=0;i<selectedColors.count;i++) selectedColors.setXYZ(i,
       initialColors[i*3]*(1+warmth*(warmRatio.r-1)),
@@ -183,15 +222,36 @@ export function buildBlock(data:LotData) {
       initialColors[i*3+2]*(1+warmth*(warmRatio.b-1)));
     selectedColors.needsUpdate=true;
   }
-  const tint=color('#bb895e');
-  let previous:number|null=null;
-  function selectBuilding(index:number|null) {
-    const colors=buildingsMesh.geometry.getAttribute('color');
-    for(const b of buildingsInfo) if(b.index===previous || b.index===index) {
-      const wood=b.index===index;
-      for(let i=b.start;i<b.end;i++) colors.setXYZ(i,rawColors[i*3]*(wood?tint.r:1),rawColors[i*3+1]*(wood?tint.g:1),rawColors[i*3+2]*(wood?tint.b:1));
-    }
-    colors.needsUpdate=true;previous=index;
+  function pulse(weight:number) {
+    rim.material.color.set('#de610c').lerp(new T.Color('#ff960f'),weight);
+    selected.material.emissive.set('#c58542');
+    selected.material.emissiveIntensity=weight*.32;
   }
-  return {root,reveal,selectBuilding,house,edges,buildings,buildingsMesh,buildingsInfo};
+  const tint=color('#bb895e');
+  const weights=new Map<number,number>();
+  let conversion:number|null=null,startTime=0;
+  function selectBuilding(index:number|null) {
+    conversion=index;startTime=performance.now();
+    if(index!==null && !weights.has(index)) weights.set(index,0);
+  }
+  function updateTint(now:number) {
+    if(!weights.size) return false;
+    let moving=false;
+    const colors=buildingsMesh.geometry.getAttribute('color');
+    for(const b of buildingsInfo) {
+      const current=weights.get(b.index);
+      if(current===undefined) continue;
+      const target=b.index===conversion?1:0;
+      if(current===target) continue;
+      const k=Math.min(1,Math.max(0,(now-startTime)/260));
+      const weight=current+(target-current)*k;
+      for(let i=b.start;i<b.end;i++) colors.setXYZ(i,rawColors[i*3]*(1+weight*(tint.r-1)),rawColors[i*3+1]*(1+weight*(tint.g-1)),rawColors[i*3+2]*(1+weight*(tint.b-1)));
+      colors.needsUpdate=true;
+      if(k<1) moving=true;
+      if(k===1 && target===0) weights.delete(b.index);
+      else weights.set(b.index,weight);
+    }
+    return moving;
+  }
+  return {root,reveal,selectBuilding,updateTint,pulse,house,edges,buildings,buildingsMesh,buildingsInfo};
 }

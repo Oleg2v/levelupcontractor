@@ -3,6 +3,7 @@ import { Map as ValleyMap, MercatorCoordinate, setWorkerUrl } from 'maplibre-gl'
 import worker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './map.css';
+import overview from '../../assets/lot/valley.webp?url';
 import { dayStyle } from './map-style';
 import type { Match } from './county';
 import type { LotData, Pt } from './data';
@@ -23,16 +24,35 @@ function mapPoint(point: Pt, anchor: MercatorCoordinate, scale: number, gamma: n
 
 export function fly(host: HTMLElement, match: Match, signal: AbortSignal) {
   if (reduced() || signal.aborted) return null;
+  // This georeferenced print of OpenFreeMap sits under the live tiles. Its bounds
+  // are projected on every move, so even a cold tile cache can start the flight immediately.
+  const print = new Image();
+  print.className = 'lot-map-print'; print.alt = ''; print.src = overview;
+  host.append(print);
   const map = new ValleyMap({
     container: host, style: dayStyle, center: [-118.47, 34.205], zoom: 10.2,
     pitch: 0, bearing: 0, interactive: false, attributionControl: {compact: true},
     canvasContextAttributes: {antialias: true},
   });
+  const canvas = map.getCanvas();
+  canvas.style.opacity = '0';
+  const positionPrint = () => {
+    const nw = map.project([-118.98,34.51]), se = map.project([-118.00,33.94]);
+    print.style.width = (se.x - nw.x) + 'px'; print.style.height = (se.y - nw.y) + 'px';
+    print.style.transform = 'translate3d(' + nw.x + 'px,' + nw.y + 'px,0)';
+  };
+  positionPrint();
+  map.on('move', positionPrint);
+  map.on('render', () => {
+    if (canvas.style.opacity !== '1' && map.isSourceLoaded('valley') && map.queryRenderedFeatures({layers:['roads','hills','water','footprints']}).length) {
+      canvas.style.opacity = '1';
+    }
+  });
   let disposed = false;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    map.remove();
+    map.remove(); print.remove();
     host.style.opacity = '';
     signal.removeEventListener('abort', dispose);
   };

@@ -45,6 +45,8 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
   let nearestSize:number|null=null, lastValid:Pose|null=null, top=false, draw={...dims,height:9.25};
   let positionTween:{from:Pose;to:Pose;start:number}|null=null;
   let shapeTween:{from:typeof draw;to:typeof draw;start:number}|null=null;
+  let resolvePlaced!:()=>void;
+  const whenPlaced=new Promise<void>(resolve=>{resolvePlaced=resolve;});
   let opacity=1, fade:{from:number; to:number; start:number}|null=null;
   let landing:number|null=null, tickTimer=0, searchTimer=0, searchId=0, initialized=false;
   let candidate: ReturnType<typeof autoPlace>|null=null;
@@ -193,21 +195,37 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     top=which==='top';stage.view(which);
     el('top').setAttribute('aria-pressed',String(top));el('top').textContent=top ? 'Orbit view' : 'Top view';
   }
+  function displayPose(p:Pose) {
+    adu.group.position.set(p.x,0,-p.y);
+    adu.group.rotation.y=p.rotation*rad;
+    stage.renderer.shadowMap.needsUpdate=true;
+    stage.invalidate();
+  }
+  function interruptReturn() {
+    if (!positionTween) return;
+    positionTween=null;
+    place(adu.group.position.x,-adu.group.position.z,adu.group.rotation.y/rad);
+  }
   function release(start:Pose) {
     if (fit.fits) {announce();return;}
     const to=lastValid ?? start;
-    positionTween={from:{...pose},to:{...to},start:performance.now()};
-    stage.invalidate();
+    const from={...pose};
+    // Commit the accepted drop immediately. Its display may still be gliding home when
+    // a form opens or a second gesture starts on a device rendering long frames.
+    positionTween={from,to:{...to},start:performance.now()};
+    place(to.x,to.y,to.rotation);
+    displayPose(from);
+    announce();
   }
   bindDrag(stage,site,adu.body,handle,{
     pose:()=>pose,dims:()=>dims,lastValid:()=>lastValid,available:()=>!converted && ready,
-    cancelTween:()=>{positionTween=null;},move:p=>place(p.x,p.y,p.rotation),release,
+    cancelTween:interruptReturn,move:p=>place(p.x,p.y,p.rotation),release,
     snap:()=>{handle.dataset.snap='true';clearTimeout(tickTimer);tickTimer=window.setTimeout(()=>delete handle.dataset.snap,180);},
   },signal);
   function keydown(e:KeyboardEvent) {
     if (converted || !ready || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','q','e','Q','E'].includes(e.key)) return;
     e.preventDefault();e.stopImmediatePropagation();
-    positionTween=null;
+    interruptReturn();
     const start={...pose},n=e.shiftKey ? 5 : 1;
     const dx=e.key==='ArrowLeft' ? -n : e.key==='ArrowRight' ? n : 0;
     const dy=e.key==='ArrowDown' ? -n : e.key==='ArrowUp' ? n : 0;
@@ -238,13 +256,16 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
       const t=clamp((now-landing)/(reduced ? 150 : 650),0,1);
       adu.elevation(reduced ? 0 : 30*(1-ease(t)));
       stage.renderer.shadowMap.needsUpdate=true;
-      if (t>=1) {ready=true;landing=null;refresh();announce();}
+      if (t>=1) {ready=true;landing=null;refresh();announce();resolvePlaced();}
       else stage.invalidate();
     }
     if (positionTween) {
       const {from,to,start}=positionTween, t=clamp((now-start)/(reduced ? 100 : 300),0,1), f=ease(t);
-      place(from.x+(to.x-from.x)*f,from.y+(to.y-from.y)*f,from.rotation+signed(to.rotation-from.rotation)*f);
-      if (t>=1) {positionTween=null;announce();}
+      const shown={x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,rotation:from.rotation+signed(to.rotation-from.rotation)*f};
+      displayPose(shown);
+      const measures=evaluateFit(site,shown,dims);
+      stage.setDimensions(measures.dimensions.map(d=>({from:d.from,to:d.to,label:`${d.kind[0].toUpperCase()+d.kind.slice(1)} · ${feet(d.feet)}`})));
+      if (t>=1) positionTween=null;
     }
     if (shapeTween) {
       const {from,to,start}=shapeTween,t=clamp((now-start)/360,0,1),f=ease(t);
@@ -255,16 +276,31 @@ export function initPlay(stage: LotStage,data: LotData,container = document.quer
     }
     handle.hidden=!ready || converted;
     if (!handle.hidden) {
-      const x=pose.x+Math.cos(pose.rotation*rad)*draw.width*.44, y=pose.y+Math.sin(pose.rotation*rad)*draw.width*.44;
+      const angle=adu.group.rotation.y;
+      const x=adu.group.position.x+Math.cos(angle)*draw.width*.44, y=-adu.group.position.z+Math.sin(angle)*draw.width*.44;
       const p=stage.project(x,y,draw.height+1.8);
       handle.style.transform=`translate3d(${p.x-22}px,${p.y-22}px,0)`;
     }
   });
+  /** A consultation thumbnail and its serialized state must describe the same instant. */
+  function settleForCapture() {
+    if (!ready || signal.aborted) return;
+    positionTween=null;shapeTween=null;fade=null;
+    opacity=converted ? 0 : 1;
+    adu.opacity(opacity);
+    if (!converted) {
+      draw={...dims,height:stories*9.25};
+      adu.shape(draw.width,draw.depth,draw.height);
+      adu.elevation(0);
+    }
+    refresh();
+    stage.root.updateMatrixWorld(true);
+  }
   shape(false);sun();refresh();search(true);
   return {get state() {return {type:converted ? 'conversion' as const : 'detached' as const,size,stories,beds,pose:{...pose},...dims,fit,nearestSize,time,ready};},
-    set,place:(x:number,y:number,r:number)=>{positionTween=null;place(x,y,r);announce();},view,
+    whenPlaced,settleForCapture,set,place:(x:number,y:number,r:number)=>{positionTween=null;place(x,y,r);announce();},view,
     dispose() {
-      abort.abort();off();worker?.terminate();clearTimeout(tickTimer);clearTimeout(searchTimer);
+      abort.abort();resolvePlaced();off();worker?.terminate();clearTimeout(tickTimer);clearTimeout(searchTimer);
       handle.remove();adu.dispose();container.replaceChildren();
     },
   };

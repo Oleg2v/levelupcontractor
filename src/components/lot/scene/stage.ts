@@ -21,7 +21,7 @@ export function createStage(host:HTMLElement,data:LotData) {
   const renderer=new T.WebGLRenderer({antialias:high,powerPreference:'high-performance',alpha:false});
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.02;
+  renderer.toneMappingExposure=1.16;
   renderer.shadowMap.enabled=high;
   renderer.shadowMap.type=T.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
@@ -38,7 +38,7 @@ export function createStage(host:HTMLElement,data:LotData) {
   controls.enableDamping=true;controls.dampingFactor=.14;controls.enablePan=false;
   controls.minPolarAngle=25*RAD;controls.maxPolarAngle=75*RAD;
   controls.rotateSpeed=.65;controls.zoomSpeed=.75;
-  const block=buildBlock(data), root=block.root;
+  const block=buildBlock(data,high), root=block.root;
   root.rotation.y=-.570*((data.location?.lon??-118.48)+118)*RAD;
   scene.add(root);
   const hemisphere=new T.HemisphereLight('#f5f7ff','#a79a89',1.52);
@@ -71,12 +71,21 @@ export function createStage(host:HTMLElement,data:LotData) {
   const front=block.edges.filter(e=>e.kind==='front').sort((a,b)=>distance(b.a,b.b)-distance(a.a,a.b))[0];
   const [nx,ny]=front?.inward??[0,1];
   // Looking slightly from the rear, across the frontage, keeps the proposed ADU legible.
-  const theta=Math.atan2(nx*.49+ny,-ny*.49+nx)+root.rotation.y;
+  let theta=Math.atan2(nx*.49+ny,-ny*.49+nx)+root.rotation.y, polar=52;
+  const relief=Math.max(0,...block.buildings.map(b=>b.ground))-Math.min(0,...block.buildings.map(b=>b.ground));
+  if(relief>45) {
+    // Approach from downhill so a tall neighboring terrace cannot hide the project.
+    const downhill=block.buildings.reduce((v,b)=>{
+      const weight=b.ground/(b.center[0]**2+b.center[1]**2+625);
+      v[0]-=b.center[0]*weight;v[1]-=b.center[1]*weight;return v;
+    },[0,0]);
+    theta=Math.atan2(downhill[0],-downhill[1])+root.rotation.y;polar=33;
+  }
   const fitPoints:T.Vector3[]=data.lot.rings[0].flatMap(([x,y])=>[new T.Vector3(x,0,-y),new T.Vector3(x,17,-y)]);
   for(const p of fitPoints) p.applyAxisAngle(new T.Vector3(0,1,0),root.rotation.y);
   const fitCamera=new T.PerspectiveCamera();
   function modelView(name:View) {
-    const angle=name==='top'?.00001:52*RAD;
+    const angle=name==='top'?.00001:polar*RAD;
     const orientation=name==='top'?0:theta;
     const look=name==='top'?new T.Vector3():orbitCenter.clone();
     const dir=new T.Vector3().setFromSphericalCoords(1,angle,orientation);
@@ -95,7 +104,7 @@ export function createStage(host:HTMLElement,data:LotData) {
     return {radius:hi,phi:angle,theta:orientation,look};
   }
   let tween:{start:number;duration:number;from:T.Spherical;to:T.Spherical;look:T.Vector3;end:T.Vector3}|null=null;
-  let mapLocked=false;
+  let mapLocked=false, pulseStart:number|null=null;
   function invalidate() { if(!disposed&&!frameId) frameId=requestAnimationFrame(render); }
   function refreshShadow(){ renderer.shadowMap.needsUpdate=true;invalidate(); }
   function view(name:View,immediate=false) {
@@ -111,6 +120,16 @@ export function createStage(host:HTMLElement,data:LotData) {
     tween={start:performance.now(),duration:immediate?0:(reduced?150:600),from,to,look:controls.target.clone(),end:d.look};
     if(immediate) updateTween(performance.now());invalidate();
   }
+  function focusParcel(index:number) {
+    const ring=data.neighbors[index];
+    if(!ring) return;
+    const center=centerOf(ring);
+    const end=new T.Vector3(center[0],0,-center[1]).applyMatrix4(root.matrixWorld);
+    const from=new T.Spherical().setFromVector3(target.copy(camera.position).sub(controls.target));
+    tween={start:performance.now(),duration:reduced?150:530,from,to:from.clone(),look:controls.target.clone(),end};
+    invalidate();
+  }
+  function pulseParcel() {pulseStart=performance.now();invalidate();}
   function updateTween(now:number) {
     if(!tween) return;
     const {from,to,look,end,duration,start}=tween;
@@ -188,6 +207,12 @@ export function createStage(host:HTMLElement,data:LotData) {
     if(!scene.fog) scene.fog=new T.Fog('#dcd9d2',1,600);
     const fog=scene.fog as T.Fog, d=camera.position.distanceTo(controls.target);
     fog.near=d+radius*.26;fog.far=d+radius*2.65;
+    if(pulseStart!==null) {
+      const t=Math.min(1,(now-pulseStart)/(reduced?150:800));
+      block.pulse(Math.sin(Math.PI*t));
+      if(t===1) pulseStart=null;else invalidate();
+    }
+    if(block.updateTint(now)) invalidate();
     renderer.render(scene,camera);
     if(intro||tween) invalidate();
   }
@@ -241,7 +266,7 @@ export function createStage(host:HTMLElement,data:LotData) {
     for(const m of mats)m.dispose();
     sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove();tip.remove();labels.layer.remove();
   }
-  return {host,scene,root,camera,renderer,controls,ready,dispose,project,unproject,pickLot,matchMap,
+  return {host,scene,root,camera,renderer,controls,ready,dispose,project,unproject,pickLot,matchMap,focusParcel,pulseParcel,
     view,interrupt,invalidate,setSun,
     setDimensions(d:Dimension[]){labels.setDimensions(d);invalidate();},
     selectBuilding(index:number|null){block.selectBuilding(index);invalidate();},

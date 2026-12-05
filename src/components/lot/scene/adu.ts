@@ -4,8 +4,8 @@ import { defaultState } from '../../studio/data';
 import { solve } from '../../studio/layout';
 import { openingsFor, type Opening } from '../../studio/openings';
 
-const cedar = ['#bd8863', '#c7946b', '#c89572', '#b98765', '#d09b72'];
-const graphite = '#454943';
+const cedar = ['#bf9472', '#c29977', '#bd9171', '#c09876', '#c39a79'];
+const graphite = '#515550';
 const scl = new T.Vector3();
 const anchor = new T.Vector3();
 const mat = new T.Matrix4();
@@ -100,7 +100,7 @@ export function createAdu() {
       const y = ridge - half * slope / 2 + 0.08;
       block(w + over * 2, 0.28, length, 0, y, sign * half / 2, graphite, sign * pitch);
       for (let x = -w / 2 + 1; x < w / 2; x += 2) {
-        block(.08, .08, length, x, y + .175, sign * half / 2, '#5b6058', sign * pitch);
+        block(.08, .08, length, x, y + .175, sign * half / 2, '#62675f', sign * pitch);
       }
     }
     for (const o of design.apertures) {
@@ -119,7 +119,7 @@ export function createAdu() {
         else block(width, ht, .12, at + along, y, outward, paint);
       };
       frame(o.w, height, .052, 0, '#4c483e');
-      frame(o.w - .38, height - .38, .125, 0, o.kind === 'door' ? '#634a36' : '#384e52');
+      frame(o.w - .38, height - .38, .125, 0, o.kind === 'door' ? '#634a36' : '#46595c');
       if (o.w >= 4) frame(.15, height - .2, .195, 0, '#393c36');
     }
     pieces.count = index;
