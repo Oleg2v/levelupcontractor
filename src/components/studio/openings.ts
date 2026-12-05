@@ -63,8 +63,11 @@ export function openingsFor(lay: FloorLayout, s: State, entry: Entry = 'none', s
     const span = b - a;
     if (s.opts.slider && span >= 6.5) o.push({ id: 'living-slider', side: 's', at: a + span / 2, w: openingWidth(span - 0.4, 8), sill: 0, h: 7, kind: 'slider' });
     else if (span >= 3.4) {
-      const n = span >= 12 ? 2 : 1;
-      for (let i = 0; i < n; i++) o.push({ id: `living-front-${n}-${i}`, side: 's', at: a + span * (i + 0.5) / n, w: openingWidth(span / n - 1, 4.5), sill: 2.5, h: 5, kind: 'window' });
+      // Extend the living room from its corner bay. Its first sash stays on the
+      // same jamb line when there is finally room for a second standard sash.
+      const primary = Math.min(span / 2, Math.max(3.75, span / 4));
+      o.push({ id: 'living-front-0', side: 's', at: a + primary, w: openingWidth(span - 1, 4.5), sill: 2.5, h: 5, kind: 'window' });
+      if (span >= 12) o.push({ id: 'living-front-1', side: 's', at: a + span * .75, w: 4.5, sill: 2.5, h: 5, kind: 'window' });
     }
     const { x0, base } = kitchenRun(lay);
     if (shared !== 'w') {
@@ -111,11 +114,16 @@ export function openingsGarage(W: number, D: number): Opening[] {
 
 export function openingsHouse(W: number, D: number, { door = true, skip = [] as Side[] } = {}): Opening[] {
   const o: Opening[] = [];
-  const n = Math.max(1, Math.floor(W / 9));
-  for (let i = 0; i < n; i++) {
-    const at = W * (i + 0.5) / n;
-    if (door && i === Math.floor(n / 2)) o.push({ id: 'house-entry', side: 's', at, w: 3, sill: 0, h: 7, kind: 'door' });
-    else o.push({ id: `house-front-${n}-${i}`, side: 's', at, w: 4, sill: 2.8, h: 4.6, kind: 'window' });
+  if (door) {
+    // The existing home's entry stays on its centerline as the attached footprint
+    // changes. Its two side bays used to renumber the door when width crossed 27 ft.
+    o.push({ id: 'house-entry', side: 's', at: W / 2, w: 3, sill: 0, h: 7, kind: 'door' });
+    if (W >= 16) for (const sign of [-1, 1]) {
+      o.push({ id: `house-front-${sign < 0 ? 'left' : 'right'}`, side: 's', at: W / 2 + sign * W / 3, w: 4, sill: 2.8, h: 4.6, kind: 'window' });
+    }
+  } else {
+    const n = Math.max(1, Math.floor(W / 9));
+    for (let i = 0; i < n; i++) o.push({ id: `house-front-${i}`, side: 's', at: W * (i + .5) / n, w: 4, sill: 2.8, h: 4.6, kind: 'window' });
   }
   for (const side of ['e', 'w'] as Side[]) if (!skip.includes(side)) o.push({ id: `house-${side}`, side, at: D / 2, w: 4, sill: 2.8, h: 4.6, kind: 'window' });
   return o;

@@ -19,6 +19,7 @@ import { LEGAL_NOTES, RULES } from './rules';
 import { kitchenOf, minArea, reuseFitEstimates, solve, type Solution } from './layout';
 import { levelsFor, type Level } from './openings';
 import { projectFor, type Project } from './site';
+import { SizeScrub } from './design-motion';
 import { LAYOUT_KEYS, SITE_KEYS, change, offLine, offNote, resize } from './state';
 import { maxHome, sb9Rules } from './sb9';
 import { roomLine, timeline, typeTitle } from './summary';
@@ -26,6 +27,7 @@ import { detailLines, extraLabel, finishLine, specLine } from './details';
 import { decode, encode } from './codec';
 import { fieldLabels, fieldShown, fitLine, sectionShown, sectionTitles, type FieldId, type SectionId } from './panel';
 import { esc, planSVG, sitePlanSVG, type Fit } from './plan';
+import { morphPlan } from './plan-motion';
 import type { Stage } from './scene/stage';
 
 type Scene = typeof import('./scene/full');
@@ -69,16 +71,16 @@ export function initStudio(root: HTMLElement) {
   let scene: Scene | null = null, stage: Stage | null = null;
   // The controls keep their ten-square-foot state, while the scene can follow a pointer
   // between those steps. A cancelled gesture goes back to the committed value.
-  let visualSqft: number | null = null;
+  const scrub = new SizeScrub();
   let is3d = true, turned = false;
   // (a link may carry rooms that no longer fit: settle it the way a change would)
   let firstNote = link.found ? change(s, 'sqft', s.sqft, sb9Rules) : '';
 
-  function compute() {
-    P = projectFor(s);
+  function compute(design = s) {
+    P = projectFor(design);
     if (P) { sol = null; levels = []; return; }
-    sol = solve(s);
-    levels = levelsFor(s, sol);
+    sol = solve(design);
+    levels = levelsFor(design, sol);
     if (level === null || !levels[level]) level = levels.findIndex((l) => l.kind === 'adu');
   }
 
@@ -120,6 +122,8 @@ export function initStudio(root: HTMLElement) {
 
   let raf = 0, need: 'none' | 'finish' | 'all' = 'none', checkRun = 0, urlT = 0;
   function update(what: 'finish' | 'all' = 'all', lightPanel = false) {
+    if (scrub.target !== null) what = 'all';
+    scrub.clear();
     checkRun++;
     compute();
     refreshPanel(lightPanel);
@@ -129,29 +133,39 @@ export function initStudio(root: HTMLElement) {
     window.clearTimeout(urlT);
     urlT = window.setTimeout(syncUrl, 400);
   }
-  function flush() {
+  function flush(now: number) {
     raf = 0;
     const what = need;
     need = 'none';
-    if (view === 'plan') renderPlan(!sizing());
+    const area = scrub.sample(now, reducedMotion());
+    let design = area === null || area === s.sqft ? s : { ...s, sqft: area };
+    if (area !== null) {
+      compute(design);
+      if (design !== s && s.type === 'sb9' && P && !P.ok) { design = s; compute(s); }
+      refreshRange();
+      refreshSummary();
+    }
+    if (view === 'plan') renderPlan(area === null);
     else if (stage && scene) {
       if (what === 'finish') stage.setFinish(s);
-      else build();
+      else build(design, area === null ? undefined : now);
+    }
+    if (area !== null) {
+      if (area !== scrub.target) { raf = requestAnimationFrame(flush); return; }
+      if (sizing()) return;
+      scrub.clear();
     }
     refreshViewer();
     placeIndicators(groups);
     if (!sizing()) checkOptions();
   }
-  function build() {
+  function build(design = s, frameTime?: number) {
     if (!stage || !scene) return;
     const v = view === 'in' ? 'inside' : 'outside';
     const { buildMulti, buildSingle, insideKit } = scene;
-    const fractional = visualSqft !== null && visualSqft !== s.sqft;
-    const design = fractional ? { ...s, sqft: visualSqft! } : s;
-    const project = fractional ? projectFor(design) : P;
-    const direct = visualSqft !== null;
-    if (project) stage.build(design, (b) => buildMulti(b, design, project, v, mlevel, insideKit), { direct });
-    else { const so = fractional ? solve(design) : sol!, lv = level || 0; stage.build(design, (b) => buildSingle(b, design, so, v, lv, insideKit), { direct }); }
+    const motion = { direct: frameTime !== undefined, frameTime };
+    if (P) { const project = P; stage.build(design, (b) => buildMulti(b, design, project, v, mlevel, insideKit), motion); }
+    else { const so = sol!, lv = level || 0; stage.build(design, (b) => buildSingle(b, design, so, v, lv, insideKit), motion); }
   }
 
   // ---- panel ----
@@ -198,11 +212,11 @@ export function initStudio(root: HTMLElement) {
 
   function refreshRange() {
     const t = TYPES[s.type];
-    range.min = String(t.min); range.max = String(t.max); range.value = String(visualSqft ?? s.sqft);
+    range.min = String(t.min); range.max = String(t.max); range.value = String(scrub.target ?? s.sqft);
     const m = minArea(s) || t.min;
     const mx = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
     const span = t.max - t.min;
-    rangeEl.style.setProperty('--cfg-p', (((visualSqft ?? s.sqft) - t.min) / span).toFixed(4));
+    rangeEl.style.setProperty('--cfg-p', (((scrub.target ?? s.sqft) - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--cfg-f', ((m - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--st-c', ((mx - t.min) / span).toFixed(4));
     rangeEl.toggleAttribute('data-floor', m > t.min);
@@ -280,6 +294,8 @@ export function initStudio(root: HTMLElement) {
   // more, at the right sizes.
   let planFit: Fit = { w: 0, h: 0 };
   let planDrawingFade: Animation | null = null;
+  let stopPlanMorph: (() => void) | undefined;
+  let lastPlanContent = '';
   function renderPlan(animate = false) {
     const previous = planEl.lastElementChild as HTMLElement | null;
     const previousBox = previous?.querySelector('.st-plan__svg')?.getBoundingClientRect();
@@ -303,15 +319,20 @@ export function initStudio(root: HTMLElement) {
       return `${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p>`;
     };
     const content = draw();
-    if (previous?.innerHTML === content) return;
+    if (previous && lastPlanContent === content) return;
+    lastPlanContent = content;
+    stopPlanMorph?.();
+    stopPlanMorph = undefined;
     // Freeze an interrupted blend where it is. Stacking the next sheet above it
     // preserves the visible composite, even when selections change in quick succession.
     if (planDrawingFade && previous) {
       previous.style.opacity = getComputedStyle(previous).opacity;
+      previous.style.clipPath = getComputedStyle(previous).clipPath;
       planDrawingFade.cancel(); planDrawingFade = null;
     }
     const paper = document.createElement('div');
     paper.className = 'st-plan__paper';
+    paper.dataset.drawing = [s.type, ptab, level || 0].join('-');
     paper.innerHTML = content;
     const blend = animate && !!previous && !planEl.hidden;
     if (blend) paper.style.opacity = '0';
@@ -320,11 +341,23 @@ export function initStudio(root: HTMLElement) {
     const box = paper.querySelector('.st-plan__svg')?.getBoundingClientRect();
     if (box && box.width && box.height && (Math.abs(box.width - planFit.w) > 1 || Math.abs(box.height - planFit.h) > 1)) {
       planFit = { w: box.width, h: box.height };
-      paper.innerHTML = draw();
+      lastPlanContent = draw();
+      paper.innerHTML = lastPlanContent;
     }
     if (blend) {
-      const a = planDrawingFade = paper.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: reducedMotion() ? 120 : 500, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards',
+      const oldFloor = previous.querySelector<SVGSVGElement>('svg[data-plan-floor]');
+      const newFloor = paper.querySelector<SVGSVGElement>('svg[data-plan-floor]');
+      const reduced = reducedMotion();
+      if (!reduced && oldFloor && newFloor && previous.dataset.drawing === paper.dataset.drawing && planEl.childElementCount === 2) {
+        stopPlanMorph = morphPlan(oldFloor, newFloor);
+        paper.style.removeProperty('opacity');
+        previous.remove();
+        return;
+      }
+      if (!reduced) paper.style.removeProperty('opacity');
+      const frames = reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+      const a = planDrawingFade = paper.animate(frames, {
+        duration: reduced ? 120 : 500, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards',
       });
       a.onfinish = () => {
         if (planDrawingFade !== a) return;
@@ -406,6 +439,7 @@ export function initStudio(root: HTMLElement) {
     avoidCache = null;
   }
   function setView(v: View) {
+    if (scrub.target !== null) { scrub.clear(); compute(); }
     if (v !== 'plan' && !is3d) v = 'plan';
     view = v;
     root.dataset.stView = v;
@@ -482,12 +516,11 @@ export function initStudio(root: HTMLElement) {
       const t = TYPES[s.type], lo = minArea(s) || t.min, hi = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
       const candidate = Math.max(lo, Math.min(hi, raw));
       // SB 9 can have disallowed bands inside the range; retain the legal state there.
-      visualSqft = s.type === 'sb9' && !sb9Rules.ok({ ...s, sqft: candidate }) ? s.sqft : candidate;
-    }
-    if (sizing() && previousSqft === s.sqft) {
-      // Several pointer coordinates may occupy one legal size step. Reuse its layout
-      // and summary while the model follows the precise footprint on the next frame.
-      refreshRange();
+      const target = s.type === 'sb9' && !sb9Rules.ok({ ...s, sqft: candidate }) ? s.sqft : candidate;
+      scrub.aim(target, previousSqft);
+      range.value = String(target);
+      rangeEl.style.setProperty('--cfg-p', String((target - t.min) / (t.max - t.min)));
+      checkRun++;
       need = 'all';
       if (!raf) raf = requestAnimationFrame(flush);
     } else update('all', true);
@@ -495,7 +528,11 @@ export function initStudio(root: HTMLElement) {
     rangeT = window.setTimeout(() => { announce(`${s.sqft} square feet`); checkOptions(); }, 500);
   };
   const sizing = sizeGesture(rangeEl, range, () => {
-    if (visualSqft !== null) { visualSqft = null; update('all', true); }
+    if (scrub.target === null) return;
+    scrub.aim(s.sqft, s.sqft);
+    if (!raf) raf = requestAnimationFrame(flush);
+    window.clearTimeout(urlT);
+    urlT = window.setTimeout(syncUrl, 400);
   });
   range.addEventListener('input', () => onSize(Number(range.value)));
   touchRange(rangeEl, range, (v) => onSize(v));

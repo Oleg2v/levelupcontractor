@@ -7,6 +7,28 @@ import { sb9Rules } from '../src/components/studio/sb9';
 import { maxHomeArea, projectSB9 } from '../src/components/studio/site';
 import { change, normalize } from '../src/components/studio/state';
 
+test('growing the default house keeps rooms on their side of the hall and moves their centers continuously', () => {
+  const design = defaultState();
+  const start = minArea(design)!;
+  let previous = solve({ ...design, sqft: start }).floors[0];
+  let largestStep = 0;
+  for (let sqft = start + 1; sqft <= 1200; sqft++) {
+    const { floors, ok } = solve({ ...design, sqft });
+    expect(ok).toBe(true);
+    for (const room of floors[0].rooms) {
+      const old = previous.rooms.find(r => r.name === room.name && r.kind === room.kind);
+      if (!old) continue;
+      expect(room.back).toBe(old.back);
+      largestStep = Math.max(largestStep, Math.hypot(
+        room.x - old.x + (room.w - old.w) / 2,
+        room.z - old.z + (room.d - old.d) / 2,
+      ));
+    }
+    previous = floors[0];
+  }
+  expect(largestStep).toBeLessThan(.05); // ft per one-square-foot input, including bedroom shape boundaries
+});
+
 test('minimum areas retain the full precision of each footprint limit', () => {
   const design = defaultState();
   Object.assign(design, { type: 'detached', beds: 0, baths: 1, kitchen: 'galley', laundry: 'closet' });

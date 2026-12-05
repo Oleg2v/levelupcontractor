@@ -90,6 +90,21 @@ const hardware = process.env.REAL_GPU === '1';
       }
       const dragged = await page.evaluate(() => window.sizeChanges.some(v => v.direct && v.sqft < window.sizeChanges[0].sqft - 80));
       assert.ok(dragged, 'dragging the thumb directly updates the footprint');
+      await page.waitForFunction(() => {
+        const end = window.sizeChanges.at(-1);
+        return end?.sqft === window.__studio.state.sqft && !window.__studio.stage.transition;
+      });
+      assert.equal(await page.evaluate(() => window.sizeChanges.at(-1).direct), true, 'release lands on the legal size without starting another half-second refit');
+      if (touch) {
+        const cdp = await page.context().newCDPSession(page);
+        const box = await page.locator('[data-st-range="sqft"] .cfg-range__thumb').boundingBox();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        await page.evaluate(() => { window.sizeChanges.length = 0; });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 2, y }] });
+        await page.waitForFunction(() => window.sizeChanges.some(s => s.direct), null, { timeout: 1500 });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      }
       console.log('PASS', touch ? 'touch track selection and thumb scrub' : 'mouse track selection and thumb scrub');
       await page.close();
     }

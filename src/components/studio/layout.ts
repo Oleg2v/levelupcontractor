@@ -44,7 +44,7 @@ const BED_SHAPES = [
   { deep: 1.5, lo: 1.5, long: 1.5 },
   { deep: 0, lo: 1.9, long: 1.75 },
 ] as const;
-type BedShape = (typeof BED_SHAPES)[number];
+type BedShape = { deep: number; lo: number; long: number };
 const ENCLOSED = new Set(['bed', 'bath', 'half', 'laundry', 'closet', 'wic']);
 
 export type RoomKind = 'bed' | 'bath' | 'half' | 'laundry' | 'closet' | 'wic' | 'hall';
@@ -70,6 +70,13 @@ export interface Room {
   doorSide?: Side;
   back?: Side;
 }
+
+/** A first bedroom or bath keeps its identity when adding another numbers its label. */
+export function roomKey(name: string, kind?: RoomKind): string {
+  if (kind === 'wic') return 'WIC';
+  if (name === 'Bath' || name === 'Bedroom') return name + ' 1';
+  return name;
+}
 /** One floor's program: the open-plan side and the rooms. */
 export interface FloorProgram {
   public: 'living' | 'loft';
@@ -93,6 +100,7 @@ export interface Door {
   room: Room;
 }
 export interface Wall {
+  key: string;
   axis: 'h' | 'v';
   c: number;
   a: number;
@@ -249,22 +257,40 @@ export function layoutFloor(fl: FloorProgram, W: number, D: number): FloorLayout
     const col = column(fl.front, D, fl.kitchen ? SZ.kdepth[fl.kitchen] : 0);
     return done(col ? make(col.rooms.map((r) => ({ ...r, x: W - col.cw })), col.cw, 0, 0, null, col.ok) : make([], 0, 0, 0, null, true));
   }
-  // Bedrooms along the back; some can move to the front side of the hall (a double-loaded
-  // hallway). Of the arrangements that fit, take the one with the shortest hall: with the
-  // bedrooms in their class's shape if the floor fits that way, else in deeper rows.
+  // Keep the bedroom row together while it fits. Minimizing the length of an already
+  // feasible hall used to send Bedroom 2, its furniture and its window across the entire
+  // house when the default footprint grew by just one square foot.
   const inShape = (shape: BedShape) => {
     let best: Rows | null = null;
     for (let move = 0; move < fl.beds.length; move++) {
       const r = rowsLayout(fl, W, D, move, shape);
-      const cost = (q: Rows) => (q.ok ? 0 : 1000) + q.Wpriv + (q.move ? 2 : 0);
-      if (!best || cost(r) < cost(best) - 0.01) best = r;
+      if (r.ok) {
+        const candidate = make(r.rooms, r.Wpriv, r.dB, r.dF, r.hall, true);
+        if (candidate.ok) return candidate;
+      }
+      if (!best || r.Wpriv < best.Wpriv) best = r;
     }
-    return make(best!.rooms, best!.Wpriv, best!.dB, best!.dF, best!.hall, best!.ok);
+    return make(best!.rooms, best!.Wpriv, best!.dB, best!.dF, best!.hall, false);
   };
   let lay: FloorLayout | null = null;
+  let tighter: BedShape | undefined;
   for (const shape of BED_SHAPES) {
     lay = inShape(shape);
-    if (lay.ok) break;
+    if (lay.ok) {
+      // Between two viable room proportions, use only as much extra depth as
+      // the floor needs. Jumping a whole size class moved every jamb at once.
+      if (tighter && shape.deep) {
+        let lower = tighter, upper: BedShape = shape;
+        for (let i = 0; i < 6; i++) {
+          const middle = { deep: (lower.deep + upper.deep) / 2, lo: (lower.lo + upper.lo) / 2, long: (lower.long + upper.long) / 2 };
+          const candidate = inShape(middle);
+          if (candidate.ok) { upper = middle; lay = candidate; }
+          else lower = middle;
+        }
+      }
+      break;
+    }
+    tighter = shape;
   }
   return done(lay!);
 }
@@ -314,7 +340,7 @@ function permutations<T>(a: T[]): T[][] {
   return a.flatMap((x, i) => permutations([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
 }
 
-interface Rows { rooms: Room[]; Wpriv: number; dB: number; dF: number; hall: Room; ok: boolean; move: number }
+interface Rows { rooms: Room[]; Wpriv: number; dB: number; dF: number; hall: Room; ok: boolean }
 /** A room in a row, before it has a place: its width, or the primary suite's bath + closet column. */
 type Slot = { kind: RoomKind | 'pcol'; name?: string; area?: number; primary?: boolean; w: number; max?: number; eD?: number };
 
@@ -406,7 +432,7 @@ function rowsLayout(fl: FloorProgram, W: number, D: number, move: number, shape:
   for (const r of front) { rooms.push({ ...room(r), x, z: dB + SZ.hall, d: dF, doorSide: 'n', back: 's' }); x += r.w; }
   const hall: Room = { kind: 'hall', name: 'Hall', x: W - Wpriv, z: dB, w: Wpriv, d: SZ.hall };
   if (!pubOk(Wpriv)) ok = false;
-  return { rooms, Wpriv, dB, dF, hall, ok, move };
+  return { rooms, Wpriv, dB, dF, hall, ok };
 }
 const room = (r: Slot) => ({ kind: r.kind as RoomKind, name: r.name!, area: r.area, primary: r.primary, w: r.w });
 
@@ -684,19 +710,20 @@ function doorsFor(lay: FloorLayout): Door[] {
 // Interior partition walls: room edges that are not on the outside wall,
 // merged, with door openings cut out.
 function wallsFor(lay: FloorLayout): Wall[] {
-  const lines = new Map<string, { axis: 'h' | 'v'; c: number; iv: [number, number][] }>();
-  const add = (axis: 'h' | 'v', c: number, a: number, b: number) => {
+  const lines = new Map<string, { key: string; axis: 'h' | 'v'; c: number; iv: [number, number][] }>();
+  const add = (key: string, axis: 'h' | 'v', c: number, a: number, b: number) => {
     const k = axis + ':' + c.toFixed(2);
-    if (!lines.has(k)) lines.set(k, { axis, c, iv: [] });
+    if (!lines.has(k)) lines.set(k, { key, axis, c, iv: [] });
     lines.get(k)!.iv.push([a, b]);
   };
   const near = (a: number, b: number) => Math.abs(a - b) < 0.05;
   for (const r of lay.rooms) {
     if (!ENCLOSED.has(r.kind)) continue;
-    if (!near(r.z, 0)) add('h', r.z, r.x, r.x + r.w);
-    if (!near(r.z + r.d, lay.D)) add('h', r.z + r.d, r.x, r.x + r.w);
-    if (!near(r.x, 0)) add('v', r.x, r.z, r.z + r.d);
-    if (!near(r.x + r.w, lay.W)) add('v', r.x + r.w, r.z, r.z + r.d);
+    const key = roomKey(r.name, r.kind);
+    if (!near(r.z, 0)) add(key + '-north', 'h', r.z, r.x, r.x + r.w);
+    if (!near(r.z + r.d, lay.D)) add(key + '-south', 'h', r.z + r.d, r.x, r.x + r.w);
+    if (!near(r.x, 0)) add(key + '-west', 'v', r.x, r.z, r.z + r.d);
+    if (!near(r.x + r.w, lay.W)) add(key + '-east', 'v', r.x + r.w, r.z, r.z + r.d);
   }
   const out: Wall[] = [];
   for (const L of lines.values()) {
@@ -717,7 +744,11 @@ function wallsFor(lay: FloorLayout): Wall[] {
       }
       segs = next;
     }
-    for (const [a, b] of segs) out.push({ axis: L.axis, c: L.c, a, b });
+    for (const [i, [a, b]] of segs.entries()) {
+      const left = lay.doors.find(d => d.axis === L.axis && near(d.c, L.c) && near(d.b, a));
+      const key = L.key + '-' + (left ? 'after-' + roomKey(left.room.name, left.room.kind) : 'span-' + i);
+      out.push({ key, axis: L.axis, c: L.c, a, b });
+    }
   }
   return out;
 }

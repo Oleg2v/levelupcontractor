@@ -7,7 +7,7 @@
  */
 import type { State } from '../data';
 import type { FloorLayout, Side, Solution } from '../layout';
-import { clamp } from '../layout';
+import { clamp, roomKey } from '../layout';
 import { FLOOR_H, SLAB, levelsFor, openingsFor, openingsGarage, openingsHouse, type Level, type Opening } from '../openings';
 import type { Bounds, Builder, DecorationKind } from './batch';
 import { bathUnit, doorStyle, type DoorStyle } from './materials';
@@ -133,15 +133,21 @@ export function aduLevel(c: Ctx, lv: Level, s: State, cut: boolean): void {
   }
   if (cut && c.kit) {
     b.part('interior', 'deform', () => {
-    // floor finish per room, partitions, furniture and the cut openings
-    b.box(0, y, 0, W, 0.04, D, 'floor', { cast: false });
-    for (const r of lay.rooms) if (r.kind === 'bath' || r.kind === 'half' || r.kind === 'laundry') b.box(r.x, y + 0.01, r.z, r.w, 0.04, r.d, 'bathFloor', { cast: false, unit: c.bathUnit });
-    const inn = ['wallIn', 'wallIn', 'cap', 'wallIn', 'wallIn', 'wallIn'], t = 0.35;
-    for (const w of lay.walls) {
-      if (w.axis === 'h') b.box(w.a, y, w.c - t / 2, w.b - w.a, h, t, inn);
-      else b.box(w.c - t / 2, y, w.a, t, h, w.b - w.a, inn);
-    }
-    c.kit!.level(c, lv, sOpen);
+      // floor finish per room, partitions, furniture and the cut openings
+      b.box(0, y, 0, W, 0.04, D, 'floor', { cast: false });
+      b.push(0, y, 0);
+      for (const r of lay.rooms) if (r.kind === 'bath' || r.kind === 'half' || r.kind === 'laundry') {
+        b.part('finish-' + roomKey(r.name, r.kind), 'deform', () => b.box(r.x, 0.01, r.z, r.w, 0.04, r.d, 'bathFloor', { cast: false, unit: c.bathUnit }));
+      }
+      const inn = ['wallIn', 'wallIn', 'cap', 'wallIn', 'wallIn', 'wallIn'], t = 0.35;
+      for (const w of lay.walls) {
+        b.part('partition-' + w.key, 'deform', () => {
+          if (w.axis === 'h') b.box(w.a, 0, w.c - t / 2, w.b - w.a, h, t, inn);
+          else b.box(w.c - t / 2, 0, w.a, t, h, w.b - w.a, inn);
+        });
+      }
+      b.pop();
+      c.kit!.level(c, lv, sOpen);
     });
   }
 }

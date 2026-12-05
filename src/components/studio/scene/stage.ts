@@ -9,6 +9,7 @@ import {
   SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import type { State } from '../data';
+import { designEase } from '../design-motion';
 import { Builder, type Bounds, type LabelKind, type Decoration, type Footprint } from './batch';
 import type { PhotoSky } from './photo-sky';
 import type { Garden } from './garden';
@@ -52,6 +53,7 @@ interface DesignMotion {
   start: number;
   duration: number;
   wideRefit: boolean;
+  dragging: boolean;
   tracks?: LabelTrack[];
   labelStart?: number;
   labelView?: { w: number; h: number; goal: CameraPose; avoid: Rect[] };
@@ -118,6 +120,7 @@ const SHIFTS = {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** Also expressed as cubic-bezier(1/3,1,2/3,1) for the plan and label transitions. */
 const easeOut = (fraction: number) => 1 - Math.pow(1 - fraction, 3);
+const designProgress = (fraction: number, dragging: boolean) => dragging ? easeOut(fraction) : designEase(fraction);
 const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const LAMPS = 2;
 
@@ -174,6 +177,7 @@ export class Stage {
   private dirty = false;
   private raf = 0;
   private last = 0;
+  private presentedAt = -1;
   private touched = false;
   private compiling = false;
   private contextLost = false;
@@ -466,9 +470,7 @@ export class Stage {
     const m = this.transition;
     if (!m) return false;
     const linear = clamp((now - m.start) / m.duration, 0, 1);
-    // A whole-lot zoom has much more screen travel than a material or roof change. Bring
-    // it gently up to speed before easing out, using the same clock for every moving part.
-    const t = m.wideRefit ? 1 - (1 - linear) ** 3 * (1 + 3 * linear) : easeOut(linear);
+    const t = designProgress(linear, m.dragging);
     m.progress = t;
     const c = this.cur, g = this.goal;
     c.theta = m.camera.theta + (g.theta - m.camera.theta) * t;
@@ -513,6 +515,7 @@ export class Stage {
     if (!moving) Object.assign(c, g);
     this.dirty = false;
     this.draw();
+    this.presentedAt = now;
     if (this.resumeLook && !this.transition && !this.lightMotion && !directFading) {
       const resume = this.resumeLook; this.resumeLook = null; resume();
     }
@@ -958,7 +961,7 @@ export class Stage {
         : this.retiring.get(tag)?.from ?? reveal?.from ?? this.labelOpacity(tag);
       const retiring = this.retiring.get(tag);
       const deadline = retiring ? clamp((retiring.until - m.start) / m.duration, 0, 1) : 1;
-      const stop = m.wideRefit ? 1 - (1 - deadline) ** 3 * (1 + 3 * deadline) : easeOut(deadline);
+      const stop = designProgress(deadline, m.dragging);
       const slot = slots.get(tag), dx1 = slot?.[0] ?? tag.dx, dy1 = slot?.[1] ?? tag.dy;
       return { tag, a: start ? tag.p.clone() : move?.from || tag.p, b: move?.to || tag.p,
         dx0: from ? tag.dx : dx1, dy0: from ? tag.dy : dy1, dx1, dy1,
@@ -1171,7 +1174,7 @@ export class Stage {
   }
 
   /** Replace the model. `compose` writes it into the Builder and says how to frame it. */
-  build(s: State, compose: (b: Builder) => Framing, options: { direct?: boolean } = {}): void {
+  build(s: State, compose: (b: Builder) => Framing, options: { direct?: boolean; frameTime?: number } = {}): void {
     const now = performance.now();
     const previousLight = this.captureLight();
     const light = this.lightMotion && { from: previousLight, remaining: Math.max(1, this.lightMotion.start + this.lightMotion.duration - now) };
@@ -1273,7 +1276,7 @@ export class Stage {
       // Repeated drag events share the original deadline even when preparing the new
       // geometry costs part of a frame. Otherwise the model can trail the pointer indefinitely.
       const duration = remaining ? Math.max(1, now + remaining - start) : wideRefit ? 650 : 500;
-      this.transition = { start, duration, wideRefit, progress: 0, camera: fromCamera, world: fromWorld, targetWorld, offset: fromOffset, targetOffset, labels: labelMotion, lamps: lampMotion, reveal };
+      this.transition = { start, duration, wideRefit, dragging: !!remaining, progress: 0, camera: fromCamera, world: fromWorld, targetWorld, offset: fromOffset, targetOffset, labels: labelMotion, lamps: lampMotion, reveal };
       if (this.w && this.h) this.camera.setViewOffset(this.w, this.h, ...fromOffset, this.w, this.h);
       this.garden?.update(0);
     } else {
@@ -1286,7 +1289,11 @@ export class Stage {
       this.built = true;
       this.warmFirst();
     }
-    this.request();
+    // The pointer already scheduled a display frame. An idle stage can show it now,
+    // without waiting another vsync or painting twice in a frame that already drew.
+    if (!first && direct && options.frameTime !== undefined && this.presentedAt !== options.frameTime && !this.raf
+      && this.visible && !this.compiling && !this.contextLost) this.frame(options.frameTime);
+    else this.request();
   }
 
   /** Numbers for the checks: what the renderer holds and how much it has drawn. */

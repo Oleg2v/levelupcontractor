@@ -10,7 +10,7 @@
  */
 import type { State } from './data';
 import { LEGAL_NOTES } from './rules-notes';
-import type { FloorLayout, Room } from './layout';
+import { roomKey, type FloorLayout, type Room } from './layout';
 import { openingsFor, openingsGarage, type Level, type Opening } from './openings';
 import { furnishFloor, furnishGarage, zoneLabels } from './furnish';
 import { LOT, type Project } from './site';
@@ -142,14 +142,15 @@ function drawPlan(level: Level, s: State, fit: Fit | null | undefined, rb: numbe
   const out: string[] = [];
   /** what a label must stay off: door swings and the furniture */
   const swings: Box[] = [], things: Box[] = [];
-  out.push(`<svg class="st-plan__svg" viewBox="${n2(-pad)} ${n2(-pad)} ${n2(W + pad + rr)} ${n2(D + pad + rb)}" role="img" aria-label="Floor plan, ${Math.round(W)} by ${Math.round(D)} feet">`);
-  out.push(`<rect x="0" y="0" width="${W}" height="${D}" fill="#fbfaf7"/>`);
-  for (const r of lay.rooms) out.push(`<rect x="${r.x}" y="${r.z}" width="${r.w}" height="${r.d}" fill="${FILL[r.kind] || '#f7f5f1'}"/>`);
-  if (lay.hall) out.push(`<rect x="${lay.hall.x}" y="${lay.hall.z}" width="${lay.hall.w}" height="${lay.hall.d}" fill="${FILL.hall}"/>`);
+  out.push(`<svg data-plan-floor="${level.i}" class="st-plan__svg" viewBox="${n2(-pad)} ${n2(-pad)} ${n2(W + pad + rr)} ${n2(D + pad + rb)}" role="img" aria-label="Floor plan, ${Math.round(W)} by ${Math.round(D)} feet">`);
+  out.push(`<rect data-part="floor" x="0" y="0" width="${W}" height="${D}" fill="#fbfaf7"/>`);
+  for (const r of lay.rooms) out.push(`<rect data-part="room-${esc(roomKey(r.name, r.kind))}" x="${r.x}" y="${r.z}" width="${r.w}" height="${r.d}" fill="${FILL[r.kind] || '#f7f5f1'}"/>`);
+  if (lay.hall) out.push(`<rect data-part="hall" x="${lay.hall.x}" y="${lay.hall.z}" width="${lay.hall.w}" height="${lay.hall.d}" fill="${FILL.hall}"/>`);
 
   // furniture
   for (const it of furnishFloor(lay, s, { entry: level.entry, shared: level.shared })) {
     if (!it.plan) continue;
+    out.push(`<g data-part="fixture-${esc(it.key!)}">`);
     const r = it.planRect || it;
     things.push({ x: r.x, y: r.z, w: r.w, h: r.d });
     const rx = it.label === 'tub' ? 0.8 : it.label === 'wc' ? 0.7 : 0.25;
@@ -160,15 +161,17 @@ function drawPlan(level: Level, s: State, fit: Fit | null | undefined, rb: numbe
       else out.push(`<line x1="${n2(r.x + 0.3)}" y1="${n2(r.z + 1.4)}" x2="${n2(r.x + r.w - 0.3)}" y2="${n2(r.z + 1.4)}" stroke="#b9b1a4" stroke-width="0.08"/>`);
     }
     if (it.label === 'stair') for (let i = 1; i < 12; i++) out.push(`<line x1="${n2(r.x)}" y1="${n2(r.z + i)}" x2="${n2(r.x + r.w)}" y2="${n2(r.z + i)}" stroke="#c9c1b4" stroke-width="0.07"/>`);
+    out.push('</g>');
   }
 
   // interior walls
   for (const w of lay.walls) {
     const [x1, y1, x2, y2] = w.axis === 'h' ? [w.a, w.c, w.b, w.c] : [w.c, w.a, w.c, w.b];
-    out.push(`<line x1="${n2(x1)}" y1="${n2(y1)}" x2="${n2(x2)}" y2="${n2(y2)}" stroke="#2b2926" stroke-width="0.38" stroke-linecap="square"/>`);
+    out.push(`<line data-part="partition-${esc(w.key)}" x1="${n2(x1)}" y1="${n2(y1)}" x2="${n2(x2)}" y2="${n2(y2)}" stroke="#2b2926" stroke-width="0.38" stroke-linecap="square"/>`);
   }
   // door swings
   for (const d of lay.doors) {
+    out.push(`<g data-part="door-${esc(roomKey(d.room.name, d.room.kind))}-${d.axis}-${d.into}">`);
     const r = d.b - d.a;
     if (d.axis === 'h') {
       const y = d.c, dy = d.into * r;
@@ -179,11 +182,12 @@ function drawPlan(level: Level, s: State, fit: Fit | null | undefined, rb: numbe
       swings.push({ x: Math.min(x, x + dx), y: d.a, w: r, h: r });
       out.push(`<path d="M${n2(x)} ${n2(d.a)} L${n2(x + dx)} ${n2(d.a)} A${n2(r)} ${n2(r)} 0 0 ${d.into > 0 ? 1 : 0} ${n2(x)} ${n2(d.b)}" fill="none" stroke="#9a9286" stroke-width="0.07"/>`);
     }
+    out.push('</g>');
   }
   // outside walls + openings
-  out.push(`<rect x="0" y="0" width="${W}" height="${D}" fill="none" stroke="#1d1b19" stroke-width="${T}"/>`);
+  out.push(`<rect data-part="envelope" x="0" y="0" width="${W}" height="${D}" fill="none" stroke="#1d1b19" stroke-width="${T}"/>`);
   for (const o of openingsFor(lay, s, level.entry, level.shared)) {
-    out.push(openingSVG(o, W, D));
+    out.push(`<g data-part="opening-${esc(o.id)}-${o.side}-${o.kind}">${openingSVG(o, W, D)}</g>`);
     if (o.kind === 'door') {
       const a = o.at - o.w / 2, r = o.w;
       swings.push(o.side === 's' ? { x: a, y: D - r, w: r, h: r } : o.side === 'w' ? { x: 0, y: a, w: r, h: r } : { x: W - r, y: a, w: r, h: r });
@@ -266,7 +270,9 @@ function drawPlan(level: Level, s: State, fit: Fit | null | undefined, rb: numbe
   /** rooms whose label goes in the margin */
   const later: { room: Box; name: string }[] = [];
   const place = (b: Box, spots: [number, number][], name: string, dim: string, big: boolean) => {
+    out.push(`<g data-part="label-${esc(roomKey(name))}">`);
     if (!label(b, spots, name, dim, big) && !label(b, spots, name, '', big, true)) later.push({ room: b, name });
+    out.push('</g>');
   };
   for (const r of lay.rooms as Room[]) {
     const big = r.kind === 'bed';
@@ -387,7 +393,7 @@ function openingSVG(o: Opening, W: number, D: number): string {
 /** A horizontal or vertical dimension line, its text (font fs) on `side`, gap + fs/2 off the line. */
 function dimLine(x1: number, y1: number, x2: number, y2: number, text: string, side: 'above' | 'below' | 'left' | 'right', fs: number, tick = 0.6, gap = 0.45): string {
   const vertical = x1 === x2, off = gap + fs / 2;
-  let s = `<g class="st-plan__dimline"><line x1="${n2(x1)}" y1="${n2(y1)}" x2="${n2(x2)}" y2="${n2(y2)}"/>`;
+  let s = `<g data-part="dimension-${side}" class="st-plan__dimline"><line x1="${n2(x1)}" y1="${n2(y1)}" x2="${n2(x2)}" y2="${n2(y2)}"/>`;
   if (vertical) {
     s += `<line x1="${n2(x1 - tick)}" y1="${n2(y1)}" x2="${n2(x1 + tick)}" y2="${n2(y1)}"/><line x1="${n2(x2 - tick)}" y1="${n2(y2)}" x2="${n2(x2 + tick)}" y2="${n2(y2)}"/>`;
     s += `<text transform="translate(${n2(side === 'left' ? x1 - off : x1 + off)} ${n2((y1 + y2) / 2)}) rotate(-90)" font-size="${fs.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${text}</text>`;

@@ -128,7 +128,7 @@ function floorSection(frame: FloorFrame, reverse: boolean): Section {
 }
 
 interface Jamb { key: string; at: number; width: number }
-interface Elevation { face: string; axis: 'x' | 'z'; side: string; jambs: Jamb[]; lo: number; hi: number }
+interface Elevation { face: string; axis: 'x' | 'z'; side: string; jambs: Jamb[]; lo: number; hi: number; projection?: { frame: FloorFrame; peer?: Elevation; at: (p: number) => number } }
 function elevations(shapes: Shape[]): Map<string, Elevation> {
   const result = new Map<string, Elevation>();
   for (const shape of shapes) {
@@ -158,37 +158,49 @@ function elevationSection(e: Elevation, frame: FloorFrame, reverse: boolean): Se
 /** Each solid pier stretches between two jambs. A window and both edges of its
  * opening translate together, including while a neighboring window is replaced. */
 function jambProjection(e: Elevation, to: Elevation | undefined, a: FloorFrame, b: FloorFrame) {
+  if (e.projection?.frame === b && e.projection.peer === to) return e.projection.at;
   const axis = e.axis, span = axis === 'x' ? 'w' : 'd';
   const lo = Number.isFinite(e.lo) ? e.lo : a[axis], hi = Number.isFinite(e.hi) ? e.hi : a[axis] + a[span];
   const start = lo + b[axis] - a[axis], end = hi + b[axis] + b[span] - a[axis] - a[span];
-  const knots = [[lo, start], [hi, end]];
-  for (const jamb of e.jambs) {
-    const dest = to?.jambs.find((j) => j.key === jamb.key)?.at ?? b[axis] + (jamb.at - a[axis]) * b[span] / a[span];
-    for (const offset of [-jamb.width / 2, jamb.width / 2]) knots.push([jamb.at + offset, dest + offset]);
+  const ordered = [...e.jambs].sort((a, b) => a.at - b.at);
+  const glazing = ordered.reduce((sum, j) => sum + j.width, 0);
+  const gap = Math.max(0, Math.min(.4, (end - start - glazing) / (ordered.length + 1),
+    ...ordered.map((j, i) => j.at - j.width / 2 - (i ? ordered[i - 1].at + ordered[i - 1].width / 2 : lo)),
+    hi - (ordered.length ? ordered[ordered.length - 1].at + ordered[ordered.length - 1].width / 2 : lo)));
+  // Remove the rigid widths and narrowest piers from the coordinate line. In
+  // these coordinates, any nondecreasing set of anchors is a buildable facade.
+  let fixed = gap;
+  const bays = ordered.map((jamb) => {
+    const offset = fixed + jamb.width / 2;
+    fixed += jamb.width + gap;
+    return { jamb, offset, x: jamb.at - lo - offset, dest: to?.jambs.find((j) => j.key === jamb.key)?.at };
+  });
+  const pins = [{ i: -1, x: 0, y: 0 }, { i: bays.length, x: Math.max(0, hi - lo - fixed), y: Math.max(0, end - start - fixed) }];
+  const priority = (key: string) => key.startsWith('opening-living-front-0-') ? 0 : key.includes('-door-') ? 1 : 2;
+  const shared = bays.map((bay, i) => ({ ...bay, i })).filter((bay) => bay.dest !== undefined);
+  for (const bay of [...shared].sort((a, b) => priority(a.jamb.key) - priority(b.jamb.key))) {
+    // A room moved past a neighbor: exchange its aperture at the new location
+    // instead of dragging two panes through each other and across the entry.
+    if (shared.some((j) => (j.i - bay.i) * (j.dest! - bay.dest!) < 0)) continue;
+    const k = pins.findIndex((p) => p.i > bay.i);
+    pins.splice(k, 0, { i: bay.i, x: bay.x, y: Math.max(pins[k - 1].y, Math.min(pins[k].y, bay.dest! - start - bay.offset)) });
   }
-  knots.sort((a, b) => a[0] - b[0]);
-  if (knots.some((k, i) => i > 0 && k[1] < knots[i - 1][1])) {
-    // Rooms can switch sides or a second window can enter a narrow bay. Keep the
-    // donor facade internally ordered, distributing only its solid wall lengths.
-    const glazing = e.jambs.reduce((sum, j) => sum + j.width, 0);
-    const stretch = Math.max(0, end - start - glazing) / Math.max(.001, hi - lo - glazing);
-    let solidEdge = lo, nextEdge = start;
-    for (const jamb of [...e.jambs].sort((a, b) => a.at - b.at)) {
-      const left = jamb.at - jamb.width / 2;
-      nextEdge += (left - solidEdge) * stretch;
-      for (const k of knots) {
-        if (k[0] === left) k[1] = nextEdge;
-        if (k[0] === jamb.at + jamb.width / 2) k[1] = nextEdge + jamb.width;
-      }
-      solidEdge = jamb.at + jamb.width / 2; nextEdge += jamb.width;
-    }
+  const knots = [[lo, start]];
+  for (const [i, bay] of bays.entries()) {
+    const k = pins.findIndex((p) => p.i >= i), left = pins[k - 1], right = pins[k];
+    const solid = right.i === i ? right.y : lerp(left.y, right.y, clamp((bay.x - left.x) / Math.max(.00001, right.x - left.x)));
+    const dest = start + bay.offset + solid;
+    for (const offset of [-bay.jamb.width / 2, bay.jamb.width / 2]) knots.push([bay.jamb.at + offset, dest + offset]);
   }
-  return (p: number) => {
+  knots.push([hi, end]);
+  const at = (p: number) => {
     let i = 1;
     while (i < knots.length - 1 && knots[i][0] < p) i++;
     const [x, y] = knots[i - 1], [x1, y1] = knots[i];
     return lerp(y, y1, (p - x) / Math.max(.00001, x1 - x));
   };
+  e.projection = { frame: b, peer: to, at };
+  return at;
 }
 
 /** Extend each face's original UV projection to its intermediate footprint, so a tile
@@ -216,7 +228,9 @@ function projectUVs(source: Range, mapped: Range): void {
 }
 
 function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame, e?: Elevation, destination?: Elevation): Shape {
-  if (!a || !b || (a.x === b.x && a.z === b.z && a.w === b.w && a.d === b.d && a.eave === b.eave)) return { ...shape };
+  // A bedroom change can rearrange every opening inside an identical footprint.
+  // Its donor elevation still needs to meet the persistent sashes and entry.
+  if (!a || !b || ((!e || !destination) && a.x === b.x && a.z === b.z && a.w === b.w && a.d === b.d && a.eave === b.eave)) return { ...shape };
   const sx = b.w / a.w, sz = b.d / a.d;
   const projectX = e?.axis === 'x' ? jambProjection(e, destination, a, b)
     : (x: number) => e ? x + b.x - a.x + (e.side === 'e' ? b.w - a.w : 0) : b.x + (x - a.x) * sx;
@@ -230,7 +244,7 @@ function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame, e?: Elevation
   };
   const mapped = copyShape(shape);
   const origin = shape.matrix.elements;
-  if (shape.kind === 'rigid') {
+  if (shape.kind === 'rigid' || shape.key.includes('/interior/fixture-')) {
     // Move the jamb's anchor with the facade. Scaling its vertices with the footprint
     // changes the width of the glazing, especially on the way to a two-home lot.
     const dx = projectX(origin[12]) - origin[12], dz = projectZ(origin[14]) - origin[14];
@@ -256,6 +270,21 @@ function followFloor(shape: Shape, a?: FloorFrame, b?: FloorFrame, e?: Elevation
 /** The new upper floor grows out of the lower eave, at the same height as the rising roof. */
 function changesStory(shape: Shape, tall?: FloorFrame, low?: FloorFrame): boolean {
   return !!tall && !!low?.eave && tall.eave > low.eave + .01 && /\/floor-[1-9]/.test(shape.key);
+}
+
+/** A new partition rises on its own footprint. Its furnishings emerge from the same
+ * floor, so an edit never takes a horizontal slice through a neighboring bed or table. */
+function atInteriorFloor(shape: Shape, floor: number, clearance: number): Shape {
+  const flat = copyShape(shape);
+  const fixture = shape.key.includes('/interior/fixture-');
+  // Every sub-piece uses its assembly's pivot. Lower the whole fixture past the
+  // opaque floor, preserving the headboard, mattress and pillow dimensions.
+  const dy = floor - clearance - shape.matrix.elements[13];
+  if (fixture) flat.matrix.elements[13] += dy;
+  for (const range of flat.ranges) for (let i = 1; i < range.pos.length; i += 3) {
+    range.pos[i] = fixture ? range.pos[i] + dy : floor - .05;
+  }
+  return flat;
 }
 function wholeUnitSections(previous: Shape[], next: Shape[]): Map<string, Section> {
   const groups = (shapes: Shape[]) => {
@@ -542,6 +571,24 @@ export class GeometryMotion {
     const units = wholeUnitSections(old, target);
     const oldFrames = floorFrames(old), newFrames = floorFrames(target);
     const facades = getElevations();
+    const floorY = new Map<string, number>();
+    const fixtureTop = new Map<string, number>();
+    const floorKey = (s: Shape) => s.key.slice(0, s.key.indexOf('/interior/') + '/interior'.length);
+    for (const s of [...old, ...target]) if (s.key.endsWith('/interior') && s.ranges.length) {
+      const pos = s.ranges[0].pos;
+      let base = Infinity;
+      for (let i = 1; i < pos.length; i += 3) base = Math.min(base, pos[i]);
+      floorY.set(s.key, base);
+    } else if (s.key.includes('/interior/fixture-')) {
+      const key = floorKey(s);
+      let top = fixtureTop.get(key) ?? -Infinity;
+      for (const r of s.ranges) for (let i = 1; i < r.pos.length; i += 3) top = Math.max(top, r.pos[i]);
+      fixtureTop.set(key, top);
+    }
+    const lower = (s: Shape) => {
+      const key = floorKey(s), y = floorY.get(key) ?? s.matrix.elements[13];
+      return atInteriorFloor(s, y, (fixtureTop.get(key) ?? y) - y + .06);
+    };
     // Surrounding street and landscaping can change with a view, but lie outside its envelope.
     const sectioned = (shape: Shape) => roof(shape.key) || (!!cutaway && (shape.key.startsWith('home/') || shape.key.startsWith('unit-') || shape.key === 'site/entry-features'));
     const sectionFor = (shape: Shape, frame: FloorFrame | undefined, leaving: boolean) => {
@@ -563,37 +610,41 @@ export class GeometryMotion {
       else {
         // Furnish the closed rooms before the cut reaches them. Furniture, partitions and
         // finished floors must already be solid behind the moving envelope.
-        const enclosed = !!cutaway && next.key.endsWith('/interior');
+        const interior = next.key.includes('/interior/');
+        const enclosed = !!cutaway && (next.key.endsWith('/interior') || interior);
         const key = buildingKey(next.key) || '', frame = newFrames.get(key), oldFrame = oldFrames.get(key);
         const e = elevationFor(next, facades.next);
         const peer = e && facades.oldByFace.get(e.face);
         const swapping = !cutaway && peer && e && frame && oldFrame;
         const extruded = next.kind !== 'rigid' && !cutaway && changesStory(next, frame, oldFrame);
         if (swapping) sectionCoords(next, elevationSection(e!, frame!, false));
-        else if (!enclosed && !extruded) {
+        else if (!enclosed && !extruded && !interior) {
           sectionCoords(next, sectionFor(next, frame, false));
         }
-        const start = followFloor(next, frame, oldFrame, e, peer);
+        let start = followFloor(next, frame, oldFrame, e, peer);
+        if (interior && !enclosed && !extruded) start = lower(start);
         if (swapping) sectionCoords(start, elevationSection(e!, oldFrame!, false));
-        start.opacity = enclosed || extruded ? 1 : 0;
+        start.opacity = enclosed || extruded || interior ? 1 : 0;
         const tw = prepare(start, next, false);
         if (swapping) tw.sectionAtEnd = next.section;
         tweens.push(tw);
       }
     }
     for (const previous of old) if (!used.has(previous) && previous.opacity > 0.001) {
-      const enclosed = !!cutaway && previous.key.endsWith('/interior');
+      const interior = previous.key.includes('/interior/');
+      const enclosed = !!cutaway && (previous.key.endsWith('/interior') || interior);
       const key = buildingKey(previous.key) || '', frame = oldFrames.get(key), newFrame = newFrames.get(key);
       const e = elevationFor(previous, facades.previous);
       const peer = e && facades.newByFace.get(e.face);
       const swapping = !cutaway && peer && e && frame && newFrame;
       const extruded = previous.kind !== 'rigid' && !cutaway && changesStory(previous, frame, newFrame);
       if (swapping && !previous.section) sectionCoords(previous, elevationSection(e!, frame!, true));
-      else if (!enclosed && !extruded && !previous.section) {
+      else if (!enclosed && !extruded && !previous.section && !interior) {
         sectionCoords(previous, sectionFor(previous, frame, true));
       }
-      const end = followFloor(previous, frame, newFrame, e, peer);
-      end.opacity = enclosed || extruded ? 1 : 0;
+      let end = followFloor(previous, frame, newFrame, e, peer);
+      if (interior && !enclosed && !extruded) end = lower(end);
+      end.opacity = enclosed || extruded || interior ? 1 : 0;
       const tw = prepare(previous, end, true);
       if (swapping && previous.section?.axis) tw.sectionAtEnd = elevationSection(e!, newFrame!, previous.section.reverse);
       tweens.push(tw);
@@ -642,6 +693,8 @@ export class GeometryMotion {
       if (rigid) {
         p.copy(rigid.a).lerp(rigid.b, movement); q.copy(rigid.qa).slerp(rigid.qb, movement);
         current.matrix.compose(p, q, scale);
+      } else if (current.key.includes('/interior/fixture-')) {
+        current.matrix.elements[13] = lerp(from.matrix.elements[13], to.matrix.elements[13], movement);
       }
       current.ranges.forEach((r, ri) => {
         const a = from.ranges[ri], b = to.ranges[ri];

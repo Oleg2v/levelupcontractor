@@ -3,6 +3,7 @@
  * doors, and the room labels. Only the full studio loads this.
  */
 import type { State } from '../data';
+import { roomKey } from '../layout';
 import { openingsFor, openingsGarage, type Level, type Opening } from '../openings';
 import { furnishFloor, furnishGarage, zoneLabels } from '../furnish';
 import { CUT_H, atOpening, type Ctx, type InsideKit } from './build';
@@ -30,8 +31,18 @@ export const insideKit: InsideKit = {
     for (const it of furnishFloor(lay, s, { ac: s.opts.ac, entry: lv.entry, shared: lv.shared })) {
       if (it.y >= CUT_H - 0.4) continue;                       // upper cabinets, mirrors: above the cut
       const hh = Math.min(it.h, CUT_H + 0.9 - it.y);           // tall things are cut a little above the walls
-      if (it.m === 'glass') { b.box(it.x, y + it.y, it.z, it.w, Math.min(hh, CUT_H - it.y), it.d, 'showerGlass', { cast: false }); continue; }
-      b.box(it.x, y + it.y + 0.04, it.z, it.w, hh, it.d, it.m, { unit: it.m === 'showerWall' ? c.bathUnit : 4 });
+      // Moving pieces of a sofa or bed share one pivot, including when the layout turns it.
+      const cx = it.x + it.w / 2, cz = it.z + it.d / 2;
+      const pose = it.pose, angle = pose ? { n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 }[pose.side] : 0;
+      const dx = cx - (pose?.x ?? cx), dz = cz - (pose?.z ?? cz);
+      const lx = Math.cos(angle) * dx - Math.sin(angle) * dz, lz = Math.sin(angle) * dx + Math.cos(angle) * dz;
+      const turns = pose?.side === 'e' || pose?.side === 'w', w = turns ? it.d : it.w, d = turns ? it.w : it.d;
+      b.push(pose?.x ?? cx, y, pose?.z ?? cz, angle);
+      b.part('fixture-' + it.key, pose ? 'rigid' : 'deform', () => {
+        if (it.m === 'glass') b.box(lx - w / 2, it.y, lz - d / 2, w, Math.min(hh, CUT_H - it.y), d, 'showerGlass', { cast: false });
+        else b.box(lx - w / 2, it.y + 0.04, lz - d / 2, w, hh, d, it.m, { unit: it.m === 'showerWall' ? c.bathUnit : 4 });
+      });
+      b.pop();
     }
     for (const o of openingsFor(lay, s, lv.entry, lv.shared)) openingCut(c, o, lay.W, lay.D, y);
   },
@@ -43,7 +54,7 @@ export const insideKit: InsideKit = {
     const lay = lv.lay!;
     for (const r of lay.rooms) {
       if (r.kind === 'hall' || ((r.kind === 'closet' || r.kind === 'wic') && r.w * r.d < 30)) continue;
-      c.b.label(r.name, ox + r.x + r.w / 2, lv.y + 4.6, oz + r.z + r.d / 2, r.kind === 'bed' ? 'room' : 'small');
+      c.b.label(r.name, ox + r.x + r.w / 2, lv.y + 4.6, oz + r.z + r.d / 2, r.kind === 'bed' ? 'room' : 'small', roomKey(r.name, r.kind));
     }
     for (const z of zoneLabels(lay)) c.b.label(z.name, ox + z.x, lv.y + 4.6, oz + z.z, 'room');
   },

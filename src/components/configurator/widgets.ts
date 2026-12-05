@@ -114,7 +114,7 @@ export function earlyChoices(root: HTMLElement): () => void {
  * `onSet(value, settle)` is called with a stepped value; `settle` is true for a tap.
  */
 export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: (v: number, settle: boolean) => void): void {
-  let drag: { id: number; x: number; y: number; on: boolean; grab: number } | null = null;
+  let drag: { id: number; x: number; y: number; on: boolean; thumb: boolean; grab: number } | null = null;
   const THUMB = 14; // thumb radius, px (0.875rem)
   const lim = () => ({ lo: Number(slider.min), hi: Number(slider.max), step: Number(slider.step) || 1 });
   const thumbX = () => {
@@ -132,13 +132,13 @@ export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: 
     if (e.pointerType === 'mouse' || getComputedStyle(slider).pointerEvents !== 'none') return;
     const off = e.clientX - thumbX();
     // Grabbing the thumb keeps it under the finger; anywhere else it comes to the finger.
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, grab: Math.abs(off) < 30 ? off : 0 };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, thumb: Math.abs(off) <= THUMB, grab: Math.abs(off) < 30 ? off : 0 };
   });
   range.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.on) {
-      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+      if (Math.abs(dx) < (drag.thumb ? .5 : 6) || Math.abs(dx) <= Math.abs(dy)) return;
       drag.on = true;
       range.classList.add('is-dragging');
       try { range.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }

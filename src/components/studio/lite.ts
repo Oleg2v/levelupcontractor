@@ -17,6 +17,7 @@ import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen, tweenNumb
 import { whenNear, yieldToMain } from '../../scripts/lazy';
 import { initLeadForm } from '../configurator/form';
 import { earlyChoices, glTier, placeIndicators, roll, sizeGesture, touchRange } from '../configurator/widgets';
+import { SizeScrub } from './design-motion';
 import type { State } from './data';
 import { TYPES } from './data';
 import { kitchenOf, minArea, solve } from './layout';
@@ -66,7 +67,7 @@ export function initLite(root: HTMLElement) {
   let dusk = false, turned = false;
   let scene: Scene | null = null, stage: Stage | null = null;
   let shownSqft = s.sqft;
-  let visualSqft: number | null = null;
+  const scrub = new SizeScrub();
   let sqftTween: gsap.core.Tween | null = null;
 
   // ---- small helpers ----
@@ -107,13 +108,13 @@ export function initLite(root: HTMLElement) {
     const lo = t.min, hi = t.max, floor = minArea(s) || lo;
     slider.min = String(lo);
     slider.max = String(hi);
-    slider.value = String(visualSqft ?? s.sqft);
+    slider.value = String(scrub.target ?? s.sqft);
     slider.setAttribute('aria-valuetext', `${s.sqft} square feet`);
     text('[data-cfg-min]', fmt(lo));
     text('[data-cfg-max]', fmt(hi));
     rangeEl.classList.toggle('is-instant', instant);
     rangeEl.classList.toggle('is-settling', from !== 'slider' && !instant);
-    rangeEl.style.setProperty('--cfg-p', (((visualSqft ?? s.sqft) - lo) / (hi - lo)).toFixed(4));
+    rangeEl.style.setProperty('--cfg-p', (((scrub.target ?? s.sqft) - lo) / (hi - lo)).toFixed(4));
     rangeEl.style.setProperty('--cfg-f', ((floor - lo) / (hi - lo)).toFixed(4));
     rangeEl.toggleAttribute('data-floor', floor > lo);
     note('area', floor > lo ? `These rooms need ${fmt(floor)}+ sq ft` : '');
@@ -174,21 +175,28 @@ export function initLite(root: HTMLElement) {
   // ---- one change: the words at once, the model in the next frame ----
   let raf = 0, check = false;
   function update(from: 'slider' | 'other' = 'other') {
+    if (from !== 'slider') scrub.clear();
     paint({ from });
     if (from !== 'slider') check = true;
     if (!raf) raf = requestAnimationFrame(flush);
   }
-  function flush() {
+  function flush(now: number) {
     raf = 0;
-    build();
+    const area = scrub.sample(now, rm);
+    build(area, now);
+    if (area !== null) {
+      if (area !== scrub.target) { raf = requestAnimationFrame(flush); return; }
+      if (sizing()) return;
+      scrub.clear();
+    }
     placeIndicators(groups);
     if (check) { check = false; void checkOptions(); }
   }
-  function build() {
+  function build(area: number | null = null, frameTime?: number) {
     if (!stage || !scene) return;
-    const design = visualSqft === null ? s : { ...s, sqft: visualSqft };
+    const design = area === null ? s : { ...s, sqft: area };
     const sol = solve(design), sc = scene;
-    stage.build(design, (b) => sc.buildSingle(b, design, sol, 'outside', 0, null), { direct: visualSqft !== null });
+    stage.build(design, (b) => sc.buildSingle(b, design, sol, 'outside', 0, null), { direct: area !== null, frameTime });
   }
   function set(key: string, v: unknown) {
     const msg = change(s, key, v);
@@ -222,11 +230,16 @@ export function initLite(root: HTMLElement) {
   // Size: the numbers follow every move; the model follows once per frame.
   let sizeT = 0;
   const sizing = sizeGesture(rangeEl, slider, () => {
-    if (visualSqft !== null) { visualSqft = null; update(); }
+    if (scrub.target === null) return;
+    scrub.aim(s.sqft, s.sqft);
+    check = true;
+    update('slider');
   });
   const onSize = (raw: number, settle = false) => {
+    const previousSqft = s.sqft;
     resize(s, raw);
-    if (sizing()) visualSqft = Math.max(minArea(s) || TYPES[s.type].min, Math.min(TYPES[s.type].max, raw));
+    if (sizing()) scrub.aim(Math.max(minArea(s) || TYPES[s.type].min, Math.min(TYPES[s.type].max, raw)), previousSqft);
+    else scrub.clear();
     update(settle ? 'other' : 'slider');
     window.clearTimeout(sizeT);
     sizeT = window.setTimeout(() => announce(`${s.sqft} square feet`), 500);
