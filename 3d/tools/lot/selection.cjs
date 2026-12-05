@@ -135,10 +135,13 @@ async function test(browser, size) {
     assert.equal(await page.locator('#lot-area').textContent(), chosen.lot.area.toLocaleString('en-US'));
     assert.equal(await page.locator('#lot-year').textContent(), String(chosen.lot.house.yearBuilt));
     assert.equal(await page.locator('#lot-permit').textContent(), 'City of Burbank');
-    // The largest single-story rear fit can fill its pocket. Leave space for a
-    // one-foot move by reducing the drawn footprint with a real panel edit.
+    // The largest rear fit can fill its pocket. Leave space for a one-foot move
+    // by choosing a smaller two-story footprint through the public controls.
     await page.locator('#lot-stories').selectOption('2');
     await page.waitForFunction(() => window.__lot.state.stories === 2 && window.__lot.state.fit.fits);
+    await page.locator('#lot-size').focus();
+    await page.keyboard.press('Home');
+    await page.waitForFunction(() => window.__lot.state.size === 400 && window.__lot.state.fit.fits);
     const start = await page.evaluate(() => window.__lot.state.pose);
     await page.locator('#lot-adu').focus();
     for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
