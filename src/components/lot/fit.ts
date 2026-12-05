@@ -178,15 +178,33 @@ function findPlacement(site: Site, dims:Dims): Pose {
   const baseline = site.edges.reduce((a,b)=>distance(a.a,a.b) >= distance(b.a,b.b) ? a : b);
   const angles = [baseline, ...site.edges.filter(e=>distance(e.a,e.b)>12)]
     .map(e=> Math.atan2(e.b[1]-e.a[1],e.b[0]-e.a[0])/RAD);
+  const complexity = site.edges.length + site.obstacles.reduce((sum,o)=>sum+o.edges.length,0);
+  // Some public parcels span an entire park. Bound search time and memory there.
+  // All verdicts, including pointer edits, still use the complete recorded polygons.
+  const largeRecord = complexity > 80;
   const rotations: number[] = [];
   for (const angle of angles) for (const r of [angle,angle+90]) {
     const deg = ((r%180)+180)%180;
-    if (!rotations.some(v=>Math.min(Math.abs(deg-v),180-Math.abs(deg-v))<2)) rotations.push(deg);
+    if (rotations.length < (largeRecord ? 2 : 12) && !rotations.some(v=>Math.min(Math.abs(deg-v),180-Math.abs(deg-v))<2)) rotations.push(deg);
   }
   const samples: {pose:Pose; score:number}[] = [];
   const {x0,x1,y0,y1} = site.box;
   const maxSpan = Math.max(1,x1-x0,y1-y0);
   for (const rotation of rotations) {
+    const addSample = (x:number,y:number) => {
+      const depth = dot([x,y],site.insideDirection);
+      const across = Math.abs(-x*site.insideDirection[1]+y*site.insideDirection[0]);
+      // Favor the rear first, then a corner, preserving contiguous open space.
+      const forward = site.houseDepth !== null && depth < site.houseDepth;
+      const longitudinal = forward ? -2-Math.abs(depth-site.frontYardCenter!)/maxSpan : depth/maxSpan;
+      samples.push({pose:{x,y,rotation},score:longitudinal + .18*across/maxSpan});
+    };
+    if (largeRecord) {
+      for (let i=0; i<20; i++) for (let j=0; j<20; j++) {
+        addSample(x0+(i+.5)*(x1-x0)/20,y0+(j+.5)*(y1-y0)/20);
+      }
+      continue;
+    }
     const lines = contactLines(site,dims,rotation);
     const seen = new Set<string>();
     for (let i=0; i<lines.length; i++) for (let j=0; j<i; j++) {
@@ -198,12 +216,7 @@ function findPlacement(site: Site, dims:Dims): Pose {
       const key = Math.round(x*100)+','+Math.round(y*100);
       if (seen.has(key)) continue;
       seen.add(key);
-      const depth = dot([x,y],site.insideDirection);
-      const across = Math.abs(-x*site.insideDirection[1]+y*site.insideDirection[0]);
-      // Favor the rear first, then a corner, preserving contiguous open space.
-      const forward = site.houseDepth !== null && depth < site.houseDepth;
-      const longitudinal = forward ? -2-Math.abs(depth-site.frontYardCenter!)/maxSpan : depth/maxSpan;
-      samples.push({pose:{x,y,rotation},score:longitudinal + .18*across/maxSpan});
+      addSample(x,y);
     }
   }
   samples.sort((a,b)=>b.score-a.score);

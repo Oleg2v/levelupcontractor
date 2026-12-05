@@ -64,3 +64,28 @@ test('solar noon and the summer solstice at the address, including local date ac
   expect(noon.instant.getUTCHours()).toBe(19);
   expect((evening.instant.getTime()-morning.instant.getTime())/3600000).toBeCloseTo(14.44,1);
 });
+
+test('a long civic parcel uses a bounded search and keeps its surveyed boundary for validation', () => {
+  const data = fixture('large');
+  data.lot.rings = [Array.from({length:512},(_,i)=> {
+    const a = i*2*Math.PI/512;
+    return [250*Math.cos(a),250*Math.sin(a)];
+  })];
+  const site = prepareSite({...data,neighbors:[],buildings:[]});
+  const {verdict} = autoPlace(site);
+  expect(site.edges).toHaveLength(512);
+  expect(verdict.fits).toBe(true);
+  expect(evaluateFit(site,{x:0,y:-249,rotation:0},footprint(800)).fits).toBe(false);
+});
+
+test('interior voids and a concave indentation cannot hide between four valid corners', () => {
+  const template=fixture('typical');
+  template.buildings=[];
+  template.neighbors=[];
+  template.lot.rings=[[[-40,-40],[40,-40],[40,40],[-40,40]],
+    [[-4,-4],[-4,4],[4,4],[4,-4]]];
+  const pose={x:0,y:0,rotation:0}, dims={width:24,depth:18};
+  expect(evaluateFit(prepareSite(template),pose,dims).fits).toBe(false);
+  template.lot.rings=[[[-40,-40],[40,-40],[40,40],[3,40],[3,0],[-3,0],[-3,40],[-40,40]]];
+  expect(evaluateFit(prepareSite(template),pose,dims).fits).toBe(false);
+});
