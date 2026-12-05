@@ -264,6 +264,17 @@ html:not(.js) .nav::before { opacity: 1; }
   .svc-panel__list a:is(:hover, :focus-visible) .svc-panel__w,
   .svc-panel__list a[aria-current='page'] .svc-panel__w { background-size: 100% 1px; }
   .svc-panel__list a:focus-visible { outline-offset: -2px; }
+  .svc-panel__adu { display: flex; align-items: baseline; column-gap: 1.75rem; }
+  .svc-panel__list .svc-panel__tool {
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    letter-spacing: normal;
+  }
   /* the hovered or focused service's photo (preview.init.ts; the first, or this page's, before) */
   .svc-panel__prev {
     position: relative;
@@ -360,19 +371,15 @@ html:not(.js) .nav::before { opacity: 1; }
 }
 /* this page, or a page under this item: its index turns orange */
 .menu__top:is([aria-current='page'], .is-active) small { color: var(--c-brand); }
-/* under 01 Services: the seven services, two columns read down (01–04, 05–07), rows of 44 px;
-   Garage conversions has the last row to itself, so no word wraps on a 390-px phone */
+/* Under Services: its seven links and the planner, read down each four-row column. */
 .menu__sub {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
   column-gap: 1rem;
   margin: 0.4rem 0 0.75rem calc(1.4rem + 1rem);
 }
-.menu__sub li:nth-child(4) { grid-column: 1 / -1; }
-.menu__sub li:nth-child(n + 5) { grid-column: 2; }
-.menu__sub li:nth-child(5) { grid-row: 1; }
-.menu__sub li:nth-child(6) { grid-row: 2; }
-.menu__sub li:nth-child(7) { grid-row: 3; }
 .menu__sub li { overflow: clip; }
 .menu__sub a {
   display: flex;
