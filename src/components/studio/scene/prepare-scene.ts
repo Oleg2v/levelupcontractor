@@ -37,7 +37,12 @@ export async function prepareScene(renderer: WebGLRenderer, scene: Scene, camera
   if (selectedMeshes) selectedMeshes.forEach(collect);
   else scene.traverseVisible(object => { if (object instanceof Mesh) collect(object); });
 
+  // A new drawing buffer can still be allocating when its first texture arrives.
+  // Query driver capabilities after that work completes, before queuing any uploads.
+  await finishUploads(renderer, current);
+  if (!current()) return;
   const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
+  if (textures.size) renderer.capabilities.getMaxAnisotropy();
   let start = performance.now();
   for (const texture of textures) {
     if (!current()) return;

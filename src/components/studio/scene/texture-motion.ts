@@ -1,7 +1,7 @@
 /**
  * Mix finish maps in the material shader. Interrupted mixes are sampled into a small local
  * texture, keeping the number of texture samples and draw calls bounded across interruptions.
- * Only the studio's local CanvasTexture tiles and its 1x1 white DataTexture are sampled.
+ * Local finish tiles retain readable RGBA pixels for interrupted transitions.
  */
 import {
   CanvasTexture, DataTexture, Material, MeshLambertMaterial, MeshStandardMaterial,
@@ -39,13 +39,17 @@ const sameTransform = (a: Texture, b: Texture) => a.matrixAutoUpdate && b.matrix
   && a.offset.equals(b.offset) && a.repeat.equals(b.repeat) && a.center.equals(b.center) && a.rotation === b.rotation
   && (plain(a) || plain(b) || (a.wrapS === b.wrapS && a.wrapT === b.wrapT && a.flipY === b.flipY
     && a.minFilter === b.minFilter && a.magFilter === b.magFilter && a.generateMipmaps === b.generateMipmaps));
-const supported = (t: Texture) => t.colorSpace === SRGBColorSpace && (plain(t) || (
+const rawTile = (texture: Texture): texture is DataTexture => texture instanceof DataTexture
+  && texture.image.width === SIZE && texture.image.height === SIZE && texture.image.data instanceof Uint8Array
+  && texture.image.data.length === SIZE * SIZE * 4;
+const supported = (t: Texture) => t.colorSpace === SRGBColorSpace && (plain(t) || rawTile(t) || (
   t instanceof CanvasTexture && t.image instanceof HTMLCanvasElement && t.image.width === SIZE && t.image.height === SIZE
 ));
 
 function pixels(texture: Texture): Pixels | null {
   if (texture.colorSpace !== SRGBColorSpace) return null;
   if (plain(texture)) return { data: [255, 255, 255, 255], width: 1, height: 1 };
+  if (rawTile(texture)) return texture.image as Pixels;
   if (!(texture instanceof CanvasTexture) || !(texture.image instanceof HTMLCanvasElement)) return null;
   const c = texture.image;
   if (c.width !== SIZE || c.height !== SIZE) return null;

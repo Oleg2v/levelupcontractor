@@ -1,3 +1,4 @@
+import { bindCameraInput } from '../camera-input';
 /**
  * ADU Studio: the 3D stage. Renderer, lights, camera, labels and the render loop.
  *
@@ -5,7 +6,7 @@
  * It does not render while the canvas is off screen or the tab is hidden.
  */
 import {
-  ACESFilmicToneMapping, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, LinearFilter, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PointLight, VSMShadowMap,
+  ACESFilmicToneMapping, DataTexture, Color, DirectionalLight, Group, HemisphereLight, LinearFilter, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PointLight, VSMShadowMap,
   SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import type { State } from '../data';
@@ -105,15 +106,15 @@ const SKY: Record<Mode, [number, string][]> = {
   day: [[0, '#b9c6cb'], [0.46, '#dcd9cd'], [0.72, '#efdcbd'], [1, '#d8c7a8']],
   dusk: [[0, '#171b29'], [0.38, '#2b2a41'], [0.64, '#6b4553'], [0.84, '#c9764a'], [1, '#3a2a25']],
 };
-function skyGradient(mode: Mode): HTMLCanvasElement {
+function skyGradient(mode: Mode): Uint8ClampedArray {
   const strip = document.createElement('canvas');
   strip.width = 1; strip.height = 256;
-  const ctx = strip.getContext('2d')!;
+  const ctx = strip.getContext('2d', { willReadFrequently: true })!;
   const gradient = ctx.createLinearGradient(0, 0, 0, strip.height);
   for (const [offset, color] of SKY[mode]) gradient.addColorStop(offset, color);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, strip.width, strip.height);
-  return strip;
+  return ctx.getImageData(0, 0, 1, strip.height).data;
 }
 /** Which labels win a spot (lowest first). From outside, a house's name comes before the lots'. */
 const PRIORITY: Record<LabelKind, number> = { adu: 0, lot: 1, room: 2, house: 3, small: 4 };
@@ -170,7 +171,7 @@ export class Stage {
   private photoSky?: PhotoSky;
   private skyDay = skyGradient('day');
   private skyDusk = skyGradient('dusk');
-  private sky = new CanvasTexture(this.skyDay.cloneNode() as HTMLCanvasElement);
+  private sky = new DataTexture(new Uint8Array(this.skyDay.length), 1, 256);
   private duskAmount = 0;
   private drawnDusk = -1;
   private cur = { theta: THETA0, phi: PHI_OUT, r: 120, ty: 8 };
@@ -233,7 +234,8 @@ export class Stage {
     r.toneMapping = ACESFilmicToneMapping;
     this.mode = o.mode || 'day';
     this.sky.colorSpace = SRGBColorSpace;
-    this.sky.minFilter = LinearFilter;
+    this.sky.magFilter = this.sky.minFilter = LinearFilter;
+    this.sky.flipY = true;
     this.sky.generateMipmaps = false;
     this.scene.background = this.sky;
     const device = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
@@ -311,75 +313,14 @@ export class Stage {
   private phone() { return Math.min(window.innerWidth, window.innerHeight) < 700; }
 
   // ---------- camera / interaction ----------
-  private bind(): void {
-    const c = this.o.canvas;
-    const pts = new Map<number, { x: number; y: number; startX: number; startY: number; orbit: boolean }>();
-    let pinch = 0;
-    const down = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, orbit: e.pointerType !== 'touch' });
-      pinch = 0;
-    };
-    const move = (e: PointerEvent) => {
-      const p = pts.get(e.pointerId);
-      if (!p) return;
-      const dx = e.clientX - p.x, dy = e.clientY - p.y;
-      p.x = e.clientX; p.y = e.clientY;
-      if (pts.size === 2) {
-        const [a, b] = [...pts.values()];
-        const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch && dist) this.zoomBy(pinch / dist);
-        pinch = dist;
-        return;
-      }
-      // A vertical touch scrolls the page. Once a horizontal swipe owns the gesture,
-      // its vertical component can lower the camera to the horizon or return overhead.
-      if (!p.orbit) {
-        const across = Math.abs(p.x - p.startX);
-        if (across < 8 || across <= Math.abs(p.y - p.startY)) return;
-        p.orbit = true;
-      }
-      this.interacted();
-      this.goal.theta -= dx * 0.009;
-      this.goal.phi = clamp(this.goal.phi - dy * 0.006, 0.15, 1.42);
-      if (e.pointerType === 'mouse') c.setPointerCapture?.(e.pointerId);
-      this.request();
-    };
-    const end = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = 0; };
-    // Pinch on a trackpad arrives as ctrl+wheel; a plain wheel scrolls the page.
-    const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      this.zoomBy(Math.exp(e.deltaY * 0.01));
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') this.rotateBy(-0.3);
-      else if (e.key === 'ArrowRight') this.rotateBy(0.3);
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        this.interacted();
-        this.goal.phi = clamp(this.goal.phi + (e.key === 'ArrowUp' ? .16 : -.16), .15, 1.42);
-        this.request();
-      }
-      else if (e.key === '+' || e.key === '=') this.zoomBy(0.85);
-      else if (e.key === '-') this.zoomBy(1.18);
-      else if (e.key === '0') this.resetView();
-      else return;
-      e.preventDefault();
-    };
-    c.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    c.addEventListener('wheel', wheel, { passive: false });
-    c.addEventListener('keydown', key);
-    this.off.push(() => {
-      c.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
-      c.removeEventListener('wheel', wheel); c.removeEventListener('keydown', key);
-    });
-  }
+  private bind(): void { this.off.push(bindCameraInput(this.o.canvas, this)); }
   private interacted(): void { this.revealBase = true; if (!this.touched) { this.touched = true; this.o.onInteract?.(); } }
-  rotateBy(a: number): void { this.interacted(); this.goal.theta += a; this.request(); }
+  rotateBy(theta: number, phi = 0): void {
+    this.interacted();
+    this.goal.theta += theta;
+    this.goal.phi = clamp(this.goal.phi + phi, .15, 1.42);
+    this.request();
+  }
   zoomBy(f: number): void { this.interacted(); this.zoom = clamp(this.zoom * f, 0.45, 1.8); this.goal.r = this.fitR * this.zoom; this.request(); }
   resetView(): void {
     this.zoom = 1;
@@ -724,9 +665,10 @@ export class Stage {
   private paintSky(): void {
     if (this.photoSky) { this.photoSky.dusk(this.duskAmount); return; }
     if (this.duskAmount === this.drawnDusk) return;
-    const ctx = (this.sky.image as HTMLCanvasElement).getContext('2d')!;
-    ctx.globalAlpha = 1; ctx.drawImage(this.skyDay, 0, 0);
-    ctx.globalAlpha = this.duskAmount; ctx.drawImage(this.skyDusk, 0, 0);
+    const pixels = this.sky.image.data as Uint8Array;
+    for (let i = 0; i < pixels.length; i++) {
+      pixels[i] = Math.round(this.skyDay[i] + (this.skyDusk[i] - this.skyDay[i]) * this.duskAmount);
+    }
     this.sky.needsUpdate = true;
     this.drawnDusk = this.duskAmount;
   }

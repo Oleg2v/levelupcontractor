@@ -29,6 +29,7 @@ import { fieldLabels, fieldShown, fitLine, sectionShown, sectionTitles, type Fie
 import { esc, planSVG, sitePlanSVG, type Fit } from './plan';
 import { morphPlan, planTiming } from './plan-motion';
 import type { Stage } from './scene/stage';
+import { bindCameraInput, type CameraControls } from './camera-input';
 
 type Scene = typeof import('./scene/full');
 type View = 'out' | 'in' | 'plan';
@@ -82,6 +83,37 @@ export function initStudio(root: HTMLElement) {
   let scrubKey: 'sqft' | 'lot' = 'sqft';
   let lotOrigin: State | null = null;
   let is3d = true, turned = false;
+  // A visitor can grab the poster before the worker returns the first house. Keep only the
+  // requested pose through that interval, including a reset or a drag that crosses handoff.
+  let pendingCamera: { theta: number; phi: number; zoom: number; reset: boolean } | null = null;
+  const pendingPose = () => pendingCamera ??= { theta: 0, phi: 0, zoom: 1, reset: false };
+  const cameraInput: CameraControls = {
+    rotateBy(theta, phi = 0) {
+      if (view === 'plan') return;
+      if (stage) { stage.rotateBy(theta, phi); return; }
+      const pose = pendingPose();
+      pose.theta += theta;
+      pose.phi = Math.max(-1.27, Math.min(1.27, pose.phi + phi));
+    },
+    zoomBy(factor) {
+      if (view === 'plan') return;
+      if (stage) { stage.zoomBy(factor); return; }
+      const pose = pendingPose();
+      pose.zoom = Math.max(.45, Math.min(1.8, pose.zoom * factor));
+    },
+    resetView() {
+      if (view === 'plan') return;
+      if (stage) stage.resetView();
+      else pendingCamera = { theta: 0, phi: 0, zoom: 1, reset: true };
+    },
+  };
+  const orbitStart = document.createElement('div');
+  orbitStart.className = 'st-orbit-start';
+  orbitStart.tabIndex = 0;
+  orbitStart.setAttribute('role', 'img');
+  orbitStart.setAttribute('aria-label', canvas.getAttribute('aria-label') || 'Rotate or zoom the model');
+  canvas.after(orbitStart);
+  const unbindStartupCamera = bindCameraInput(orbitStart, cameraInput);
   // (a link may carry rooms that no longer fit: settle it the way a change would)
   let firstNote = link.found ? change(s, 'sqft', s.sqft, sb9Rules) : '';
 
@@ -199,6 +231,13 @@ export function initStudio(root: HTMLElement) {
       selected.ff = s.ff;
       const posterCoversModel = !stageEl.classList.contains('is-live');
       stage.build(selected, model, { direct: frameTime !== undefined, requestedAt, covered: covered || posterCoversModel, houseOnly });
+      if (pendingCamera) {
+        const { theta, phi, zoom, reset } = pendingCamera;
+        pendingCamera = null;
+        if (reset) stage.resetView();
+        if (theta || phi) stage.rotateBy(theta, phi);
+        if (zoom !== 1) stage.zoomBy(zoom);
+      }
       if (pendingPlanExit) { pendingPlanExit = false; refreshViewer(); }
     }, (error) => {
       console.warn('[studio] Model unavailable', error);
@@ -280,7 +319,7 @@ export function initStudio(root: HTMLElement) {
   let validatedRun = -1;
   window.addEventListener('pagehide', (event) => {
     checkRun++; optionChecker.dispose();
-    if (!event.persisted) { models?.dispose(); stage?.dispose(); }
+    if (!event.persisted) { unbindStartupCamera(); models?.dispose(); stage?.dispose(); }
   });
   window.addEventListener('pageshow', (event) => { if (event.persisted) checkOptions(); });
   /** The selected design is validated synchronously by change(). Predict all other choices off-thread. */
@@ -666,12 +705,12 @@ export function initStudio(root: HTMLElement) {
       if (!raf) raf = requestAnimationFrame(flush);
     }
     const cam = b.dataset.stCamBtn;
-    if (cam && stage) {
-      if (cam === 'left') stage.rotateBy(0.5);
-      if (cam === 'right') stage.rotateBy(-0.5);
-      if (cam === 'in') stage.zoomBy(0.82);
-      if (cam === 'out') stage.zoomBy(1.22);
-      if (cam === 'reset') stage.resetView();
+    if (cam) {
+      if (cam === 'left') cameraInput.rotateBy(0.5);
+      if (cam === 'right') cameraInput.rotateBy(-0.5);
+      if (cam === 'in') cameraInput.zoomBy(0.82);
+      if (cam === 'out') cameraInput.zoomBy(1.22);
+      if (cam === 'reset') cameraInput.resetView();
     }
   });
 
@@ -783,7 +822,9 @@ export function initStudio(root: HTMLElement) {
       },
       onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
       onReady: () => {
+        const cameraFocused = document.activeElement === orbitStart;
         stageEl.classList.add('is-live');
+        if (cameraFocused) canvas.focus({ preventScroll: true });
         stageEl.classList.remove('is-context-lost');
         if (shownPlan && view !== 'plan') refreshViewer();
       },

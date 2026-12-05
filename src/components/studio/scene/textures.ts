@@ -4,7 +4,7 @@
  * the life of the page, so a rebuild never draws or uploads one again. The random parts use a
  * seeded generator, which keeps every render (and the poster image) the same.
  */
-import { CanvasTexture, DataTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
 
 export type TexName =
   | 'stucco' | 'smooth' | 'planksWide' | 'subway' | 'marble' | 'tileLg' | 'stoneTile' | 'batten' | 'lap' | 'cedar'
@@ -196,7 +196,7 @@ function drawTile(g: G, name: TexName): void {
 }
 
 /** Run the same seeded paint functions in the model worker. Transfer raw pixels so finish
- * interruptions can still sample the resulting canvas in linear light. */
+ * interruptions can still sample the tile in linear light. */
 export function paintTile(name: TexName): ImageData | undefined {
   if (typeof OffscreenCanvas === 'undefined') return;
   const g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true });
@@ -224,13 +224,22 @@ export function texture(name: TexName | null | undefined): Texture {
   if (!name) return plain();
   let t = cache.get(name);
   if (!t) {
-    const c = document.createElement('canvas');
-    c.width = c.height = N;
-    const g = c.getContext('2d', { willReadFrequently: true })!;
-    const image = tiles.get(name);
-    if (image) { g.putImageData(image, 0, 0); tiles.delete(name); }
-    else drawTile(g, name);
-    t = new CanvasTexture(c);
+    let image = tiles.get(name);
+    if (image) tiles.delete(name);
+    else {
+      const c = document.createElement('canvas');
+      c.width = c.height = N;
+      const g = c.getContext('2d', { willReadFrequently: true })!;
+      drawTile(g, name);
+      image = g.getImageData(0, 0, N, N);
+    }
+    const bytes = new Uint8Array(image.data.buffer, image.data.byteOffset, image.data.byteLength);
+    t = new DataTexture(bytes, N, N);
+    t.flipY = true;
+    t.magFilter = LinearFilter;
+    t.minFilter = LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
     t.wrapS = t.wrapT = RepeatWrapping;
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = 4;
