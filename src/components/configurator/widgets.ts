@@ -60,6 +60,34 @@ export function placeIndicators(groups: Iterable<HTMLElement>, instant = false) 
   for (const { group } of snapped) { group.classList.add('is-ready'); group.classList.remove('is-instant'); }
 }
 
+/**
+ * What draws WebGL here: 'gpu', 'soft' (a software renderer: no GPU, or one the browser does
+ * not trust; every pixel is computed on the CPU, so the 3D view draws fewer of them) or 'none'.
+ * The lot planner's stage reads it on a throwaway canvas; the studio probes its own canvas (studioContext).
+ */
+export function glTier(): 'gpu' | 'soft' | 'none' {
+  try {
+    const c = document.createElement('canvas');
+    const opts = { failIfMajorPerformanceCaveat: true };
+    let gl = (c.getContext('webgl2', opts) || c.getContext('webgl', opts)) as WebGLRenderingContext | null;
+    let soft = !gl;
+    if (!gl) gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) return 'none';
+    // (Chrome and Safari name the renderer only through the debug extension; Firefox names it in
+    // RENDERER and warns when the extension is asked for)
+    let name = String(gl.getParameter(gl.RENDERER));
+    if (/^webkit webgl$/i.test(name)) {
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    }
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)) soft = true;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return soft ? 'soft' : 'gpu';
+  } catch {
+    return 'none';
+  }
+}
+
 /** Probe the actual stage canvas once. The renderer adopts this context and its GPU resources. */
 export function studioContext(canvas: HTMLCanvasElement): { context: WebGL2RenderingContext; soft: boolean } | null {
   try {
