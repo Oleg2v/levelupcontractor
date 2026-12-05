@@ -1066,7 +1066,9 @@ export class Stage {
     const m = this.lightMotion;
     if (!m) return false;
     const linear = clamp((now - m.start) / m.duration, 0, 1);
-    const eased = easeOut(linear);
+    // Ease into both directions. A quick day/dusk reversal must not flash the
+    // facade and windows at the full initial speed of an ease-out.
+    const eased = designEase(linear);
     this.textures.update(eased);
     this.paintLight(m.from, m.to, eased);
     if (eased >= 1) { this.lightMotion = null; return false; }

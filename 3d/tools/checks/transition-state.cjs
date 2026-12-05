@@ -131,6 +131,28 @@ async function checkContext(page, name, stageHook, viewSelector, posterSelector,
       assert.ok(actual.every((v, i) => Math.abs(v - expected[i]) < 1e-5), JSON.stringify(result));
     }
     console.log('PASS mixed finish and lighting changes reach their requested endpoints in both orders');
+    const reversal = await page.evaluate(() => {
+      const app = window.__studio, stage = app.stage;
+      app.setMode(false);
+      if (!stage.lightMotion) return null;
+      stage.advanceLight(stage.lightMotion.start + stage.lightMotion.duration);
+      app.setMode(true);
+      const forward = stage.lightMotion;
+      stage.advanceLight(forward.start + 120);
+      const peak = stage.duskAmount;
+      app.setMode(false);
+      const from = stage.duskAmount;
+      stage.advanceLight(stage.lightMotion.start + 50);
+      return { peak, from, back: stage.duskAmount };
+    });
+    if (reversal) {
+      assert.ok(reversal.peak > 0 && reversal.peak < .30, 'a 120 ms tap creates only partial dusk');
+      assert.ok(Math.abs(reversal.from - reversal.peak) < .0001 && reversal.back < reversal.peak &&
+        reversal.peak - reversal.back < .025, 'reversing the light starts at the displayed brightness without a one-frame flash');
+      console.log('PASS a rapid day/dusk reversal eases back from the displayed light');
+    } else {
+      assert.equal(process.env.LOW_TIER, '1', 'the normal renderer must animate the lighting change');
+    }
     await page.evaluate(() => { window.holdLotCheck = true; window.__studio.set('type', 'sb9'); });
     await page.waitForFunction(() => !!window.deliverLotCheck);
     const staleWasIgnored = await page.evaluate(() => {
