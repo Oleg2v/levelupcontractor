@@ -26,7 +26,8 @@ const readyForEdit = (p, hook) => p.waitForFunction(hook => {
   for (const path of ['/', '/adu-contractor-los-angeles/', '/garage-conversion-los-angeles/']) {
     const c = await gpu({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
     await p.goto(`${BASE}${path}?studio-debug#design-your-adu`, { waitUntil: 'load' });
-    await scrollTo(p, '#design-your-adu canvas.cfg-canvas', -60);
+    await scrollTo(p, '#design-your-adu [data-cfg-view]', -60);
+    await p.getByRole('button', { name: 'View in 3D', exact: true }).click();
     await readyForEdit(p, '__aduLite');
     const view = await p.locator('#design-your-adu canvas.cfg-canvas').boundingBox();
     const soft = await p.evaluate(() => window.__aduLite.stage.o.soft);

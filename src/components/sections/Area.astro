@@ -4,7 +4,7 @@
  * A pinned, scroll-scrubbed fly-over of a stylized night map of the San Fernando Valley
  * that lands on the West Hills office. The map is decoration (aria-hidden); the real
  * content is the heading, the line and the text list of areas after the stage.
- * MapLibre loads only when the section approaches. Behavior: ../area/area.ts.
+ * The contour drawing and city list are available before the visitor opens the map.
  * Reduced motion / no WebGL: no runway, a calm framed overview (or the drawn placeholder).
  */
 import { areas, company } from '../../data/site';
@@ -15,13 +15,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const fullAddress = `${company.address.street}, ${company.address.city}, ${company.address.region} ${company.address.postalCode}`;
 const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${company.legalName}, ${fullAddress}`)}`;
 ---
-<section id="area" class="area cv" data-sheet data-theme="dark" data-nav-tone="light" aria-labelledby="area-title" data-area>
+<section id="area" class="area cv is-still" data-sheet data-theme="dark" data-nav-tone="light" aria-labelledby="area-title" data-area>
   <div class="area__track" data-hide-sticky>
     <div class="area__stage">
       <div class="area__ph" aria-hidden="true">
         <img class="area__contours" src="/area-contours.svg" alt="" width={VIEW.w} height={VIEW.h} loading="lazy" decoding="async" />
       </div>
-      <div class="area__canvas"></div>
+      <div class="area__canvas" id="area-map"></div>
       <div class="area__shade" aria-hidden="true"></div>
       <div class="area__veil" aria-hidden="true"></div>
       <span class="area__probe" aria-hidden="true"></span>
@@ -29,10 +29,11 @@ const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURICom
       <div class="area__overlay container">
         <header class="area__head">
           <p class="label label--index area__label" data-index="07">Service area</p>
-          <h2 id="area-title" class="h2 area__title" data-reveal="lines">Where we <em>build</em></h2>
+          <h2 id="area-title" class="h2 area__title" tabindex="-1" data-reveal="lines">Where we <em>build</em></h2>
           <p class="lead area__lead" data-reveal="lines" data-delay="0.1">
             Family-owned and based in West Hills, we work across the San Fernando Valley and nearby cities.
           </p>
+          <button class="btn btn--ghost area__activate" type="button" data-area-activate aria-controls="area-map" hidden>View service area map</button>
         </header>
 
         <div class="area__hud" aria-hidden="true">

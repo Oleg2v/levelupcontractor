@@ -53,8 +53,9 @@ async function checkPage(browser, route, viewport) {
     }, full);
     await page.goto(base + route + '?studio-debug', { waitUntil: 'load' });
     const canvas = page.locator(selector);
-    const positionViewer = offset => page.waitForFunction(({ selector, offset }) => {
-      const top = document.querySelector(selector).getBoundingClientRect().top;
+    const viewer = page.locator('#design-your-adu [data-cfg-view]');
+    const positionViewer = offset => page.waitForFunction(offset => {
+      const top = document.querySelector('#design-your-adu [data-cfg-view]').getBoundingClientRect().top;
       const target = offset === 'outside' ? innerHeight + 50 : 60;
       if (Math.abs(top - target) <= 3) return true;
       const y = top + scrollY - target;
@@ -63,18 +64,22 @@ async function checkPage(browser, route, viewport) {
         window.__lenis.scrollTo(y, { immediate: true, force: true });
       } else window.scrollTo(0, y);
       return false;
-    }, { selector, offset }, { polling: 100, timeout: 15000 });
+    }, offset, { polling: 100, timeout: 15000 });
     const assets = () => page.evaluate(() => performance.getEntriesByType('resource')
       .filter(entry => /\.glb(?:$|\?)/.test(entry.name)).map(entry => ({ file: entry.name.split('/').pop(), start: entry.startTime })));
     if (!full) {
-      // Pause 50 px before the canvas crosses into the viewport. This also exercises the old prefetch margin.
+      // Pause 50 px before the viewer enters, then verify the visible poster does not start the models.
       await positionViewer('outside');
       await page.waitForTimeout(1400);
-      assert.ok(await canvas.evaluate(el => el.getBoundingClientRect().top > innerHeight));
+      assert.ok(await viewer.evaluate(el => el.getBoundingClientRect().top > innerHeight));
+      assert.deepEqual(await assets(), []);
+      await positionViewer('inside');
+      await page.getByRole('button', { name: 'View in 3D', exact: true }).waitFor();
+      assert.ok(await canvas.isHidden());
       assert.deepEqual(await assets(), []);
     }
     const gate = await page.evaluate(() => performance.now());
-    if (!full) await positionViewer('inside');
+    if (!full) await page.getByRole('button', { name: 'View in 3D', exact: true }).click();
     assert.ok(await canvas.evaluate(el => {
       const r = el.getBoundingClientRect();
       return r.top < innerHeight && r.bottom > 0 && r.width > 0;

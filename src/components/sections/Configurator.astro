@@ -15,12 +15,13 @@
  * with a keyboard and without WebGL (the poster stays, the summary still follows); without
  * JavaScript the button leads to the contact page and the studio link opens this design.
  * Behaviour: ../studio/studio-lite.init.ts (→ lite.ts), fetched when the section comes near;
- * three.js and the scene after the page has loaded.
+ * the renderer loads after the homeowner chooses the 3D view.
  */
 import '../configurator/configurator.later.css';
 import '../configurator/lead.css';
 import '../studio/tags.css';
 import Lead from '../configurator/Lead.astro';
+import LotEntry from '../configurator/LotEntry.astro';
 import StudioPoster from '../StudioPoster.astro';
 import { LEVELS, PACKAGES, TYPES, type Level } from '../studio/data';
 import { ICONS } from '../studio/options';
@@ -79,7 +80,7 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
   data-theme="dark"
   data-nav-tone="light"
   data-hide-sticky
-  data-init="studio-lite"
+  data-init="studio-lite studio-preview"
   data-cfg-type={s.type}
   data-rail={rail}
   aria-labelledby="design-your-adu-title"
@@ -102,6 +103,7 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
         <svg class="icon" aria-hidden="true"><use href="#i-cube" /></svg>
         <span>Level Up offers 3D design renderings to help you visualize your project and make informed decisions.</span>
       </p>
+      <LotEntry />
     </header>
 
     <!-- 3D view -->
@@ -110,6 +112,8 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
 
         <canvas
           class="cfg-canvas"
+          id="cfg-preview-canvas"
+          hidden
           data-cfg-canvas
           data-cursor="Drag"
           tabindex="0"
@@ -139,6 +143,10 @@ const kitchen = kitchenOf(s) === 'kitchenette' ? 'kitchenette' : 'full';
             <span class="cfg-chip__spec"><span class="cfg-chip__area"><span data-cfg-sqft>{num(s.sqft)}</span>&nbsp;sq&nbsp;ft</span><i class="cfg-sep cfg-chip__sep">·</i><span class="cfg-chip__rooms"><span class="cfg-roll" data-cfg-roll="beds"><span>{bedLabel(s.beds)}</span></span><i class="cfg-sep">·</i><span class="cfg-roll" data-cfg-roll="baths"><span>{bathLabel(s.baths, s.type)}</span></span></span></span>
           </div>
 
+          <button class="cfg-preview-start" data-cfg-preview-start type="button" aria-controls="cfg-preview-canvas" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-cube" /></svg>
+            View in 3D
+          </button>
           <fieldset class="cfg-mode">
             <legend class="sr-only">Lighting</legend>
             <div class="cfg-seg cfg-seg--glass" data-cfg-group>

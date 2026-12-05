@@ -526,10 +526,15 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
         <div class="container svc-panel__grid" data-preview="static">
           <ul class="svc-panel__list" role="list">
             {m.series.map((s, i) => (
-              <li style={`--i:${i}`}>
+              <li class:list={{ 'svc-panel__adu': s.item.key === 'adus' }} style={`--i:${i}`}>
                 <a href={s.href} aria-current={s.current ? 'page' : undefined} data-vt={door(s)} data-vt-plate={s.real && previews[i] ? `svp-${s.item.key}` : undefined} data-preview-key={s.item.key}>
                   <span class="svc-panel__idx">{s.item.index}</span><span class="svc-panel__w" data-vt-word={s.real ? '' : undefined}>{s.item.word}</span>
                 </a>
+                {s.item.key === 'adus' && (
+                  <a class="svc-panel__tool svc-panel__more" href={m.lotPlanner.href} aria-current={m.lotPlanner.current ? 'page' : undefined} data-vt={door(m.lotPlanner)} data-preview-key={s.item.key}>
+                    <span>{m.lotPlanner.label}</span><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -567,7 +572,7 @@ const shown = Math.max(0, m.series.findIndex((s) => s.current));
             </span>
             {i === 0 && (
               <ul class="menu__sub" role="list">
-                {m.series.map((s, j) => (
+                {m.series.flatMap(s => s.item.key === 'adus' ? [s, m.lotPlanner] : [s]).map((s, j) => (
                   <li style={`--i:${0.5 + j * 0.25}`}>
                     <a href={s.href} aria-current={s.current ? 'page' : undefined} data-vt={door(s)}><span>{s.label}</span></a>
                   </li>

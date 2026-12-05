@@ -50,6 +50,7 @@ export interface ChromeModel {
   /** The seven services, in series order */
   series: SeriesLink[];
   adu: ChromeLink;
+  lotPlanner: ChromeLink;
   gallery: ChromeLink;
   about: ChromeLink;
   /** null while /blog/ is not built */
@@ -89,7 +90,8 @@ function build(pathname: string): ChromeModel {
     return { label, href: real ? path : local(fallback), real, current: real && pathname === path, active: active && pathname !== path };
   };
 
-  const services = link('/our-services/', '/#services', 'Services', !!seriesOfPath(pathname));
+  const lotPlannerPath = '/adu-on-your-lot/';
+  const services = link('/our-services/', '/#services', 'Services', !!seriesOfPath(pathname) || pathname === lotPlannerPath);
   const seriesLinks = series.map((item): SeriesLink => {
     const real = isBuilt(item.path);
     return { item, label: item.word, href: real ? item.path : services.href, real, current: real && pathname === item.path, active: false };
@@ -106,6 +108,7 @@ function build(pathname: string): ChromeModel {
     services,
     series: seriesLinks,
     adu,
+    lotPlanner: link(lotPlannerPath, services.href, route(lotPlannerPath).label),
     gallery: link('/gallery/', '/#work', 'Gallery', here?.template === 'subgallery'),
     about: link('/about-us/', '/#ray', 'About'),
     blog: blogLink.real ? blogLink : null,

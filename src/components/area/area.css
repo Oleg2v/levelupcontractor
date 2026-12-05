@@ -121,6 +121,8 @@ html.js .area.is-still .area__track { height: auto; }
 .area__label { color: var(--c-on-dark-2); }
 .area__title { color: var(--c-on-dark); }
 .area__lead { color: var(--c-on-dark-2); max-width: 25rem; }
+.area__activate { justify-self: start; }
+.area__activate[hidden] { display: none; }
 
 .area__hud {
   position: absolute;

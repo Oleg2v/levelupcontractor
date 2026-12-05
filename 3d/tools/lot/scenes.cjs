@@ -290,7 +290,9 @@ async function run(browser, size) {
     if (!primary.page.isClosed()) await primary.context.close();
   }
 }
-(async () => {
+module.exports = { mockData };
+
+if (require.main === module) (async () => {
   const browser = await launch();
   try { for (const size of viewports) await run(browser, size); } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });
