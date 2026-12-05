@@ -18,6 +18,17 @@ export interface BoxOpts { cast?: boolean; unit?: number; faces?: number }
 export interface LabelSpec { key: string; text: string; x: number; y: number; z: number; kind: LabelKind }
 export type LabelKind = 'adu' | 'house' | 'room' | 'small' | 'lot';
 export interface Part { mat: string; cast: boolean; geometry: BufferGeometry }
+export interface PackedPart {
+  mat: string; cast: boolean; pos: Float32Array; nor: Float32Array; uv: Float32Array; idx: Uint16Array | Uint32Array;
+}
+export function unpackPart(p: PackedPart): Part {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(p.pos, 3));
+  geometry.setAttribute('normal', new BufferAttribute(p.nor, 3));
+  geometry.setAttribute('uv', new BufferAttribute(p.uv, 2));
+  geometry.setIndex(new BufferAttribute(p.idx, 1));
+  return { mat: p.mat, cast: p.cast, geometry };
+}
 /** A span in a finished material buffer. Vertex offsets are in vertices, not floats. */
 export interface SnapshotRange { bucket: string; vertexStart: number; vertexCount: number; indexStart: number; indexCount: number }
 export interface SnapshotPart { key: string; kind: 'rigid' | 'deform'; matrix: number[]; signature: string; ranges: SnapshotRange[] }
@@ -283,18 +294,18 @@ export class Builder {
   }
 
   /** One geometry per material (and per shadow-casting flag). */
-  finish(): Part[] {
-    const out: Part[] = [];
+  pack(): PackedPart[] {
+    const out: PackedPart[] = [];
     for (const [key, b] of this.buckets) {
       if (!b.n) continue;
-      const g = new BufferGeometry();
-      g.setAttribute('position', new BufferAttribute(new Float32Array(b.pos), 3));
-      g.setAttribute('normal', new BufferAttribute(new Float32Array(b.nor), 3));
-      g.setAttribute('uv', new BufferAttribute(new Float32Array(b.uv), 2));
-      g.setIndex(new BufferAttribute(b.n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
-      out.push({ mat: key.slice(0, -2), cast: key.endsWith('1'), geometry: g });
+      out.push({
+        mat: key.slice(0, -2), cast: key.endsWith('1'),
+        pos: new Float32Array(b.pos), nor: new Float32Array(b.nor), uv: new Float32Array(b.uv),
+        idx: b.n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx),
+      });
     }
     this.buckets.clear();
     return out;
   }
+  finish(): Part[] { return this.pack().map(unpackPart); }
 }

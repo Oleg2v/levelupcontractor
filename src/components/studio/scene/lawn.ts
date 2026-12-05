@@ -4,6 +4,8 @@ import {
   Object3D, type Material, type Texture,
 } from 'three';
 
+import { yieldToMain } from '../../../scripts/lazy';
+
 export const lawnRepeat = 11 * .3048 / 2.5;
 
 /** Irrigation and wear vary across the yard. Sample the second 2 m scan at blade scale
@@ -26,7 +28,7 @@ export function lawnShader(wear: Texture): Material['onBeforeCompile'] {
 
 /** Three differently pitched blades per clump. Soft, upward normals approximate the light
  * transmitted through thin grass; the roots and tips have different reflectance. */
-export function lawnBlades(): InstancedMesh {
+export async function lawnBlades(): Promise<InstancedMesh> {
   const positions: number[] = [], normals: number[] = [], colors: number[] = [];
   const root = new Color(0x364221), tip = new Color(0x718044);
   for (let i = 0; i < 3; i++) {
@@ -56,7 +58,12 @@ export function lawnBlades(): InstancedMesh {
   const mesh = new InstancedMesh(geometry, material, 9500), dummy = new Object3D(), color = new Color();
   let seed = 7631;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  let start = performance.now();
   for (let i = 0; i < mesh.count; i++) {
+    if (i % 64 === 0 && performance.now() - start >= 8) {
+      await yieldToMain();
+      start = performance.now();
+    }
     dummy.position.set(-35 + random() * 123, 0, -39 + random() * 122);
     dummy.rotation.y = random() * 2 * Math.PI; dummy.scale.setScalar(.70 + random() * .58); dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix); color.setScalar(.84 + random() * .25); mesh.setColorAt(i, color);

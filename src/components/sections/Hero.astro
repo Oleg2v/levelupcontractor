@@ -191,19 +191,8 @@ const lines = ['Design.', 'Permits.', 'Build.'];
   }
   @keyframes hero-rise { from { transform: translateY(0.16em); } }
   /* The brand's script accent line (one per screen). */
-  /* Keep the subtitle's line breaks while the preloaded Allura face arrives. */
-  @font-face {
-    font-family: 'Hero Segoe Script';
-    src: local('Segoe Script');
-    size-adjust: 60.6%;
-  }
-  @font-face {
-    font-family: 'Hero Arial';
-    src: local('Arial'), local('Helvetica'), local('Liberation Sans');
-    size-adjust: 74.2%;
-  }
   .hero__sub {
-    font-family: 'Brand Script', 'Hero Segoe Script', 'Hero Arial', var(--f-script);
+    font-family: var(--f-script);
     font-size: clamp(2.5rem, 1.7rem + 3.4vw, 4.75rem);
     line-height: 1.12;
     color: var(--c-sand-warm);
@@ -343,7 +332,6 @@ const lines = ['Design.', 'Permits.', 'Build.'];
     .hero__h1 { max-width: 30rem; font-size: 0.75rem; }
     .hero__title { font-size: clamp(5.5rem, 1.5rem + 7.4vw, 9.5rem); }
     .hero__aside { padding-bottom: 0.6rem; max-width: 30rem; justify-self: end; width: 100%; }
-    .hero__ctas { flex-direction: column; align-items: flex-start; }
     .hero__ctas .btn { flex: 0 0 auto; }
   }
 

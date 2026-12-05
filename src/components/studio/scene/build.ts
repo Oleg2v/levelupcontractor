@@ -456,7 +456,7 @@ function stair(b: Builder, D: number, yTop: number): void {
 }
 
 /** Lot, main house, porch, deck, stairs and planting around a single building. */
-function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutAt: number): void {
+function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutAt: number, houseOnly: boolean): void {
   const { b } = c, { W, D } = sol;
   const topAdu = L[L.length - 1];
   const lay = topAdu.lay!;
@@ -485,7 +485,7 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
   // the main house (framed with the new part from outside when they are one building: see buildSingle)
   b.framing = framing && whole(s, inside);
   const hw = houseW(W);
-  if (s.type === 'detached' || s.type === 'garage' || s.type === 'conversion') {
+  if (!houseOnly && (s.type === 'detached' || s.type === 'garage' || s.type === 'conversion')) {
     const hx = -hw - 18, hz = D + 10, hd = 30;
     b.part('existing-house', 'deform', () => houseBox(c, hx, hz, hw, hd, SLAB, { roofed: true }));
     b.label('Your house', hx + hw / 2, WALL_H + 10, hz + hd / 2, 'house');
@@ -557,6 +557,10 @@ function site(c: Ctx, s: State, sol: Solution, L: Level[], inside: boolean, cutA
     b.cyl(ax + 1.25, 1.45, az + 1.6, 0.95, 0.95, 0.05, 'black', 20, true);
   });
 
+  // This first pass contains every framed part, including an attached main house, the porch
+  // and the ground it stands on. The complete site can arrive without moving the camera.
+  if (houseOnly) return;
+
   // The yard stays outside the camera's fit. A capped block wall and a slatted cedar return
   // enclose it. Everything is placed in feet relative to the current building footprint.
   b.framing = false;
@@ -622,7 +626,7 @@ const whole = (s: State, inside: boolean) => !inside && (s.type === 'jadu' || s.
  * One building on its lot. `view` 'inside' cuts floor `level` open (needs the kit: without it
  * the building is drawn closed).
  */
-export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside' | 'inside' = 'outside', level = 0, kit: InsideKit | null = null): Framing {
+export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside' | 'inside' = 'outside', level = 0, kit: InsideKit | null = null, houseOnly = false): Framing {
   const c = ctxFor(b, s, kit);
   const { W, D } = sol;
   const inside = view === 'inside' && !!kit;
@@ -652,7 +656,7 @@ export function buildSingle(b: Builder, s: State, sol: Solution, view: 'outside'
       else roofTop = roof(c, 0, W, D, topY, style, extras);
     });
   }
-  b.part('site', 'deform', () => site(c, s, sol, L, inside, cutAt));
+  b.part('site', 'deform', () => site(c, s, sol, L, inside, cutAt, houseOnly));
 
   if (inside) {
     const lv = L[cutAt];

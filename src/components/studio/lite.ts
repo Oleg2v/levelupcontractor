@@ -16,7 +16,7 @@
 import { gsap, ScrollTrigger, EASE, DUR, STAGGER, reducedMotion, seen, tweenNumber } from '../../scripts/motion';
 import { whenNear, yieldToMain } from '../../scripts/lazy';
 import { initLeadForm } from '../configurator/form';
-import { earlyChoices, glTier, placeIndicators, roll, sizeGesture, touchRange } from '../configurator/widgets';
+import { earlyChoices, studioContext, placeIndicators, roll, sizeGesture, touchRange } from '../configurator/widgets';
 import { SizeScrub } from './design-motion';
 import type { State } from './data';
 import { TYPES } from './data';
@@ -373,17 +373,17 @@ export function initLite(root: HTMLElement) {
     statusText.textContent = '3D preview is not available on this device. Every option still works.';
   };
   whenNear(
-    root,
+    canvas,
     async () => {
       // never compete with the page's own loading
       if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
-      const gl = glTier();
-      if (gl === 'none') return no3d();
+      const gl = studioContext(canvas);
+      if (!gl) return no3d();
       try {
         scene = await import('./scene/core');
         await yieldToMain();
         stage = new scene.Stage({
-          canvas, poster: $('.cfg-poster__image'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: rm, soft: gl === 'soft', avoid,
+          canvas, poster: $('.cfg-poster__image'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: rm, ...gl, avoid,
           onContextLost: () => { view.classList.add('is-context-lost'); view.classList.remove('is-live'); },
           onReady: () => { view.classList.add('is-live'); view.classList.remove('is-context-lost'); armHint(); },
           onInteract: () => { turned = true; touched(); },
@@ -396,7 +396,7 @@ export function initLite(root: HTMLElement) {
         no3d();
       }
     },
-    '75% 0px',
+    '0px',
   );
 
   // ---- start ----

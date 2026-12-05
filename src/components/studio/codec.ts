@@ -61,12 +61,6 @@ export function decode(query: string | URLSearchParams): { state: State; view: V
   const s = defaultState();
   const num = (k: string) => { const v = q.get(k); const n = v === null ? NaN : Number(v); return Number.isFinite(n) ? n : undefined; };
   const found = q.has('t') || q.has('a');
-  // Omitted finish and extras in existing share links mean Signature and porch + landscape.
-  // New selections use the same wire format: Essential and an uncovered entry are explicit.
-  if (found) {
-    for (const area of AREAS) s[area] = 'signature';
-    s.opts.porch = true;
-  }
   const t = q.get('t');
   if (t) s.type = t as State['type'];
   if (num('s') !== undefined) s.stories = num('s') === 2 ? 2 : 1;

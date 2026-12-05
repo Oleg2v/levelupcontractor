@@ -8,7 +8,7 @@ Runtime `9e4150d` follows `92c5452`. Three short interactions exposed timing dif
 | Open the floor plan or change to another building’s sheet | In the first 16.7 ms the edge moved 9.67% of the sheet. At 120 ms it had travelled 56.10%, while the building’s animation curve had reached 24.5%. | Both reveals travel 0.65% on the first frame and 24.50% at 120 ms. Reversing keeps the exact displayed coverage. The first return frame moves 0.16 percentage points versus 5.43 previously. Reduced motion keeps the 120 ms opacity fade. |
 | Switch to dusk while the house is resizing | A geometry rebuild at each of 30 samples restarted the light easing and baked the ongoing finish mix 29 times. At 250 ms the dusk mix was 16.42%, versus 68.75% with the house still. | The sun and materials keep the original clock. At 250 and 350 ms the dusk mix reaches 68.75% and 91.63% with or without resizing. An unchanged finish uses zero intermediate texture bakes. Changing the requested finish mid-drag produces one new source texture. |
 
-The floor-plan comparisons show actual browser captures at the same camera angle on both builds. [1440 × 900](images/plan-1440.webp) · [390 × 844](images/plan-390.webp)
+The floor-plan comparisons show actual browser captures at the same camera angle on both builds. [Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 ## Changes by file
 

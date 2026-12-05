@@ -28,19 +28,19 @@ In the cutaway, the shared floor stays opaque while individual partitions and fu
 
 **Exterior resize and reversal.** Follow the front living-room window beside the entry.
 
-![Exterior window positions during the same resize and reversal](images/exterior-window-trajectory.webp)
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 **Cutaway bedroom edit.** Follow the floor and the retained bed as the third bedroom appears.
 
-![Cutaway frames during a two-to-three-bedroom edit](images/cutaway-bedroom-trajectory.webp)
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 **Floor plan.** Follow the partition, bedroom furnishings and labels through the same room change.
 
-![Plan geometry and room labels during the bedroom edit](images/plan-bedroom-trajectory.webp)
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 **Touch resize.** Compare the first small thumb movements and the subsequent change in footprint.
 
-![Footprint response to the touch size gesture](images/touch-size-trajectory.webp)
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 ## Implementation
 

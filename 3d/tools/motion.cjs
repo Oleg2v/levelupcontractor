@@ -81,9 +81,9 @@ const SCENARIOS = [
     }
     await p.waitForFunction(() => /\b1 bed\b/.test(document.querySelector('[data-st-spec]')?.textContent || ''), null, { timeout: 60000 });
   }],
-  ['finish', 'inside: essential -> signature -> luxe -> essential', async (p) => {
+  ['finish', 'inside: signature -> essential -> luxe -> signature', async (p) => {
     await S(p, `window.__studio.setView('in')`); await sleep(1400);
-    for (const level of ['signature', 'luxe', 'essential']) {
+    for (const level of ['essential', 'luxe', 'signature']) {
       await S(p, `window.__studio.set('pkg', '${level}')`); await checkState(p, 'pkg', level); await sleep(1200);
     }
     await S(p, `window.__studio.setView('out')`); await sleep(1400);
@@ -221,7 +221,7 @@ const spread = (a) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) l
       const planMoving = !plan.hidden && (svgPainted || plan.getAnimations().some(a => a.playState === 'running') ||
         plan.lastElementChild?.getAnimations().some(a => a.playState === 'running'));
       svgPainted = false;
-      window.__raf.push({ t, active: !!(stage?.transition || stage?.lightMotion || stage?.directWasFading || planMoving) });
+      window.__raf.push({ t, active: !!(window.__studio?.modelPending || stage?.transition || stage?.lightMotion || stage?.directWasFading || planMoving) });
       requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);

@@ -14,6 +14,7 @@ import { Builder, type Bounds, type LabelKind, type Decoration, type Footprint }
 import type { PhotoSky } from './photo-sky';
 import type { Garden } from './garden';
 import type { LookTier } from './look-assets';
+import type { PreparedModel } from './model-client';
 import type { Framing } from './build';
 import { Materials } from './materials';
 import { GeometryMotion } from './geometry-motion';
@@ -22,6 +23,7 @@ import { TextureMotion } from './texture-motion';
 export type Mode = 'day' | 'dusk';
 export interface StageOpts {
   canvas: HTMLCanvasElement;
+  context: WebGL2RenderingContext;
   poster: HTMLElement;
   labels: HTMLElement;
   state: State;
@@ -31,6 +33,8 @@ export interface StageOpts {
   soft?: boolean;
   /** Called after the first visible frame, including the first frame after context restoration. */
   onReady?: () => void;
+  /** The first house reached the framebuffer. Site preparation can now start. */
+  onFirstDraw?: () => void;
   /** The canvas can no longer present the design. Show the fallback until the next onReady. */
   onContextLost?: () => void;
   /** Called the first time the visitor moves the camera. */
@@ -177,7 +181,7 @@ export class Stage {
   private inside = false;
   private built = false;
   private designType?: State['type'];
-  private visible = true;
+  private visible = false;
   private dirty = false;
   private raf = 0;
   private last = 0;
@@ -188,6 +192,8 @@ export class Stage {
   private revealPending = true;
   private directWasFading = false;
   private disposed = false;
+  private houseOnly = false;
+  get hasGarden() { return !!this.garden; }
   private warmGeneration = 0;
   private warmDirty = false;
   private w = 0;
@@ -205,7 +211,7 @@ export class Stage {
   frames = 0;
 
   constructor(private o: StageOpts) {
-    const r = this.renderer = new WebGLRenderer({ canvas: o.canvas, antialias: !o.soft, alpha: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new WebGLRenderer({ canvas: o.canvas, context: o.context, antialias: !o.soft, alpha: true, powerPreference: 'high-performance' });
     // Variance shadows need a floating-point render target. On unsupported devices omit shadows
     // instead of showing unfiltered, stippled transition shadows.
     r.shadowMap.enabled = r.extensions.has('EXT_color_buffer_float');
@@ -254,7 +260,7 @@ export class Stage {
     ro.observe(parent);
     const io = new IntersectionObserver((es) => { this.visible = es[es.length - 1].isIntersecting && !document.hidden; if (this.visible && this.dirty) this.request(); });
     io.observe(o.canvas);
-    const vis = () => { if (document.hidden) this.visible = false; else { this.visible = true; io.unobserve(o.canvas); io.observe(o.canvas); } };
+    const vis = () => { if (document.hidden) this.visible = false; else { io.unobserve(o.canvas); io.observe(o.canvas); } };
     document.addEventListener('visibilitychange', vis);
     // Keep the CPU-side geometry for three.js to re-upload when a lost context is restored.
     const lost = (e: Event) => {
@@ -273,7 +279,7 @@ export class Stage {
       this.o.onContextLost?.();
       this.reducedFade?.cancel(); this.reducedFade = null; this.reducedPending = false;
       if (this.reducedStill) this.reducedStill.style.display = 'none';
-      this.warmGeneration++; this.geometry.detachWarmup(); this.compiling = false;
+      this.warmGeneration++; this.compiling = false;
       cancelAnimationFrame(this.raf); this.raf = 0; this.dirty = true;
     };
     const restored = () => {
@@ -575,13 +581,14 @@ export class Stage {
     this.placeCamera();
     this.garden?.orient(this.camera, this.duskAmount);
     this.paintSky();
-    const measure = reveal && this.lookState === 'waiting' && this.lookTier !== 'low';
+    const measure = reveal && !this.houseOnly && this.lookState === 'waiting' && this.lookTier !== 'low';
     const start = measure ? performance.now() : 0;
     this.renderer.render(this.scene, this.camera);
     if (measure) this.measureBaseFrame(start);
     this.placeLabels();
     this.frames++;
-    if (reveal && this.revealPending && (this.lookTier === 'low' || this.lookState === 'ready' || this.lookState === 'fallback' || this.revealBase)) {
+    if (this.frames === 1) this.o.onFirstDraw?.();
+    if (reveal && !this.houseOnly && this.revealPending && (this.lookTier === 'low' || this.lookState === 'ready' || this.lookState === 'fallback' || this.revealBase)) {
       this.revealPending = false;
       this.o.onReady?.();
     }
@@ -657,14 +664,15 @@ export class Stage {
       const assets = await loadLook(tier, this.renderer, this.lookAbort.signal);
       window.clearTimeout(this.revealTimer);
       if (this.disposed || this.lookAbort.signal.aborted) { assets.dispose(); return; }
+      const garden = await Garden.create(assets);
       // A late delivery adopts the latest design after its current finish and geometry motion.
-      if (!this.visible || document.hidden || this.contextLost || this.compiling || this.transition || this.lightMotion || this.directWasFading) {
+      if (!this.disposed && (!this.visible || document.hidden || this.contextLost || this.compiling || this.transition || this.lightMotion || this.directWasFading)) {
         await new Promise<void>((resolve) => { this.resumeLook = resolve; this.request(); });
       }
-      if (this.disposed || this.lookAbort.signal.aborted) { assets.dispose(); return; }
+      if (this.disposed || this.lookAbort.signal.aborted) { garden.dispose(); return; }
       // If the visitor already chose to interact with the base scene, blend in the richer surfaces.
       if (!this.revealPending) this.captureReduced(true);
-      this.garden = new Garden(assets);
+      this.garden = garden;
       this.world.add(this.garden.root);
       this.garden.set(this.decorations, this.footprints, true);
       this.garden.update(1);
@@ -1141,47 +1149,30 @@ export class Stage {
   setFinish(s: State): void { this.changeLight(() => { this.mats.apply(s); this.geometry.syncMaterials(); }); }
 
   // ---------- build ----------
-  /** Compile representative fade programs and render the shadow pass behind the initial poster. */
+  /** Compile only the current draw list. Its first presentation also initializes shadows. */
   private warmFirst(): void {
     if (this.disposed || this.contextLost) return;
     if (!this.visible || document.hidden) { this.warmWhenVisible = true; this.request(); return; }
     const generation = ++this.warmGeneration;
     this.compiling = true;
-    this.geometry.attachWarmup(this.renderer.shadowMap.enabled && this.sun.castShadow);
     this.placeCamera();
     const finish = (error?: unknown) => {
       if (generation !== this.warmGeneration || this.disposed || this.contextLost) return;
-      if (!this.visible || document.hidden) {
-        this.geometry.detachWarmup(); this.compiling = false; this.warmWhenVisible = true; this.request(); return;
-      }
+      this.compiling = false;
       if (error) console.warn('[studio] Shader warmup was unavailable', error);
-      if (this.warmDirty) {
-        this.warmDirty = false; this.geometry.detachWarmup(); this.compiling = false; this.warmFirst(); return;
-      }
-      try {
-        // The canvas remains hidden by the poster until draw() calls onReady. A real screen render
-        // uses the same color/tone program keys and initializes custom depth and VSM blur shaders.
-        this.renderer.shadowMap.needsUpdate = true;
-        this.placeCamera(); this.garden?.orient(this.camera, this.duskAmount); this.paintSky(); this.renderer.render(this.scene, this.camera);
-      } catch (err) {
-        console.warn('[studio] Shadow warmup was unavailable', err);
-      } finally {
-        this.geometry.detachWarmup(); this.compiling = false;
-        this.renderer.shadowMap.needsUpdate = true; this.request();
-      }
+      if (this.warmDirty) { this.warmDirty = false; this.warmFirst(); return; }
+      this.renderer.shadowMap.needsUpdate = true;
+      this.request();
     };
-    try {
-      if (this.renderer.extensions.has('KHR_parallel_shader_compile')) {
-        this.renderer.compileAsync(this.scene, this.camera).then(() => finish(), finish);
-      } else {
-        this.renderer.compile(this.scene, this.camera);
-        requestAnimationFrame(() => finish());
-      }
-    } catch (err) { finish(err); }
+    if (this.renderer.extensions.has('KHR_parallel_shader_compile')) {
+      this.renderer.compileAsync(this.scene, this.camera).then(() => finish(), finish);
+    } else {
+      finish();
+    }
   }
 
-  /** Replace the model. `compose` writes it into the Builder and says how to frame it. */
-  build(s: State, compose: (b: Builder) => Framing, options: { direct?: boolean; frameTime?: number; covered?: boolean } = {}): void {
+  build(s: State, source: PreparedModel | ((b: Builder) => Framing), options: { direct?: boolean; frameTime?: number; covered?: boolean; houseOnly?: boolean } = {}): void {
+    this.houseOnly = !!options.houseOnly;
     const now = performance.now();
     const previousLight = this.captureLight();
     const light = this.lightMotion;
@@ -1202,15 +1193,23 @@ export class Stage {
     const fromWorld = this.world.position.clone();
     const fromOffset: [number, number] = this.camera.view?.enabled ? [this.camera.view.offsetX, this.camera.view.offsetY] : [0, 0];
     const fromLabels = new Map([...this.tags, ...this.retiring.keys()].map((t) => [t, t.p.clone()]));
-    if (!first) this.revealBase = true;
-    const b = new Builder(!!this.garden);
-    const f = compose(b);
+    if (!first && !options.covered) this.revealBase = true;
+    let b: PreparedModel;
+    if (typeof source === 'function') {
+      const builder = new Builder(!!this.garden);
+      const framing = source(builder);
+      b = { framing, decorations: builder.decorations, footprints: builder.footprints, labels: builder.labels,
+        lamps: builder.lamps, snapshot: builder.snapshot(), parts: builder.finish() };
+    } else {
+      b = source;
+    }
+    const f = b.framing;
     this.decorations = b.decorations; this.footprints = b.footprints;
     this.garden?.set(b.decorations, b.footprints, first || direct, !first && direct && !!options.direct && !this.o.reducedMotion);
     const maps = this.textures.capture();
     this.mats.apply(s);
     const mapsChanged = this.textures.retarget(maps, false, light?.progress ?? 0);
-    const snapshot = b.snapshot(), parts = b.finish();
+    const { snapshot, parts } = b;
     const viewChanged = f.inside !== this.inside;
     this.geometry.set(snapshot, parts, first || direct, reducedChange || options.covered, viewChanged ? (f.inside ? 'inside' : 'outside') : undefined);
     // (the camera turns about the middle of what it frames)

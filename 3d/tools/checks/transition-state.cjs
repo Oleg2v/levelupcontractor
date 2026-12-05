@@ -15,7 +15,7 @@ async function checkContext(page, name, stageHook, viewSelector, posterSelector,
     }, stageHook);
     await page.waitForFunction((hook) => {
       const stage = window[hook].stage;
-      return !stage.raf && !stage.dirty && !stage.compiling && !stage.transition && !stage.lightMotion;
+      return !window[hook].modelPending && !stage.raf && !stage.dirty && !stage.compiling && !stage.transition && !stage.lightMotion;
     }, stageHook);
     await page.evaluate((hook) => {
       const stage = window[hook].stage, src = stage.renderer.domElement;
@@ -101,7 +101,7 @@ async function checkContext(page, name, stageHook, viewSelector, posterSelector,
       const settle = async () => {
         const deadline = performance.now() + 10000;
         await draw();
-        while (stage.lightMotion || stage.transition) {
+        while (studio.modelPending || stage.lightMotion || stage.transition) {
           if (performance.now() > deadline) throw new Error('Studio transition did not settle');
           await draw();
         }

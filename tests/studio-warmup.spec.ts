@@ -1,35 +1,53 @@
 import { expect, test } from 'playwright/test';
-import { Group, MeshStandardMaterial, Texture } from 'three';
+import { Group, Mesh, MeshStandardMaterial, Texture } from 'three';
+import { Builder } from '../src/components/studio/scene/batch';
 import { GeometryMotion } from '../src/components/studio/scene/geometry-motion';
 
-test('retained transition shader variants adopt the detailed surface before recompiling', () => {
+test('the first selected accessory gets its detailed surface and matching shadow wipe', () => {
   const surface = new MeshStandardMaterial();
+  const world = new Group(), requested: string[] = [];
   const clones: MeshStandardMaterial[] = [];
-  const geometry = new GeometryMotion(new Group(), () => surface, (clone) => {
+  const geometry = new GeometryMotion(world, (name) => { requested.push(name); return surface; }, (clone) => {
     if (clone instanceof MeshStandardMaterial) clones.push(clone);
   });
-  geometry.attachWarmup(true);
-  geometry.detachWarmup();
-  expect(clones).toHaveLength(1);
-  const versions = clones.map((clone) => clone.version);
+  function select(panel: boolean) {
+    const b = new Builder();
+    b.part('home/wall', 'deform', () => b.box(0, 0, 0, 8, 9, .45, 'siding'));
+    if (panel) b.part('home/panel', 'rigid', () => b.box(2, 9, 0, 3, .4, 2, 'solar'));
+    geometry.set(b.snapshot(), b.finish());
+  }
+  select(false);
+  expect(requested).toEqual(['siding']);
+  expect(clones).toHaveLength(0);
   surface.map = new Texture();
   surface.normalMap = new Texture();
   surface.normalScale.set(.4, .65);
   surface.envMapIntensity = 1.35;
   surface.visible = false;
 
-  geometry.attachWarmup(true);
+  select(true);
+  expect(requested).toContain('solar');
   expect(clones).toHaveLength(1);
-  for (const [i, clone] of clones.entries()) {
-    expect(clone.map).toBe(surface.map);
-    expect(clone.normalMap).toBe(surface.normalMap);
-    expect(clone.normalScale.equals(surface.normalScale)).toBe(true);
-    expect(clone.envMapIntensity).toBe(surface.envMapIntensity);
-    expect(clone.visible).toBe(false);
-    expect(clone.version).toBeGreaterThan(versions[i]);
-  }
+  const clone = clones[0];
+  expect(clone.map).toBe(surface.map);
+  expect(clone.normalMap).toBe(surface.normalMap);
+  expect(clone.normalScale.equals(surface.normalScale)).toBe(true);
+  expect(clone.envMapIntensity).toBe(surface.envMapIntensity);
+  expect(clone.visible).toBe(false);
+  const panel = world.children.find((child): child is Mesh => child instanceof Mesh && child.material === clone);
+  expect(panel?.geometry.hasAttribute('roofWipeCoord')).toBe(true);
+  expect(panel?.customDepthMaterial?.customProgramCacheKey()).toContain('studio-roof-wipe');
+  const version = clone.version, normalMap = surface.normalMap;
+  surface.visible = true;
+  surface.normalMap = null;
+  geometry.syncMaterials();
+  expect(clone.normalMap).toBe(null);
+  expect(clone.visible).toBe(true);
+  expect(clone.version).toBeGreaterThan(version);
+  geometry.update(1);
+  expect(world.children).not.toContain(panel);
   geometry.dispose();
   surface.map.dispose();
-  surface.normalMap.dispose();
+  normalMap.dispose();
   surface.dispose();
 });

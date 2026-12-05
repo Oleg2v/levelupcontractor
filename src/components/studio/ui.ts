@@ -8,10 +8,10 @@
  * model in the next frame (a dragged slider rebuilds once per frame, however many events
  * arrive), and the "which options still fit" check off the rendering thread.
  */
-import { idle, yieldToMain } from '../../scripts/lazy';
+import { idle, whenNear, yieldToMain } from '../../scripts/lazy';
 import { reducedMotion } from '../../scripts/motion';
 import { initLeadForm } from '../configurator/form';
-import { earlyChoices, glTier, placeIndicators, sizeGesture, touchRange } from '../configurator/widgets';
+import { earlyChoices, studioContext, placeIndicators, sizeGesture, touchRange } from '../configurator/widgets';
 import { AREAS, LOT_RANGE, PACKAGES, TYPES, defaultState, type Area, type Extra, type State } from './data';
 import { CHOICES, SPECS } from './options';
 import { OptionChecker, type Choice } from './option-checker';
@@ -70,6 +70,8 @@ export function initStudio(root: HTMLElement) {
   let planChoice: { unit: string; floor: number } | null = null;
   let sol: Solution | null = null, levels: Level[] = [], P: Project | null = null;
   let scene: Scene | null = null, stage: Stage | null = null;
+  let models: InstanceType<Scene['ModelClient']> | null = null;
+  let requested = 0, pendingPlanExit = false, reachedStage = false, sceneStarted = false;
   // Keep shareable values on each input's legal step and draw the in-between sizes on RAF.
   const scrub = new SizeScrub();
   let scrubKey: 'sqft' | 'lot' = 'sqft';
@@ -134,6 +136,7 @@ export function initStudio(root: HTMLElement) {
   let raf = 0, need: 'none' | 'finish' | 'all' = 'none', checkRun = 0, urlT = 0;
   function update(what: 'finish' | 'all' = 'all', lightPanel = false) {
     if (scrub.target !== null) what = 'all';
+    if (what === 'all') models?.invalidate();
     scrub.clear();
     lotOrigin = null;
     checkRun++;
@@ -174,15 +177,24 @@ export function initStudio(root: HTMLElement) {
     if (!sizing() && !lotSizing()) checkOptions();
   }
   function build(design = s, frameTime?: number) {
-    if (!stage || !scene) return;
+    if (!stage || !models) return;
     const v = view === 'in' ? 'inside' : 'outside';
-    const { buildMulti, buildSingle, insideKit } = scene;
-    // A settled paper covers every pixel. Prepare the selected model and its frame
-    // before lifting it, even if the owner changed type or floor while reading it.
+    const houseOnly = requested === 0 && !P && v === 'outside';
+    requested++;
+    const selected = { ...design, opts: { ...design.opts } };
     const covered = shownPlan && !planFade && !planEl.hidden;
-    const motion = { direct: frameTime !== undefined, frameTime, covered };
-    if (P) { const project = P; stage.build(design, (b) => buildMulti(b, design, project, v, mlevel, insideKit), motion); }
-    else { const so = sol!, lv = level || 0; stage.build(design, (b) => buildSingle(b, design, so, v, lv, insideKit), motion); }
+    if (covered) pendingPlanExit = true;
+    models.request({ design: selected, project: P, solution: sol, view: v, level: P ? mlevel : level || 0,
+      hidePropFallbacks: stage.hasGarden, houseOnly }, (model) => {
+      if (!stage || view === 'plan') return;
+      selected.ff = s.ff;
+      const posterCoversModel = !stageEl.classList.contains('is-live');
+      stage.build(selected, model, { direct: frameTime !== undefined, covered: covered || posterCoversModel, houseOnly });
+      if (pendingPlanExit) { pendingPlanExit = false; refreshViewer(); }
+    }, (error) => {
+      console.warn('[studio] Model unavailable', error);
+      no3d();
+    }, frameTime !== undefined);
   }
 
   // ---- panel ----
@@ -257,7 +269,10 @@ export function initStudio(root: HTMLElement) {
 
   const optionChecker = new OptionChecker();
   let validatedRun = -1;
-  window.addEventListener('pagehide', () => { checkRun++; optionChecker.dispose(); });
+  window.addEventListener('pagehide', (event) => {
+    checkRun++; optionChecker.dispose();
+    if (!event.persisted) { models?.dispose(); stage?.dispose(); }
+  });
   window.addEventListener('pageshow', (event) => { if (event.persisted) checkOptions(); });
   /** The selected design is validated synchronously by change(). Predict all other choices off-thread. */
   function checkOptions() {
@@ -404,7 +419,7 @@ export function initStudio(root: HTMLElement) {
   levelsEl.addEventListener('scroll', levelEdges, { passive: true });
   function refreshViewer() {
     root.dataset.stView = view;
-    const wantsPlan = view === 'plan' || (shownPlan && !stageEl.classList.contains('is-live'));
+    const wantsPlan = view === 'plan' || (shownPlan && (pendingPlanExit || !stageEl.classList.contains('is-live')));
     if (!viewerReady || !is3d) {
       planFade?.cancel(); planFade = null;
       viewerReady = true; shownPlan = wantsPlan;
@@ -463,7 +478,10 @@ export function initStudio(root: HTMLElement) {
       scrub.clear(); lotOrigin = null; compute(); refreshPanel(false);
     }
     if (v !== 'plan' && !is3d) v = 'plan';
+    if (v !== view) models?.invalidate();
+    if (v === 'plan') pendingPlanExit = false;
     view = v;
+    activateScene();
     root.dataset.stView = v;
     for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === v;
     need = 'all';
@@ -734,12 +752,25 @@ export function initStudio(root: HTMLElement) {
     for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.disabled = inp.value !== 'plan';
     setView('plan');
   }
+  function activateScene() {
+    if (!reachedStage || sceneStarted || view === 'plan') return;
+    sceneStarted = true;
+    void idle(600).then(load3d);
+  }
   async function load3d() {
     try {
+      const gl = studioContext(canvas);
+      if (!gl) { no3d(); return; }
       scene = await import('./scene/full');
+      models = new scene.ModelClient();
       await yieldToMain();
       stage = new scene.Stage({
-        canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid, insets,
+        canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), ...gl, avoid, insets,
+        onFirstDraw: () => {
+          if (requested === 1 && !P && view === 'out') void idle(180).then(() => {
+            if (requested === 1 && view === 'out') build();
+          });
+        },
         onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
         onReady: () => {
           stageEl.classList.add('is-live');
@@ -770,12 +801,10 @@ export function initStudio(root: HTMLElement) {
   refreshViewer();
   placeIndicators(groups, true);
   checkOptions();
-  const gl = glTier();
-  if (gl !== 'none') void idle(600).then(load3d);
-  else no3d();
+  whenNear(stageEl, () => { reachedStage = true; activateScene(); }, '0px');
   replayEarly();
 
   if (/[?&]studio-debug\b/.test(location.search)) {
-    (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get stage() { return stage; }, shareUrl, set deliver(fn: typeof deliver) { deliver = fn; } };
+    (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get modelPending() { return !!raf || !!models?.busy; }, get stage() { return stage; }, shareUrl, set deliver(fn: typeof deliver) { deliver = fn; } };
   }
 }

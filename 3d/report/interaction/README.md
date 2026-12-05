@@ -11,12 +11,9 @@ This pass compares local Studio behavior against revision `1fe4b54`. It follows 
 | Leave a detached upper-floor cutaway for the plan, change the design to Above, then select Outside | The first revealed frame still contained 48 interior parts from the old detached home, including the loft furniture. | The scene settles the requested exterior and camera while covered. The first revealed frame contains zero retired interior parts. A cold shared plan stays opaque until the 3D scene is ready. |
 | Add a separate unit while viewing bedroom labels | Two existing bedroom pills moved 50.43 ft and 37.45 ft to other homes with identically named rooms. | Labels track their own home and floor. All three measured bedroom anchors moved 0.00 ft during this addition. |
 
-The paired captures show the reverse operation. Removing the Lot 1 ADU used to take the visitor from the new home's upper floor to a different building on Lot 2. [Desktop comparison](images/lot-plan-selection-desktop.webp) · [Phone comparison](images/lot-plan-selection-phone.webp)
+The paired captures show the reverse operation. Removing the Lot 1 ADU used to take the visitor from the new home's upper floor to a different building on Lot 2. [Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
-| Full viewport after removing the adjoining unit | Previous revision | Revised selection |
-| --- | --- | --- |
-| 1440 × 900 | [Before](images/before-1440-removed.webp) | [After](images/after-1440-removed.webp) |
-| 390 × 844 | [Before](images/before-390-removed.webp) | [After](images/after-390-removed.webp) |
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 ## Lot input and option availability
 
@@ -26,9 +23,9 @@ A fast second choice could arrive before the option checks completed. On a two-s
 
 ## Roofs, openings and accessories
 
-Solar panels and skylights now reveal across each fixture's own bounds. The shadow pass clips the same silhouette. Adding a deck to a porch keeps the existing canopy visible. When adding or removing a story, window sashes track the same floor cutoff as the wall and can reverse from their displayed height. [Accessory and story comparison](images/option-geometry.webp)
+Solar panels and skylights now reveal across each fixture's own bounds. The shadow pass clips the same silhouette. Adding a deck to a porch keeps the existing canopy visible. When adding or removing a story, window sashes track the same floor cutoff as the wall and can reverse from their displayed height. [Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
-Gable, shed and flat roofs now share matching roof spans during a change of pitch. The coping follows the wall top and rooftop fixtures retain their width. Geometry checks sample all three roof changes at the start, at two intermediate poses and at the endpoint, using a 0.002 ft tolerance. They check 3.3 ft solar panels and 2.7 ft skylights. [Roof comparison](images/roof-geometry.webp)
+Gable, shed and flat roofs now share matching roof spans during a change of pitch. The coping follows the wall top and rooftop fixtures retain their width. Geometry checks sample all three roof changes at the start, at two intermediate poses and at the endpoint, using a 0.002 ft tolerance. They check 3.3 ft solar panels and 2.7 ft skylights. [Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 An intermediate phone SwiftShader run flagged frame 50 when daylight was restored 120 ms into dusk. The three adjoining captures showed the façade and windows briefly going dark and bright again. Lighting now uses the same eased start as a building edit. At 120 ms the old curve had travelled 56% of the way into dusk. The revised curve travels 24%, then reverses from that brightness. In the first 50 ms of the return its mix changes by about 1.3 percentage points. The transition-state check samples both sides of the reversal.
 

@@ -10,7 +10,7 @@ export type TexName =
   | 'stucco' | 'smooth' | 'planksWide' | 'subway' | 'marble' | 'tileLg' | 'stoneTile' | 'batten' | 'lap' | 'cedar'
   | 'glazing' | 'screen' | 'cmu' | 'planks' | 'tile' | 'concrete' | 'shingle' | 'seam' | 'grass' | 'deck' | 'garage' | 'pavers';
 
-type G = CanvasRenderingContext2D;
+type G = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const N = 256;
 
 function rng(seed: number) {
@@ -188,7 +188,26 @@ const DRAW: Record<TexName, (g: G, R: () => number) => void> = {
 };
 
 const cache = new Map<TexName, Texture>();
+const tiles = new Map<TexName, ImageData>();
 let white: Texture | null = null;
+
+function drawTile(g: G, name: TexName): void {
+  DRAW[name](g, rng(name.length * 7919 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1)));
+}
+
+/** Run the same seeded paint functions in the model worker. Transfer raw pixels so finish
+ * interruptions can still sample the resulting canvas in linear light. */
+export function paintTile(name: TexName): ImageData | undefined {
+  if (typeof OffscreenCanvas === 'undefined') return;
+  const g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true });
+  if (!g) return;
+  drawTile(g, name);
+  return g.getImageData(0, 0, N, N);
+}
+
+export function receiveTile(name: TexName, image: ImageData): void {
+  if (!cache.has(name)) tiles.set(name, image);
+}
 
 /** A 1 × 1 white texture: materials without a pattern use it, so every material has a map and
  *  a change of finish never recompiles a shader. */
@@ -208,7 +227,9 @@ export function texture(name: TexName | null | undefined): Texture {
     const c = document.createElement('canvas');
     c.width = c.height = N;
     const g = c.getContext('2d', { willReadFrequently: true })!;
-    DRAW[name](g, rng(name.length * 7919 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1)));
+    const image = tiles.get(name);
+    if (image) { g.putImageData(image, 0, 0); tiles.delete(name); }
+    else drawTile(g, name);
     t = new CanvasTexture(c);
     t.wrapS = t.wrapT = RepeatWrapping;
     t.colorSpace = SRGBColorSpace;

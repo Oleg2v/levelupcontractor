@@ -14,12 +14,9 @@ Reopen the design on a local preview with this path.
 
 Small-room labels can now move to a free spot near their projected room centers. The placement check reserves the centers and tests the labels against neighboring labels, controls and leader lines. The desktop and touch-phone cutaways both show Laundry, Powder room, Bath 1 and Bath 2. In the plan, the name runs along the long axis of the room, reading “Powder room” on desktop and “Powder” on the phone.
 
-| View | 1440 × 900 | 390 × 844, touch |
-| --- | --- | --- |
-| Inside | [Before](images/narrow-room-inside-desktop-before.webp) · [After](images/narrow-room-inside-desktop-after.webp) | [Before](images/narrow-room-inside-phone-before.webp) · [After](images/narrow-room-inside-phone-after.webp) |
-| Floor plan | [Before](images/narrow-room-plan-desktop-before.webp) · [After](images/narrow-room-plan-desktop-after.webp) | [Before](images/narrow-room-plan-phone-before.webp) · [After](images/narrow-room-plan-phone-after.webp) |
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
-At 320 × 568 and 360 × 640, the cutaway gives the labels more room between the sticky header and view controls and hides the orbit hint. The test checks all nine names before and after scrolling. It also changes a 320 px viewport to 390 px and back with the same design open. [320 × 568 cutaway with the header pinned](images/narrow-room-inside-compact-after.webp)
+At 320 × 568 and 360 × 640, the cutaway gives the labels more room between the sticky header and view controls and hides the orbit hint. The test checks all nine names before and after scrolling. It also changes a 320 px viewport to 390 px and back with the same design open. [Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 The same phone rotated to 568 × 320 uses a taller cutaway that scrolls with the page. All nine names remain available when the phone rotates to landscape and back to portrait.
 
@@ -27,7 +24,7 @@ The pairs use the same viewport, scroll position and camera. The phone captures 
 
 ## Resizing and changing the building type
 
-Watch the solid wall immediately to the right of the front living-room window. The size strip starts at 680 sq ft, moves toward 1,200 sq ft, and reverses at 220 ms toward 700 sq ft. The increase changes the front from one window to two. Two halves of one wall pier followed different paths as the neighboring window was replaced. A valid wall at each endpoint could briefly show the yard through the gap. Related splits on the east elevation required testing along the building depth as well as across its width. [Resize and reversal frames](images/size-motion.webp)
+Watch the solid wall immediately to the right of the front living-room window. The size strip starts at 680 sq ft, moves toward 1,200 sq ft, and reverses at 220 ms toward 700 sq ft. The increase changes the front from one window to two. Two halves of one wall pier followed different paths as the neighboring window was replaced. A valid wall at each endpoint could briefly show the yard through the gap. Related splits on the east elevation required testing along the building depth as well as across its width. [Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 Each elevation now tracks its openings and the solid spans between jambs. When the opening arrangement changes, incoming and outgoing walls share a moving boundary along that elevation. The shadow pass uses the same boundary. Window and door assemblies translate at their physical widths. Wall texture coordinates follow the wall surface so the repeat density stays constant.
 
@@ -40,7 +37,7 @@ At revision `645d99f`, the second front living-room sash was designed to be 4.5 
 
 At both timestamps in the corrected build, the same sash measured 4.500 ft and both wall gaps measured 0.000 ft to the nearest 0.001 ft. The regression samples five heights on the actual front and east elevations, including the strip above the opening heads. It checks for uncovered intervals larger than 0.002 ft during direct slider edits, reversal, and a seeded sequence of 32 interrupted edits. A separate 4 ft window fixture checks its vertex span during a 24 × 20 ft to 36 × 30 ft footprint change, an interruption and subsequent direct edits. At the halfway frame it measures 4 ft wide and is centered 15 ft across and 25 ft back.
 
-Choosing another building type gives the camera and geometry a 650 ms refit with a gradual start. Each interrupted move starts from the displayed pose. The gallery samples the detached-to-attached change at 0, 110, 245, 420 and 650 ms. [Type-change frames](images/type-motion.webp)
+Choosing another building type gives the camera and geometry a 650 ms refit with a gradual start. Each interrupted move starts from the displayed pose. The gallery samples the detached-to-attached change at 0, 110, 245, 420 and 650 ms. [Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 ## Camera and controls
 
@@ -52,11 +49,7 @@ Clicking or tapping the size track animates to the selected footprint. Dragging 
 
 The exterior uses Alexander Scholten's photograph of clouds and a distant tree line. Its projection follows camera orientation and adjusts for height above the yard. Dusk grades the same panorama so the horizon and clouds hold their position through the lighting change. The mid and high tiers load a cropped, tone-mapped 65,794-byte WebP with their other scene assets. The low tier and failed image requests use the base sky. [Poly Haven — Rural Asphalt Road](https://polyhaven.com/a/rural_asphalt_road) · [CC0 license](https://polyhaven.com/license)
 
-| Camera | Image |
-| --- | --- |
-| Default desktop view | [Exterior](images/sky-default-desktop.webp) |
-| Desktop orbit near the horizon | [Day](images/sky-orbit-desktop-day.webp) |
-| Phone orbit near the horizon | [Dusk](images/sky-orbit-phone-dusk.webp) |
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 ## Measurements and coverage
 

@@ -41,7 +41,7 @@ export class Garden {
   private lastZ = Infinity;
   private previousLight = -1;
 
-  constructor(private assets: LookAssets) {
+  private constructor(private assets: LookAssets) {
     for (const [name, group] of assets.models) {
       const draws: Draw[] = [];
       group.traverse((source) => {
@@ -72,9 +72,18 @@ export class Garden {
       const shade = contactShade(64);
       this.ground = shade;
       this.owned.push(shade.geometry, shade.material);
-      this.lawn = lawnBlades(); this.owned.push(this.lawn.geometry, this.lawn.material as Material);
-      this.root.add(this.ground, this.lawn);
+      this.root.add(this.ground);
     }
+  }
+
+  static async create(assets: LookAssets): Promise<Garden> {
+    const garden = new Garden(assets);
+    if (assets.tier === 'high') {
+      const lawn = garden.lawn = await lawnBlades();
+      garden.owned.push(lawn.geometry, lawn.material as Material);
+      garden.root.add(lawn);
+    }
+    return garden;
   }
 
   set(anchors: Decoration[], footprints: Footprint[], direct: boolean, drag = false): void {

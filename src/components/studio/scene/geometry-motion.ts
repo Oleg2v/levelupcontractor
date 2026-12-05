@@ -328,7 +328,6 @@ function readShapes(snapshot: GeometrySnapshot, parts: Part[]): Shape[] {
     const shape: Shape = { key, kind: p.kind, signature: p.signature, matrix: new Matrix4().fromArray(p.matrix), ranges: p.ranges.map(read), opacity: 1 };
     shapes.push(shape);
   }
-  for (const p of parts) p.geometry.dispose();
   return shapes;
 }
 
@@ -448,7 +447,7 @@ function roofWipeDepth(): MeshDepthMaterial {
   return depth;
 }
 
-/** Keep transition and warmup clones on the same shader features as the material they draw. */
+/** Keep transition clones on the same shader features as the material they draw. */
 function syncSurface(target: Material, source: Material): void {
   target.opacity = source.opacity;
   target.visible = source.visible;
@@ -476,76 +475,21 @@ export class GeometryMotion {
   private tweens: Tween[] = [];
   private batches: Batch[] = [];
   private complete = true;
-  private warmup: {
-    root: Group; geometry: BufferGeometry; fades: Material[]; depths: MeshDepthMaterial[];
-    entries: Map<Material, { opaque: Mesh; wipe: Mesh<BufferGeometry, Material> }>;
-  } | null = null;
 
   constructor(private world: Group, private getMaterial: (name: string) => Material, private prepareFade?: (fade: Material, base: Material) => void) {}
 
-  /**
-   * Attach representative materials before the first compile/render. The caller hides the canvas
-   * behind the poster, compiles/renders the real scene, and then detaches these dummies. Their
-   * materials stay alive until disposal so three.js keeps the compiled program references.
-   */
-  attachWarmup(shadows: boolean): void {
-    if (!this.warmup) {
-      const root = new Group(), geometry = new BufferGeometry(), fades: Material[] = [], depths: MeshDepthMaterial[] = [];
-      // Far outside the view and shadow frusta, yet submitted for compilation.
-      const far = 1_000_000;
-      geometry.setAttribute('position', new BufferAttribute(new Float32Array([far, far, far, far + 1, far, far, far, far + 1, far]), 3));
-      geometry.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
-      geometry.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
-
-      geometry.setAttribute('roofWipeCoord', new BufferAttribute(new Float32Array([0, 0, 0]), 1));
-      geometry.setAttribute('roofWipeCoverage', new BufferAttribute(new Float32Array([0, 0, 0]), 1));
-      geometry.setIndex([0, 1, 2]);
-      this.warmup = { root, geometry, fades, depths, entries: new Map() };
-    }
-    const warmup = this.warmup;
-    // Cover Lambert, Standard and transparent Standard even if not currently visible; augment
-    // with current batches when an early design change happens during the first compile.
-    const bases = new Set<Material>(['siding', 'roof', 'showerGlass'].map((name) => this.getMaterial(name)));
-    for (const batch of this.batches) bases.add(this.getMaterial(batch.key.slice(0, -2)));
-    for (const base of bases) if (!warmup.entries.has(base)) {
-      const opaque = new Mesh(warmup.geometry, base);
-      opaque.receiveShadow = true; opaque.frustumCulled = false;
-      warmup.root.add(opaque);
-      const wipeMaterial = base.clone();
-      wipeMaterial.vertexColors = false;
-      this.prepareFade?.(wipeMaterial, base); installRoofWipe(wipeMaterial);
-      warmup.fades.push(wipeMaterial);
-      const wipe = new Mesh(warmup.geometry, wipeMaterial);
-      wipe.receiveShadow = true; wipe.frustumCulled = false;
-      warmup.root.add(wipe);
-      warmup.entries.set(base, { opaque, wipe });
-    }
-    for (const [base, { opaque, wipe }] of warmup.entries) {
-
-      syncSurface(wipe.material, base);
-      opaque.castShadow = shadows; wipe.castShadow = shadows;
-      if (shadows && !wipe.customDepthMaterial) {
-        const depth = roofWipeDepth(); warmup.depths.push(depth); wipe.customDepthMaterial = depth;
-      }
-    }
-    this.world.add(warmup.root);
-  }
-
-  /** Remove dummies after the hidden render, retaining their compiled material programs. */
-  detachWarmup(): void { if (this.warmup) this.world.remove(this.warmup.root); }
 
   /** Prepare a target. `update()` is called with the same progress used by camera and labels. */
   set(snapshot: GeometrySnapshot, parts: Part[], direct = false, instant = false, cutaway?: 'inside' | 'outside'): void {
     const target = readShapes(snapshot, parts);
     const old = this.states.slice(), used = new Set<Shape>();
     if (!old.length || instant) {
-      // Drag frames and the first reveal already have their final geometry. Build each bucket
-      // once, without constructing tweens or promoting a second set of identical buffers.
+      // These buffers already have exactly one batch per material/cast flag, in final
+      // vertex order. Attach them directly. Their named ranges also index future drag updates.
       this.states = target;
       this.tweens = target.map((current) => ({ current, from: current, to: current, leaving: false }));
       this.complete = true;
-      this.rebuildBatches();
-      this.upload();
+      this.mountFinished(parts);
       return;
     }
     // A drag can produce hundreds of named parts per frame. Only interrupted wipes can
@@ -859,6 +803,30 @@ export class GeometryMotion {
     this.batches = [];
   }
 
+  private mountFinished(parts: Part[]): void {
+    this.clearBatches();
+    this.facadeBands = [];
+    const pieces = new Map<string, Batch['pieces']>();
+    for (const tween of this.tweens) tween.current.ranges.forEach((r, range) => {
+      let group = pieces.get(r.bucket);
+      if (!group) pieces.set(r.bucket, group = []);
+      group.push({ tween, range, vertex: r.vertexStart });
+    });
+    for (const { mat, cast, geometry } of parts) {
+      const key = mat + (cast ? '|1' : '|0');
+      const material = this.getMaterial(mat), mesh = new Mesh(geometry, material);
+      mesh.castShadow = cast; mesh.receiveShadow = true;
+      mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+      this.world.add(mesh);
+      this.batches.push({
+        key, mesh, geometry, material, depth: null, wipe: false, pieces: pieces.get(key) || [],
+        pos: geometry.getAttribute('position').array as Float32Array,
+        nor: geometry.getAttribute('normal').array as Float32Array,
+        uv: geometry.getAttribute('uv').array as Float32Array, wipeCoord: null, wipeCoverage: null,
+      });
+    }
+  }
+
   private rebuildBatches(): void {
     this.clearBatches();
     // A face can have more than two live opening patterns during a fast scrub.
@@ -938,12 +906,6 @@ export class GeometryMotion {
 
   dispose(): void {
     this.clearBatches();
-    if (this.warmup) {
-      this.detachWarmup(); this.warmup.geometry.dispose();
-      for (const material of this.warmup.fades) material.dispose();
-      for (const material of this.warmup.depths) material.dispose();
-      this.warmup = null;
-    }
     this.states = []; this.tweens = [];
   }
 }

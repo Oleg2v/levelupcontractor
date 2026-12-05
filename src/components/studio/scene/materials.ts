@@ -125,6 +125,16 @@ function specs(s: State): Record<string, Spec> {
   };
 }
 
+/** Procedural tiles required by the chosen geometry and finishes. */
+export function modelTiles(s: State, parts: { mat: string }[]): Set<TexName> {
+  const table = specs(s), names = new Set<TexName>();
+  for (const { mat } of parts) {
+    const name = table[mat]?.t;
+    if (name) names.add(name);
+  }
+  return names;
+}
+
 /** Materials whose gloss or metal shows; `roof` is here because the Luxe roof is metal. */
 const GLOSSY = new Set(['roof', 'trim', 'door', 'garageDoor', 'glass', 'cutGlass', 'floor', 'bathFloor', 'showerFloor', 'showerWall', 'vanity', 'fixture', 'cabinet', 'cabinetUp', 'counter', 'backsplash', 'steel', 'black', 'appliance', 'porcelain', 'mirror', 'showerGlass', 'woodDark', 'stair', 'rail', 'car1', 'car2', 'glassDark', 'houseTrim', 'houseDoor', 'solar']);
 

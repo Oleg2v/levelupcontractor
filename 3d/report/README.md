@@ -1,5 +1,7 @@
 # ADU Studio upgrade
 
+Historical measurements for the pre-review revision. The PR description records the restored Signature design and current measurements.
+
 The [drag and transition measurements](smoothness/README.md) compare a held-thumb reversal, floor-plan reveals and dusk while resizing.
 
 The [interaction review](interaction/README.md) covers continuous lot resizing, roof and story changes, accessories, floor selection, responsive controls and the latest production measurements.
@@ -56,16 +58,9 @@ All 13 density-selection cases requested one poster across Studio, the detached 
 
 ## Screenshot gallery
 
-The before images use the same default exterior camera and viewport as the corresponding after images. Both show the default 800 sq ft, two-bedroom design; the historical default used Signature finishes and a porch, while the new default uses Essential finishes and an uncovered entry. The gallery includes all three final views under both light settings at desktop and phone sizes. Images reside in `3d/report/images/`.
+The before images use the same default exterior camera and viewport as the corresponding after images. Both show the default 800 sq ft, two-bedroom design; the historical default used Signature finishes and a porch, while this revision used Essential finishes and an uncovered entry. The gallery includes all three final views under both light settings at desktop and phone sizes. The PR description preserves the gallery for this revision.
 
-| Viewport | View | Before, day | After, day | After, dusk |
-| --- | --- | --- | --- | --- |
-| 1440 × 900 | Outside | [before-desktop.webp](images/before-desktop.webp) | [desktop-outside-day.webp](images/desktop-outside-day.webp) | [desktop-outside-dusk.webp](images/desktop-outside-dusk.webp) |
-| 1440 × 900 | Inside | — | [desktop-inside-day.webp](images/desktop-inside-day.webp) | [desktop-inside-dusk.webp](images/desktop-inside-dusk.webp) |
-| 1440 × 900 | Floor plan | — | [desktop-floor-plan-day.webp](images/desktop-floor-plan-day.webp) | [desktop-floor-plan-dusk.webp](images/desktop-floor-plan-dusk.webp) |
-| 390 × 844 | Outside | [before-phone.webp](images/before-phone.webp) | [phone-outside-day.webp](images/phone-outside-day.webp) | [phone-outside-dusk.webp](images/phone-outside-dusk.webp) |
-| 390 × 844 | Inside | — | [phone-inside-day.webp](images/phone-inside-day.webp) | [phone-inside-dusk.webp](images/phone-inside-dusk.webp) |
-| 390 × 844 | Floor plan | — | [phone-floor-plan-day.webp](images/phone-floor-plan-day.webp) | [phone-floor-plan-dusk.webp](images/phone-floor-plan-dusk.webp) |
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 ## File inventory
 

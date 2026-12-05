@@ -1,62 +1,46 @@
 ---
+import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import cameras from './studio/poster-cameras.json';
+
 interface Props {
   variant: 'studio' | 'lite' | 'conversion';
   class: string;
   alt?: string;
 }
 const { variant, class: className, alt = '' } = Astro.props;
-const images = import.meta.glob<ImageMetadata>('../assets/studio/posters/**/*.webp', { eager: true, import: 'default' });
-const rules = [
-  ["landscape-tall", "(min-width: 640px) and (max-width: 899px) and (min-height: 470px) and (max-height: 540px) and (orientation: landscape)"],
-  ["landscape-narrow", "(min-width: 640px) and (max-width: 719px) and (max-height: 540px) and (orientation: landscape)"],
-  ["landscape-wide-short", "(min-width: 900px) and (max-width: 1199px) and (max-height: 455px)"],
-  ["landscape-wide", "(min-width: 900px) and (max-width: 1199px) and (max-height: 540px)"],
-  ["landscape", "(min-width: 640px) and (max-width: 899px) and (max-height: 540px) and (orientation: landscape)"],
-  ["compact", "(max-width: 340px) and (max-height: 650px) and (orientation: portrait)"],
-  ["phonewide", "(min-width: 450px) and (max-width: 599px) and (orientation: portrait)"],
-  ["short", "(max-width: 639px) and (max-height: 700px) and (orientation: portrait)"],
-  ["smalltablet", "(min-width: 600px) and (max-width: 679px) and (min-height: 541px)"],
-  ["tablet", "(min-width: 600px) and (max-width: 899px) and (min-height: 541px)"],
-  ["narrow", "(min-width: 900px) and (max-width: 1199px) and (max-aspect-ratio: 6/5)"],
-  ["medium", "(min-width: 900px) and (max-width: 1199px)"],
-  ["laptop", "(min-width: 1200px) and (max-width: 1499px) and (max-height: 820px)"],
-  ["wide", "(min-width: 1700px)"],
-  ["phone", "(max-width: 899px)"],
-] as const;
-function frame(name: string) {
-  const asset = (folder = '') => images[`../assets/studio/posters/${folder}poster-${variant}-${name}.webp`];
-  const original = asset(), dense = asset('dense/');
-  if (!original || !dense) return undefined;
-  const second = asset('retina2/'), third = asset('retina3/');
-  const candidates = [original, second, third, dense].filter(Boolean)
-    .map((image) => `${image.src} ${image.width}w`).join(', ');
+const images = import.meta.glob<ImageMetadata>('../assets/studio/posters/*.avif', { eager: true, import: 'default' });
+const nameFor = (rule: typeof cameras[number]) => variant === 'studio' ? rule.camera : rule.section;
+const frames = new Map(await Promise.all(cameras.filter(rule => rule.camera === nameFor(rule)).map(async rule => {
+  const src = images[`../assets/studio/posters/poster-${variant}-${rule.camera}.avif`];
+  const [w, h] = rule.viewport;
+  const cssWidth = w >= 900 ? w * .6 : w >= 640 && h <= 540 ? w * .5 : w;
+  const one = Math.ceil(cssWidth / 32) * 32;
+  // A section's tablet camera also covers short and landscape phones.
+  const widths = variant !== 'studio' && rule.camera === 'tablet' ? [512, one, one * 2] : [one, one * 2];
+  const webp = await getImage({ src, width: widths[0], widths: [...widths.filter(n => n < src.width), src.width], format: 'webp', quality: 70 });
+  return [rule.camera, { src, webp }] as const;
+})));
 
-  // Match both frame dimensions so that object-fit:cover gets sufficient pixels.
-  // Explicit pixel slots let the preload scanner select the same file as layout.
-  const split = ['landscape', 'landscape-tall', 'landscape-narrow'].includes(name);
-  const desktop = ['desktop', 'wide', 'medium', 'narrow', 'laptop', 'landscape-wide', 'landscape-wide-short'].includes(name);
-  const widthFraction = split ? .5 : desktop ? .6 : 1;
-  const heightFraction = split || desktop ? 1 : .54;
-  const widths = [original.width, second.width / 2, third && third.width / 3, dense.width / (desktop ? 2 : 3)];
-  const slots = [...new Set(widths.filter((w) => w > 0).map(Math.round))].sort((a, b) => a - b);
-  const sizes = slots.map((slot, i) => {
-    if (i === slots.length - 1) return `${slot}px`;
-    const maxWidth = Math.floor((slot + .5) / widthFraction);
-    const maxHeight = Math.floor((slot * original.height / original.width + .5) / heightFraction);
-    return `(max-width: ${maxWidth}px) and (max-height: ${maxHeight}px) ${slot}px`;
-  }).join(', ');
-  return { original, dense, candidates, sizes };
-}
-const fallback = frame('desktop')!;
+const sources = cameras.map(rule => {
+  const { src, webp } = frames.get(nameFor(rule))!;
+  // Account for vertical cropping as well as the width of the CSS grid column.
+  const [w, h] = rule.viewport;
+  const split = w >= 900 || (w >= 640 && h <= 540);
+  const ratio = src.width / src.height;
+  const sizes = split
+    ? `max(${w >= 900 ? 60 : 50}vw, ${+(ratio * 100).toFixed(2)}svh)`
+    : `max(100vw, ${+(ratio * 54).toFixed(2)}svh, ${Math.ceil(ratio * 320)}px)`;
+  return { media: rule.media, src, webp, sizes };
+});
+const fallback = sources.at(-1)!;
 ---
 <picture class={className} data-st-poster={variant === 'studio'}>
-  {rules.map(([name, media]) => {
-    const image = frame(name);
-    return image && <source media={media} srcset={image.candidates} sizes={image.sizes} data-crop-w={image.dense.width} data-crop-h={image.dense.height} type="image/webp" />;
-  })}
-  <img src={fallback.original.src} srcset={fallback.candidates} sizes={fallback.sizes}
-    width={fallback.original.width} height={fallback.original.height} data-crop-w={fallback.dense.width}
-    data-crop-h={fallback.dense.height} alt={alt} loading={variant === 'studio' ? 'eager' : 'lazy'}
+  {sources.filter(source => source.media).map(({ media, src, webp, sizes }) =>
+    <source media={media} srcset={webp.srcSet.attribute} sizes={sizes} data-crop-w={src.width} data-crop-h={src.height} type="image/webp" />
+  )}
+  <img src={fallback.webp.src} srcset={fallback.webp.srcSet.attribute} sizes={fallback.sizes}
+    width={fallback.src.width} height={fallback.src.height} data-crop-w={fallback.src.width}
+    data-crop-h={fallback.src.height} alt={alt} loading={variant === 'studio' ? 'eager' : 'lazy'}
     fetchpriority={variant === 'studio' ? 'high' : 'auto'} decoding="async" />
 </picture>

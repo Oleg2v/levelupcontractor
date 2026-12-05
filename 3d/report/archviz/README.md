@@ -1,8 +1,10 @@
 # The ADU courtyard in the browser and in Cycles
 
+Historical measurements for the pre-review revision. The PR description records the restored Signature design and current measurements.
+
 The interactive example and the portfolio still show the default 800 sq ft detached ADU, with its gable roof, front entry, concrete terrace and citrus tree. The browser keeps walls, roof, openings and rooms editable. The still uses the reference camera and full indirect lighting.
 
-![The default ADU in its yard, rendered in Cycles](images/cycles.webp)
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 ## What accounts for the difference
 
@@ -13,10 +15,7 @@ The interactive example and the portfolio still show the default 800 sq ft detac
 
 ## Matched browser captures
 
-| Viewport | Before | Outside | Inside | Floor plan |
-| --- | --- | --- | --- | --- |
-| 1440 × 900 | [Day](images/before-desktop-outside-day.webp) | [Day](images/desktop-outside-day.webp) · [Dusk](images/desktop-outside-dusk.webp) | [Day](images/desktop-inside-day.webp) · [Dusk](images/desktop-inside-dusk.webp) | [Day](images/desktop-floor-plan-day.webp) · [Dusk](images/desktop-floor-plan-dusk.webp) |
-| 390 × 844 | [Day](images/before-phone-outside-day.webp) | [Day](images/phone-outside-day.webp) · [Dusk](images/phone-outside-dusk.webp) | [Day](images/phone-inside-day.webp) · [Dusk](images/phone-inside-dusk.webp) | [Day](images/phone-floor-plan-day.webp) · [Dusk](images/phone-floor-plan-dusk.webp) |
+[Screenshots in PR #1](https://github.com/Oleg2v/levelupcontractor/pull/1)
 
 The following 8 × 8 pixel samples compare representative sunlit surfaces in the default camera. Values are mean displayed RGB. The browser coordinates are identical on the two builds, and the last column samples the corresponding surface in the [owner's reference](../../reference/adu-look-blender.jpg).
 
