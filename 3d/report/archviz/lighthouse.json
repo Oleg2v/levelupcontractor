@@ -1,0 +1,226 @@
+{
+  "home-desktop": {
+    "before": {
+      "samples": [
+        {
+          "performance": 100,
+          "lcpMs": 306,
+          "tbtMs": 0,
+          "cls": 0
+        },
+        {
+          "performance": 100,
+          "lcpMs": 305,
+          "tbtMs": 0,
+          "cls": 0
+        },
+        {
+          "performance": 100,
+          "lcpMs": 313,
+          "tbtMs": 0,
+          "cls": 0.0004497485959906082
+        }
+      ],
+      "medians": {
+        "performance": 100,
+        "lcpMs": 306,
+        "tbtMs": 0
+      }
+    },
+    "after": {
+      "samples": [
+        {
+          "performance": 100,
+          "lcpMs": 314,
+          "tbtMs": 0,
+          "cls": 0.0002813542262645038
+        },
+        {
+          "performance": 100,
+          "lcpMs": 319,
+          "tbtMs": 0,
+          "cls": 0.0004624031101453091
+        },
+        {
+          "performance": 100,
+          "lcpMs": 310,
+          "tbtMs": 0,
+          "cls": 0
+        }
+      ],
+      "medians": {
+        "performance": 100,
+        "lcpMs": 314,
+        "tbtMs": 0
+      }
+    }
+  },
+  "home-mobile": {
+    "before": {
+      "samples": [
+        {
+          "performance": 87,
+          "lcpMs": 970,
+          "tbtMs": 510,
+          "cls": 0.0002166400856314725
+        },
+        {
+          "performance": 98,
+          "lcpMs": 962,
+          "tbtMs": 141,
+          "cls": 0.0006688483406595354
+        },
+        {
+          "performance": 99,
+          "lcpMs": 958,
+          "tbtMs": 127,
+          "cls": 0.000377876337705528
+        }
+      ],
+      "medians": {
+        "performance": 98,
+        "lcpMs": 962,
+        "tbtMs": 141
+      }
+    },
+    "after": {
+      "samples": [
+        {
+          "performance": 99,
+          "lcpMs": 964,
+          "tbtMs": 129,
+          "cls": 0.0004184411565090044
+        },
+        {
+          "performance": 99,
+          "lcpMs": 963,
+          "tbtMs": 118,
+          "cls": 0.0006688483406595354
+        },
+        {
+          "performance": 99,
+          "lcpMs": 965,
+          "tbtMs": 115,
+          "cls": 0
+        }
+      ],
+      "medians": {
+        "performance": 99,
+        "lcpMs": 964,
+        "tbtMs": 118
+      }
+    }
+  },
+  "studio-desktop": {
+    "before": {
+      "samples": [
+        {
+          "performance": 94,
+          "lcpMs": 494,
+          "tbtMs": 200,
+          "cls": 0.002593705707335111
+        },
+        {
+          "performance": 92,
+          "lcpMs": 474,
+          "tbtMs": 223,
+          "cls": 0.000009562514941429596
+        },
+        {
+          "performance": 79,
+          "lcpMs": 471,
+          "tbtMs": 488,
+          "cls": 0.002593705707335111
+        }
+      ],
+      "medians": {
+        "performance": 92,
+        "lcpMs": 474,
+        "tbtMs": 223
+      }
+    },
+    "after": {
+      "samples": [
+        {
+          "performance": 85,
+          "lcpMs": 490,
+          "tbtMs": 334,
+          "cls": 0.002593705707335111
+        },
+        {
+          "performance": 81,
+          "lcpMs": 494,
+          "tbtMs": 441,
+          "cls": 0.002593705707335111
+        },
+        {
+          "performance": 97,
+          "lcpMs": 492,
+          "tbtMs": 146,
+          "cls": 0.002593705707335111
+        }
+      ],
+      "medians": {
+        "performance": 85,
+        "lcpMs": 492,
+        "tbtMs": 334
+      }
+    }
+  },
+  "studio-mobile": {
+    "before": {
+      "samples": [
+        {
+          "performance": 77,
+          "lcpMs": 1460,
+          "tbtMs": 1069,
+          "cls": 0.001116736561187292
+        },
+        {
+          "performance": 80,
+          "lcpMs": 1374,
+          "tbtMs": 862,
+          "cls": 0.001116736561187292
+        },
+        {
+          "performance": 73,
+          "lcpMs": 1376,
+          "tbtMs": 1597,
+          "cls": 0.001116736561187292
+        }
+      ],
+      "medians": {
+        "performance": 77,
+        "lcpMs": 1376,
+        "tbtMs": 1069
+      }
+    },
+    "after": {
+      "samples": [
+        {
+          "performance": 76,
+          "lcpMs": 1468,
+          "tbtMs": 1188,
+          "cls": 0.001116736561187292
+        },
+        {
+          "performance": 76,
+          "lcpMs": 1391,
+          "tbtMs": 1147,
+          "cls": 0.001116736561187292
+        },
+        {
+          "performance": 78,
+          "lcpMs": 1469,
+          "tbtMs": 943,
+          "cls": 0.001116736561187292
+        }
+      ],
+      "medians": {
+        "performance": 76,
+        "lcpMs": 1468,
+        "tbtMs": 1147
+      }
+    }
+  }
+}

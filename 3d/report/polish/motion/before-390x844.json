@@ -1,0 +1,40 @@
+{
+  "viewport": "390x844",
+  "realGpu": true,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "report": [
+    {
+      "name": "sqft",
+      "what": "drag the size slider from small to large and back",
+      "frames": 240,
+      "captureOrderInversions": 0,
+      "invalidCapture": false,
+      "endpointDiff": 0,
+      "flicker": [],
+      "blank": [],
+      "cut": [],
+      "long": 0,
+      "activeSamples": 215,
+      "medianFps": 59.9,
+      "biggestStep": 7.7,
+      "total": 7.7
+    },
+    {
+      "name": "type-reverse",
+      "what": "interrupt a building change with a second type and return to the detached home",
+      "frames": 133,
+      "captureOrderInversions": 0,
+      "invalidCapture": false,
+      "endpointDiff": 0,
+      "flicker": [],
+      "blank": [],
+      "cut": [],
+      "long": 1,
+      "activeSamples": 102,
+      "medianFps": 59.9,
+      "biggestStep": 10.2,
+      "total": 7.7
+    }
+  ],
+  "consoleErrors": []
+}

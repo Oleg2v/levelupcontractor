@@ -17,23 +17,44 @@ import '../configurator/configurator.css';
 import '../configurator/lead.css';
 import '../studio/studio.css';
 import '../studio/tags.css';
-import Img from '../Img.astro';
 import Lead from '../configurator/Lead.astro';
+import StudioPoster from '../StudioPoster.astro';
 import Field from '../studio/Field.astro';
-import poster from '../../assets/studio/poster.webp';
 import { AREAS, LEVELS, LOT_RANGE, PACKAGES, SQFT_STEP, TYPES, TYPE_IDS, defaultState } from '../studio/data';
 import { CHOICES, ICONS, LEVEL_CHIPS, SPECS } from '../studio/options';
 import { LEGAL_NOTES, RULES, RULES_FINE, TYPE_BADGE } from '../studio/rules';
-import { minArea, solve } from '../studio/layout';
+import { collectFitEstimates, minArea, solve } from '../studio/layout';
 import { levelsFor } from '../studio/openings';
-import { normalize } from '../studio/state';
+import { blocked, change, LAYOUT_KEYS, normalize, SITE_KEYS } from '../studio/state';
+import { sb9Rules } from '../studio/sb9';
+import { maxHomeArea, projectSB9 } from '../studio/site';
 import { timeline, typeTitle } from '../studio/summary';
 import { detailLines, extraLabel, finishLine, specLine } from '../studio/details';
-import { fieldLabels, fieldShown, fitLine, sectionTitles } from '../studio/panel';
+import { fieldLabels, fieldShown, fitLine, sectionTitles, type FieldId } from '../studio/panel';
 import { href } from '../../data/routes';
 
 const s = normalize(defaultState());
-const sol = solve(s);
+const { result: { sol, floor }, estimates } = collectFitEstimates(() => {
+  const initial = { sol: solve(s), floor: minArea(s) || TYPES[s.type].min };
+  // Reuse the same exact bathroom and lot feasibility calculations on the first SB 9 switch.
+  const sb9 = structuredClone(s);
+  change(sb9, 'type', 'sb9', sb9Rules);
+  projectSB9(sb9);
+  maxHomeArea(sb9);
+  return initial;
+}, true);
+// The first form always represents this exact default. Cache its unavailable choices
+// in the HTML so loading a poster does not also start a speculative solver worker.
+const unavailable: Record<string, string> = {};
+const initialFields = fieldShown(s);
+for (const [name, choices] of Object.entries({ ...CHOICES, primary: [{ v: true }] })) {
+  const key = name === 'bathsJadu' ? 'baths' : name;
+  if (!(LAYOUT_KEYS.has(key) || SITE_KEYS.has(key)) || !initialFields[name as FieldId]) continue;
+  for (const { v } of choices) {
+    const reason = blocked(key, v, s, sb9Rules);
+    if (reason) unavailable[key + '=' + v] = reason;
+  }
+}
 const levels = levelsFor(s, sol);
 const t = TYPES[s.type];
 const num = (n: number) => n.toLocaleString('en-US');
@@ -44,7 +65,6 @@ const months = timeline(s);
 const title = typeTitle(s);
 const spec = specLine(s, null);
 const details = detailLines(s, sol, null);
-const floor = minArea(s) || t.min;
 const fit = fitLine(s, { W: sol.W, D: sol.D, perFloor: levels.length > 1 && levels[0].kind === 'adu', min: floor, twoCap: LEGAL_NOTES.twoCap });
 const p = (v: number, lo: number, hi: number) => ((v - lo) / (hi - lo)).toFixed(4);
 const extrasLine = [finishLine(s), ...CHOICES.extras.filter((o) => s.opts[o.v]).map((o) => extraLabel(o.v, s))].join(' · ');
@@ -64,6 +84,8 @@ const cam: [string, string, string][] = [
   data-nav-tone="light"
   data-hide-sticky
   data-init="studio"
+  data-st-fit={JSON.stringify(estimates)}
+  data-st-unavailable={JSON.stringify(unavailable)}
   data-st-view="out"
   aria-labelledby="st-title"
 >
@@ -79,28 +101,15 @@ const cam: [string, string, string][] = [
     <!-- The view: outside, inside, floor plan -->
     <div class="cfg-view st-view" data-st-stage data-mode="day">
       <div class="cfg-view__frame">
-        <div class="cfg-sky cfg-sky--day" aria-hidden="true"></div>
-        <div class="cfg-sky cfg-sky--dusk" aria-hidden="true"></div>
 
-        <Img
-          src={poster}
-          alt="A detached ADU with a covered porch in a backyard, drawn in 3D"
-          class="st-poster"
-          cropW={2400}
-          ph="#8ea765"
-          sizes="(min-width: 900px) 62vw, 120vw"
-          loading="eager"
-          fetchpriority="high"
-          data-st-poster
-        />
+        <StudioPoster variant="studio" class="st-poster" alt="A detached ADU in a landscaped backyard, shown in 3D" />
 
         <canvas
           class="cfg-canvas"
           data-st-canvas
-          data-cursor="Drag"
           tabindex="0"
           role="img"
-          aria-label="3D model of your design. Drag or use the arrow keys to turn it, plus and minus to zoom."
+          aria-label="3D model of your design. Drag or use the arrow keys to turn and tilt the camera. Use plus and minus to zoom."
         ></canvas>
         <div class="st-tags" data-st-tags aria-hidden="true"></div>
         <div class="st-plan" data-st-plan hidden></div>
@@ -146,7 +155,7 @@ const cam: [string, string, string][] = [
           <p class="cfg-hint st-hint" data-st-hint aria-hidden="true">
             <svg class="icon" aria-hidden="true"><use href="#i-drag" /></svg>
             <span class="cfg-hint__fine">Drag to turn it around</span>
-            <span class="cfg-hint__touch">Swipe to turn it around</span>
+            <span class="cfg-hint__touch">Swipe sideways to orbit, then drag to tilt</span>
           </p>
 
           <div class="cfg-chip st-chip" aria-hidden="true">

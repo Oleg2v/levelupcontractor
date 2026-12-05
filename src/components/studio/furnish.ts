@@ -14,7 +14,7 @@
  * Pure: no DOM, no three.js. Units are feet; y is the height above the floor.
  */
 import type { State } from './data';
-import { SHOWER_D, SZ, STAIR_X, WC, bathPlanIn, clamp, type FloorLayout, type Room, type Side } from './layout';
+import { SHOWER_D, SZ, STAIR_X, WC, bathPlanIn, clamp, roomKey, type FloorLayout, type Room, type Side } from './layout';
 import { kitchenRun, openingsFor, stairRect, type Entry, type Opening } from './openings';
 
 /** A box of furniture: floor rectangle (x, z, w, d), bottom y and height h, material name `m`. */
@@ -29,6 +29,9 @@ export interface Item {
   /** drawn on the floor plan */
   plan?: boolean;
   label?: string;
+  /** Shared drawing and model identity, independent of a room's position in the floor. */
+  key?: string;
+  pose?: { name: string; x: number; z: number; side: Side };
   /** the plan draws this rectangle instead of the item's own (a stair's whole run) */
   planRect?: { x: number; z: number; w: number; d: number };
 }
@@ -48,6 +51,10 @@ class Space {
   /** footprints already used */
   taken: Rect[] = [];
   out: Item[] = [];
+  assembly(start: number, name: string, footprint: Rect, side: Side): void {
+    const pose = { name, x: footprint.x + footprint.w / 2, z: footprint.z + footprint.d / 2, side };
+    for (let i = start; i < this.out.length; i++) this.out[i].pose = pose;
+  }
   /** Can something from height y0 to y1 stand on `r`? soft: door swings and walkways may cross it (a clearance, not a thing). */
   free(r: Rect, y0 = 0, y1 = 3, soft = false): boolean {
     for (const t of this.taken) if (hit(r, t)) return false;
@@ -146,11 +153,23 @@ export function furnishFloor(lay: FloorLayout, s: State, opts: FurnishOpts = {})
   const labels: ZoneLabel[] = [];
   // the open-plan side first: its stair and walkways are zones the rooms' doors already respect
   furnishPublic(sp, lay, s, opts, labels);
+  const identities = new Map<string, number>();
+  function identify(start: number, owner: string) {
+    for (let i = start; i < sp.out.length; i++) {
+      const it = sp.out[i], role = [owner, it.pose?.name || 'fixture', it.label || it.m].join('-');
+      const n = identities.get(role) || 0;
+      it.key = role + '-' + n;
+      identities.set(role, n + 1);
+    }
+  }
+  identify(0, 'public');
   for (const r of lay.rooms) {
+    const start = sp.out.length;
     if (r.kind === 'bed') furnishBed(sp, r, s);
     else if (r.kind === 'bath' || r.kind === 'half') furnishBath(sp, lay, r, s);
     else if (r.kind === 'laundry') furnishLaundry(sp, r);
     else if (r.kind === 'closet' || r.kind === 'wic') furnishCloset(sp, r);
+    identify(start, roomKey(r.name, r.kind));
   }
   done.set(lay, labels);
   return sp.out.filter((it) => it.w > 0.01 && it.d > 0.01 && it.h > 0);
@@ -163,6 +182,7 @@ export function zoneLabels(lay: FloorLayout): ZoneLabel[] { return done.get(lay)
 /** A bed on `fp` (its whole footprint), head against `head`. */
 function bedItems(sp: Space, fp: Rect, head: Side, room: Rect) {
   const f = frame(fp, head), bw = f.along, bl = f.deep, out = sp.out;
+  const start = out.length;
   out.push({ ...clip(f.rect(-1.3, bl * 0.4, bw + 2.6, bl * 0.8), room), y: 0.01, h: 0.03, m: 'rug' });
   out.push(f.put(0, 0, bw, 0.35, 0, 3, 'wood'));                        // headboard: below a window's sill
   out.push(f.put(0, 0.3, bw, bl - 0.3, 0, 1.05, 'wood', { plan: true, label: 'bed' }));
@@ -171,6 +191,7 @@ function bedItems(sp: Space, fp: Rect, head: Side, room: Rect) {
   out.push(f.put(0.35, 0.55, bw / 2 - 0.55, 1.15, 1.8, 0.45, 'linen'));
   out.push(f.put(bw / 2 + 0.2, 0.55, bw / 2 - 0.55, 1.15, 1.8, 0.45, 'linen'));
   sp.taken.push(fp);
+  sp.assembly(start, 'bed', fp, head);
 }
 
 function furnishBed(sp: Space, r: Room, s: State) {
@@ -391,6 +412,7 @@ function furnishPublic(sp: Space, lay: FloorLayout, s: State, opts: FurnishOpts,
     return got;
   };
   const sofaItems = (q: Seat) => {
+    const start = out.length;
     const f = frame(q.fp, q.back), sw = q.sw;
     out.push({ ...clip(f.rect(-1, -0.6, sw + 2, 7.2), zone), y: 0.01, h: 0.03, m: 'rug' });
     out.push(f.put(0, 0, sw, 3, 0, 1.45, 'fabric', { plan: true, label: 'sofa' }));
@@ -404,6 +426,7 @@ function furnishPublic(sp: Space, lay: FloorLayout, s: State, opts: FurnishOpts,
       sp.taken.push(f.rect((sw - tw) / 2, 3.9, tw, 2));
       sp.clear.push(f.rect(0, 3, sw, 0.9));
     }
+    sp.assembly(start, 'sofa', q.fp, q.back);
   };
   // dining: table with chairs on two sides, as one footprint
   type Dine = { fp: Rect; tw: number; td: number; turn: boolean; seats: number };
@@ -417,6 +440,7 @@ function furnishPublic(sp: Space, lay: FloorLayout, s: State, opts: FurnishOpts,
     return null;
   };
   const tableItems = (q: Dine) => {
+    const start = out.length;
     const f = frame(q.fp, q.turn ? 'w' : 'n');
     out.push(f.put(0, 1.5, q.tw, q.td, 2.4, 0.15, 'wood', { plan: true, label: 'table' }));
     out.push(f.put(0.3, 1.8, q.tw - 0.6, q.td - 0.6, 0, 2.4, 'woodDark'));
@@ -426,6 +450,7 @@ function furnishPublic(sp: Space, lay: FloorLayout, s: State, opts: FurnishOpts,
       out.push(f.put(u, 1.6 + q.td, 1.4, 1.3, 0, 1.5, 'fabric', { plan: true }));
     }
     sp.taken.push(q.fp);
+    sp.assembly(start, 'dining', q.fp, q.turn ? 'w' : 'n');
   };
 
   /** The sofa, and the dining table if one fits with it. A studio's table is a small extra. */

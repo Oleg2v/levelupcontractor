@@ -4,13 +4,13 @@
  * the life of the page, so a rebuild never draws or uploads one again. The random parts use a
  * seeded generator, which keeps every render (and the poster image) the same.
  */
-import { CanvasTexture, DataTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
 
 export type TexName =
   | 'stucco' | 'smooth' | 'planksWide' | 'subway' | 'marble' | 'tileLg' | 'stoneTile' | 'batten' | 'lap' | 'cedar'
-  | 'planks' | 'tile' | 'concrete' | 'shingle' | 'seam' | 'grass' | 'deck' | 'garage' | 'pavers';
+  | 'glazing' | 'screen' | 'cmu' | 'planks' | 'tile' | 'concrete' | 'shingle' | 'seam' | 'grass' | 'deck' | 'garage' | 'pavers';
 
-type G = CanvasRenderingContext2D;
+type G = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const N = 256;
 
 function rng(seed: number) {
@@ -126,7 +126,48 @@ const DRAW: Record<TexName, (g: G, R: () => number) => void> = {
   },
   tile: (g, R) => { const n = N; fill(g, '#f4f4f4'); noise(g, R, 230, 255, 0.5); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, n, 2); g.fillRect(0, n / 2, n, 2); g.fillRect(0, 0, 2, n); g.fillRect(n / 2, 0, 2, n); },
   concrete: (g, R) => { fill(g, '#eeeeee'); noise(g, R, 205, 250, 0.7); },
-  shingle: (g, R) => { const n = N; fill(g, '#e8e8e8'); noise(g, R, 200, 245, 0.8); g.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 10; i++) g.fillRect(0, i * n / 10, n, 2); },
+  // Four staggered tabs and nine exposed courses per four-foot, world-anchored tile.
+  shingle: (g, R) => {
+    const h = N / 9, w = N / 4;
+    fill(g, '#999999');
+    for (let row = 0; row < 9; row++) {
+      const shift = (row % 3) * w / 3;
+      for (let col = 0; col < 4; col++) {
+        const x = col * w + shift, y = row * h, shade = Math.round(207 + R() * 24);
+        for (const left of [x, x - N]) {
+          const light = g.createLinearGradient(0, y, 0, y + h);
+          light.addColorStop(0, 'rgb(' + (shade - 15) + ',' + (shade - 15) + ',' + (shade - 15) + ')');
+          light.addColorStop(.24, 'rgb(' + shade + ',' + shade + ',' + shade + ')');
+          light.addColorStop(1, 'rgb(' + (shade - 5) + ',' + (shade - 5) + ',' + (shade - 5) + ')');
+          g.fillStyle = light; g.fillRect(left, y + .6, w - .8, h - .7);
+        }
+      }
+    }
+    noise(g, R, 160, 252, .13);
+  },
+  glazing: (g) => {
+    const sky = g.createLinearGradient(0, 0, N * .23, N);
+    sky.addColorStop(0, '#737d82'); sky.addColorStop(.49, '#56646b');
+    sky.addColorStop(.52, '#3e4443'); sky.addColorStop(.68, '#5e584a'); sky.addColorStop(1, '#514b43');
+    g.fillStyle = sky; g.fillRect(0, 0, N, N);
+  },
+  screen: (g) => {
+    const shade = g.createLinearGradient(0, 0, N * .18, N);
+    shade.addColorStop(0, '#59676b'); shade.addColorStop(.6, '#525c5e'); shade.addColorStop(1, '#71675a');
+    g.fillStyle = shade; g.fillRect(0, 0, N, N);
+  },
+  cmu: (g, R) => {
+    const w = N / 4, h = N / 8;
+    fill(g, '#a6a6a3');
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 4; col++) {
+      const x = col * w + (row % 2) * w / 2, y = row * h, v = Math.round(219 + R() * 9);
+      for (const left of [x, x - N]) {
+        g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(left + 1.1, y + 1.1, w - 1.5, h - 1.6);
+        g.fillStyle = 'rgba(30,27,23,.27)'; g.fillRect(left + 1.1, y + 1.1, w - 1.5, 1.0);
+      }
+    }
+    noise(g, R, 165, 245, .20);
+  },
   seam: (g) => { const n = N; fill(g, '#ededed'); for (let i = 0; i < 4; i++) { g.fillStyle = '#ffffff'; g.fillRect(i * n / 4, 0, 4, n); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(i * n / 4 + 4, 0, 2, n); } },
   grass: (g, R) => {
     fill(g, '#7a9c56');
@@ -147,7 +188,26 @@ const DRAW: Record<TexName, (g: G, R: () => number) => void> = {
 };
 
 const cache = new Map<TexName, Texture>();
+const tiles = new Map<TexName, ImageData>();
 let white: Texture | null = null;
+
+function drawTile(g: G, name: TexName): void {
+  DRAW[name](g, rng(name.length * 7919 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1)));
+}
+
+/** Run the same seeded paint functions in the model worker. Transfer raw pixels so finish
+ * interruptions can still sample the tile in linear light. */
+export function paintTile(name: TexName): ImageData | undefined {
+  if (typeof OffscreenCanvas === 'undefined') return;
+  const g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true });
+  if (!g) return;
+  drawTile(g, name);
+  return g.getImageData(0, 0, N, N);
+}
+
+export function receiveTile(name: TexName, image: ImageData): void {
+  if (!cache.has(name)) tiles.set(name, image);
+}
 
 /** A 1 × 1 white texture: materials without a pattern use it, so every material has a map and
  *  a change of finish never recompiles a shader. */
@@ -164,11 +224,22 @@ export function texture(name: TexName | null | undefined): Texture {
   if (!name) return plain();
   let t = cache.get(name);
   if (!t) {
-    const c = document.createElement('canvas');
-    c.width = c.height = N;
-    const g = c.getContext('2d', { willReadFrequently: true })!;
-    DRAW[name](g, rng(name.length * 7919 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1)));
-    t = new CanvasTexture(c);
+    let image = tiles.get(name);
+    if (image) tiles.delete(name);
+    else {
+      const c = document.createElement('canvas');
+      c.width = c.height = N;
+      const g = c.getContext('2d', { willReadFrequently: true })!;
+      drawTile(g, name);
+      image = g.getImageData(0, 0, N, N);
+    }
+    const bytes = new Uint8Array(image.data.buffer, image.data.byteOffset, image.data.byteLength);
+    t = new DataTexture(bytes, N, N);
+    t.flipY = true;
+    t.magFilter = LinearFilter;
+    t.minFilter = LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
     t.wrapS = t.wrapT = RepeatWrapping;
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = 4;

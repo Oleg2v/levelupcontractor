@@ -1,0 +1,472 @@
+{
+  "code": "2a453df898a9ca13eafb97bcfc9f43368d6689fe",
+  "base": "47b6e5764a5a3bbb65d60f30ad9176caf49512b8",
+  "reviewed": "9dfd052c6de85d4aca1fda40d05b6fe10fea339a",
+  "method": {
+    "server": "astro preview on 127.0.0.1",
+    "runs": "two fresh Chromium processes per profile and revision, reversing order in round two",
+    "hardware": "Windows 11 Pro, Intel Core i7-9700, NVIDIA GeForce GTX 1660",
+    "lighthouse": "12.8.2",
+    "chromium": "153.0.8010.12 (Playwright 1243)",
+    "desktop": {
+      "viewport": {
+        "mobile": false,
+        "width": 1350,
+        "height": 940,
+        "deviceScaleFactor": 1,
+        "disabled": false
+      },
+      "throttling": {
+        "rttMs": 40,
+        "throughputKbps": 10240,
+        "requestLatencyMs": 0,
+        "downloadThroughputKbps": 0,
+        "uploadThroughputKbps": 0,
+        "cpuSlowdownMultiplier": 1
+      },
+      "throttlingMethod": "simulate"
+    },
+    "mobile": {
+      "viewport": {
+        "mobile": true,
+        "width": 412,
+        "height": 823,
+        "deviceScaleFactor": 1.75,
+        "disabled": false
+      },
+      "throttling": {
+        "rttMs": 150,
+        "throughputKbps": 1638.4,
+        "requestLatencyMs": 562.5,
+        "downloadThroughputKbps": 1474.5600000000002,
+        "uploadThroughputKbps": 675,
+        "cpuSlowdownMultiplier": 4
+      },
+      "throttlingMethod": "simulate"
+    },
+    "baseBuild": "An external Windows-only path adapter normalized the ignored admin/index.html entry for the base build. Both test pages and all 23 audited assets matched the unmodified base output byte-for-byte.",
+    "isolation": "The final paired Studio and homepage runs used exclusive local previews with the development watcher paused. Earlier paired review-start runs shared the active watcher."
+  },
+  "lighthouse": {
+    "reviewStart": {
+      "desktop": {
+        "base": [
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 99,
+            "TBTms": 66,
+            "LCPms": 492,
+            "CLS": 0.0026
+          },
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 100,
+            "TBTms": 19,
+            "LCPms": 442,
+            "CLS": 0.0026
+          }
+        ],
+        "candidate": [
+          {
+            "networkRequests": 65,
+            "transferBytes": 2658657,
+            "glbRequests": 6,
+            "score": 80,
+            "TBTms": 451,
+            "LCPms": 555,
+            "CLS": 0
+          },
+          {
+            "networkRequests": 65,
+            "transferBytes": 2658657,
+            "glbRequests": 6,
+            "score": 82,
+            "TBTms": 407,
+            "LCPms": 559,
+            "CLS": 0.0026
+          }
+        ]
+      },
+      "mobile": {
+        "base": [
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 78,
+            "TBTms": 972,
+            "LCPms": 1845,
+            "CLS": 0.0011
+          },
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 77,
+            "TBTms": 1066,
+            "LCPms": 1844,
+            "CLS": 0.0011
+          }
+        ],
+        "candidate": [
+          {
+            "networkRequests": 52,
+            "transferBytes": 1837677,
+            "glbRequests": 6,
+            "score": 78,
+            "TBTms": 963,
+            "LCPms": 1832,
+            "CLS": 0.0011
+          },
+          {
+            "networkRequests": 52,
+            "transferBytes": 1837677,
+            "glbRequests": 6,
+            "score": 78,
+            "TBTms": 966,
+            "LCPms": 1835,
+            "CLS": 0.0011
+          }
+        ]
+      }
+    },
+    "finalStudio": {
+      "desktop": {
+        "base": [
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 100,
+            "TBTms": 35,
+            "LCPms": 480,
+            "CLS": 0
+          },
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 100,
+            "TBTms": 15,
+            "LCPms": 464,
+            "CLS": 0
+          }
+        ],
+        "candidate": [
+          {
+            "networkRequests": 65,
+            "transferBytes": 2630996,
+            "glbRequests": 6,
+            "score": 100,
+            "TBTms": 10,
+            "LCPms": 512,
+            "CLS": 0
+          },
+          {
+            "networkRequests": 65,
+            "transferBytes": 2630996,
+            "glbRequests": 6,
+            "score": 100,
+            "TBTms": 11,
+            "LCPms": 508,
+            "CLS": 0
+          }
+        ]
+      },
+      "mobile": {
+        "base": [
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 80,
+            "TBTms": 847,
+            "LCPms": 1824,
+            "CLS": 0.0011
+          },
+          {
+            "networkRequests": 22,
+            "transferBytes": 422561,
+            "glbRequests": 0,
+            "score": 79,
+            "TBTms": 884,
+            "LCPms": 1825,
+            "CLS": 0.0012
+          }
+        ],
+        "candidate": [
+          {
+            "networkRequests": 52,
+            "transferBytes": 1826786,
+            "glbRequests": 6,
+            "score": 90,
+            "TBTms": 398,
+            "LCPms": 1682,
+            "CLS": 0.0012
+          },
+          {
+            "networkRequests": 52,
+            "transferBytes": 1826786,
+            "glbRequests": 6,
+            "score": 91,
+            "TBTms": 364,
+            "LCPms": 1674,
+            "CLS": 0.0012
+          }
+        ]
+      }
+    },
+    "finalHome": {
+      "desktop": {
+        "base": [
+          {
+            "networkRequests": 25,
+            "transferBytes": 438425,
+            "glbRequests": 0,
+            "score": 100,
+            "TBTms": 0,
+            "LCPms": 505,
+            "CLS": 0
+          },
+          {
+            "networkRequests": 25,
+            "transferBytes": 438425,
+            "glbRequests": 0,
+            "score": 100,
+            "TBTms": 0,
+            "LCPms": 505,
+            "CLS": 0
+          }
+        ],
+        "candidate": [
+          {
+            "networkRequests": 25,
+            "transferBytes": 438669,
+            "glbRequests": 0,
+            "score": 100,
+            "TBTms": 0,
+            "LCPms": 501,
+            "CLS": 0
+          },
+          {
+            "networkRequests": 25,
+            "transferBytes": 438669,
+            "glbRequests": 0,
+            "score": 100,
+            "TBTms": 0,
+            "LCPms": 502,
+            "CLS": 0
+          }
+        ]
+      },
+      "mobile": {
+        "base": [
+          {
+            "networkRequests": 25,
+            "transferBytes": 560861,
+            "glbRequests": 0,
+            "score": 99,
+            "TBTms": 102,
+            "LCPms": 1832,
+            "CLS": 0
+          },
+          {
+            "networkRequests": 25,
+            "transferBytes": 560861,
+            "glbRequests": 0,
+            "score": 99,
+            "TBTms": 94,
+            "LCPms": 1831,
+            "CLS": 0
+          }
+        ],
+        "candidate": [
+          {
+            "networkRequests": 25,
+            "transferBytes": 561105,
+            "glbRequests": 0,
+            "score": 99,
+            "TBTms": 98,
+            "LCPms": 1822,
+            "CLS": 0
+          },
+          {
+            "networkRequests": 25,
+            "transferBytes": 561105,
+            "glbRequests": 0,
+            "score": 99,
+            "TBTms": 97,
+            "LCPms": 1828,
+            "CLS": 0
+          }
+        ]
+      }
+    }
+  },
+  "motion": {
+    "hardware-desktop": {
+      "viewport": "1440x900",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "scenarios": 18,
+      "frames": 2779,
+      "flickers": 0,
+      "blanks": 0,
+      "invalidCaptures": 0,
+      "cuts": 0,
+      "longFrames": 0,
+      "lowestScenarioMedianFps": 59.9,
+      "report": "hardware-desktop.json"
+    },
+    "hardware-phone": {
+      "viewport": "390x844",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "scenarios": 18,
+      "frames": 2821,
+      "flickers": 0,
+      "blanks": 0,
+      "invalidCaptures": 0,
+      "cuts": 0,
+      "longFrames": 0,
+      "lowestScenarioMedianFps": 59.9,
+      "report": "hardware-phone.json"
+    },
+    "software-desktop": {
+      "viewport": "1440x900",
+      "renderer": "SwiftShader (the test harness supplies a synthetic renderer label)",
+      "scenarios": 18,
+      "frames": 1297,
+      "flickers": 0,
+      "blanks": 0,
+      "invalidCaptures": 0,
+      "cuts": 3,
+      "report": "software-desktop.json"
+    },
+    "software-phone": {
+      "viewport": "390x844",
+      "renderer": "SwiftShader (the test harness supplies a synthetic renderer label)",
+      "scenarios": 18,
+      "frames": 2058,
+      "flickers": 0,
+      "blanks": 0,
+      "invalidCaptures": 0,
+      "cuts": 0,
+      "report": "software-phone.json"
+    }
+  },
+  "binaryDiff": {
+    "baselineFiles": 224,
+    "baselineBytes": 25562070,
+    "files": 55,
+    "bytes": 4830918,
+    "posterMasters": 28,
+    "posterBytes": 2878722,
+    "runtimeFiles": 27,
+    "runtimeBytes": 1952196,
+    "reportImages": 0
+  },
+  "transfer": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "dpr": 1,
+      "tier": "high",
+      "optionalRequests": 30,
+      "optionalBytes": 2091543,
+      "posterBytes": 48516,
+      "combinedBytes": 2140059
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "tier": "mid",
+      "optionalRequests": 19,
+      "optionalBytes": 1387311,
+      "posterBytes": 101426,
+      "combinedBytes": 1488737
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "dpr": 2,
+      "tier": "mid",
+      "optionalRequests": 19,
+      "optionalBytes": 1387311,
+      "posterBytes": 37776,
+      "combinedBytes": 1425087
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 1,
+      "tier": "mid",
+      "optionalRequests": 19,
+      "optionalBytes": 1387311,
+      "posterBytes": 14286,
+      "combinedBytes": 1401597
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 1,
+      "tier": "low",
+      "optionalRequests": 0,
+      "optionalBytes": 0,
+      "posterBytes": 14286,
+      "combinedBytes": 14286
+    }
+  ],
+  "checks": {
+    "build": true,
+    "typescript": true,
+    "lite": true,
+    "verify": {
+      "passed": 15,
+      "total": 15
+    },
+    "sizing": {
+      "passed": 154,
+      "total": 154
+    },
+    "meshoptModels": 6,
+    "glbRequestsBeforeStudio": 0,
+    "posterCamerasReached": 28,
+    "noWebglFallback": true
+  },
+  "firstEdits": [
+    {
+      "kind": "roof",
+      "builtMs": 39,
+      "firstDrawMs": 260,
+      "lastDrawMs": 601,
+      "firstChangedFrameMs": 3,
+      "lastChangedFrameMs": 589,
+      "frames": 64,
+      "sceneChange": "19.6"
+    },
+    {
+      "kind": "inside",
+      "builtMs": 72,
+      "firstDrawMs": 284,
+      "lastDrawMs": 619,
+      "firstChangedFrameMs": 22,
+      "lastChangedFrameMs": 669,
+      "frames": 66,
+      "sceneChange": "71.4"
+    }
+  ]
+}

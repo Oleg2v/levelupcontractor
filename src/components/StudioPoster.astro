@@ -1,0 +1,58 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import cameras from './studio/poster-cameras.json';
+
+interface Props {
+  variant: 'studio' | 'lite' | 'conversion';
+  class: string;
+  alt?: string;
+}
+const { variant, class: className, alt = '' } = Astro.props;
+const images = import.meta.glob<ImageMetadata>('../assets/studio/posters/*.avif', { eager: true, import: 'default' });
+const nameFor = (rule: typeof cameras[number]) => variant === 'studio' ? rule.camera : rule.section;
+const frames = new Map(await Promise.all(cameras.filter(rule => rule.camera === nameFor(rule)).map(async rule => {
+  const src = images[`../assets/studio/posters/poster-${variant}-${rule.camera}.avif`];
+  const [w, h] = rule.viewport;
+  const cssWidth = w >= 900 ? w * .6 : w >= 640 && h <= 540 ? w * .5 : w;
+  const one = Math.ceil(cssWidth / 32) * 32;
+  // A section's tablet camera also covers short and landscape phones.
+  const widths = variant !== 'studio' && rule.camera === 'tablet' ? [512, one, one * 2] : [one, one * 2];
+  const webp = await getImage({ src, width: widths[0], widths: [...widths.filter(n => n < src.width), src.width], format: 'webp', quality: 70 });
+  return [rule.camera, { src, webp }] as const;
+})));
+
+const sources = cameras.map(rule => {
+  const { src, webp } = frames.get(nameFor(rule))!;
+  // Account for vertical cropping as well as the width of the CSS grid column.
+  const [w, h] = rule.viewport;
+  const split = w >= 900 || (w >= 640 && h <= 540);
+  const ratio = src.width / src.height;
+  const vh = Math.floor(ratio * (split ? 100 : 54) * 100) / 100;
+  // The preload scanner knows vh before layout. Using svh here makes landscape
+  // phones fetch the largest file, then fetch the correct candidate again.
+  const sizes = split
+    ? `max(${w >= 900 ? 60 : 50}vw, ${vh}vh)`
+    : `max(100vw, ${vh}vh, ${Math.ceil(ratio * 320)}px)`;
+  return { media: rule.media, src, webp, sizes };
+});
+const fallback = sources.at(-1)!;
+const choices: typeof sources = [];
+for (const source of sources.slice(0, -1)) {
+  const previous = choices.at(-1);
+  if (previous && previous.src === source.src && previous.sizes === source.sizes) {
+    previous.media += ', ' + source.media;
+  } else {
+    choices.push(source);
+  }
+}
+---
+<picture class={className} data-st-poster={variant === 'studio'}>
+  {choices.map(({ media, src, webp, sizes }) =>
+    <source media={media} srcset={webp.srcSet.attribute} sizes={sizes} data-crop-w={src.width} data-crop-h={src.height} type="image/webp" />
+  )}
+  <img src={fallback.webp.src} srcset={fallback.webp.srcSet.attribute} sizes={fallback.sizes}
+    width={fallback.src.width} height={fallback.src.height} data-crop-w={fallback.src.width}
+    data-crop-h={fallback.src.height} alt={alt} loading={variant === 'studio' ? 'eager' : 'lazy'}
+    fetchpriority={variant === 'studio' ? 'high' : 'auto'} decoding="async" />
+</picture>

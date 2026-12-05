@@ -1,0 +1,18 @@
+[
+  {"camera": "landscape-tall", "section": "tablet", "media": "(min-width: 640px) and (max-width: 899px) and (min-height: 470px) and (max-height: 540px) and (orientation: landscape)", "viewport": [899,540], "width": 1620},
+  {"camera": "landscape-narrow", "section": "tablet", "media": "(min-width: 640px) and (max-width: 719px) and (max-height: 540px) and (orientation: landscape)", "viewport": [667,375], "width": 1350},
+  {"camera": "landscape-wide-short", "section": "tablet", "media": "(min-width: 900px) and (max-width: 1199px) and (max-height: 455px)", "viewport": [915,412], "width": 1664},
+  {"camera": "landscape-wide", "section": "tablet", "media": "(min-width: 900px) and (max-width: 1199px) and (max-height: 540px)", "viewport": [1024,500], "width": 1664},
+  {"camera": "landscape", "section": "tablet", "media": "(min-width: 640px) and (max-width: 899px) and (max-height: 540px) and (orientation: landscape)", "viewport": [844,390], "width": 1512},
+  {"camera": "compact", "section": "tablet", "media": "(max-width: 340px) and (max-height: 650px) and (orientation: portrait)", "viewport": [320,568], "width": 1050},
+  {"camera": "phonewide", "section": "tablet", "media": "(min-width: 450px) and (max-width: 599px) and (orientation: portrait)", "viewport": [500,844], "width": 1800},
+  {"camera": "short", "section": "tablet", "media": "(max-width: 639px) and (max-height: 700px) and (orientation: portrait)", "viewport": [375,667], "width": 1440},
+  {"camera": "smalltablet", "section": "tablet", "media": "(min-width: 600px) and (max-width: 679px) and (min-height: 541px)", "viewport": [600,800], "width": 2112},
+  {"camera": "tablet", "section": "tablet", "media": "(min-width: 600px) and (max-width: 899px) and (min-height: 541px)", "viewport": [768,1024], "width": 2730},
+  {"camera": "narrow", "section": "narrow", "media": "(min-width: 900px) and (max-width: 1199px) and (max-aspect-ratio: 6/5)", "viewport": [900,900], "width": 1800},
+  {"camera": "medium", "section": "medium", "media": "(min-width: 900px) and (max-width: 1199px)", "viewport": [1024,768], "width": 1620},
+  {"camera": "laptop", "section": "wide", "media": "(min-width: 1200px) and (max-width: 1499px) and (max-height: 820px)", "viewport": [1366,768], "width": 1980},
+  {"camera": "wide", "section": "wide", "media": "(min-width: 1700px)", "viewport": [1920,1080], "width": 2560},
+  {"camera": "phone", "section": "phone", "media": "(max-width: 899px)", "viewport": [390,844], "width": 1536},
+  {"camera": "desktop", "section": "desktop", "media": "", "viewport": [1440,900], "width": 2160}
+]

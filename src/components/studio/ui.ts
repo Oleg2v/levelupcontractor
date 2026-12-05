@@ -6,18 +6,20 @@
  *
  * One change does one pass: the cheap parts (checked inputs, labels, the summary) at once, the
  * model in the next frame (a dragged slider rebuilds once per frame, however many events
- * arrive), and the "which options still fit" check after that, in small slices.
+ * arrive), and the "which options still fit" check off the rendering thread.
  */
-import { idle, yieldToMain } from '../../scripts/lazy';
+import { idle, whenNear, yieldToMain } from '../../scripts/lazy';
 import { reducedMotion } from '../../scripts/motion';
 import { initLeadForm } from '../configurator/form';
-import { earlyChoices, glTier, placeIndicators, touchRange } from '../configurator/widgets';
+import { earlyChoices, studioContext, placeIndicators, sizeGesture, touchRange } from '../configurator/widgets';
 import { AREAS, LOT_RANGE, PACKAGES, TYPES, defaultState, type Area, type Extra, type State } from './data';
 import { CHOICES, SPECS } from './options';
+import { OptionChecker, type Choice } from './option-checker';
 import { LEGAL_NOTES, RULES } from './rules';
-import { kitchenOf, minArea, solve, type Solution } from './layout';
+import { kitchenOf, minArea, reuseFitEstimates, solve, type Solution } from './layout';
 import { levelsFor, type Level } from './openings';
 import { projectFor, type Project } from './site';
+import { SizeScrub } from './design-motion';
 import { LAYOUT_KEYS, SITE_KEYS, blocked, change, offLine, offNote, resize } from './state';
 import { maxHome, sb9Rules } from './sb9';
 import { roomLine, timeline, typeTitle } from './summary';
@@ -25,7 +27,9 @@ import { detailLines, extraLabel, finishLine, specLine } from './details';
 import { decode, encode } from './codec';
 import { fieldLabels, fieldShown, fitLine, sectionShown, sectionTitles, type FieldId, type SectionId } from './panel';
 import { esc, planSVG, sitePlanSVG, type Fit } from './plan';
+import { morphPlan, planTiming } from './plan-motion';
 import type { Stage } from './scene/stage';
+import { bindCameraInput, type CameraControls } from './camera-input';
 
 type Scene = typeof import('./scene/full');
 type View = 'out' | 'in' | 'plan';
@@ -51,28 +55,82 @@ export function initStudio(root: HTMLElement) {
   const rangeEl = $('[data-st-range="sqft"]');
   const lotRange = $<HTMLInputElement>('#st-lot');
   const lotEl = $('[data-st-range="lot"]');
+  const prepareRange = () => { if (view !== 'plan') stage?.prepareRange(); };
+  for (const el of [rangeEl, lotEl]) {
+    for (const event of ['pointerenter', 'focusin', 'pointerdown']) el.addEventListener(event, prepareRange, { passive: true });
+  }
   const groups = $$('[data-st-group]');
   const fields = new Map($$('[data-st-field]').map((el) => [el.dataset.stField!, el]));
   const inputs = (name: string) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`));
   const replayEarly = earlyChoices(root);
 
   // ---- the design ----
+  // Astro already solved the initial design. Shared designs use the same exact cache keys.
+  if (root.dataset.stFit) reuseFitEstimates(JSON.parse(root.dataset.stFit));
   const link = decode(location.search);
   const s: State = link.found ? link.state : defaultState();
+  const posterDesign = JSON.stringify(defaultState());
   let view: View = link.found && link.view.view ? link.view.view : 'out';
   let dusk = !!(link.found && link.view.dusk);
-  let level: number | null = null, mlevel = 0, ptab = 0;
+  let level: number | null = null, mlevel = 0;
+  let planChoice: { unit: string; floor: number } | null = null;
   let sol: Solution | null = null, levels: Level[] = [], P: Project | null = null;
   let scene: Scene | null = null, stage: Stage | null = null;
+  let models: InstanceType<Scene['ModelClient']> | null = null;
+  let requested = 0, pendingPlanExit = false, reachedStage = false, sceneStarted = false;
+  // Keep shareable values on each input's legal step and draw the in-between sizes on RAF.
+  const scrub = new SizeScrub();
+  let scrubKey: 'sqft' | 'lot' = 'sqft';
+  let lotOrigin: State | null = null;
   let is3d = true, turned = false;
+  // A visitor can grab the poster before the worker returns the first house. Keep only the
+  // requested pose through that interval, including a reset or a drag that crosses handoff.
+  let pendingCamera: { theta: number; phi: number; zoom: number; reset: boolean } | null = null;
+  const pendingPose = () => pendingCamera ??= { theta: 0, phi: 0, zoom: 1, reset: false };
+  const cameraInput: CameraControls = {
+    rotateBy(theta, phi = 0) {
+      if (view === 'plan') return;
+      if (stage) { stage.rotateBy(theta, phi); return; }
+      const pose = pendingPose();
+      pose.theta += theta;
+      pose.phi = Math.max(-1.27, Math.min(1.27, pose.phi + phi));
+    },
+    zoomBy(factor) {
+      if (view === 'plan') return;
+      if (stage) { stage.zoomBy(factor); return; }
+      const pose = pendingPose();
+      pose.zoom = Math.max(.45, Math.min(1.8, pose.zoom * factor));
+    },
+    resetView() {
+      if (view === 'plan') return;
+      if (stage) stage.resetView();
+      else pendingCamera = { theta: 0, phi: 0, zoom: 1, reset: true };
+    },
+  };
+  const orbitStart = document.createElement('div');
+  orbitStart.className = 'st-orbit-start';
+  orbitStart.tabIndex = 0;
+  orbitStart.setAttribute('role', 'img');
+  orbitStart.setAttribute('aria-label', canvas.getAttribute('aria-label') || 'Rotate or zoom the model');
+  canvas.after(orbitStart);
+  const unbindStartupCamera = bindCameraInput(orbitStart, cameraInput);
   // (a link may carry rooms that no longer fit: settle it the way a change would)
   let firstNote = link.found ? change(s, 'sqft', s.sqft, sb9Rules) : '';
 
-  function compute() {
-    P = projectFor(s);
-    if (P) { sol = null; levels = []; return; }
-    sol = solve(s);
-    levels = levelsFor(s, sol);
+  function compute(design = s) {
+    P = projectFor(design);
+    if (P) {
+      sol = null;
+      levels = [];
+      if (planChoice) {
+        const unit = P.units.find(u => u.key === planChoice!.unit);
+        planChoice = unit ? { unit: unit.key, floor: Math.min(planChoice.floor, unit.levels.length - 1) } : null;
+      }
+      mlevel = Math.min(mlevel, Math.max(0, ...P.units.map(u => u.levels.length - 1)));
+      return;
+    }
+    sol = solve(design);
+    levels = levelsFor(design, sol);
     if (level === null || !levels[level]) level = levels.findIndex((l) => l.kind === 'adu');
   }
 
@@ -106,7 +164,7 @@ export function initStudio(root: HTMLElement) {
   function set(key: string, v: unknown) {
     const type = s.type;
     const msg = change(s, key, v, sb9Rules);
-    if (s.type !== type) { level = null; mlevel = 0; ptab = 0; }
+    if (s.type !== type) { level = null; mlevel = 0; planChoice = null; }
     note('sqft', msg);
     update(key === 'ff' ? 'finish' : 'all');
     announce(msg || (key === 'type' || key === 'beds' || key === 'baths' ? `${typeTitle(s)}, ${specLine(s, P)}` : key === 'pkg' ? `${PACKAGES[s.fx].label} finishes` : ''));
@@ -114,6 +172,11 @@ export function initStudio(root: HTMLElement) {
 
   let raf = 0, need: 'none' | 'finish' | 'all' = 'none', checkRun = 0, urlT = 0;
   function update(what: 'finish' | 'all' = 'all', lightPanel = false) {
+    if (scrub.target !== null) what = 'all';
+    if (what === 'all') models?.invalidate();
+    scrub.clear();
+    lotOrigin = null;
+    checkRun++;
     compute();
     refreshPanel(lightPanel);
     refreshSummary();
@@ -122,25 +185,64 @@ export function initStudio(root: HTMLElement) {
     window.clearTimeout(urlT);
     urlT = window.setTimeout(syncUrl, 400);
   }
-  function flush() {
+  function flush(now: number) {
     raf = 0;
     const what = need;
     need = 'none';
-    if (view === 'plan') renderPlan();
-    else if (stage && scene) {
-      if (what === 'finish') stage.setFinish(s);
-      else build();
+    const area = scrub.sample(now, reducedMotion());
+    let design = area === null || area === s[scrubKey] ? s : { ...s, [scrubKey]: area };
+    if (area !== null) {
+      compute(design);
+      if (design !== s && s.type === 'sb9' && P && !P.ok) { design = s; compute(s); }
+      if (scrubKey === 'lot') refreshLot();
+      else refreshRange();
+      refreshSummary();
+    }
+    if (view === 'plan') renderPlan(area === null);
+    else if (models) {
+      if (what === 'finish' && stage) stage.setFinish(s);
+      else build(design, area === null ? undefined : now);
+    }
+    if (area !== null) {
+      if (area !== scrub.target) { raf = requestAnimationFrame(flush); return; }
+      if (scrubKey === 'lot' ? lotSizing() : sizing()) return;
+      scrub.clear();
+      if (scrubKey === 'lot') refreshPanel(false);
     }
     refreshViewer();
     placeIndicators(groups);
-    checkOptions();
+    if (!sizing() && !lotSizing()) checkOptions();
   }
-  function build() {
-    if (!stage || !scene) return;
+  function build(design = s, frameTime?: number) {
+    if (!models) return;
     const v = view === 'in' ? 'inside' : 'outside';
-    const { buildMulti, buildSingle, insideKit } = scene;
-    if (P) { const p = P; stage.build(s, (b) => buildMulti(b, s, p, v, mlevel, insideKit)); }
-    else { const so = sol!, lv = level || 0; stage.build(s, (b) => buildSingle(b, s, so, v, lv, insideKit)); }
+    const requestedAt = performance.now();
+    const houseOnly = !stage && !P && v === 'outside';
+    requested++;
+    const selected = { ...design, opts: { ...design.opts } };
+    const covered = shownPlan && !planFade && !planEl.hidden;
+    if (covered) pendingPlanExit = true;
+    models.request({ design: selected, project: P, solution: sol, view: v, level: P ? mlevel : level || 0,
+      hidePropFallbacks: stage?.hasGarden ?? false, houseOnly }, (model) => {
+      if (view === 'plan') return;
+      // Acquire the drawing surface only when there is a selected house to put on it.
+      if (!stage) stage = createStage();
+      if (!stage) { no3d(); return; }
+      selected.ff = s.ff;
+      const posterCoversModel = !stageEl.classList.contains('is-live');
+      stage.build(selected, model, { direct: frameTime !== undefined, requestedAt, covered: covered || posterCoversModel, houseOnly });
+      if (pendingCamera) {
+        const { theta, phi, zoom, reset } = pendingCamera;
+        pendingCamera = null;
+        if (reset) stage.resetView();
+        if (theta || phi) stage.rotateBy(theta, phi);
+        if (zoom !== 1) stage.zoomBy(zoom);
+      }
+      if (pendingPlanExit) { pendingPlanExit = false; refreshViewer(); }
+    }, (error) => {
+      console.warn('[studio] Model unavailable', error);
+      no3d();
+    }, frameTime !== undefined);
   }
 
   // ---- panel ----
@@ -178,20 +280,25 @@ export function initStudio(root: HTMLElement) {
     text('[data-st-rules-title]', `What the rules allow: ${TYPES[s.type].short}`);
     const rules = $('[data-st-rules-list]');
     if (rules.dataset.type !== s.type) { rules.innerHTML = RULES[s.type].map((r) => `<li>${esc(r)}</li>`).join(''); rules.dataset.type = s.type; }
-    // lot (SB 9)
-    lotRange.value = String(s.lot);
-    lotEl.style.setProperty('--cfg-p', ((s.lot - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
+    refreshLot();
+  }
+  function refreshLot() {
+    const thumb = scrubKey === 'lot' ? scrub.target ?? s.lot : s.lot;
+    lotRange.value = String(thumb);
+    lotRange.setAttribute('aria-valuetext', `${fmt(s.lot)} square feet`);
+    lotEl.style.setProperty('--cfg-p', String((thumb - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)));
     text('[data-st-lot-out]', fmt(s.lot));
     text('[data-st-lot-line]', P && P.lots ? `A sample lot, about ${Math.round(P.lot.W)}′ × ${Math.round(P.lot.D)}′. Lot 1: ${fmt(P.lots[0].area)} sq ft · Lot 2: ${fmt(P.lots[1].area)} sq ft. ${P.count} homes in total.` : '');
   }
 
   function refreshRange() {
     const t = TYPES[s.type];
-    range.min = String(t.min); range.max = String(t.max); range.value = String(s.sqft);
+    const thumb = scrubKey === 'sqft' ? scrub.target ?? s.sqft : s.sqft;
+    range.min = String(t.min); range.max = String(t.max); range.value = String(thumb);
     const m = minArea(s) || t.min;
     const mx = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
     const span = t.max - t.min;
-    rangeEl.style.setProperty('--cfg-p', ((s.sqft - t.min) / span).toFixed(4));
+    rangeEl.style.setProperty('--cfg-p', ((thumb - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--cfg-f', ((m - t.min) / span).toFixed(4));
     rangeEl.style.setProperty('--st-c', ((mx - t.min) / span).toFixed(4));
     rangeEl.toggleAttribute('data-floor', m > t.min);
@@ -208,37 +315,46 @@ export function initStudio(root: HTMLElement) {
     }) : '');
   }
 
-  /**
-   * Which options still fit (each answer lays the rooms out again, so this runs after the model
-   * is on screen, a field at a time). An option that turns out not to fit is switched off with
-   * the reason; picking one before the check gets there is safe: `change` adjusts the design.
-   */
-  async function checkOptions() {
+  const optionChecker = new OptionChecker();
+  let validatedRun = -1;
+  window.addEventListener('pagehide', (event) => {
+    checkRun++; optionChecker.dispose();
+    if (!event.persisted) { unbindStartupCamera(); models?.dispose(); stage?.dispose(); }
+  });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) checkOptions(); });
+  /** The selected design is validated synchronously by change(). Predict all other choices off-thread. */
+  function checkOptions(initial?: Record<string, string>) {
     const run = ++checkRun;
-    await yieldToMain();
     const shown = fieldShown(s);
-    let t0 = performance.now();
-    for (const name of RADIOS) {
+    const groups: { name: string; controls: HTMLInputElement[]; start: number }[] = [];
+    const choices: Choice[] = [];
+    for (const name of [...RADIOS, 'primary']) {
       const key = KEY[name] || name;
-      const checked = LAYOUT_KEYS.has(key) || SITE_KEYS.has(key);
-      if (!checked || !shown[name as FieldId]) { if (checked) note(name, ''); continue; }
-      if (performance.now() - t0 > 8) { await yieldToMain(); t0 = performance.now(); }
-      if (run !== checkRun) return;
-      const offs: [unknown, string][] = [];
-      for (const inp of inputs(name)) {
-        const v = NUM.has(key) ? Number(inp.value) : inp.value;
-        const why = inp.checked ? '' : blocked(key, v, s, sb9Rules);
-        inp.disabled = !!why;
-        inp.closest('label')!.title = why && offLine(name, [v], why);
-        if (why) offs.push([v, why]);
+      if (!LAYOUT_KEYS.has(key) && !SITE_KEYS.has(key)) continue;
+      if (name !== 'primary' && !shown[name as FieldId]) { note(name, ''); continue; }
+      const controls = inputs(name);
+      groups.push({ name, controls, start: choices.length });
+      for (const inp of controls) {
+        const value = name === 'primary' ? true : NUM.has(key) ? Number(inp.value) : inp.value;
+        choices.push({ key, value, checked: inp.checked });
       }
-      note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : offNote(name, offs));
     }
-    if (run !== checkRun) return;
-    const primary = inputs('primary')[0];
-    const why = s.primary ? '' : blocked('primary', true, s, sb9Rules);
-    primary.disabled = !!why;
-    note('primary', offNote('primary', [[true, why]]));
+    const apply = (reasons: string[]) => {
+      if (run !== checkRun) return;
+      validatedRun = run;
+      for (const { name, controls, start } of groups) {
+        const offs: [unknown, string][] = [];
+        controls.forEach((inp, i) => {
+          const why = reasons[start + i], value = choices[start + i].value;
+          inp.disabled = !!why;
+          inp.closest('label')!.title = why && offLine(name, [value], why);
+          if (why) offs.push([value, why]);
+        });
+        note(name, name === 'kitchen' && s.type === 'jadu' ? `${LEGAL_NOTES.jaduKitchen}.` : offNote(name, offs));
+      }
+    };
+    if (initial) apply(choices.map(choice => initial[choice.key + '=' + choice.value] || ''));
+    else optionChecker.check(s, choices, apply);
   }
 
   // ---- summary ----
@@ -253,27 +369,35 @@ export function initStudio(root: HTMLElement) {
   const extrasLine = () => [finishLine(s), ...CHOICES.extras.filter((o) => s.opts[o.v as Extra]).map((o) => extraLabel(o.v as Extra, s))].join(' · ');
 
   // ---- the view: outside, inside, floor plan ----
-  const planUnits = () => (P ? P.units.flatMap((u) => u.levels.map((lv) => ({ name: lv.name, lv, st: u.st }))) : []);
+  const planUnits = () => (P ? P.units.flatMap((u) => u.levels.map((lv) => ({ unit: u.key, name: lv.name, lv, st: u.st }))) : []);
   function tabs(): string[] {
     if (!P) return levels.length > 1 && view !== 'out' ? levels.map((l) => l.name) : [];
     if (view === 'plan') return ['Site plan', ...planUnits().map((x) => x.name)];
     if (view === 'in' && P.units.some((u) => u.levels.length > 1)) return ['Ground floor', 'Upper floor'];
     return [];
   }
-  const tabIndex = () => (!P ? level || 0 : view === 'plan' ? ptab : mlevel);
+  const tabIndex = () => (!P ? level || 0 : view === 'plan'
+    ? 1 + planUnits().findIndex(p => p.unit === planChoice?.unit && p.lv.i === planChoice.floor) : mlevel);
 
   // The drawing's box (px), from the last time it was on screen: the plan sets its font sizes
   // for it. The box does not depend on the drawing, so a plan drawn for a new box is drawn once
   // more, at the right sizes.
   let planFit: Fit = { w: 0, h: 0 };
-  function renderPlan() {
+  let planDrawingFade: Animation | null = null;
+  let stopPlanMorph: (() => void) | undefined;
+  let lastPlanContent = '';
+  function renderPlan(animate = false) {
+    const previous = planEl.lastElementChild as HTMLElement | null;
+    const previousBox = previous?.querySelector('.st-plan__svg')?.getBoundingClientRect();
+    if (previousBox && previousBox.width && previousBox.height && (Math.abs(previousBox.width - planFit.w) > 1 || Math.abs(previousBox.height - planFit.h) > 1)) {
+      planFit = { w: previousBox.width, h: previousBox.height };
+    }
     const draw = () => {
       let svg = '', foot = '';
       if (P) {
-        const list = planUnits();
-        if (ptab > list.length) ptab = 0;
-        if (ptab === 0) { svg = sitePlanSVG(P, planFit); foot = `${typeTitle(s)} · ${specLine(s, P)}`; }
-        else { const pu = list[ptab - 1]; svg = planSVG(pu.lv, pu.st, planFit); foot = `${pu.name} · ${roomLine(pu.st)}`; }
+        const pu = planUnits().find(p => p.unit === planChoice?.unit && p.lv.i === planChoice.floor);
+        if (!pu) { svg = sitePlanSVG(P, planFit); foot = `${typeTitle(s)} · ${specLine(s, P)}`; }
+        else { svg = planSVG(pu.lv, pu.st, planFit); foot = `${pu.name} · ${roomLine(pu.st)}`; }
       } else {
         const lv = levels[level || 0] || levels[0];
         svg = planSVG(lv, s, planFit);
@@ -281,13 +405,52 @@ export function initStudio(root: HTMLElement) {
         const floor = levels.length > 1 && !(lv.kind === 'adu' && lv.name === 'ADU');
         foot = `${lv.kind === 'adu' ? `${typeTitle(s)} · ${specLine(s, null)}` : ''}${floor ? `${lv.kind === 'adu' ? ' · ' : ''}${lv.name}` : ''}`;
       }
-      planEl.innerHTML = `<div class="st-plan__paper">${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p></div>`;
+      return `${is3d ? '' : `<p class="st-plan__note">${NO_3D}</p>`}${svg}<p class="st-plan__foot">${esc(foot)}</p>`;
     };
-    draw();
-    const box = planEl.querySelector('.st-plan__svg')?.getBoundingClientRect();
+    const content = draw();
+    if (previous && lastPlanContent === content) return;
+    lastPlanContent = content;
+    stopPlanMorph?.();
+    stopPlanMorph = undefined;
+    // Freeze an interrupted blend where it is. Stacking the next sheet above it
+    // preserves the visible composite, even when selections change in quick succession.
+    if (planDrawingFade && previous) {
+      previous.style.opacity = getComputedStyle(previous).opacity;
+      previous.style.clipPath = getComputedStyle(previous).clipPath;
+      planDrawingFade.cancel(); planDrawingFade = null;
+    }
+    const paper = document.createElement('div');
+    paper.className = 'st-plan__paper';
+    paper.dataset.drawing = [s.type, planChoice?.unit || 'site', planChoice?.floor ?? level ?? 0].join('-');
+    paper.innerHTML = content;
+    const blend = animate && !!previous && !planEl.hidden;
+    if (blend) paper.style.opacity = '0';
+    else planEl.replaceChildren();
+    planEl.append(paper);
+    const box = paper.querySelector('.st-plan__svg')?.getBoundingClientRect();
     if (box && box.width && box.height && (Math.abs(box.width - planFit.w) > 1 || Math.abs(box.height - planFit.h) > 1)) {
       planFit = { w: box.width, h: box.height };
-      draw();
+      lastPlanContent = draw();
+      paper.innerHTML = lastPlanContent;
+    }
+    if (blend) {
+      const oldFloor = previous.querySelector<SVGSVGElement>('svg[data-plan-floor]');
+      const newFloor = paper.querySelector<SVGSVGElement>('svg[data-plan-floor]');
+      const reduced = reducedMotion();
+      if (!reduced && oldFloor && newFloor && previous.dataset.drawing === paper.dataset.drawing && planEl.childElementCount === 2) {
+        stopPlanMorph = morphPlan(oldFloor, newFloor);
+        paper.style.removeProperty('opacity');
+        previous.remove();
+        return;
+      }
+      if (!reduced) paper.style.removeProperty('opacity');
+      const frames = reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+      const a = planDrawingFade = paper.animate(frames, planTiming(reduced));
+      a.onfinish = () => {
+        if (planDrawingFade !== a) return;
+        paper.style.opacity = '1'; a.cancel(); planDrawingFade = null;
+        for (const child of Array.from(planEl.children)) if (child !== paper) child.remove();
+      };
     }
   }
   // (a turned phone, a resized window: the text keeps its size on screen)
@@ -296,6 +459,7 @@ export function initStudio(root: HTMLElement) {
   // The floor pills scroll sideways when they do not fit (an SB 9 project on a phone): the edge
   // that hides more fades out, and the chosen pill is scrolled into the row.
   let levelsSig = '', levelsCur = -1;
+  let planFade: Animation | null = null, viewerReady = false, shownPlan = false;
   const tabLabel = (n: string) => n.replace(/^New home · /, 'Home · ');
   function levelEdges() {
     const max = levelsEl.scrollWidth - levelsEl.clientWidth;
@@ -305,8 +469,35 @@ export function initStudio(root: HTMLElement) {
   levelsEl.addEventListener('scroll', levelEdges, { passive: true });
   function refreshViewer() {
     root.dataset.stView = view;
-    planEl.hidden = view !== 'plan';
-    canvas.style.visibility = view === 'plan' ? 'hidden' : '';
+    const wantsPlan = view === 'plan' || (shownPlan && (pendingPlanExit || !stageEl.classList.contains('is-live')));
+    if (!viewerReady || !is3d) {
+      planFade?.cancel(); planFade = null;
+      viewerReady = true; shownPlan = wantsPlan;
+      planEl.hidden = !wantsPlan;
+      planEl.style.opacity = wantsPlan ? '1' : '0';
+      planEl.style.clipPath = wantsPlan ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)';
+    } else if (wantsPlan !== shownPlan) {
+      shownPlan = wantsPlan;
+      const computed = getComputedStyle(planEl);
+      const from = planEl.hidden ? 0 : Number.parseFloat(computed.opacity);
+      const clip = planEl.hidden ? 'inset(100% 0 0 0)' : computed.clipPath;
+      planFade?.cancel();
+      planEl.hidden = false;
+      const reduce = reducedMotion();
+      planEl.style.opacity = reduce ? String(from) : '1';
+      planEl.style.clipPath = reduce ? 'inset(0 0 0 0)' : clip;
+      const frames = reduce
+        ? [{ opacity: from }, { opacity: wantsPlan ? 1 : 0 }]
+        : [{ clipPath: clip }, { clipPath: wantsPlan ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)' }];
+      const a = planFade = planEl.animate(frames, planTiming(reduce));
+      a.onfinish = () => {
+        if (planFade !== a) return;
+        planEl.style.opacity = wantsPlan ? '1' : '0';
+        planEl.style.clipPath = wantsPlan ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)';
+        planEl.hidden = !wantsPlan;
+        a.cancel(); planFade = null;
+      };
+    }
     const list = tabs(), cur = tabIndex();
     const sig = list.join('|');
     if (sig !== levelsSig) {
@@ -333,8 +524,14 @@ export function initStudio(root: HTMLElement) {
     avoidCache = null;
   }
   function setView(v: View) {
+    if (scrub.target !== null) {
+      scrub.clear(); lotOrigin = null; compute(); refreshPanel(false);
+    }
     if (v !== 'plan' && !is3d) v = 'plan';
+    if (v !== view) models?.invalidate();
+    if (v === 'plan') pendingPlanExit = false;
     view = v;
+    activateScene();
     root.dataset.stView = v;
     for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === v;
     need = 'all';
@@ -388,6 +585,22 @@ export function initStudio(root: HTMLElement) {
     const t = e.target as HTMLInputElement;
     const name = t.name;
     if (name === 'sqft' || name === 'lot' || !name) return;
+    const key = KEY[name] || name;
+    const value = name === 'primary' ? t.checked : NUM.has(key) ? Number(t.value) : t.value;
+    // Rapid input can reach an enabled control while availability still describes the previous design.
+    if (validatedRun !== checkRun && (LAYOUT_KEYS.has(key) || SITE_KEYS.has(key)) && value !== false) {
+      const reason = blocked(key, value, s, sb9Rules);
+      if (reason) {
+        const current = key === 'kitchen' ? kitchenOf(s) : (s as unknown as Record<string, unknown>)[key];
+        for (const input of inputs(name)) input.checked = input.type === 'checkbox' ? Boolean(current) : input.value === String(current);
+        const message = offLine(name, [value], reason);
+        t.disabled = true;
+        t.closest('label')!.title = message;
+        note(name, message);
+        announce(message);
+        return;
+      }
+    }
     const row = t.closest('label') || t;
     anchor = name === 'type' ? null : { el: row, y: row.getBoundingClientRect().top, until: performance.now() + 1500 };
     if (name.startsWith('opt-')) {
@@ -403,23 +616,63 @@ export function initStudio(root: HTMLElement) {
   // Size: every move updates the numbers at once; the model follows once per frame.
   let rangeT = 0;
   const onSize = (raw: number) => {
+    if (scrubKey !== 'sqft') { scrub.clear(); lotOrigin = null; scrubKey = 'sqft'; }
+    const previousSqft = s.sqft;
     note('sqft', resize(s, raw, s.type === 'sb9' ? maxHome(s) : null, sb9Rules));
-    update('all', true);
+    if (sizing()) {
+      const t = TYPES[s.type], lo = minArea(s) || t.min, hi = s.type === 'sb9' ? maxHome(s) || t.max : t.max;
+      const candidate = Math.max(lo, Math.min(hi, raw));
+      // SB 9 can have disallowed bands inside the range; retain the legal state there.
+      const target = s.type === 'sb9' && !sb9Rules.ok({ ...s, sqft: candidate }) ? s.sqft : candidate;
+      scrub.aim(target, previousSqft);
+      range.value = String(target);
+      rangeEl.style.setProperty('--cfg-p', String((target - t.min) / (t.max - t.min)));
+      checkRun++;
+      need = 'all';
+      if (!raf) raf = requestAnimationFrame(flush);
+    } else update('all', true);
     window.clearTimeout(rangeT);
     rangeT = window.setTimeout(() => { announce(`${s.sqft} square feet`); checkOptions(); }, 500);
   };
+  const sizing = sizeGesture(rangeEl, range, () => {
+    if (scrubKey !== 'sqft' || scrub.target === null) return;
+    scrub.aim(s.sqft, s.sqft);
+    if (!raf) raf = requestAnimationFrame(flush);
+    window.clearTimeout(urlT);
+    urlT = window.setTimeout(syncUrl, 400);
+  });
   range.addEventListener('input', () => onSize(Number(range.value)));
   touchRange(rangeEl, range, (v) => onSize(v));
-  // Lot: the readout follows the thumb; the lot is laid out again when it rests.
-  let lotT = 0;
-  const onLot = (v: number) => {
-    s.lot = v;
-    lotRange.value = String(v);
-    lotRange.setAttribute('aria-valuetext', `${fmt(v)} square feet`);
-    text('[data-st-lot-out]', fmt(v));
-    lotEl.style.setProperty('--cfg-p', ((v - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)).toFixed(4));
-    window.clearTimeout(lotT);
-    lotT = window.setTimeout(() => set('lot', s.lot), 120);
+  // Fit each legal increment against the design the user grabbed. Dragging into a
+  // tight lot and back out restores its homes without making the order of events matter.
+  const lotSizing = sizeGesture(lotEl, lotRange, () => {
+    lotOrigin = null;
+    if (scrubKey !== 'lot' || scrub.target === null) return;
+    scrub.aim(s.lot, s.lot);
+    if (!raf) raf = requestAnimationFrame(flush);
+    window.clearTimeout(urlT);
+    urlT = window.setTimeout(syncUrl, 400);
+    announce(`${fmt(s.lot)} square foot lot`);
+  });
+  const onLot = (raw: number) => {
+    if (s.type !== 'sb9') return;
+    if (!lotSizing()) { set('lot', raw); return; }
+    if (scrubKey !== 'lot') { scrub.clear(); scrubKey = 'lot'; }
+    const previous = s.lot;
+    lotOrigin ??= { ...s };
+    const stepped = Math.round(raw / LOT_RANGE.step) * LOT_RANGE.step;
+    if (stepped !== previous) {
+      const fitted = { ...lotOrigin, lot: stepped };
+      const msg = sb9Rules.ok(fitted) ? '' : change(fitted, 'lot', stepped, sb9Rules);
+      Object.assign(s, fitted);
+      note('sqft', msg);
+    }
+    scrub.aim(raw, previous);
+    lotRange.value = String(raw);
+    lotEl.style.setProperty('--cfg-p', String((raw - LOT_RANGE.min) / (LOT_RANGE.max - LOT_RANGE.min)));
+    checkRun++;
+    need = 'all';
+    if (!raf) raf = requestAnimationFrame(flush);
   };
   lotRange.addEventListener('input', () => onLot(Number(lotRange.value)));
   touchRange(lotEl, lotRange, (v) => onLot(v));
@@ -437,17 +690,27 @@ export function initStudio(root: HTMLElement) {
     if (!b) return;
     if (b.dataset.stTab) {
       const i = Number(b.dataset.stTab);
-      if (!P) level = i; else if (view === 'plan') ptab = i; else mlevel = i;
+      if (!P) level = i;
+      else if (view === 'plan') {
+        const selected = planUnits()[i - 1];
+        planChoice = selected ? { unit: selected.unit, floor: selected.lv.i } : null;
+        if (selected) mlevel = selected.lv.i;
+      } else {
+        mlevel = i;
+        const unit = P.units.find(u => u.key === planChoice?.unit && u.levels[i])
+          || P.units.find(u => (u.home || u.key === 'adu1') && u.levels[i]);
+        if (unit) planChoice = { unit: unit.key, floor: i };
+      }
       need = 'all';
       if (!raf) raf = requestAnimationFrame(flush);
     }
     const cam = b.dataset.stCamBtn;
-    if (cam && stage) {
-      if (cam === 'left') stage.rotateBy(0.5);
-      if (cam === 'right') stage.rotateBy(-0.5);
-      if (cam === 'in') stage.zoomBy(0.82);
-      if (cam === 'out') stage.zoomBy(1.22);
-      if (cam === 'reset') stage.resetView();
+    if (cam) {
+      if (cam === 'left') cameraInput.rotateBy(0.5);
+      if (cam === 'right') cameraInput.rotateBy(-0.5);
+      if (cam === 'in') cameraInput.zoomBy(0.82);
+      if (cam === 'out') cameraInput.zoomBy(1.22);
+      if (cam === 'reset') cameraInput.resetView();
     }
   });
 
@@ -539,16 +802,45 @@ export function initStudio(root: HTMLElement) {
     for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.disabled = inp.value !== 'plan';
     setView('plan');
   }
+  function activateScene() {
+    if (!reachedStage || sceneStarted || view === 'plan') return;
+    sceneStarted = true;
+    void idle(600).then(load3d);
+  }
+  function createStage(): Stage | null {
+    if (!scene) return null;
+    const gl = studioContext(canvas);
+    if (!gl) return null;
+    const result = new scene.Stage({
+      canvas, poster: $('[data-st-poster]'), labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), ...gl, avoid, insets,
+      posterMatchesDesign: () => view === 'out' && !dusk && JSON.stringify(s) === posterDesign,
+      onSiteReady: () => {
+        const at = requested;
+        if (!P && view === 'out') void idle(180).then(() => {
+          if (requested === at && view === 'out') build();
+        });
+      },
+      onContextLost: () => { stageEl.classList.add('is-context-lost'); stageEl.classList.remove('is-live'); },
+      onReady: () => {
+        const cameraFocused = document.activeElement === orbitStart;
+        stageEl.classList.add('is-live');
+        if (cameraFocused) canvas.focus({ preventScroll: true });
+        stageEl.classList.remove('is-context-lost');
+        if (shownPlan && view !== 'plan') refreshViewer();
+      },
+      onInteract: () => {
+        turned = true; avoidCache = null; stageEl.classList.add('is-touched');
+        if (!stageEl.classList.contains('is-live')) build();
+      },
+    });
+    if (link.found && link.view.angle !== undefined) { result.angle = link.view.angle; turned = true; }
+    return result;
+  }
   async function load3d() {
     try {
+      if (typeof WebGL2RenderingContext === 'undefined') { no3d(); return; }
       scene = await import('./scene/full');
-      await yieldToMain();
-      stage = new scene.Stage({
-        canvas, labels: tagsEl, state: s, mode: dusk ? 'dusk' : 'day', reducedMotion: reducedMotion(), soft: gl === 'soft', avoid, insets,
-        onReady: () => stageEl.classList.add('is-live'),
-        onInteract: () => { turned = true; avoidCache = null; stageEl.classList.add('is-touched'); },
-      });
-      if (link.found && link.view.angle !== undefined) { stage.angle = link.view.angle; turned = true; }
+      models = new scene.ModelClient();
       await yieldToMain();
       if (view !== 'plan') build();
     } catch (err) {
@@ -564,18 +856,16 @@ export function initStudio(root: HTMLElement) {
   refreshPanel(false);
   refreshSummary();
   if (firstNote) { note('sqft', firstNote); firstNote = ''; }
-  setMode(dusk, false);
+  if (dusk) setMode(true, false);
   for (const inp of $$<HTMLInputElement>('input[name="st-view"]')) inp.checked = inp.value === view;
   if (view === 'plan') renderPlan();
   refreshViewer();
   placeIndicators(groups, true);
-  checkOptions();
-  const gl = glTier();
-  if (gl !== 'none') void idle(600).then(load3d);
-  else no3d();
+  checkOptions(!link.found && root.dataset.stUnavailable ? JSON.parse(root.dataset.stUnavailable) : undefined);
+  whenNear(stageEl, () => { reachedStage = true; activateScene(); }, '0px');
   replayEarly();
 
   if (/[?&]studio-debug\b/.test(location.search)) {
-    (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get stage() { return stage; }, shareUrl, set deliver(fn: typeof deliver) { deliver = fn; } };
+    (window as unknown as Record<string, unknown>).__studio = { state: s, set, setView, setMode, get modelPending() { return !!raf || !!models?.busy; }, get stage() { return stage; }, shareUrl, set deliver(fn: typeof deliver) { deliver = fn; } };
   }
 }

@@ -67,16 +67,6 @@
   overflow: hidden;
   background: #1c1b19;
 }
-.cfg-sky {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity var(--dur-hero) var(--ease);
-}
-.cfg-sky--day { background: linear-gradient(180deg, #b9c6cb 0%, #dcd9cd 46%, #efdcbd 72%, #d8c7a8 100%); }
-.cfg-sky--dusk { background: linear-gradient(180deg, #171b29 0%, #2b2a41 38%, #6b4553 64%, #c9764a 84%, #3a2a25 100%); }
-.cfg-view.is-live[data-mode='day'] .cfg-sky--day,
-.cfg-view.is-live[data-mode='dusk'] .cfg-sky--dusk { opacity: 1; }
 
 .cfg-canvas {
   position: absolute;
@@ -94,8 +84,10 @@
 }
 .cfg-canvas:active { cursor: grabbing; }
 .cfg-view.is-live .cfg-canvas { opacity: 1; }
+/* The section poster is above the canvas; expose the canvas beneath it before fading it away. */
+.cfg-view:not(.st-view).is-live .cfg-canvas { transition: none; }
 
-/* Poster: line drawing on a warm night gradient until the scene is ready. */
+/* Poster: the settled default view stays visible while its live scene prepares. */
 .cfg-poster {
   position: absolute;
   inset: 0;
@@ -111,28 +103,13 @@
   transition: opacity var(--dur-reveal) var(--ease), visibility 0s linear var(--dur-reveal);
 }
 .cfg-view.is-live .cfg-poster { opacity: 0; visibility: hidden; }
-.cfg-poster__art { width: min(74%, 27rem); height: auto; overflow: visible; }
-.cfg-poster__art path {
-  stroke: rgb(245 245 243 / 0.62);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--dur-hero) var(--ease);
-}
-.cfg-poster__art .cfg-poster__accent { stroke: var(--c-brand); }
-html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; }
-.reveal-off .cfg-poster__art path { stroke-dashoffset: 0 !important; }
-.cfg-poster__art path:nth-child(2) { transition-delay: 0.08s; }
-.cfg-poster__art path:nth-child(3) { transition-delay: 0.16s; }
-.cfg-poster__art path:nth-child(4) { transition-delay: 0.24s; }
-.cfg-poster__art path:nth-child(5) { transition-delay: 0.32s; }
-.cfg-poster__art path:nth-child(6) { transition-delay: 0.4s; }
-.cfg-poster__art path:nth-child(7) { transition-delay: 0.48s; }
-.cfg-poster__art path:nth-child(8) { transition-delay: 0.56s; }
-.cfg-poster__art path:nth-child(9) { transition-delay: 0.64s; }
+.cfg-view.is-context-lost :is(.cfg-poster, .st-poster) { transition: none; }
+.cfg-view.is-context-lost .cfg-canvas { opacity: 0; transition: none; }
+.cfg-view.is-context-lost .st-tags { visibility: hidden; }
+.cfg-poster__image { position: absolute; inset: 0; }
+.cfg-poster__image img { width: 100%; height: 100%; object-fit: cover; }
 .cfg-poster__status {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -145,6 +122,9 @@ html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
   text-transform: uppercase;
   text-align: center;
   color: var(--c-on-dark-2);
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: rgb(11 11 11 / 0.72);
 }
 .cfg-poster__dot {
   flex: none;
@@ -192,7 +172,6 @@ html.rv .cfg-view:not(.is-inview) .cfg-poster__art path { stroke-dashoffset: 1; 
 }
 .cfg-view.is-live .cfg-hud::before,
 .cfg-view.is-live .cfg-hud::after { opacity: 1; }
-.cfg-view.is-live[data-mode='dusk'] .cfg-hud::after { opacity: 0.3; transition-duration: var(--dur-hero); }
 .cfg-hud > * { position: relative; z-index: 1; pointer-events: auto; }
 
 .cfg-hint {
@@ -602,7 +581,7 @@ input:checked + .cfg-card__face .cfg-card__dot { opacity: 1; transform: none; }
   transition: --cfg-p var(--dur-micro) var(--ease), --cfg-f var(--dur-ui) var(--ease);
 }
 .cfg-range.is-settling { transition-duration: var(--dur-ui); }
-.cfg-range.is-instant { transition: none; }
+.cfg-range.is-instant, .cfg-range.is-dragging { transition: none; }
 .cfg-range input {
   position: absolute;
   inset: 0;

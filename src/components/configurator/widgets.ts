@@ -60,30 +60,23 @@ export function placeIndicators(groups: Iterable<HTMLElement>, instant = false) 
   for (const { group } of snapped) { group.classList.add('is-ready'); group.classList.remove('is-instant'); }
 }
 
-/**
- * What draws WebGL here: 'gpu', 'soft' (a software renderer: no GPU, or one the browser does
- * not trust; every pixel is computed on the CPU, so the 3D view draws fewer of them) or 'none'.
- */
-export function glTier(): 'gpu' | 'soft' | 'none' {
+/** Probe the actual stage canvas once. The renderer adopts this context and its GPU resources. */
+export function studioContext(canvas: HTMLCanvasElement): { context: WebGL2RenderingContext; soft: boolean } | null {
   try {
-    const c = document.createElement('canvas');
-    const opts = { failIfMajorPerformanceCaveat: true };
-    let gl = (c.getContext('webgl2', opts) || c.getContext('webgl', opts)) as WebGLRenderingContext | null;
-    let soft = !gl;
-    if (!gl) gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
-    if (!gl) return 'none';
-    // (Chrome and Safari name the renderer only through the debug extension; Firefox names it in
-    // RENDERER and warns when the extension is asked for)
-    let name = String(gl.getParameter(gl.RENDERER));
+    const attributes: WebGLContextAttributes = { alpha: true, powerPreference: 'high-performance' };
+    let context = canvas.getContext('webgl2', { ...attributes, antialias: true, failIfMajorPerformanceCaveat: true });
+    let soft = !context;
+    if (!context) context = canvas.getContext('webgl2', { ...attributes, antialias: false });
+    if (!context) return null;
+    let name = String(context.getParameter(context.RENDERER));
     if (/^webkit webgl$/i.test(name)) {
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+      const info = context.getExtension('WEBGL_debug_renderer_info');
+      if (info) name = String(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
     }
     if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)) soft = true;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return soft ? 'soft' : 'gpu';
+    return { context, soft };
   } catch {
-    return 'none';
+    return null;
   }
 }
 
@@ -114,7 +107,7 @@ export function earlyChoices(root: HTMLElement): () => void {
  * `onSet(value, settle)` is called with a stepped value; `settle` is true for a tap.
  */
 export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: (v: number, settle: boolean) => void): void {
-  let drag: { id: number; x: number; y: number; on: boolean; grab: number } | null = null;
+  let drag: { id: number; x: number; y: number; on: boolean; thumb: boolean; grab: number } | null = null;
   const THUMB = 14; // thumb radius, px (0.875rem)
   const lim = () => ({ lo: Number(slider.min), hi: Number(slider.max), step: Number(slider.step) || 1 });
   const thumbX = () => {
@@ -132,13 +125,14 @@ export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: 
     if (e.pointerType === 'mouse' || getComputedStyle(slider).pointerEvents !== 'none') return;
     const off = e.clientX - thumbX();
     // Grabbing the thumb keeps it under the finger; anywhere else it comes to the finger.
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, grab: Math.abs(off) < 30 ? off : 0 };
+    const thumb = Math.abs(off) <= THUMB;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, thumb, grab: thumb ? off : 0 };
   });
   range.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.on) {
-      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+      if (Math.abs(dx) < (drag.thumb ? .5 : 6) || Math.abs(dx) <= Math.abs(dy)) return;
       drag.on = true;
       range.classList.add('is-dragging');
       try { range.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
@@ -147,9 +141,43 @@ export function touchRange(range: HTMLElement, slider: HTMLInputElement, onSet: 
   });
   range.addEventListener('pointerup', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const tap = !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8;
+    const tap = !drag.thumb && !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8;
     end();
     if (tap) set(valueAt(e.clientX), true);
   });
   range.addEventListener('pointercancel', end); // the browser took the gesture: it is a scroll
+  range.addEventListener('lostpointercapture', end);
+  window.addEventListener('blur', end);
+}
+
+/** A track click chooses a destination; only moving the thumb drives the footprint directly. */
+export function sizeGesture(range: HTMLElement, slider: HTMLInputElement, settle: () => void): () => boolean {
+  let pointer: { id: number; startX: number; dragging: boolean } | null = null;
+  const step = slider.step;
+  const thumb = range.querySelector<HTMLElement>('.cfg-range__thumb');
+  range.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || pointer !== null) return;
+    const rect = thumb?.getBoundingClientRect();
+    const grabbed = !!rect && e.clientX >= rect.left && e.clientX <= rect.right;
+    pointer = { id: e.pointerId, startX: e.clientX, dragging: grabbed };
+    slider.step = '1';
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (pointer?.id !== e.pointerId) return;
+    if (Math.abs(e.clientX - pointer.startX) >= 3) pointer.dragging = true;
+    if (pointer.dragging) range.classList.add('is-dragging');
+  }, { capture: true, passive: true });
+  const release = () => {
+    if (!pointer) return;
+    pointer = null;
+    range.classList.remove('is-dragging');
+    slider.step = step;
+    settle();
+  };
+  const end = (e: PointerEvent) => { if (e.pointerId === pointer?.id) release(); };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  range.addEventListener('lostpointercapture', end);
+  window.addEventListener('blur', release);
+  return () => pointer?.dragging ?? false;
 }

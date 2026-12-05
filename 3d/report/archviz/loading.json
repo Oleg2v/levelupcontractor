@@ -1,0 +1,331 @@
+{
+  "low": {
+    "selectedPoster": {
+      "file": "poster-studio-desktop.B3jx9qxX.webp",
+      "encoded": 87774,
+      "transfer": 88074,
+      "afterFirstDraw": false
+    },
+    "optional": [],
+    "optionalBytes": 0,
+    "combinedBytes": 88074
+  },
+  "mid": {
+    "selectedPoster": {
+      "file": "poster-studio-phone.Dp9AdzdN.webp",
+      "encoded": 14908,
+      "transfer": 15208,
+      "afterFirstDraw": false
+    },
+    "optional": [
+      {
+        "file": "look-assets.CGEHOBSA.js",
+        "encoded": 24442,
+        "transfer": 24742,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "garden.BtAJz6nv.js",
+        "encoded": 2860,
+        "transfer": 3160,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "daylight.CWF_5P85.ktx2",
+        "encoded": 234369,
+        "transfer": 234669,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "shrub.DeRECsDo.glb",
+        "encoded": 40188,
+        "transfer": 40488,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "shrub-round.BieEArvX.glb",
+        "encoded": 46036,
+        "transfer": 46336,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "periwinkle.BMsc5K3K.glb",
+        "encoded": 50840,
+        "transfer": 51140,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "entry-pot.D5gCuvrm.glb",
+        "encoded": 129200,
+        "transfer": 129500,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "patio-set.Cj3xOkcQ.glb",
+        "encoded": 119976,
+        "transfer": 120276,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "island-tree.CN39mFKc.glb",
+        "encoded": 399728,
+        "transfer": 400028,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "lawn-wear.DPxsfL-M.webp",
+        "encoded": 24616,
+        "transfer": 24916,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "clouds.SKkgyy1M.webp",
+        "encoded": 65794,
+        "transfer": 66094,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "jacaranda.CW0R119W.webp",
+        "encoded": 61472,
+        "transfer": 61772,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "tree-lod-1.DKw2aUwk.webp",
+        "encoded": 45212,
+        "transfer": 45512,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "lawn.C-60cHfo.webp",
+        "encoded": 28992,
+        "transfer": 29292,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "concrete.OWAZZZ_v.webp",
+        "encoded": 31066,
+        "transfer": 31366,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "stucco.CUJL30Jb.webp",
+        "encoded": 1516,
+        "transfer": 1816,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "cedar.Cp9wamyY.webp",
+        "encoded": 18668,
+        "transfer": 18968,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "mulch.JlokcoSX.webp",
+        "encoded": 55358,
+        "transfer": 55658,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "lawn.B-AyUZlR.js",
+        "encoded": 1061,
+        "transfer": 1361,
+        "afterFirstDraw": true
+      }
+    ],
+    "optionalBytes": 1387094,
+    "combinedBytes": 1402302
+  },
+  "high": {
+    "selectedPoster": {
+      "file": "poster-studio-desktop.B3jx9qxX.webp",
+      "encoded": 87774,
+      "transfer": 88074,
+      "afterFirstDraw": false
+    },
+    "optional": [
+      {
+        "file": "look-assets.CGEHOBSA.js",
+        "encoded": 24442,
+        "transfer": 24742,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "garden.BtAJz6nv.js",
+        "encoded": 2860,
+        "transfer": 3160,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "KTX2Loader.BaSXsd4s.js",
+        "encoded": 23663,
+        "transfer": 23963,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "basis_transcoder.BjZJHIqw.js",
+        "encoded": 66,
+        "transfer": 366,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "basis_transcoder.frgFxjR2.js",
+        "encoded": 66,
+        "transfer": 366,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "basis_transcoder.o4Hde_L7.js",
+        "encoded": 15826,
+        "transfer": 16126,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "basis_transcoder.VXdx5NbI.wasm",
+        "encoded": 245398,
+        "transfer": 245698,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "daylight.CWF_5P85.ktx2",
+        "encoded": 234369,
+        "transfer": 234669,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "shrub.DeRECsDo.glb",
+        "encoded": 40188,
+        "transfer": 40488,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "shrub-round.BieEArvX.glb",
+        "encoded": 46036,
+        "transfer": 46336,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "periwinkle.BMsc5K3K.glb",
+        "encoded": 50840,
+        "transfer": 51140,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "entry-pot.D5gCuvrm.glb",
+        "encoded": 129200,
+        "transfer": 129500,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "patio-set.Cj3xOkcQ.glb",
+        "encoded": 119976,
+        "transfer": 120276,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "island-tree.CN39mFKc.glb",
+        "encoded": 399728,
+        "transfer": 400028,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "clouds.SKkgyy1M.webp",
+        "encoded": 65794,
+        "transfer": 66094,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "jacaranda.CW0R119W.webp",
+        "encoded": 61472,
+        "transfer": 61772,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "stucco.CUJL30Jb.webp",
+        "encoded": 1516,
+        "transfer": 1816,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "cedar.Cp9wamyY.webp",
+        "encoded": 18668,
+        "transfer": 18968,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "lawn.DERd33H2.ktx2",
+        "encoded": 60030,
+        "transfer": 60330,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "lawn-normal.BC3OQ53f.ktx2",
+        "encoded": 80731,
+        "transfer": 81031,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "concrete.guPJxoTg.ktx2",
+        "encoded": 62257,
+        "transfer": 62557,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "concrete-normal.BCkVwx_y.ktx2",
+        "encoded": 72276,
+        "transfer": 72576,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "stucco.BtGGmY3H.ktx2",
+        "encoded": 4240,
+        "transfer": 4540,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "stucco-normal.ChJzpIsp.ktx2",
+        "encoded": 44237,
+        "transfer": 44537,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "cedar.CHm1Hzb9.ktx2",
+        "encoded": 57140,
+        "transfer": 57440,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "cedar-normal.JrIpC2Zt.ktx2",
+        "encoded": 34801,
+        "transfer": 35101,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "mulch.D8yajdL4.ktx2",
+        "encoded": 66847,
+        "transfer": 67147,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "mulch-normal.DmeIpFyb.ktx2",
+        "encoded": 83938,
+        "transfer": 84238,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "lawn-wear.DfuphQyM.ktx2",
+        "encoded": 32668,
+        "transfer": 32968,
+        "afterFirstDraw": true
+      },
+      {
+        "file": "lawn.B-AyUZlR.js",
+        "encoded": 1061,
+        "transfer": 1361,
+        "afterFirstDraw": true
+      }
+    ],
+    "optionalBytes": 2089334,
+    "combinedBytes": 2177408
+  }
+}
