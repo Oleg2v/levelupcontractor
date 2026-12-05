@@ -1,0 +1,1111 @@
+{
+  "renderer": "Chromium / ANGLE SwiftShader",
+  "capture": "Full viewport at DPR 1. The physical camera angle and the garage selection are both settled before reverse input. The same blank and A\u2013B\u2013A thresholds are applied to the entire clip.",
+  "hardwareFps": null,
+  "historical": {
+    "firstPass": {
+      "scenarios": 96,
+      "frames": 965,
+      "flicker": 1,
+      "blank": 0
+    },
+    "diagnosticRetest": {
+      "scenarios": 24,
+      "frames": 256,
+      "flicker": 0,
+      "blank": 0
+    },
+    "initialFlag": "One sparse, four-frame 1024\u00d7768 orbit-to-top-and-back capture triggered at the planned reversal. The two-way controls were subsequently measured with composited endpoints.",
+    "previousAcceptedMatrix": {
+      "scenarios": 96,
+      "frames": 1084,
+      "flicker": 0,
+      "blank": 0
+    },
+    "buildChange": "The full matrix below was re-recorded after synchronizing the first model draw and correcting the wide opening map crop."
+  },
+  "sizes": {
+    "1024x768": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 22,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.003125,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 17,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 19,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 4,
+            "toDetached": 4
+          }
+        },
+        {
+          "name": "view",
+          "frames": 13,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 6,
+            "toOrbit": 7
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 91,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.003125,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "1280x720": {
+      "input": "mouse",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.00166015625,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 19,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 4,
+            "toDetached": 4
+          }
+        },
+        {
+          "name": "view",
+          "frames": 14,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 6,
+            "toOrbit": 8
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 5,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 90,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.00166015625,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "1440x900": {
+      "input": "mouse",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 14,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.00107421875,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 19,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 4,
+            "toDetached": 4
+          }
+        },
+        {
+          "name": "view",
+          "frames": 11,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 4,
+            "toOrbit": 7
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 5,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 83,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.00107421875,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "1920x1080": {
+      "input": "mouse",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 14,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0.00048828125
+        },
+        {
+          "name": "drag-limit",
+          "frames": 17,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "invalid-return",
+          "frames": 19,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "rotate",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "resize",
+          "frames": 4,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "garage",
+          "frames": 6,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "legs": {
+            "toGarage": 3,
+            "toDetached": 3
+          },
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "view",
+          "frames": 11,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "legs": {
+            "toTop": 5,
+            "toOrbit": 6
+          },
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "sun",
+          "frames": 3,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        }
+      ],
+      "frames": 78,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.00048828125,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "2560x1440": {
+      "input": "mouse",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 15,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.00029296875,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 16,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 15,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 3,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 3,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 6,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 3,
+            "toDetached": 3
+          }
+        },
+        {
+          "name": "view",
+          "frames": 7,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 3,
+            "toOrbit": 4
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 3,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 68,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.00029296875,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "320x568": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 46,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.0234375,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 28,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 10,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 8,
+            "toDetached": 10
+          }
+        },
+        {
+          "name": "view",
+          "frames": 39,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 17,
+            "toOrbit": 22
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 9,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 176,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.0234375,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "360x800": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 51,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.028125,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 27,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 9,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 21,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 10,
+            "toDetached": 11
+          }
+        },
+        {
+          "name": "view",
+          "frames": 45,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 23,
+            "toOrbit": 22
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 9,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 188,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.028125,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "390x844": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 15,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0.023046875
+        },
+        {
+          "name": "drag-limit",
+          "frames": 17,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "invalid-return",
+          "frames": 20,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "rotate",
+          "frames": 6,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "resize",
+          "frames": 7,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "garage",
+          "frames": 14,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "legs": {
+            "toGarage": 6,
+            "toDetached": 8
+          },
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "view",
+          "frames": 20,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "legs": {
+            "toTop": 8,
+            "toOrbit": 12
+          },
+          "black": [],
+          "maximumDarkCoverage": 0
+        },
+        {
+          "name": "sun",
+          "frames": 7,
+          "flicker": [],
+          "blank": [],
+          "cuts": null,
+          "black": [],
+          "maximumDarkCoverage": 0
+        }
+      ],
+      "frames": 106,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.023046875,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "430x932": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 29,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.01650390625,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 9.765625e-05,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 21,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 7,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 13,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 6,
+            "toDetached": 7
+          }
+        },
+        {
+          "name": "view",
+          "frames": 16,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 7,
+            "toOrbit": 9
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 7,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 119,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.01650390625,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "667x375": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 56,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.01533203125,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 27,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 10,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 16,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 8,
+            "toDetached": 8
+          }
+        },
+        {
+          "name": "view",
+          "frames": 27,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 13,
+            "toOrbit": 14
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 9,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 171,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.01533203125,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "768x1024": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 35,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.00546875,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 17,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 19,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 5,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 6,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 10,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 5,
+            "toDetached": 5
+          }
+        },
+        {
+          "name": "view",
+          "frames": 15,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 6,
+            "toOrbit": 9
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 9,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 116,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.00546875,
+      "maximumFrame": "arrival/0000.jpg"
+    },
+    "844x390": {
+      "input": "touch",
+      "actions": [
+        {
+          "name": "arrival",
+          "frames": 33,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0.0099609375,
+          "cuts": null
+        },
+        {
+          "name": "drag-limit",
+          "frames": 18,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "invalid-return",
+          "frames": 23,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "rotate",
+          "frames": 6,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "resize",
+          "frames": 6,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        },
+        {
+          "name": "garage",
+          "frames": 11,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toGarage": 5,
+            "toDetached": 6
+          }
+        },
+        {
+          "name": "view",
+          "frames": 19,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null,
+          "legs": {
+            "toTop": 8,
+            "toOrbit": 11
+          }
+        },
+        {
+          "name": "sun",
+          "frames": 8,
+          "flicker": [],
+          "blank": [],
+          "black": [],
+          "maximumDarkCoverage": 0,
+          "cuts": null
+        }
+      ],
+      "frames": 124,
+      "consoleErrors": [],
+      "highestNearBlackFraction": 0.0099609375,
+      "maximumFrame": "arrival/0000.jpg"
+    }
+  },
+  "blackThreshold": "A model surface is black if at least 95% of its 128 \u00d7 80 grayscale samples have luminance below 19/255. Every original JPEG was redecoded using the meter\u2019s Sharp extraction and resize.",
+  "totals": {
+    "scenarios": 96,
+    "frames": 1410,
+    "flicker": 0,
+    "blank": 0,
+    "black": 0,
+    "consoleErrors": 0
+  },
+  "integrity": {
+    "nativeResolutionJpegs": 1410,
+    "contiguousFiles": true,
+    "maximumDarkCoverage": 0.028125
+  }
+}

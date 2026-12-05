@@ -1,0 +1,125 @@
+---
+/** The planner opens as a printed site study; the interactive model loads on intent. */
+import { Image } from 'astro:assets';
+import Consultation from '../components/lot/Consultation.astro';
+import Base from '../layouts/Base.astro';
+import '../components/lot/lot.css';
+// Keep drawing and form rules off the shared application entry used by every page.
+import '../components/lot/scene/scene.css';
+import '../components/lot/play.css';
+import '../components/lot/map.css';
+import '../components/contact/contact-sheet.css';
+import '../components/lot/consultation.css';
+import poster from '../assets/lot/poster.webp';
+import posterPreview from '../assets/lot/poster-preview.webp?inline';
+---
+<Base navTone="dark" themeColor="#f6f4ef" title="ADU Lot Planner | Level Up Contractor"
+  description="Explore an ADU on your own lot using Los Angeles County public records." image={poster} noindex>
+  <section id="top" data-nav-tone="dark" aria-label="ADU lot planner">
+    <div id="lot-planner" data-init="lot" data-mode="arrival">
+      <div class="lot-arrival">
+        <div class="lot-entry">
+          <div class="lot-entry__inner">
+            <p class="lot-kicker"><i aria-hidden="true"></i>ADU lot planner</p>
+            <div class="lot-lookup">
+              <h1 data-reveal="lines">See an ADU on your own lot.</h1>
+              <p class="lot-deck">We draw your lot from Los Angeles County records and place an ADU on it, to scale.</p>
+              <form id="lot-search" role="search" autocomplete="off">
+                <label class="lot-field-name" for="lot-address">Property address</label>
+                <div class="lot-query">
+                  <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+                  <input type="text" id="lot-address" role="combobox" aria-expanded="false" aria-autocomplete="list"
+                    aria-controls="lot-options" autocomplete="off" spellcheck="false" enterkeyhint="search"
+                    placeholder="Street address, city" maxlength="220" required />
+                  <button type="submit" data-lot-action="search" aria-label="Find my lot"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                  <ul id="lot-options" role="listbox" aria-label="Matching addresses" data-lenis-prevent hidden></ul>
+                </div>
+              </form>
+              <div class="lot-entry-actions">
+                <button type="button" class="lot-text-button" id="lot-sample" data-lot-action="sample">Explore a sample lot <svg class="icon lot-small-arrow" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></button>
+                <button type="button" class="lot-text-button" data-lot-manual data-lot-action="manual">Enter dimensions</button>
+              </div>
+              <p class="lot-status" id="lot-status" role="status"></p>
+            </div>
+            <form id="lot-manual" autocomplete="off" hidden>
+              <h2>Draw a typical lot.</h2>
+              <p class="lot-deck">Enter your dimensions to explore a rectangular lot and a house with a simple footprint.</p>
+              <div class="lot-fields">
+                <label>Width <span>ft</span><input id="lot-width" type="number" inputmode="decimal" min="1" step="any" value="50" required /></label>
+                <label>Depth <span>ft</span><input id="lot-depth" type="number" inputmode="decimal" min="1" step="any" value="130" required /></label>
+                <label>House footprint <span>sq ft</span><input id="lot-house" type="number" inputmode="decimal" min="1" step="any" value="1200" required /></label>
+              </div>
+              <p id="lot-manual-note" role="status">Typical lot, not your records.</p>
+              <button type="submit" class="lot-submit">Draw my lot <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              <button type="button" data-lot-back class="lot-text-button">Back to address</button>
+            </form>
+            <noscript><p>Turn on JavaScript to look up your lot and move the ADU.</p></noscript>
+          </div>
+        </div>
+        <figure class="lot-plate">
+          <div class="lot-plate__image" style={'background: center / cover no-repeat url("' + posterPreview + '")'}>
+            <Image src={poster} widths={[520, 960, 1440, 1920, 2400]} sizes="(max-width: 899px) and (orientation: portrait) 100vw, (max-height: 520px) and (orientation: landscape) 43vw, 57vw"
+              data-crop-w={poster.width} loading="eager" decoding="async" fetchpriority="high" format="webp" alt="A scale model of an example Los Angeles lot with a proposed backyard ADU." />
+          </div>
+          <figcaption><span>Example site model</span><span class="lot-key"><i></i>Proposed ADU</span></figcaption>
+        </figure>
+      </div>
+      <div class="lot-workspace">
+        <header class="lot-toolbar">
+          <p class="lot-kicker"><i aria-hidden="true"></i>Lot planner</p>
+          <h2 id="lot-title">Site model</h2>
+          <button class="lot-text-button" type="button" data-lot-back><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Change lot</button>
+        </header>
+        <div class="lot-workbench">
+          <div class="lot-drawing">
+            <div id="lot-stage" role="group" aria-label="Interactive scale model"></div>
+            <div id="lot-map"></div>
+            <div id="lot-flight-status" role="status"><span>Locating your block…</span><button class="lot-text-button" type="button" data-lot-manual hidden>Enter dimensions</button></div>
+          </div>
+          <aside id="lot-panel" data-lenis-prevent aria-label="Site information and plan controls">
+            <div id="lot-facts">
+              <p class="lot-kicker">Site record</p>
+              <p class="lot-area"><strong id="lot-area">—</strong><span> sq ft</span></p>
+              <div id="lot-record">
+                <dl>
+                  <div><dt id="lot-living-label">Living area</dt><dd id="lot-living"></dd></div>
+                  <div><dt>Year built</dt><dd id="lot-year"></dd></div>
+                  <div><dt>Permit office</dt><dd><a id="lot-permit" href="/essential-los-angeles-remodeling-permits-every-homeowner-needs-and-how-contractors-handle-them/#who-issues-the-permit-for-my-address"></a></dd></div>
+                </dl>
+                <details><summary>County records and survey notes</summary>
+                <p class="lot-source" id="lot-source"></p>
+                <a class="lot-source" href="https://egis-lacounty.hub.arcgis.com/pages/terms-of-use" target="_blank" rel="noreferrer">County terms of use ↗</a>
+              </details></div>
+              <p class="lot-record-note" id="lot-record-note"></p>
+            </div>
+            <div id="lot-play"></div>
+            <div id="lot-lead"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    // Keep the most recent address action while the deferred page module downloads.
+    // Capture before the site's short-lived general tap queue so a tap runs exactly once.
+    (() => {
+      const root = document.getElementById('lot-planner');
+      const life = new AbortController();
+      const own = {capture: true, signal: life.signal};
+      function keep(event, action) {
+        root.dataset.pending = action;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      window.addEventListener('click', event => {
+        const action = event.target.closest?.('[data-lot-action]');
+        if (root.contains(action)) keep(event, action.dataset.lotAction);
+      }, own);
+      window.addEventListener('submit', event => {
+        if (event.target.id === 'lot-search') keep(event, 'search');
+      }, own);
+      root.addEventListener('lot:armed', () => life.abort(), {once: true});
+    })();
+  </script>
+  <Consultation />
+</Base>

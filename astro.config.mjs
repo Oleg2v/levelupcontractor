@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import lotPrefetch from './src/components/lot/prefetch.mjs';
 import hosting from './integrations/hosting.mjs';
 import firstPaint from './integrations/first-paint.mjs';
 
@@ -29,6 +30,7 @@ export default defineConfig({
     breakpoints: [480, 720, 960, 1280, 1600, 2000, 2560],
   },
   vite: {
+    plugins: [lotPrefetch()],
     // Dev only: bundle these up front, so the first page load after a fresh install does not fail
     // with "Outdated Optimize Dep" (they are reached through dynamic imports Vite finds late).
     optimizeDeps: { include: ['gsap', 'gsap/ScrollTrigger', 'lenis', 'three', 'maplibre-gl'] },
